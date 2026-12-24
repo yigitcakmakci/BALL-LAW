@@ -12,6 +12,11 @@ Siyah pencere açık kaldığı sürece oyun çalışır. Link her başlatışta
 
 Herkes rengini lobide seçer, bir rengi yalnızca bir kişi alabilir.
 
+## Yasalar
+
+- **Gizli madde:** Bazı yasaların kimi tetiklediği karalanır, yalnızca yazan bilir. Yasanın yanındaki "Tahmin et" ile her tur bir tahmin yapılır, ilk bilen 2 puan alır.
+- **Anayasa Mahkemesi:** Herkes maçta bir kez, başkasının yasasına "İtiraz et" ile dava açabilir. Oyu taraf olmayanlar verir (tarafsız insan yoksa botlar), 10 saniye sürer. Çoğunluk isterse yasa kalkar; yoksa davayı açan 2 puan kaybeder.
+
 ## Kontroller
 
 | | Bilgisayar | Telefon |
@@ -24,7 +29,7 @@ Herkes rengini lobide seçer, bir rengi yalnızca bir kişi alabilir.
 
 - `public/shared.js`: kartların metinleri ve arena ölçüleri
 - `server/arena.js`: fizik ve kural etkileri. Yeni etki eklemek için `WHAT` içine kartı, `apply()` içine davranışını yaz
-- `server/room.js`: turlar, kart dağıtımı, puan, ihbar, süreler (`TIMING`)
+- `server/room.js`: turlar, kart dağıtımı, puan, gizli madde, mahkeme, ihbar, süreler (`TIMING`)
 - `server/index.js`, `server/tunnel.js`: web sunucusu ve davet linki
 - `public/main.js`, `public/render.js`: ekranlar ve çizim
 
