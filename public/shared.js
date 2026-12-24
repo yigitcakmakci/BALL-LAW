@@ -10,6 +10,10 @@ export const WHO = {
   blasted: { text: 'Patlamaya yakalanan', hint: 'bomba kimin olursa olsun', needs: 'bomb' },
   kill: { text: 'Birini eleyen', hint: 'düşmeden önce son çarpan' },
   leader: { text: 'Puanı en yüksek olan', hint: '5 saniyede bir' },
+  last: { text: 'Puanı en düşük olan', hint: '5 saniyede bir' },
+  struck: { text: 'Çarpılan', hint: 'yavaş kalan taraf sayılır' },
+  center: { text: 'Ortaya giren', hint: 'ortadaki daireye her girişte' },
+  betted: { text: 'Üstüne bahis oynanan', hint: 'hayalet ona oynadığı an', min: 4 }, // daha az kişide bahis neredeyse hiç olmaz
 };
 
 export const WHAT = {
@@ -21,6 +25,10 @@ export const WHAT = {
   reverse: { text: 'ters kontrolle oynar', hint: '3 saniye', shout: 'TERS DÖNDÜ' },
   shrink: { text: 'küçülüp hızlanır', hint: 'ama kolay uçar', shout: 'KÜÇÜLDÜ' },
   decoy: { text: 'sahte kopyasını çıkarır', hint: 'kopya 6 saniye yaşar', shout: 'KOPYALANDI' },
+  rope: { text: 'en yakındakine iple bağlanır', hint: 'biri düşerse öbürünü de çeker', shout: 'BAĞLANDI' },
+  hide: { text: 'görünmez olur', hint: '4 saniye, yalnızca gözleri kalır', shout: 'KAYBOLDU' },
+  trail: { text: 'arkasında buz izi bırakır', hint: 'ize basan kayar', shout: 'BUZ İZİ' },
+  shield: { text: 'sıradaki çarpmayı geri yansıtır', hint: '8 saniye içinde', shout: 'KALKAN' },
 };
 
 export const ruleText = (rule) =>
@@ -39,7 +47,9 @@ export const BET_POINTS = 2; // sıradaki düşeni bilen hayalete; iki kişi kal
 
 export const ARENA_R = 500;
 export const EDGE_ZONE = 0.78; // yarıçapın bu oranından sonrası "kenar"
+export const CENTER_ZONE = 0.22; // yarıçapın bu oranına kadar olan yer "orta"
 export const BOMB_R = 175;
+export const FROST_R = 34; // buz izindeki tek lekenin yarıçapı
 export const ROUND_LIMIT = 45;
 
 // Arena 6. saniyeden sonra daralır ve 44. saniyede tamamen yok olur.
@@ -55,6 +65,8 @@ export const F_ICE = 1;
 export const F_REVERSE = 2;
 export const F_BOOST = 4;
 export const F_DASH = 8;
+export const F_HIDE = 16;
+export const F_SHIELD = 32;
 
 export const COLORS = [
   { name: 'kırmızı', hex: '#e0312f' },

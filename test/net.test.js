@@ -19,7 +19,7 @@ test('kare ikili biçime çevrilip aynen geri okunur', () => {
     }
   }
   assert.ok(bombs && decoys && events);
-  const still = decode(encode({ still: true, tour: 1, n: 0, R: 500, p: [[1, 9999, -9999, 27, 0, 0]], d: [], b: [] }));
+  const still = decode(encode({ still: true, tour: 1, n: 0, R: 500, p: [[1, 9999, -9999, 27, 0, 0]], d: [], b: [], i: [] }));
   assert.ok(still.still && still.p[0][1] > 3000 && still.p[0][2] < -3000, 'sınır dışı konum taşmaz');
 });
 
@@ -79,7 +79,7 @@ test('atlanan karelerin olayları kaybolmaz', () => {
   let open = true;
   const p = room.addPlayer('Ayşe', { send: (d) => { if (typeof d !== 'string') got.push(decode(d)); }, pace: { ready: () => open, sent() {}, ping: 40 } });
   room.addBot();
-  const snap = (n, e, extra) => ({ n, R: 500, p: [], d: [], b: [], e, ...extra });
+  const snap = (n, e, extra) => ({ n, R: 500, p: [], d: [], b: [], i: [], e, ...extra });
   room.sendFrame(snap(1, [['d', 1]]));
   open = false;
   room.sendFrame(snap(2, [['f', 2]]));

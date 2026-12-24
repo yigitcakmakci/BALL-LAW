@@ -135,6 +135,7 @@ function onEvent(e) {
     case 'h': play('hit', Math.min(1, e[3] / 1000)); break;
     case 'x': play('boom'); break;
     case 'w': play('swap'); break;
+    case 'k': play('shield'); break;
     case 'f': {
       play('fall');
       const [, id, , , killer, ruleId] = e;

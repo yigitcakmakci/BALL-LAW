@@ -1,12 +1,13 @@
 // Arenayı çizer: sunucudan gelen kareleri yumuşatır, mürekkep izlerini ve efektleri ekler.
 import {
-  ARENA_R, BOMB_R, COLORS, EDGE_ZONE, F_BOOST, F_DASH, F_ICE, F_REVERSE, WHAT,
+  ARENA_R, BOMB_R, CENTER_ZONE, COLORS, EDGE_ZONE, F_BOOST, F_DASH, F_HIDE, F_ICE, F_REVERSE, F_SHIELD, FROST_R, WHAT,
 } from './shared.js';
 import { newer } from './wire.js';
 
 const PAPER = '#f3f6f5';
 const STAMP = '#4b2ba0';
 const INK = '#1c2430';
+const GOLD = '#e3b400';
 const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif';
 const TAU = Math.PI * 2;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -42,6 +43,7 @@ export class Renderer {
     this.pops = [];
     this.rings = [];
     this.bits = [];
+    this.frost = []; // yerdeki buz lekeleri: { x, y, until }
     this.inkCtx.clearRect(-ARENA_R, -ARENA_R, ARENA_R * 2, ARENA_R * 2);
   }
 
@@ -130,6 +132,7 @@ export class Renderer {
       players: next.p.map((q) => { const [x, y, jump] = mix(prev.pm, q[0], q, 1); return { id: q[0], who: q[0], x, y, jump, r: q[3], flags: q[4], cd: q[5] }; }),
       decoys: next.d.map((q) => { const [x, y, jump] = mix(prev.dm, q[0], q, 2); return { id: q[0], who: q[1], x, y, jump, r: q[4], flags: 0, cd: 0, decoy: true }; }),
       bombs: next.b,
+      ropes: next.i,
     };
   }
 
@@ -160,6 +163,11 @@ export class Renderer {
     } else if (type === 'g') {
       const [, who, x, y] = e;
       this.rings.push({ x, y, from: 10, to: 150, color: this.color(who), life: 0.45, t: 0, w: 5 });
+    } else if (type === 'z') {
+      this.frost.push({ x: e[1], y: e[2], until: snap.n + e[3] });
+    } else if (type === 'k') {
+      this.rings.push({ x: e[2], y: e[3], from: 14, to: 95, color: GOLD, life: 0.35, t: 0, w: 10 });
+      this.burst(e[2], e[3], GOLD, 10, 420);
     } else if (type === 'v') {
       const [, x, y, who] = e;
       this.burst(x, y, this.color(who), 12, 260);
@@ -244,12 +252,14 @@ export class Renderer {
     if (R > 1) this.drawArena(R, room);
 
     if (s) {
-      for (const b of s.bombs) this.drawBomb(b);
       const bodies = [...s.decoys, ...s.players].sort((a, b) => a.y - b.y);
+      this.drawFrost(s.t * 1000);
+      for (const b of s.bombs) this.drawBomb(b);
+      this.drawRopes(s);
       for (const p of bodies) this.track(p, dt);
       for (const p of bodies) this.drawBody(p, now, p.id === meId);
       this.drawFx(dt);
-      for (const p of bodies) this.drawName(p, names.get(p.who) ?? '', p.id === meId);
+      for (const p of bodies) if (!(p.flags & F_HIDE) || p.id === meId) this.drawName(p, names.get(p.who) ?? '', p.id === meId);
       this.drawPops(dt);
     }
     ctx.restore();
@@ -292,11 +302,39 @@ export class Renderer {
         ctx.restore();
       }
     }
-    if (room?.rules.some((r) => r.who === 'edge')) {
-      ctx.setLineDash([16, 14]);
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#c92a2a';
-      ctx.beginPath(); ctx.arc(0, 0, R * EDGE_ZONE, 0, TAU); ctx.stroke();
+    // Yere bağlı yasaların sınırları
+    ctx.setLineDash([16, 14]);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#c92a2a';
+    for (const [who, zone] of [['edge', EDGE_ZONE], ['center', CENTER_ZONE]]) {
+      if (!room?.rules.some((r) => r.who === who)) continue;
+      ctx.beginPath(); ctx.arc(0, 0, R * zone, 0, TAU); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+
+  // Lekeler tek şekil olarak boyanır, üst üste binenler koyulaşmaz
+  drawFrost(t) {
+    this.frost = this.frost.filter((f) => f.until > t);
+    const { ctx } = this;
+    ctx.fillStyle = 'rgba(93,183,242,.42)';
+    ctx.beginPath();
+    for (const f of this.frost) {
+      const r = FROST_R * Math.min(1, (f.until - t) / 500);
+      ctx.moveTo(f.x + r, f.y);
+      ctx.arc(f.x, f.y, r, 0, TAU);
+    }
+    ctx.fill();
+  }
+
+  drawRopes(s) {
+    const { ctx } = this, at = new Map(s.players.map((p) => [p.id, p]));
+    for (const [i, j] of s.ropes) {
+      const a = at.get(i), b = at.get(j);
+      if (!a || !b) continue;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = '#6b3f1a'; ctx.lineWidth = 8; ctx.stroke();
+      ctx.strokeStyle = '#d9a866'; ctx.lineWidth = 4; ctx.setLineDash([9, 6]); ctx.stroke();
       ctx.setLineDash([]);
     }
   }
@@ -337,6 +375,7 @@ export class Renderer {
     let ink = old?.ink;
     if (!ink || p.jump) ink = [p.x, p.y];
     let gap = Math.hypot(p.x - ink[0], p.y - ink[1]);
+    if (p.flags & F_HIDE) { ink = [p.x, p.y]; gap = 0; } // görünmeyen iz bırakmaz
     if (gap >= 4) {
       const c = this.inkCtx, dash = p.flags & F_DASH;
       const sx = ((p.x - ink[0]) / gap) * 4, sy = ((p.y - ink[1]) / gap) * 4;
@@ -359,15 +398,24 @@ export class Renderer {
     const st = Math.min(0.22, speed / 4200);
     ctx.save();
     ctx.translate(p.x, p.y);
-    ctx.fillStyle = 'rgba(28,36,48,.18)';
-    ctx.beginPath(); ctx.ellipse(0, r * 0.3, r, r * 0.92, 0, 0, TAU); ctx.fill();
+    // Görünmeyenin yalnızca gözleri kalır; kendisi soluk bir çember görür
+    const hidden = p.flags & F_HIDE;
+    if (!hidden) {
+      ctx.fillStyle = 'rgba(28,36,48,.18)';
+      ctx.beginPath(); ctx.ellipse(0, r * 0.3, r, r * 0.92, 0, 0, TAU); ctx.fill();
+    }
 
     if (mine) {
       ctx.strokeStyle = INK;
       ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(0, 0, r + 9, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - p.cd / 100)); ctx.stroke();
     }
-    if (p.flags & F_ICE) {
+    if (p.flags & F_SHIELD && (!hidden || mine)) {
+      ctx.strokeStyle = GOLD;
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(0, 0, r + 16, 0, TAU); ctx.stroke();
+    }
+    if (p.flags & F_ICE && (!hidden || mine)) {
       ctx.strokeStyle = '#3f9fd8';
       ctx.lineWidth = 5;
       ctx.setLineDash([9, 7]);
@@ -376,6 +424,7 @@ export class Renderer {
     }
 
     ctx.save();
+    ctx.globalAlpha = !hidden ? 1 : mine ? 0.3 : 0;
     ctx.rotate(Math.atan2(p.vy, p.vx));
     ctx.scale(1 + st, 1 - st);
     ctx.fillStyle = color;
@@ -393,6 +442,7 @@ export class Renderer {
       const cx = side * r * 0.36 + ex, cy = -r * 0.12 + ey;
       ctx.fillStyle = '#fff';
       ctx.beginPath(); ctx.arc(cx, cy, e, 0, TAU); ctx.fill();
+      if (hidden) { ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); } // beyaz kâğıtta seçilsin
       const a = spin ? now / 90 * side : Math.atan2(p.fy, p.fx);
       ctx.fillStyle = INK;
       ctx.beginPath(); ctx.arc(cx + Math.cos(a) * e * 0.45, cy + Math.sin(a) * e * 0.45, e * 0.5, 0, TAU); ctx.fill();

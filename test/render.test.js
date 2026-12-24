@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 globalThis.matchMedia = () => ({ matches: true });
 const { Renderer } = await import('../public/render.js');
 
-const snap = (n, x, extra) => ({ t: 's', tour: 1, n, R: 500, p: [[1, x, 0, 27, 0, 0]], d: [], b: [], e: [], ...extra });
+const snap = (n, x, extra) => ({ t: 's', tour: 1, n, R: 500, p: [[1, x, 0, 27, 0, 0]], d: [], b: [], i: [], e: [], ...extra });
 
 function renderer() {
   const r = Object.create(Renderer.prototype);

@@ -23,14 +23,14 @@ const run = (a, seconds, log = []) => {
   return log;
 };
 
-test('64 kuralın her biri, normal ve finalde, turu sorunsuz bitirir', () => {
+test('144 kuralın her biri, normal ve finalde, turu sorunsuz bitirir', () => {
   let seed = 1;
   for (const who of Object.keys(WHO)) {
     for (const what of Object.keys(WHAT)) {
       for (const power of [1, 2]) {
         const helpers = [law(2, 'dash', 'bomb'), law(3, 'hit', 'swap')];
         const a = new Arena({
-          players: [1, 2, 3, 4, 5, 6].map((id) => ({ id, bot: true, leader: id === 1 })),
+          players: [1, 2, 3, 4, 5, 6].map((id) => ({ id, bot: true, leader: id === 1, last: id === 2 })),
           rules: [law(1, who, what), ...helpers], power, rng: seeded(seed++),
         });
         while (!a.over) {
@@ -151,4 +151,85 @@ test('atılarak vurulan savrulur, karşılıklı atılışta ikisi de geri uçar
   assert.ok(duel(false)[1] > 180, 'karşı koyan rakip savrulur');
   const [left, right] = duel(true);
   assert.ok(left < -120 && right > 120, `${left} / ${right}`);
+});
+
+test('ip: uzaklaşan öbürünü sürükler, düşen peşinden çeker ve düşüş yasaya yazılır', () => {
+  const rope = law(1, 'dash', 'rope');
+  const a = duo([rope]);
+  a.setInput(1, -1, 0);
+  a.pressDash(1);
+  run(a, 0.1);
+  assert.deepEqual(a.snapshot().i, [[1, 2]]);
+  run(a, 0.6);
+  const [p, q] = a.players;
+  assert.ok(q.x < 60 && Math.hypot(p.x - q.x, p.y - q.y) < 170, `${p.x} / ${q.x}`);
+
+  const b = new Arena({ players: [{ id: 1 }, { id: 2 }, { id: 3 }], rules: [rope], rng: seeded(2) });
+  const [x, y, z] = b.players;
+  Object.assign(x, { x: 440, y: 0 }); Object.assign(y, { x: 340, y: 0 }); Object.assign(z, { x: -300, y: 0 });
+  b.apply(rope, x, 0);
+  x.vx = 900;
+  run(b, 1);
+  assert.deepEqual(b.falls.map((f) => [f.id, f.rule]), [[1, rope], [2, rope]], 'ikisi de gider');
+  assert.equal(b.ropes.length, 0);
+});
+
+test('kalkan ilk çarpanı geri uçurur, sonra biter', () => {
+  const shield = law(1, 'still', 'shield');
+  const a = duo([shield]);
+  const [p, q] = a.players;
+  a.apply(shield, q, 0);
+  a.setInput(1, 1, 0);
+  a.pressDash(1);
+  const log = run(a, 0.6);
+  assert.equal(log.filter((e) => e[0] === 'k').length, 1);
+  assert.ok(p.x < -60 && q.x < 130, `çarpan ${p.x}, kalkanlı ${q.x}`);
+  assert.deepEqual([q.shield <= 0, p.lastHit.by, p.lastRule.rule], [true, 2, shield]);
+  p.x = -100; p.vx = 0; p.dashCd = 0;
+  const from = q.x;
+  a.pressDash(1);
+  run(a, 0.6);
+  assert.ok(q.x > from + 60, 'ikinci çarpma normal işler');
+});
+
+test('buz izinde bırakan değil basan kayar, görünmez olanın düşürdüğü yasaya yazılır', () => {
+  const trail = law(1, 'dash', 'trail'), hide = law(2, 'dash', 'hide');
+  const a = duo([]);
+  const [p, q] = a.players;
+  q.y = 200;
+  a.apply(trail, p, 0);
+  a.setInput(1, 1, 0);
+  const log = run(a, 0.8);
+  assert.ok(log.filter((e) => e[0] === 'z').length >= 4);
+  assert.ok(p.ice <= 0);
+  Object.assign(q, { x: a.frost[0].x, y: 0 });
+  a.step();
+  assert.ok(q.ice > 0 && q.lastRule.rule === trail);
+  run(a, 7);
+  assert.equal(a.frost.filter((f) => f.until <= a.t).length, 0);
+
+  const b = duo([hide]);
+  Object.assign(b.byId.get(1), { x: 380 }); Object.assign(b.byId.get(2), { x: 455 });
+  b.setInput(1, 1, 0);
+  b.pressDash(1);
+  b.step();
+  assert.ok(b.snapshot().p[0][4] & 16);
+  run(b, 0.6);
+  assert.deepEqual([b.falls[0].id, b.falls[0].rule], [2, hide]);
+});
+
+test('çarpılan, ortaya giren, sonuncu ve üstüne oynanan tetiklenir', () => {
+  const who = (a, log) => log.filter((e) => e[0] === 'r').map((e) => [e[1], e[2]]);
+  const hit = duo([law(1, 'struck', 'grow'), law(2, 'center', 'grow')]);
+  hit.byId.get(1).x = -160;
+  hit.setInput(1, 1, 0);
+  hit.pressDash(1);
+  const fired = who(hit, run(hit, 0.6));
+  assert.ok(fired.some(([r, p]) => r === 1 && p === 2) && !fired.some(([r, p]) => r === 1 && p === 1), 'yalnızca çarpılan');
+  assert.equal(fired.filter(([r, p]) => r === 2 && p === 1).length, 1, 'ortaya bir kez girdi');
+
+  const a = new Arena({ players: [{ id: 1, leader: true }, { id: 2, last: true }, { id: 3 }], rules: [law(1, 'last', 'grow'), law(2, 'betted', 'bomb')], rng: seeded(4) });
+  assert.deepEqual(who(a, run(a, 5.5)), [[1, 2]]);
+  a.fire('betted', a.byId.get(3));
+  assert.deepEqual(who(a, run(a, 0.2)), [[2, 3]]);
 });

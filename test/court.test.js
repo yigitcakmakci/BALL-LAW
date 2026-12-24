@@ -344,3 +344,23 @@ test('hayalet bahsi: sıradaki düşeni bilen puan alır, son andaki sayılmaz',
   assert.equal(room.bets.size, 0, 'her tur baştan');
   room.close();
 });
+
+test('bahis kartı en az 4 kişiyle dağıtılır ve bahis oynanınca işler, sonuncu puana göre belirlenir', () => {
+  const { room, people: [a, b, c] } = table(['Ayşe', 'Barış', 'Can']);
+  const dealt = () => { const s = new Set(); for (let i = 0; i < 200; i++) room.deal(a.id).who.forEach((w) => s.add(w)); return s; };
+  assert.ok(!dealt().has('betted'));
+  room.addPlayer('Deniz').send = () => {};
+  assert.ok(dealt().has('betted'));
+  room.start(a);
+  assert.ok(room.arena.players.every((p) => !p.last), 'herkes eşitken sonuncu yok');
+  b.score = 3; c.score = 1;
+  write(room, a, 'betted', 'grow');
+  const rule = enact(room, a);
+  assert.deepEqual(room.arena.players.filter((p) => p.last).map((p) => p.id), [a.id, 4]);
+  room.go();
+  room.arena.eliminate(room.arena.byId.get(a.id));
+  room.handle(a, { t: 'bet', on: b.id });
+  room.arena.step();
+  assert.ok(room.arena.byId.get(b.id).size > 1.2 && room.arena.events.some((e) => e[0] === 'r' && e[1] === rule.id));
+  room.close();
+});

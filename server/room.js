@@ -217,11 +217,11 @@ export class Room {
   prepare() {
     const active = this.players.filter((p) => p.connected);
     if (active.length < 2) return this.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
-    const top = Math.max(...active.map((p) => p.score));
+    const top = Math.max(...active.map((p) => p.score)), low = Math.min(...active.map((p) => p.score));
     this.bets.clear();
     this.tour = (this.tour + 1) % 256;
     this.arena = new Arena({
-      players: active.map((p) => ({ id: p.id, bot: p.bot, leader: top > 0 && p.score === top })),
+      players: active.map((p) => ({ id: p.id, bot: p.bot, leader: top > 0 && p.score === top, last: top > low && p.score === low })),
       rules: this.rules.filter((r) => r.who),
       power: this.round === this.rounds ? 2 : 1,
       rng: this.rng,
@@ -274,7 +274,9 @@ export class Room {
     const ghost = arena?.byId.get(p.id);
     if (this.phase !== 'playing' || !ghost || ghost.alive || bets.has(p.id) || !arena.byId.get(on)?.alive) return;
     const left = arena.alive().length;
-    if (left > 1) bets.set(p.id, { on, at: arena.t, pays: left > 2 ? BET_POINTS : 1, won: null });
+    if (left < 2) return;
+    bets.set(p.id, { on, at: arena.t, pays: left > 2 ? BET_POINTS : 1, won: null });
+    arena.fire('betted', arena.byId.get(on));
   }
 
   settleBets({ at }) {
@@ -353,7 +355,8 @@ export class Room {
     const active = new Set(this.rules.map((r) => r.what));
     // başkasının gizli maddesi elde "zaten var" diye belli olmasın
     const taken = (who, what) => this.rules.some((r) => r.who === who && r.what === what && (!r.secret || r.owner === by));
-    const whoPool = Object.keys(WHO).filter((k) => !WHO[k].needs || active.has(WHO[k].needs));
+    const crowd = this.players.filter((p) => p.connected).length;
+    const whoPool = Object.keys(WHO).filter((k) => (!WHO[k].needs || active.has(WHO[k].needs)) && crowd >= (WHO[k].min ?? 0));
     const draw = (pool) => {
       const rest = [...pool], out = [];
       while (out.length < 3) out.push(rest.splice(Math.floor(this.rng() * rest.length), 1)[0]);

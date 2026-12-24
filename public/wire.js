@@ -2,7 +2,7 @@
 // Olaylar (çarpma, düşme...) seyrektir, karenin sonuna JSON olarak eklenir.
 // Doğrudan bağlantıda kareler kaybolabilir ya da sırası şaşabilir; bu yüzden her kare hangi arenadan
 // olduğunu (tour, 0-255) taşır.
-const HEAD = 11, PLAYER = 9, DECOY = 9, BOMB = 7;
+const HEAD = 12, PLAYER = 9, DECOY = 9, BOMB = 7, ROPE = 4;
 const text = { in: new TextEncoder(), out: new TextDecoder() };
 const pos = (v) => Math.max(-32767, Math.min(32767, Math.round(v * 10)));
 
@@ -16,13 +16,13 @@ export function newer(a, b) {
 
 // Herkese aynı giden kısım
 export function encode(s) {
-  const buf = new Uint8Array(HEAD + s.p.length * PLAYER + s.d.length * DECOY + s.b.length * BOMB);
+  const buf = new Uint8Array(HEAD + s.p.length * PLAYER + s.d.length * DECOY + s.b.length * BOMB + s.i.length * ROPE);
   const v = new DataView(buf.buffer);
   v.setUint8(0, s.still ? 1 : 0);
   v.setUint32(1, s.n);
   v.setUint16(5, s.R);
   v.setUint8(7, s.p.length); v.setUint8(8, s.d.length); v.setUint8(9, s.b.length);
-  v.setUint8(10, s.tour);
+  v.setUint8(10, s.tour); v.setUint8(11, s.i.length);
   let o = HEAD;
   for (const [id, x, y, r, flags, cd] of s.p) {
     v.setUint16(o, id); v.setInt16(o + 2, pos(x)); v.setInt16(o + 4, pos(y));
@@ -38,6 +38,7 @@ export function encode(s) {
     v.setUint16(o, id); v.setInt16(o + 2, pos(x)); v.setInt16(o + 4, pos(y)); v.setUint8(o + 6, Math.max(0, left / 10));
     o += BOMB;
   }
+  for (const [a, b] of s.i) { v.setUint16(o, a); v.setUint16(o + 2, b); o += ROPE; }
   return buf;
 }
 
@@ -51,7 +52,7 @@ export function withEvents(body, events) {
 
 export function decode(data) {
   const v = ArrayBuffer.isView(data) ? new DataView(data.buffer, data.byteOffset, data.byteLength) : new DataView(data);
-  const s = { t: 's', tour: v.getUint8(10), n: v.getUint32(1), R: v.getUint16(5), p: [], d: [], b: [], e: [] };
+  const s = { t: 's', tour: v.getUint8(10), n: v.getUint32(1), R: v.getUint16(5), p: [], d: [], b: [], i: [], e: [] };
   if (v.getUint8(0) & 1) s.still = true;
   let o = HEAD;
   for (let i = v.getUint8(7); i > 0; i--, o += PLAYER) {
@@ -63,6 +64,7 @@ export function decode(data) {
   for (let i = v.getUint8(9); i > 0; i--, o += BOMB) {
     s.b.push([v.getUint16(o), v.getInt16(o + 2) / 10, v.getInt16(o + 4) / 10, v.getUint8(o + 6) * 10]);
   }
+  for (let i = v.getUint8(11); i > 0; i--, o += ROPE) s.i.push([v.getUint16(o), v.getUint16(o + 2)]);
   if (o < v.byteLength) s.e = JSON.parse(text.out.decode(new Uint8Array(v.buffer, v.byteOffset + o, v.byteLength - o)));
   return s;
 }

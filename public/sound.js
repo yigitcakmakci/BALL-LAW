@@ -57,6 +57,7 @@ const SOUNDS = {
   tick: () => tone('square', 660, 660, 0.05, 0.12),
   go: () => tone('square', 990, 990, 0.2, 0.16),
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.2, 0.35, i * 0.1)),
+  shield: () => { tone('triangle', 700, 1900, 0.16, 0.4); noise(0.06, 3000, 0.3, 'bandpass'); },
   coin: () => { tone('triangle', 1180, 1180, 0.07, 0.3); tone('triangle', 1570, 1570, 0.25, 0.3, 0.07); },
   guilty: () => { tone('sawtooth', 220, 180, 0.25, 0.25); tone('sawtooth', 165, 120, 0.4, 0.25, 0.22); },
 };
