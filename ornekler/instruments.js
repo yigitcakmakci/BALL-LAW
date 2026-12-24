@@ -1,0 +1,289 @@
+// Çalgılar. Hiçbiri kayıt değil: davullar, teller ve tıkırtılar açılışta hesaplanıp belleğe yazılır,
+// nefesliler ve yaylılar çalınırken üretilir. Hepsi numaralı notayla (69 = la 440) çalışır.
+'use strict';
+
+const TAU = Math.PI * 2;
+const hz = (m) => 440 * 2 ** ((m - 69) / 12);
+
+function makeKit(ctx) {
+  const SR = ctx.sampleRate, cache = new Map();
+  const { sin, exp, max, min, abs, floor, tanh, random, PI } = Math;
+
+  // --- örnek üretimi ---------------------------------------------------------------
+
+  // Bir kez hesaplanır, sonra bellekten çalınır. En yüksek noktası 1'e eşitlenir.
+  function sample(key, seconds, fill) {
+    let b = cache.get(key);
+    if (b) return b;
+    b = ctx.createBuffer(1, floor(seconds * SR), SR);
+    const d = b.getChannelData(0), end = min(d.length, floor(SR * 0.006));
+    fill(d);
+    let top = 1e-9;
+    for (let i = 0; i < d.length; i++) top = max(top, abs(d[i]));
+    for (let i = 0; i < d.length; i++) d[i] /= top;
+    for (let i = 0; i < end; i++) d[d.length - 1 - i] *= i / end; // sonu çıtlamasın
+    cache.set(key, b);
+    return b;
+  }
+
+  // Vurulan cisim: [frekans, güç, sönme süresi] tınıları
+  function ring(d, list, at = 0) {
+    const s = floor(at * SR);
+    for (const [f, a, tau] of list) {
+      const w = (TAU * f) / SR, n = min(d.length - s, floor(tau * 9 * SR));
+      for (let i = 0; i < n; i++) d[s + i] += a * exp(-i / (tau * SR)) * sin(w * i);
+    }
+  }
+
+  // Gerilen deri: ses yukarıdan başlayıp oturur
+  function skin(d, from, to, settle, a, tau) {
+    let ph = 0;
+    for (let i = 0; i < d.length; i++) {
+      const t = i / SR;
+      ph += (TAU * (to + (from - to) * exp(-t / settle))) / SR;
+      d[i] += a * exp(-t / tau) * sin(ph) * min(1, i / 20);
+    }
+  }
+
+  function biquad(type, f, q = 0.7) {
+    const w = (TAU * min(f, SR * 0.45)) / SR, al = sin(w) / (2 * q), c = Math.cos(w), a0 = 1 + al;
+    const [b0, b1, b2] = { lp: [(1 - c) / 2, 1 - c, (1 - c) / 2], hp: [(1 + c) / 2, -1 - c, (1 + c) / 2], bp: [al, 0, -al] }[type];
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    return (x) => { const y = (b0 * x + b1 * x1 + b2 * x2 + 2 * c * y1 - (1 - al) * y2) / a0; x2 = x1; x1 = x; y2 = y1; y1 = y; return y; };
+  }
+
+  function hiss(d, a, tau, [type, f, q], at = 0) {
+    const s = floor(at * SR), filter = biquad(type, f, q), n = min(d.length - s, floor(tau * 9 * SR));
+    for (let i = 0; i < n; i++) d[s + i] += a * exp(-i / (tau * SR)) * filter(random() * 2 - 1);
+  }
+
+  // Çekilen tel (Karplus-Strong): gürültüyle dolu bir halka kendi üstünden geçtikçe tele benzer
+  function string(d, f, { ring: t60, bright, pick, a = 1, at = 0 }) {
+    const S = 0.5 * (1 - bright) + 0.01, total = SR / f - S, N = floor(total - 0.3), fr = total - N, C = (1 - fr) / (1 + fr);
+    const g = 10 ** (-3 / (f * t60)), line = new Float32Array(N), soft = biquad('lp', 900 + bright * 9000);
+    for (let i = 0; i < N; i++) line[i] = soft(random() * 2 - 1);
+    const comb = max(1, floor(N * pick)), raw = line.slice();
+    let mean = 0;
+    for (let i = 0; i < N; i++) { line[i] = raw[i] - raw[(i - comb + N) % N]; mean += line[i] / N; }
+    for (let i = 0; i < N; i++) line[i] -= mean;
+    let p = 0, prev = 0, ax = 0, ay = 0;
+    for (let i = floor(at * SR); i < d.length; i++) {
+      const x = line[p], low = (1 - S) * x + S * prev, y = C * low + ax - C * ay;
+      prev = x; ax = low; ay = y;
+      line[p] = y * g;
+      p = (p + 1) % N;
+      d[i] += x * a;
+    }
+  }
+
+  // Gövdenin (ahşabın) kendi tınısı
+  function body(d, list) {
+    const f = list.map(([hzs, q, a]) => [biquad('bp', hzs, q), a]);
+    for (let i = 0; i < d.length; i++) { let y = d[i]; for (const [b, a] of f) y += b(d[i]) * a; d[i] = y; }
+  }
+  const fadeBy = (d, tau) => { for (let i = 0; i < d.length; i++) d[i] *= exp(-i / (tau * SR)); };
+
+  // --- vurmalılar ------------------------------------------------------------------
+
+  const jingle = (d, at, a) => { ring(d, [[4310, 0.5], [5120, 0.6], [6270, 0.7], [7440, 0.6], [8650, 0.5], [9830, 0.4], [11200, 0.3]].map(([f, k]) => [f * (0.98 + random() * 0.04), k * a, 0.035 + random() * 0.05]), at); hiss(d, a * 1.1, 0.02, ['hp', 6500], at); };
+
+  const HITS = {
+    dum: [0.6, (d) => { skin(d, 185, 96, 0.016, 1, 0.13); ring(d, [[153, 0.35, 0.06], [214, 0.2, 0.04], [420, 0.12, 0.012]]); hiss(d, 0.5, 0.004, ['lp', 2200]); for (let i = 0; i < d.length; i++) d[i] = tanh(d[i] * 1.5); }],
+    tek: [0.25, (d) => { ring(d, [[640, 0.35, 0.03], [905, 0.8, 0.04], [1490, 0.7, 0.032], [2260, 0.6, 0.024], [3350, 0.4, 0.016], [4700, 0.25, 0.01]]); hiss(d, 1.1, 0.006, ['hp', 2600]); }],
+    ka: [0.2, (d) => { ring(d, [[560, 0.5, 0.022], [820, 0.7, 0.026], [1310, 0.5, 0.02], [2010, 0.35, 0.014]]); hiss(d, 0.8, 0.005, ['bp', 2400, 0.8]); }],
+    slap: [0.3, (d) => { ring(d, [[340, 0.7, 0.03], [780, 0.8, 0.025], [1180, 0.7, 0.02], [1900, 0.5, 0.015]]); hiss(d, 1.6, 0.012, ['bp', 1700, 0.6]); }],
+    davul: [1, (d) => { skin(d, 120, 61, 0.03, 1, 0.24); ring(d, [[97, 0.5, 0.12], [163, 0.25, 0.05]]); hiss(d, 0.7, 0.007, ['lp', 1400]); for (let i = 0; i < d.length; i++) d[i] = tanh(d[i] * 1.8); }],
+    cubuk: [0.15, (d) => { ring(d, [[410, 0.5, 0.02], [690, 0.4, 0.015]]); hiss(d, 1.4, 0.014, ['bp', 3300, 0.6]); }],
+    def: [0.4, (d) => { jingle(d, 0, 1); jingle(d, 0.021, 0.6); jingle(d, 0.05, 0.35); ring(d, [[230, 1.2, 0.025]]); }],
+    defSoft: [0.25, (d) => { jingle(d, 0, 1); jingle(d, 0.03, 0.3); }],
+    zil: [1.4, (d) => { ring(d, [[3130, 0.8, 0.35], [3138, 0.7, 0.33], [4720, 0.5, 0.22], [6480, 0.45, 0.16], [6497, 0.4, 0.15], [8230, 0.25, 0.09]]); hiss(d, 0.5, 0.003, ['hp', 5000]); }],
+    zilShut: [0.12, (d) => { ring(d, [[3130, 0.8, 0.02], [4720, 0.5, 0.016], [6480, 0.5, 0.012]]); hiss(d, 0.6, 0.004, ['hp', 5000]); }],
+    clap: [0.35, (d) => { for (let k = 0; k < 9; k++) { const at = random() * 0.03; hiss(d, 0.6 + random() * 0.4, 0.004, ['bp', 1000 + random() * 900, 1.1], at); } hiss(d, 0.5, 0.045, ['bp', 1350, 0.8], 0.02); }],
+    bell: [1.8, (d) => { ring(d, [[1760, 1, 0.5], [1764, 0.5, 0.45], [4850, 0.35, 0.2], [9500, 0.12, 0.06]]); hiss(d, 0.3, 0.002, ['hp', 4000]); }],
+    spoon: [0.5, (d) => { ring(d, [[2790, 0.9, 0.09], [2822, 0.5, 0.08], [5630, 0.6, 0.05], [8900, 0.3, 0.025]]); hiss(d, 0.4, 0.002, ['hp', 5000]); }],
+    stamp: [0.5, (d) => { skin(d, 150, 58, 0.02, 1, 0.09); hiss(d, 1.3, 0.016, ['lp', 1500]); hiss(d, 0.4, 0.05, ['bp', 700, 0.7], 0.012); ring(d, [[310, 0.4, 0.02]]); }],
+    zip: [0.62, (d) => { for (let k = 0, t = 0; k < 17; k++) { hiss(d, 0.5 + k * 0.025, 0.004, ['bp', 1700 + k * 130, 2.5], t); ring(d, [[1200 + k * 60, 0.25, 0.006]], t); t += 0.031 - k * 0.0008; } ring(d, [[190, 1, 0.03], [420, 0.6, 0.02]], 0.47); hiss(d, 1.2, 0.012, ['lp', 2600], 0.47); }],
+    tick: [0.08, (d) => { ring(d, [[1950, 0.8, 0.008], [4100, 0.5, 0.005]]); hiss(d, 0.6, 0.002, ['hp', 3000]); }],
+    tock: [0.09, (d) => { ring(d, [[1240, 0.9, 0.011], [2700, 0.4, 0.006]]); hiss(d, 0.5, 0.002, ['bp', 2200, 1]); }],
+    heart: [0.7, (d) => { skin(d, 82, 50, 0.03, 1, 0.075); ring(d, [[104, 0.3, 0.04]]); for (let i = 0; i < d.length; i++) d[i] = tanh(d[i] * 2.2); const soft = biquad('lp', 260); for (let i = 0; i < d.length; i++) d[i] = soft(d[i]); }],
+    far: [2.6, (d) => { ring(d, [[211, 0.8, 0.5], [337, 0.6, 0.42], [541, 0.5, 0.3], [788, 0.4, 0.24], [1127, 0.25, 0.15]]); const soft = biquad('lp', 900); for (let i = 0; i < d.length; i++) d[i] = soft(d[i]) * min(1, i / (SR * 0.02)); }],
+    impact: [2.4, (d) => { skin(d, 130, 41, 0.06, 1, 0.6); hiss(d, 0.8, 0.05, ['lp', 900]); ring(d, [[82, 0.5, 0.5], [123, 0.25, 0.3]]); for (let i = 0; i < d.length; i++) d[i] = tanh(d[i] * 1.7); }],
+    // Kalabalıktan "hey!": kalın, orta ve ince sekiz ses, "e" harfinin iki tınısından geçirilir
+    hey: [0.55, (d) => {
+      const raw = new Float32Array(d.length);
+      for (let v = 0; v < 8; v++) {
+        const base = [118, 126, 139, 152, 205, 224, 246, 262][v], late = random() * 0.035;
+        let ph = random();
+        for (let i = floor(late * SR); i < d.length; i++) {
+          const t = i / SR - late, f = base * (0.88 + 0.3 * sin(PI * min(1, t / 0.4)) + 0.01 * sin(TAU * 6 * t + v));
+          ph = (ph + f / SR) % 1;
+          raw[i] += (ph * 2 - 1 + (random() - 0.5) * 0.5) * min(1, t / 0.025) * exp(-max(0, t - 0.17) / 0.075);
+        }
+      }
+      const f1 = biquad('bp', 540, 4), f2 = biquad('bp', 1780, 7), f3 = biquad('bp', 2600, 6);
+      for (let i = 0; i < d.length; i++) d[i] = f1(raw[i]) * 1.2 + f2(raw[i]) * 0.8 + f3(raw[i]) * 0.4;
+    }],
+  };
+  // Daktilo tuşu: altı ayrı vuruş, makineli tüfek gibi duyulmasın
+  for (let k = 0; k < 6; k++) HITS[`key${k}`] = [0.1, (d) => { const j = 0.93 + k * 0.028; ring(d, [[1780 * j, 0.6, 0.009], [3260 * j, 0.6, 0.007], [5400 * j, 0.35, 0.004], [235, 0.8, 0.012]], 0.004); hiss(d, 0.4, 0.0015, ['hp', 3500]); hiss(d, 1.2, 0.005, ['bp', 3000 * j, 0.9], 0.004); }];
+  const hitBuffer = (name) => sample(name, ...HITS[name]);
+
+  const PLUCKS = {
+    pizz: [0.7, (d, f) => { string(d, f, { ring: 0.7, bright: 0.5, pick: 0.17 }); body(d, [[290, 2, 0.9], [470, 2, 0.6]]); fadeBy(d, 0.16); }],
+    bas: [1.1, (d, f) => { string(d, f, { ring: 1.4, bright: 0.45, pick: 0.2 }); body(d, [[110, 1.4, 0.8], [210, 2, 0.5]]); fadeBy(d, 0.32); }],
+    saz: [1.5, (d, f) => { string(d, f * 1.0012, { ring: 1.5, bright: 0.86, pick: 0.09 }); string(d, f * 0.9988, { ring: 1.5, bright: 0.86, pick: 0.09, at: 0.004, a: 0.8 }); string(d, f / 2, { ring: 1.2, bright: 0.8, pick: 0.09, at: 0.007, a: 0.3 }); body(d, [[380, 2, 0.6], [920, 2, 0.4]]); hiss(d, 0.25, 0.003, ['hp', 2500]); fadeBy(d, 0.55); }],
+    kanun: [1.7, (d, f) => { for (const [k, at] of [[1.0008, 0], [0.9992, 0.002], [1.0002, 0.004]]) string(d, f * k, { ring: 1.7, bright: 0.93, pick: 0.21, at }); fadeBy(d, 0.6); }],
+    metal: [1.3, (d, f) => { ring(d, [[f, 1, 0.42], [f * 2.76, 0.4, 0.13], [f * 5.4, 0.18, 0.05]]); hiss(d, 0.12, 0.002, ['hp', 3000]); }],
+  };
+  const pluckBuffer = (name, m) => sample(`${name}${m}`, PLUCKS[name][0], (d) => PLUCKS[name][1](d, hz(m)));
+
+  // --- kanallar --------------------------------------------------------------------
+
+  const gain = (v) => { const g = ctx.createGain(); g.gain.value = v; return g; };
+
+  function room(seconds, dark) {
+    const n = floor(SR * seconds), b = ctx.createBuffer(2, n, SR), c = ctx.createConvolver();
+    for (const ch of [0, 1]) {
+      const d = b.getChannelData(ch);
+      let low = 0;
+      for (let i = 0; i < n; i++) { const k = dark + (0.5 - dark) * exp((-5 * i) / n); low += ((random() * 2 - 1) - low) * k; d[i] = low * exp((-6.9 * i) / n) * min(1, i / (SR * 0.006)); }
+    }
+    c.buffer = b;
+    return c;
+  }
+
+  // Bir parçanın çalgı masası: her çalgının sesi, yönü, yankısı ve susturma düğmesi ayrı
+  function desk(target, { seconds, dark, wet }) {
+    // trim: parçanın genel düzeyi, out: durdururken kısılan uç
+    const trim = gain(1), out = gain(1), echo = room(seconds, dark), back = gain(wet), list = new Map();
+    echo.connect(back).connect(trim);
+    trim.connect(out).connect(target);
+    const strip = (name, vol, { pan = 0, send = 0.2 } = {}) => {
+      const input = gain(1), side = ctx.createStereoPanner(), level = gain(vol), aux = gain(send);
+      side.pan.value = pan;
+      input.connect(level).connect(side).connect(trim);
+      level.connect(aux).connect(echo);
+      const s = { name, input, level, vol, on: true, marks: [], mark: (t) => s.marks.push(t) };
+      s.mute = (off) => { s.on = !off; input.gain.setTargetAtTime(off ? 0 : 1, ctx.currentTime, 0.02); };
+      list.set(name, s);
+      return s;
+    };
+    let set = false;
+    const level = (v, t, tau) => { set ? trim.gain.setTargetAtTime(v, t, tau) : trim.gain.setValueAtTime(v, 0); set = true; }; // ilk notada gür başlamasın
+    return { out, level, strip, list };
+  }
+
+  // --- çalma -----------------------------------------------------------------------
+
+  function fire(s, buffer, t, v, rate = 1) {
+    const src = ctx.createBufferSource(), g = gain(v);
+    src.buffer = buffer;
+    src.playbackRate.value = rate;
+    src.connect(g).connect(s.input);
+    src.start(max(0, t));
+    s.mark(t);
+  }
+  const loose = (v) => v * (0.88 + random() * 0.24); // insan eli: her vuruş biraz farklı
+  const hit = (s, name, t, v = 1, rate = 1) => fire(s, hitBuffer(name === 'key' ? `key${floor(random() * 6)}` : name), t + random() * 0.004, loose(v), rate * (0.99 + random() * 0.02));
+  const pluck = (s, name, m, t, v = 1) => fire(s, pluckBuffer(name, m), t + random() * 0.003, loose(v));
+
+  const wave = (amps) => ctx.createPeriodicWave(new Float32Array(amps.length + 1), Float32Array.from([0, ...amps]));
+  const REEDS = {
+    // Klarnet: tek sayılı tınılar baskın, içi oyuk
+    klarnet: { wave: wave([1, 0.04, 0.6, 0.06, 0.36, 0.09, 0.2, 0.1, 0.13, 0.07, 0.08, 0.05, 0.05, 0.03, 0.03]), cut: 1500, open: 3200, air: 0.05, vib: 20, attack: 0.012 },
+    // Fagot: 500 Hz çevresi güçlü, burnundan konuşur
+    fagot: { wave: wave([0.5, 0.75, 1, 0.8, 0.42, 0.24, 0.2, 0.16, 0.1, 0.06, 0.04, 0.03]), cut: 900, open: 1500, air: 0.03, vib: 9, attack: 0.014 },
+    // Tuba
+    tuba: { wave: wave([1, 0.8, 0.5, 0.32, 0.2, 0.12, 0.07, 0.04]), cut: 260, open: 700, air: 0.01, vib: 0, attack: 0.018 },
+    // Mırlaton: arı gibi vızıldar
+    kalin: { wave: wave([1, 0.7, 0.62, 0.5, 0.42, 0.33, 0.26, 0.2, 0.15, 0.11, 0.08]), cut: 380, open: 1100, air: 0.03, vib: 7, attack: 0.05 },
+  };
+  let breath = null;
+
+  // Nefesli ezgi. notes: [{ m, d (sn), v, cut (notanın ne kadarı duyulur), slide, from }], m boşsa es
+  function reed(s, name, t, notes) {
+    const r = REEDS[name], o = ctx.createOscillator(), env = gain(0), lp = ctx.createBiquadFilter(), total = notes.reduce((a, n) => a + n.d, 0);
+    breath ??= sample('breath', 2, (d) => { for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1; });
+    o.setPeriodicWave(r.wave);
+    lp.type = 'lowpass'; lp.Q.value = 0.8; lp.frequency.value = r.cut;
+    const air = ctx.createBufferSource(), band = ctx.createBiquadFilter(), airGain = gain(r.air);
+    air.buffer = breath; air.loop = true; band.type = 'bandpass'; band.frequency.value = 2300; band.Q.value = 0.8;
+    air.connect(band).connect(airGain).connect(env);
+    o.connect(lp).connect(env).connect(s.input);
+    const lfo = ctx.createOscillator(), depth = gain(0);
+    lfo.frequency.value = 5.4 + random() * 0.5;
+    lfo.connect(depth).connect(o.detune);
+    let at = max(0, t), first = true;
+    for (const n of notes) {
+      if (n.m === null || n.m === undefined) { at += n.d; first = true; continue; }
+      const f = hz(n.m), v = loose(n.v ?? 0.8), len = n.d * (n.cut ?? 0.9), a = r.attack;
+      if (first || n.from) o.frequency.setValueAtTime(n.from ? hz(n.from) : f * 0.972, at);
+      o.frequency.setTargetAtTime(f, at + (n.from ? 0.035 : 0), n.slide ?? 0.009);
+      env.gain.setTargetAtTime(v, at, a);
+      env.gain.setTargetAtTime(v * 0.78, at + min(len * 0.5, 0.12), 0.09);
+      env.gain.setTargetAtTime((n.cut ?? 0.9) >= 1 ? v * 0.45 : 0, at + len - 0.012, 0.014);
+      lp.frequency.setTargetAtTime(r.cut + r.open * v, at, 0.02);
+      depth.gain.setTargetAtTime(0, at, 0.01);
+      if (len > 0.28 && r.vib) depth.gain.setTargetAtTime(r.vib, at + 0.14, 0.12);
+      s.mark(at);
+      at += n.d;
+      first = (n.cut ?? 0.9) < 0.75;
+    }
+    env.gain.setTargetAtTime(0, at - 0.012, 0.014);
+    for (const x of [o, air, lfo]) { x.start(max(0, t)); x.stop(at + 0.15); }
+    return total;
+  }
+
+  // Testere dişli sesler: akordeon, yaylı, korna, uğultu
+  function saws(s, type, midis, t, d, v, { cut, to = cut, spread = 7, attack = 0.01, release = 0.05, q = 0.7 }) {
+    const env = gain(0), lp = ctx.createBiquadFilter(), at = max(0, t);
+    lp.type = 'lowpass'; lp.Q.value = q;
+    lp.frequency.setValueAtTime(cut, at);
+    lp.frequency.exponentialRampToValueAtTime(to, at + d);
+    env.gain.setValueAtTime(0, at);
+    env.gain.linearRampToValueAtTime((loose(v) / Math.sqrt(midis.length)) * 0.5, at + attack);
+    env.gain.setTargetAtTime(0, at + d, release / 3);
+    lp.connect(env).connect(s.input);
+    for (const m of midis) for (const c of [-spread, spread]) {
+      const o = ctx.createOscillator();
+      o.type = type; o.frequency.value = hz(m); o.detune.value = c;
+      o.connect(lp);
+      o.start(at); o.stop(at + d + release * 3);
+    }
+    s.mark(at);
+  }
+
+  // Kabaran gürültü: gerilim yükselirken
+  function swell(s, t, d, v, from, to) {
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = gain(0);
+    breath ??= sample('breath', 2, (x) => { for (let i = 0; i < x.length; i++) x[i] = random() * 2 - 1; });
+    src.buffer = breath; src.loop = true;
+    f.type = 'bandpass'; f.Q.value = 3;
+    f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + d); g.gain.setTargetAtTime(0, t + d, 0.02);
+    src.connect(f).connect(g).connect(s.input);
+    src.start(t); src.stop(t + d + 0.2);
+    s.mark(t);
+  }
+
+  // Çalarken hesap yapıp takılmasın diye önceden hazırlanacaklar
+  function warm(hits, plucks) {
+    for (const h of hits) h === 'key' ? [0, 1, 2, 3, 4, 5].forEach((k) => hitBuffer(`key${k}`)) : hitBuffer(h);
+    for (const [name, list] of plucks) for (const m of list) pluckBuffer(name, m);
+  }
+
+  return { ctx, desk, hit, pluck, reed, saws, swell, warm };
+}
+
+// Çıkış: ani tepeleri yumuşatan sınırlayıcı
+function makeMaster(ctx, volume = 1) {
+  const glue = ctx.createDynamicsCompressor(), stop = ctx.createDynamicsCompressor(), g = ctx.createGain();
+  glue.threshold.value = -20; glue.ratio.value = 2.5; glue.attack.value = 0.012; glue.release.value = 0.2; glue.knee.value = 12;
+  stop.threshold.value = -5; stop.ratio.value = 20; stop.attack.value = 0.002; stop.release.value = 0.09; stop.knee.value = 0;
+  g.gain.value = volume;
+  const dip = ctx.createGain();
+  glue.connect(stop).connect(dip).connect(g).connect(ctx.destination);
+  // Silah sesi duyulunca müzik bir an geri çekilir
+  const duck = (t = ctx.currentTime) => { dip.gain.cancelScheduledValues(t); dip.gain.setTargetAtTime(0.2, t, 0.006); dip.gain.setTargetAtTime(1, t + 0.2, 0.18); };
+  return { input: glue, gain: g, duck };
+}

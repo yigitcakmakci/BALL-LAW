@@ -100,6 +100,7 @@ PvP Arena:
 - `public/main.js`, `public/render.js`: ekranlar ve çizim
 - `public/crowd.js`, `public/scenery.js`: SUMO'nun seyircileri ve arenaların çevresi
 - `public/night.js`: PvP haritalarının zemini, duvarları, ışığı ve havası
+- `ornekler/muzik.html`: oyuna henüz bağlanmamış müzik örnekleri; çift tıklayınca tarayıcıda açılır
 
 Testler: `npm test`
 
