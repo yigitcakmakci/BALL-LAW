@@ -52,7 +52,7 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 #hud {
   position: fixed; inset: 0; display: grid; gap: 0 20px;
   padding: max(14px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
-  grid: "bar stage laws" auto "scores stage laws" 1fr / minmax(190px, 250px) minmax(0, 1fr) minmax(230px, 310px);
+  grid: "bar stage laws" auto "scores stage laws" auto "bets stage laws" 1fr / minmax(190px, 250px) minmax(0, 1fr) minmax(230px, 310px);
   user-select: none; -webkit-user-select: none;
 }
 [data-phase=home] #hud, [data-phase=lobby] #hud, [data-phase=final] #hud { visibility: hidden; }
@@ -73,6 +73,18 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 #scores .out b { text-decoration: line-through; opacity: .65; }
 #scores .off { opacity: .45; }
 #scores button { min-height: 32px; padding: 0 9px; font-size: 16px; background: var(--pembe); }
+
+#scores .bettors { display: flex; gap: 3px; }
+#scores .bettors .dot { width: 11px; height: 11px; border: 2px solid var(--kagit); box-sizing: content-box; }
+
+#bets { grid-area: bets; align-self: start; margin-top: 14px; display: grid; gap: 6px; }
+#bets h3 { font-weight: 800; font-size: 20px; }
+#bets p { font-size: 17px; line-height: 1.2; }
+#bets div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#bets button { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 36px; padding: 2px 8px; font-size: 17px; border-color: transparent; }
+#bets button:hover:not(:disabled) { background: var(--sari); }
+#bets button:disabled { opacity: .4; }
+#bets button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 #laws { grid-area: laws; align-self: start; background: var(--kagit); color: var(--murekkep); padding: 14px 16px 16px; max-height: 100%; overflow: auto; }
 #laws h2 { font-weight: 800; font-size: 26px; border-bottom: 3px double var(--murekkep); padding-bottom: 4px; }
@@ -128,6 +140,7 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 .toast { background: var(--murekkep); color: #fff; padding: 5px 12px; animation: slip .2s both; }
 .toast.guilty { background: var(--kirmizi); font-weight: 800; font-size: 22px; }
 .toast.report { background: var(--pembe); color: var(--murekkep); }
+.toast.coin { background: var(--sari); color: var(--murekkep); }
 .toast.solved { background: var(--sari); color: var(--murekkep); font-weight: 800; font-size: 22px; }
 
 /* --- formlar: giriş, lobi, yasa yazma, sonuç --- */
@@ -187,6 +200,22 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 .card:hover:not(:disabled) { border-color: var(--murekkep); }
 .card:disabled { opacity: 1; }
 .card[aria-pressed=true] { border-color: var(--istampa); box-shadow: inset 0 0 0 3px var(--istampa); }
+.card.locked { opacity: .45; }
+.card.locked b { text-decoration: line-through; }
+.card.aim { border: 3px dashed var(--murekkep); padding: 11px 13px; }
+.bribe { display: grid; gap: 10px; border-top: 2px solid var(--murekkep); padding-top: 12px; }
+p + .bribe { border-top: 0; padding-top: 0; }
+.bribe .people { border-top: 1px solid var(--cizgi); }
+.bribe li { flex-wrap: wrap; gap: 4px 10px; padding: 5px 0; }
+.bribe .people b { flex: none; }
+.bribe .people span { flex: 1 1 200px; font: 700 16px/1.25 var(--daktilo); color: var(--murekkep); }
+.bribe strong { font-weight: 800; white-space: nowrap; }
+.bribe li button { background: var(--pembe); font-weight: 800; }
+.deal { display: grid; grid-template-columns: 2fr 3fr auto; gap: 10px; background: #e4ebe9; padding: 12px; }
+.deal .law { grid-column: 1 / -1; font: 700 18px/1.3 var(--daktilo); }
+.deal div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.deal div button { padding: 6px 4px; }
+.deal [aria-pressed=true] { border-color: var(--istampa); box-shadow: inset 0 0 0 2px var(--istampa); color: var(--istampa); font-weight: 800; }
 .draft { font: 700 22px/1.5 var(--daktilo); text-align: center; border-block: 3px double var(--murekkep); padding: 12px 0; }
 .draft .y { background: var(--sari); padding: 1px 6px; }
 .draft .p { background: var(--pembe); padding: 1px 6px; }
@@ -238,10 +267,10 @@ input::placeholder { color: #6d7b79; opacity: 1; }
   #stick i::after { content: ""; position: absolute; inset: 24px; border-radius: 50%; background: var(--kagit); transform: translate(var(--x, 0), var(--y, 0)); }
   #dash { align-self: center; width: 116px; height: 116px; border-radius: 50%; border: 0; background: var(--sari); font-weight: 800; font-size: 26px; touch-action: none; }
   #dash:active { transform: scale(.94); }
-  .ghost #dash { visibility: hidden; }
+  .ghost #touch { visibility: hidden; }
 }
 @media (pointer: coarse) and (orientation: landscape) {
-  #hud { grid: "bar stage laws" auto "scores stage laws" 1fr / 150px minmax(0, 1fr) 190px; gap: 0 8px; padding-block: 8px; }
+  #hud { grid: "bar stage laws" auto "scores stage laws" auto "bets stage laws" 1fr / 150px minmax(0, 1fr) 190px; gap: 0 8px; padding-block: 8px; }
   #touch { position: fixed; inset: auto 14px 8px; min-height: 0; height: 130px; pointer-events: none; }
   #stick { flex: 0 0 34%; pointer-events: auto; }
   #dash { pointer-events: auto; width: 104px; height: 104px; }
@@ -255,6 +284,13 @@ input::placeholder { color: #6d7b79; opacity: 1; }
   #scores li { min-height: 23px; font-size: 15px; gap: 6px; }
   #scores .ping { font-size: 12px; }
   #scores strong { font-size: 17px; }
+  #bets { margin-top: 0; gap: 2px; }
+  #bets h3, #bets p { font-size: 14px; line-height: 1.1; }
+  #bets div { gap: 3px; }
+  /* adlar hemen üstteki puan tablosunda, düğmeye yalnızca renk sığar */
+  #bets div { grid-template-columns: repeat(4, 1fr); }
+  #bets button { min-height: 34px; padding: 0; justify-content: center; }
+  #bets button span { font-size: 0; }
   #scores button { min-height: 22px; font-size: 13px; padding: 0 6px; }
   #scores .dot { width: 11px; height: 11px; }
   #laws { padding: 6px 10px; }
@@ -295,6 +331,14 @@ input::placeholder { color: #6d7b79; opacity: 1; }
   #scores li:not(.me) .ping { display: none; }
   #scores .ping { font-size: 13px; }
   #scores button { min-height: 28px; }
+  #bets { grid-area: touch; margin: 0; padding: 4px 0; align-content: start; }
+  #bets div { grid-template-columns: repeat(3, 1fr); }
+  #bets button { min-height: 44px; }
+  .deal { grid-template-columns: 1fr; }
+  .bribe li button { flex: 1 0 100%; }
+  .lobby .col { display: contents; }
+  .lobby .how { order: 1; } /* başlat düğmesi ilk ekranda kalsın */
+  .deal .law { grid-column: auto; }
   #laws { padding: 4px 10px; align-self: end; width: 100%; max-height: 30dvh; }
   #laws h2 { display: none; }
   #laws p { padding: 0; }

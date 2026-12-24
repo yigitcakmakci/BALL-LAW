@@ -86,7 +86,7 @@ test('kural yoksa atılan oyuncu rakibi iter ve düşüren olarak sayılır', ()
   run(a, 0.6);
   assert.ok(a.over);
   assert.deepEqual(a.order, [2, 1]);
-  assert.deepEqual(a.falls[0], { id: 2, killer: 1, rule: null });
+  assert.deepEqual(a.falls[0], { id: 2, killer: 1, rule: null, at: a.falls[0].at });
 });
 
 test('düşüş, onu tetikleyen yasaya yazılır', () => {

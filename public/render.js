@@ -220,6 +220,8 @@ export class Renderer {
   draw(now, dt, { room, meId }) {
     const { ctx } = this;
     this.meId = meId;
+    const bet = room?.players.find((p) => p.id === meId)?.bet;
+    this.betOn = bet?.won === null ? bet.on : null; // hayaletin bahis oynadığı kişi
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.w, this.h);
     this.colors = new Map(room?.players.map((p) => [p.id, p.color]));
@@ -413,6 +415,8 @@ export class Renderer {
 
   drawName(p, name, mine) {
     this.label(mine ? `▼ ${name}` : name, p.x, p.y - p.r - 14, mine ? 16 : 14, INK, mine ? 800 : 600);
+    // Sahte kopyada da yazar, yoksa hangisinin gerçek olduğu belli olurdu
+    if (p.who === this.betOn) this.label('bahsin', p.x, p.y + p.r + 14 + 14 / this.view.s, 15, '#4b2ba0', 800);
   }
 
   drawFallers(dt) {

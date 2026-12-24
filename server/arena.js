@@ -33,7 +33,7 @@ export class Arena {
     this.radius = ARENA_R;
     this.over = false;
     this.order = []; // elenme sırası, kazanan en sonda
-    this.falls = []; // { id, killer, rule }
+    this.falls = []; // { id, killer, rule, at }
     this.events = [];
     this.queue = [];
     this.bombs = [];
@@ -281,7 +281,7 @@ export class Arena {
     let rule = null;
     if (p.lastRule && this.t - p.lastRule.t < 2.5) rule = p.lastRule.rule;
     else if (killer?.sizeRule) rule = killer.sizeRule; // büyüten yasa sayesinde itti
-    const fall = { id: p.id, killer: killer?.id ?? null, rule };
+    const fall = { id: p.id, killer: killer?.id ?? null, rule, at: this.t };
     this.falls.push(fall);
     this.events.push([
       'f', p.id, Math.round(p.x), Math.round(p.y), fall.killer, rule?.id ?? null,

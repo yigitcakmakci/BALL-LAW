@@ -34,6 +34,8 @@ export const MAX_RULES = 7;
 export const MAX_CHAIN = 5;
 export const GUESS_POINTS = 2; // gizli maddeyi ilk çözene
 export const APPEAL_COST = 2; // davayı kaybedenden
+export const BRIBE_MAX = 3; // tek teklifte en çok
+export const BET_POINTS = 2; // sıradaki düşeni bilen hayalete; iki kişi kaldıysa 1
 
 export const ARENA_R = 500;
 export const EDGE_ZONE = 0.78; // yarıçapın bu oranından sonrası "kenar"

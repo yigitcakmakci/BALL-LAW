@@ -21,7 +21,7 @@ function table(names, options) {
 // by yasayı yazar, oda sonraki turun geri sayımına geçer
 function write(room, by, who, what, secret = false) {
   room.phase = 'picking';
-  room.pick = { by: by.id, who: [who, 'dash', 'hit'], what: [what, 'ice', 'bomb'], blocked: [], blank: false, secret, full: false, sel: { who: null, what: null, drop: null } };
+  room.pick = { by: by.id, who: [who, 'dash', 'hit'], what: [what, 'ice', 'bomb'], blocked: [], blank: false, secret, full: false, sel: { who: null, what: null, drop: null }, offers: [], deal: null };
   room.handle(by, { t: 'sel', who, what });
 }
 const enact = (room, by) => { room.handle(by, { t: 'enact' }); return room.rules.at(-1); };
@@ -159,7 +159,7 @@ test('tarafsız insan yoksa botlar oy verir, kimse yoksa dava açılmaz', () => 
 });
 
 test('rastgele dava, oy ve tahmin yağmurunda her maç 10. tura ulaşır', () => {
-  let cases = 0, solved = 0, secrets = 0;
+  let cases = 0, solved = 0, secrets = 0, offers = 0, bribes = 0, bets = 0;
   for (let game = 0; game < 25; game++) {
     const { room, people } = table(['Ayşe', 'Barış', 'Can']);
     for (let i = 0; i < 2; i++) room.addBot();
@@ -170,12 +170,30 @@ test('rastgele dava, oy ve tahmin yağmurunda her maç 10. tura ulaşır', () =>
         if (Math.random() < 0.3) room.handle(p, { t: 'appeal', id });
         if (Math.random() < 0.4) room.handle(p, { t: 'guess', id, who: any(Object.keys(WHO)) });
         if (Math.random() < 0.7) room.handle(p, { t: 'vote', cancel: Math.random() < 0.5 });
+        const { pick } = room;
+        if (pick && Math.random() < 0.8) {
+          const kind = any(['who', 'what']), before = pick.offers.length;
+          room.handle(p, { t: 'offer', kind, card: any(pick[kind]), want: Math.random() < 0.5, points: any([1, 2, 3]) });
+          if (pick.offers.length > before) offers++;
+        }
+        if (pick?.offers.length && Math.random() < 0.5) {
+          const sum = room.players.reduce((s, q) => s + q.score, 0);
+          room.handle(p, { t: 'accept', id: any(pick.offers).id });
+          assert.equal(room.players.reduce((s, q) => s + q.score, 0), sum, 'rüşvet puan üretmez');
+          if (pick.deal) assert.ok(room.options(pick.deal).length > 0, 'yazılabilecek yasa kalır');
+        }
       }
     };
     room.runLoop = function () {
       noise();
-      while (!this.arena.over) this.arena.step();
-      for (const f of this.arena.falls) this.scoreFall(f);
+      for (let seen = 0; !this.arena.over || seen < this.arena.falls.length;) {
+        this.arena.step();
+        for (const f of this.arena.falls.slice(seen)) { this.scoreFall(f); this.settleBets(f); }
+        seen = this.arena.falls.length;
+        this.botBets();
+        if (this.arena.tick % 40 === 0) for (const p of people) this.handle(p, { t: 'bet', on: any(this.players).id });
+      }
+      for (const [id, b] of this.bets) { assert.ok(b.won !== null && b.on !== id); bets++; }
       this.endRound();
     };
     room.start(people[0]);
@@ -193,7 +211,136 @@ test('rastgele dava, oy ve tahmin yağmurunda her maç 10. tura ulaşır', () =>
     cases += people.filter((p) => p.appealed).length;
     secrets += room.history.filter((r) => r.wasSecret).length;
     solved += room.history.filter((r) => r.solvedBy).length;
+    bribes += room.history.filter((r) => r.bribe).length;
     room.close();
   }
-  assert.ok(cases > 25 && secrets > 25 && solved > 5, `dava ${cases}, gizli ${secrets}, çözülen ${solved}`);
+  const tally = { cases, secrets, solved, offers, bribes, bets };
+  assert.ok(cases > 25 && secrets > 25 && solved > 5 && offers > 50 && bribes > 25 && bets > 100, JSON.stringify(tally));
+});
+
+test('rüşvet: puan hemen geçer, yazan anlaşmaya uymak zorunda kalır', () => {
+  const { room, people: [a, b, c] } = table(['Ayşe', 'Barış', 'Can']);
+  room.start(a);
+  b.score = 2; c.score = 9;
+  write(room, a, 'edge', 'grow');
+  const offer = (p, card, points, want = false, kind = 'what') => room.handle(p, { t: 'offer', kind, card, want, points });
+  offer(a, 'bomb', 1); // yazan kendine teklif veremez
+  offer(b, 'bomb', 3); // elindekinden fazla
+  offer(c, 'bomb', 4); // sınırdan fazla
+  offer(c, 'pull', 1); // elde olmayan kart
+  for (const bad of [0, -2, 1.5, '1', null]) offer(c, 'bomb', bad);
+  room.handle(c, { t: 'offer', kind: '__proto__', card: 'x', want: true, points: 1 });
+  assert.deepEqual(room.pick.offers, []);
+
+  offer(b, 'grow', 1);
+  const stale = room.pick.offers[0].id;
+  offer(b, 'grow', 2);
+  offer(c, 'bomb', 3, true);
+  assert.deepEqual(a.view.pick.offers.map((o) => [o.by, o.card, o.points]), [[b.id, 'grow', 2], [c.id, 'bomb', 3]], 'yenisi eskisinin yerine geçer');
+  room.handle(a, { t: 'accept', id: stale });
+  room.handle(c, { t: 'accept', id: room.pick.offers[1].id });
+  assert.equal(room.pick.deal, null, 'değişmiş teklif ve başkasının kabulü geçersiz');
+  room.handle(c, { t: 'offer', cancel: true });
+  assert.equal(room.pick.offers.length, 1);
+  offer(c, 'ice', 1);
+
+  room.handle(a, { t: 'accept', id: room.pick.offers[0].id });
+  assert.deepEqual([a.score, b.score, c.score], [2, 0, 9]);
+  assert.equal(room.pick.sel.what, null, 'yasaklanan seçim kalkar');
+  room.handle(a, { t: 'sel', what: 'grow' });
+  room.handle(a, { t: 'enact' });
+  assert.equal(room.phase, 'picking', 'yasaklanan kart yazılamaz');
+  offer(c, 'ice', 3);
+  assert.deepEqual(room.pick.offers, [], 'anlaşmadan sonra teklif kapanır');
+  for (let i = 0; i < 40; i++) assert.ok(room.options(room.pick.deal).every((o) => o.what !== 'grow'));
+  room.handle(a, { t: 'sel', what: 'ice' });
+  const rule = enact(room, a);
+  assert.deepEqual([rule.what, rule.bribe], ['ice', { name: 'Barış', points: 2 }]);
+  room.close();
+});
+
+test('rüşvet: "olsun" anlaşması süre dolunca ve boş kartta da geçerli, ödeyemeyenin teklifi düşer', () => {
+  const { room, people: [a, b, c] } = table(['Ayşe', 'Barış', 'Can']);
+  room.start(a);
+  b.score = c.score = 3;
+  write(room, a, 'edge', 'grow', true);
+  room.handle(b, { t: 'offer', kind: 'who', card: 'edge', want: true, points: 1 });
+  assert.deepEqual(room.pick.offers, [], 'gizli maddede sarı karta teklif verilmez');
+  room.pick.blank = true;
+  room.handle(b, { t: 'offer', kind: 'what', card: 'bomb', want: true, points: 3 });
+  room.handle(c, { t: 'offer', kind: 'what', card: 'ice', want: true, points: 2 });
+  b.score = 1;
+  room.handle(a, { t: 'accept', id: room.pick.offers[0].id });
+  assert.deepEqual([room.pick.deal, room.pick.offers.length, a.score], [null, 1, 0]);
+  room.handle(a, { t: 'accept', id: room.pick.offers[0].id });
+  assert.equal(room.pick.sel.what, 'ice');
+  room.handle(a, { t: 'enact', text: 'Rüşveti yiyip kaçarım' });
+  assert.equal(room.rules.length, 0, 'boş kartla anlaşmadan kaçılamaz');
+  room.enactRandom();
+  assert.equal(room.rules[0].what, 'ice');
+
+  // Engellenmiş eşleşmeler yüzünden yazılacak yasa bırakmayan istek alınmaz
+  write(room, a, 'edge', 'grow');
+  room.pick.blocked = ['edge', 'dash', 'hit'].map((w) => `${w}+bomb`);
+  room.handle(c, { t: 'offer', kind: 'what', card: 'bomb', want: true, points: 1 });
+  assert.deepEqual(room.pick.offers, []);
+  room.close();
+});
+
+test('rüşvet: bot en yüksek teklifi kabul eder', () => {
+  const { room, people: [a, b] } = table(['Ayşe', 'Barış']);
+  const bot = room.addBot();
+  room.start(a);
+  a.score = b.score = 3;
+  room.startPick([bot.id, a.id, b.id]);
+  assert.equal(room.pick.total, room.timing.botBribe, 'teklif verecek kişi varsa bot bekler');
+  const [x, y] = room.pick.what;
+  room.handle(a, { t: 'offer', kind: 'what', card: x, want: true, points: 1 });
+  room.handle(b, { t: 'offer', kind: 'what', card: y, want: true, points: 3 });
+  room.go();
+  assert.deepEqual([room.rules[0].what, a.score, b.score, bot.score], [y, 3, 0, 3]);
+  room.close();
+});
+
+test('hayalet bahsi: sıradaki düşeni bilen puan alır, son andaki sayılmaz', () => {
+  const { room, people: [a, b, c, d, e] } = table(['Ayşe', 'Barış', 'Can', 'Deniz', 'Ece']);
+  room.start(a);
+  room.go();
+  const { arena } = room;
+  let seen = 0;
+  const wait = (s) => { arena.t += s; };
+  const fall = (...who) => {
+    arena.t += 0.01;
+    for (const p of who) arena.eliminate(arena.byId.get(p.id));
+    for (const f of arena.falls.slice(seen)) { room.scoreFall(f); room.settleBets(f); }
+    seen = arena.falls.length;
+  };
+  const bet = (p, on) => room.handle(p, { t: 'bet', on: on?.id });
+  bet(a, b);
+  assert.equal(room.bets.size, 0, 'hayattayken bahis yok');
+  fall(a);
+  for (const bad of [a, null, { id: 'x' }, { id: 99 }]) bet(a, bad);
+  assert.equal(room.bets.size, 0);
+  bet(a, b);
+  bet(a, c);
+  assert.deepEqual(d.view.players.find((p) => p.id === a.id).bet, { on: b.id, pays: 2, won: null }, 'tek bahis, herkes görür');
+  wait(0.5);
+  fall(c);
+  assert.equal(room.bets.size, 0, 'son saniyedeki bahis geri verilir');
+  assert.match(a.toasts.at(-1), /son anda/);
+  bet(a, b);
+  bet(c, d);
+  wait(2);
+  fall(b);
+  assert.deepEqual([a.score, c.score, room.bets.get(c.id).won], [2, 0, false]);
+  bet(a, d);
+  assert.equal(room.bets.get(a.id).on, b.id, 'turda tek bahis');
+  bet(b, d);
+  assert.equal(room.bets.get(b.id).pays, 1, 'iki kişi kaldıysa 1 puan');
+  wait(2);
+  fall(d);
+  assert.deepEqual([b.score, e.score], [1, 0]);
+  room.prepare();
+  assert.equal(room.bets.size, 0, 'her tur baştan');
+  room.close();
 });
