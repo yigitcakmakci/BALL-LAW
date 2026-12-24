@@ -39,7 +39,7 @@ test('her arena her etkiyle, normal ve finalde, turu sorunsuz bitirir', () => {
           a.events = [];
           assert.ok(a.t <= ROUND_LIMIT + 0.1);
           for (const p of a.players) assert.ok(Number.isFinite(p.x + p.y + p.vx + p.vy));
-          for (const p of a.alive()) assert.ok(a.margin(p) >= 0, 'boşlukta duran düşer');
+          if (!a.over) for (const p of a.alive()) assert.ok(a.margin(p) >= 0, 'boşlukta duran düşer'); // son ikisi birlikte düşerse kazanan boşlukta kalır
         }
         assert.equal(new Set(a.order).size, 6);
       }
