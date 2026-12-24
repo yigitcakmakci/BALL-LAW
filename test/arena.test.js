@@ -134,3 +134,21 @@ test('hayalet yalnızca elendikten sonra ve aralıklı itebilir', () => {
   assert.ok(p.vx > 50);
   assert.equal(a.ghostPush(1, p.x, p.y), false);
 });
+
+test('atılarak vurulan savrulur, karşılıklı atılışta ikisi de geri uçar', () => {
+  const duel = (both, gap = 130) => {
+    const a = new Arena({ players: [{ id: 1 }, { id: 2 }], rng: () => 0.5 }), [p, q] = a.players;
+    Object.assign(p, { x: -gap / 2, y: 0, fx: 1, fy: 0 });
+    Object.assign(q, { x: gap / 2, y: 0, fx: -1, fy: 0 });
+    a.setInput(1, 1, 0);
+    a.setInput(2, -1, 0);
+    a.pressDash(1);
+    if (both) a.pressDash(2);
+    let left = 0, right = 0;
+    for (let i = 0; i < 55; i++) { a.step(); left = Math.min(left, p.x); right = Math.max(right, q.x); }
+    return [left, right];
+  };
+  assert.ok(duel(false)[1] > 180, 'karşı koyan rakip savrulur');
+  const [left, right] = duel(true);
+  assert.ok(left < -120 && right > 120, `${left} / ${right}`);
+});

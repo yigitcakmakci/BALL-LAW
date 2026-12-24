@@ -11,6 +11,9 @@ const ACCEL = 1700;
 const DAMP = 4.2;
 const DASH_SPEED = 620;
 const DASH_COOLDOWN = 1.1;
+const DASH_TIME = 0.42; // atılış bu süre içinde çarparsa savurur
+const KNOCK = 650; // atılarak vurulanın çarpma yönündeki hızı en az bu olur
+const SLIDE = 0.2; // vurulan bu süre tutunamaz
 const HIT_SPEED = 140; // bundan yavaş temaslar "çarpma" sayılmaz
 const MAX_SPEED = 1500;
 const CHAIN_DELAY = 0.18; // zincir adımları gözle takip edilebilsin
@@ -115,21 +118,22 @@ export class Arena {
     if (dx || dy) { const l = len(dx, dy); b.fx = dx / l; b.fy = dy / l; }
 
     const speed = b.size ** -0.45 * (b.boost > 0 ? 1.3 : 1);
-    const accel = (ice ? 760 : ACCEL) * speed;
+    const loose = b.slide > 0;
+    const accel = (ice ? 760 : ACCEL) * speed * (loose ? 0.35 : 1);
     b.vx += dx * accel * TICK;
     b.vy += dy * accel * TICK;
 
     if (b.dashBuffer > 0 && b.dashCd <= 0) {
       b.dashBuffer = 0;
       b.dashCd = DASH_COOLDOWN;
-      b.dashT = 0.28;
+      b.dashT = DASH_TIME;
       b.vx += b.fx * DASH_SPEED;
       b.vy += b.fy * DASH_SPEED;
       this.events.push(['d', b.id]);
       if (!b.decoy) this.fire('dash', b);
     }
 
-    const k = Math.exp(-(ice ? 1.2 : DAMP) * TICK);
+    const k = Math.exp(-(ice ? 1.2 : loose ? 1.6 : DAMP) * TICK);
     b.vx *= k;
     b.vy *= k;
     const v = len(b.vx, b.vy);
@@ -140,7 +144,7 @@ export class Arena {
     // büyüklük yavaşça normale döner
     b.size += (1 - b.size) * TICK * 0.16;
     if (Math.abs(b.size - 1) < 0.12) b.sizeRule = null;
-    for (const key of ['ice', 'reverse', 'boost', 'dashT', 'dashCd', 'dashBuffer']) {
+    for (const key of ['ice', 'reverse', 'boost', 'slide', 'dashT', 'dashCd', 'dashBuffer']) {
       if (b[key] > 0) b[key] -= TICK;
     }
   }
@@ -179,17 +183,16 @@ export class Arena {
         b.vx += (jb / mb) * nx; b.vy += (jb / mb) * ny;
         if (closing < HIT_SPEED) continue;
 
-        const [hitter, victim, dir] = toB >= toA ? [a, b, 1] : [b, a, -1];
-        if (hitter.dashT > 0) {
-          const extra = 300 * clamp(Math.sqrt(mass(hitter) / mass(victim)), 0.4, 2);
-          victim.vx += nx * dir * extra;
-          victim.vy += ny * dir * extra;
-        }
+        const [hitter, victim] = toB >= toA ? [a, b] : [b, a];
+        // İkisi birden atıldıysa ikisi de savrulur
+        const dashA = a.dashT > 0, dashB = b.dashT > 0;
+        if (dashA) knock(a, b, nx, ny);
+        if (dashB) knock(b, a, -nx, -ny);
         this.markHit(victim, hitter);
         if (Math.min(toA, toB) > HIT_SPEED) this.markHit(hitter, victim);
         this.events.push([
           'h', Math.round(a.x + nx * radius(a)), Math.round(a.y + ny * radius(a)),
-          Math.round(closing), hitter.owner ?? hitter.id, victim.id,
+          Math.round(closing) + (dashA || dashB ? 600 : 0), hitter.owner ?? hitter.id, victim.id,
         ]);
         if (!hitter.decoy) this.fire('hit', hitter);
       }
@@ -442,7 +445,7 @@ export class Arena {
 function makeBody(props) {
   return {
     x: 0, y: 0, vx: 0, vy: 0, fx: 1, fy: 0, ix: 0, iy: 0,
-    size: 1, sizeRule: null, ice: 0, reverse: 0, boost: 0,
+    size: 1, sizeRule: null, ice: 0, reverse: 0, boost: 0, slide: 0,
     dashT: 0, dashCd: 0, dashBuffer: 0, stillT: 0, nearEdge: false,
     alive: true, lastHit: null, lastRule: null, cool: {}, ghostReady: 0, thinkAt: 0, adaptAt: 0,
     ...props,
@@ -451,3 +454,11 @@ function makeBody(props) {
 
 const radius = (b) => BASE_R * b.size;
 const mass = (b) => b.size * b.size;
+
+// Atılan, çarptığını (nx, ny) yönünde savurur. Ağır olan zor savrulur.
+function knock(from, to, nx, ny) {
+  const want = KNOCK * clamp(Math.sqrt(mass(from) / mass(to)), 0.45, 1.5);
+  const add = want - (to.vx * nx + to.vy * ny);
+  if (add > 0) { to.vx += nx * add; to.vy += ny * add; }
+  to.slide = SLIDE;
+}

@@ -125,6 +125,7 @@ export class Renderer {
     if (type === 'h') {
       const [, x, y, power, who, other] = e;
       this.splat(x, y, this.color(who), Math.min(power / 90, 9));
+      if (power > 900) this.rings.push({ x, y, from: 12, to: 80, color: this.color(who), life: 0.28, t: 0, w: 9 }); // atılarak vuruş
       // Kamera yalnızca kendi çarpışmalarında, darbenin yönünde esner
       const mine = (who === this.meId || other === this.meId) && at(this.meId);
       if (mine) this.kick(mine[0] - x, mine[1] - y, Math.min(5, power / 200));
