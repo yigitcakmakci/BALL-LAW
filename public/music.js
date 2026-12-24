@@ -1,7 +1,5 @@
 // Besteler. Üçü de aynı ezgiden çıkar: "kay-be-den ku-ral ko-yar" yedi hecedir, ezginin her ölçüsü bu yedi heceyi söyler.
 // Menüde 4/4 yürür, SUMO'da son hece bir vuruş uzayınca kendiliğinden 9/8 olur, PvP'de yarı hızda ve pesten duyulur.
-'use strict';
-
 const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const midi = (n) => { const [, l, a, o] = /^([A-G])(#|b)?(\d)$/.exec(n); return STEP[l] + (a === '#') - (a === 'b') + 12 * (Number(o) + 1); };
 // "A4 D5:2 -:4" -> sekizlik cinsinden notalar
@@ -58,35 +56,45 @@ function shift(m, k, scale) {
 const nine = (notes) => notes.map((n, i) => (i === notes.length - 1 ? { ...n, d: n.d + 1 } : n));
 const chance = (p) => Math.random() < p;
 
+// Dinleme sayfası p.words verirse, çalınan heceler oraya yazılır
+function sing7(p, notes, at) { p.words?.push(...notes.filter((n) => n.m !== null).map((n, k) => ({ t: at(n.at), k, m: n.m }))); }
+
 // Notaların ölçü içindeki yerini de ekler
 function placed(notes) { let at = 0; return notes.map((n) => { const x = { ...n, at }; at += n.d; return x; }); }
+
+// Parçanın mekânı ve çalmadan önce hazırlanması gereken sesleri
+export const NEEDS = {
+  menu: {
+    room: { seconds: 1.3, dark: 0.22, wet: 0.55 }, hits: ['key', 'zip', 'bell', 'stamp'],
+    plucks: [['bas', [33, 34, 36, 38, 39, 41, 42, 43, 45, 46, 48, 50]], ['pizz', [50, 51, 53, 54, 55, 57, 58, 60, 62, 63, 65, 66, 67, 69, 70, 72, 74, 75]], ['metal', [74, 75, 78, 79, 81, 82, 86]]],
+  },
+  sumo: {
+    room: { seconds: 1, dark: 0.28, wet: 0.45 }, hits: ['dum', 'tek', 'ka', 'slap', 'def', 'defSoft', 'zil', 'zilShut', 'davul', 'cubuk', 'clap', 'key', 'bell', 'hey'],
+    plucks: [['saz', [50, 51, 53, 54, 55, 57, 58, 60, 62, 63]], ['kanun', [65, 66, 67, 69, 70, 72, 74, 75, 77, 78, 79]]],
+  },
+  pvp: { room: { seconds: 3.4, dark: 0.07, wet: 0.7 }, hits: ['davul', 'stamp', 'tick', 'tock', 'heart', 'far', 'impact'], plucks: [] },
+};
 
 // --- ANA MENÜ ----------------------------------------------------------------------
 
 function menuPiece(kit, target) {
-  const desk = kit.desk(target, { seconds: 1.3, dark: 0.22, wet: 0.55 }), { hit, pluck, reed, saws } = kit;
-  const p = { style: 'daire', words: [] };
-  const DAIRE = {
+  const desk = kit.desk(target, NEEDS.menu.room), { hit, pluck, reed, saws } = kit;
+  const p = {};
+  const s = {
     daktilo: desk.strip('Daktilo', 0.56, { pan: 0.35, send: 0.12 }), damga: desk.strip('Damga ve zil', 0.75, { send: 0.3 }),
     pizz: desk.strip('Yaylılar (çekme)', 0.42, { pan: -0.15, send: 0.3 }), bas: desk.strip('Bas', 0.5, { send: 0.1 }),
     fagot: desk.strip('Fagot', 0.3, { pan: -0.25, send: 0.25 }), klarnet: desk.strip('Klarnet', 0.24, { pan: 0.15, send: 0.35 }), metal: desk.strip('Metalofon', 0.34, { pan: 0.4, send: 0.45 }),
   };
-  const KIRAAT = {
-    saz: desk.strip('Bağlama', 0.5, { pan: -0.1, send: 0.25 }), akordeon: desk.strip('Akordeon', 0.42, { pan: 0.3, send: 0.3 }), basK: desk.strip('Kontrbas', 0.6, { send: 0.1 }),
-    darbuka: desk.strip('Darbuka', 0.34, { pan: -0.3, send: 0.2 }), kasik: desk.strip('Çay kaşığı', 0.38, { pan: 0.45, send: 0.3 }), klarnetK: desk.strip('Klarnet solo', 0.2, { pan: 0.1, send: 0.4 }),
-  };
-  const styles = { daire: Object.values(DAIRE), kiraat: Object.values(KIRAAT) };
-  const FORM = { daire: ['I', 'A', 'A', 'B', 'T', 'A'], kiraat: ['A', 'B', 'A', 'B'] };
+  // I giriş, A nakarat, B ara, T daktilo ile damganın atışması
+  const FORM = ['I', 'A', 'A', 'B', 'T', 'A'];
   const LENGTH = { I: 2, T: 4, A: 8, B: 8 };
-  let part = 0, i = 0, style = p.style;
+  let part = 0, i = 0;
 
-  function say(notes, at) { notes.filter((n) => n.m !== null).forEach((n, k) => p.words.push({ t: at(n.at), k, m: n.m })); }
-
-  function daire(t, sec) {
-    const e = 60 / 112 / 2, take = part % FORM.daire.length;
+  function bar(t, sec) {
+    const e = 60 / 112 / 2, take = part;
     // Hafif aksak yürüyüş: ikinci sekizlik biraz geç
     const at = (x) => { const w = Math.floor(x / 2) * 2, r = x - w; return t + (w + (r < 1 ? r * 1.14 : 1.14 + (r - 1) * 0.86)) * e; };
-    const s = DAIRE, type = (pattern, v = 0.8) => [...pattern].forEach((c, k) => { if (c !== '.') hit(s.daktilo, 'key', at(k / 2), c === 'X' ? v : v * 0.6); });
+    const type = (pattern, v = 0.8) => [...pattern].forEach((c, k) => { if (c !== '.') hit(s.daktilo, 'key', at(k / 2), c === 'X' ? v : v * 0.6); });
     if (sec === 'I') { // makine ezginin ritmini yazar, satır biter
       type(i ? 'x.xx..x.xxxx....' : 'X.X.X...X.X.X.X.', 0.9);
       if (i) { hit(s.daktilo, 'zip', at(5.6), 0.9); hit(s.damga, 'bell', at(5.2), 0.3); }
@@ -101,7 +109,7 @@ function menuPiece(kit, target) {
       return 8 * e;
     }
     const [c1, c2, text, kind] = TUNE[sec][i], notes = placed(line(text)), a = CHORDS[c1], b = CHORDS[c2];
-    if (sec === 'A') say(notes, at);
+    if (sec === 'A') sing7(p, notes, at);
     // Eşlik: um-pa, um-pa
     if (kind === 'stop' || kind === 'end') {
       for (const n of notes) if (n.m) { pluck(s.bas, 'bas', n.m - 24, at(n.at), 0.9); pluck(s.pizz, 'pizz', n.m - 12, at(n.at), 0.8); pluck(s.pizz, 'pizz', n.m, at(n.at), 0.5); }
@@ -118,7 +126,7 @@ function menuPiece(kit, target) {
     const last = take === 5;
     if (sec === 'B') {
       reed(s.klarnet, 'klarnet', t, sing({ v: 0.85, long: 1, short: 1 }));
-      if (!kind) reed(s.fagot, 'fagot', t, [{ m: a.r + 12, d: 3 * e, v: 0.5, cut: 0.95 }, { m: a.r + 12, d: e, v: 0.35, cut: 0.6 }, { m: b.t[0] - 12 + (c1 === c2 ? 0 : 0), d: 4 * e, v: 0.45, cut: 0.9 }]);
+      if (!kind) reed(s.fagot, 'fagot', t, [{ m: a.r + 12, d: 3 * e, v: 0.5, cut: 0.95 }, { m: a.r + 12, d: e, v: 0.35, cut: 0.6 }, { m: b.t[0] - 12, d: 4 * e, v: 0.45, cut: 0.9 }]);
       if (kind === 'rise') { type('....x.x.x.xxxxxx', 1); pluck(s.metal, 'metal', 81, at(6), 0.6); }
     } else {
       if (take === 1 || last) reed(s.fagot, 'fagot', t, sing({ v: last ? 0.65 : 0.9, up: -12, long: 0.6, short: 0.5 }));
@@ -128,38 +136,13 @@ function menuPiece(kit, target) {
     return 8 * e;
   }
 
-  function kiraat(t, sec) {
-    const e = 60 / 94 / 2, at = (x) => t + (x + (x % 1 ? 0 : x % 2 ? 0.05 : 0)) * e, s = KIRAAT;
-    const [c1, c2, text, kind] = TUNE[sec][i], notes = placed(line(text)), a = CHORDS[c1], b = CHORDS[c2];
-    if (sec === 'A') say(notes, at);
-    // Bağlama: uzun notalar tezeneyle titrer
-    const lead = sec === 'A' || part % 4 === 3;
-    if (lead) for (const n of notes) if (n.m) for (let x = 0; x < n.d; x += n.d > 1 ? 0.5 : 1) pluck(s.saz, 'saz', n.m - 12, at(n.at + x), x === 0 ? (n.at % 2 ? 0.7 : 0.95) : x % 1 ? 0.32 : 0.5);
-    if (!lead) for (const x of [0, 1.5, 3, 4, 5.5, 7]) pluck(s.saz, 'saz', (x < 4 ? a : b).t[Math.floor(x) % 3] - (x === 0 ? 0 : 0), at(x), 0.4);
-    if (sec === 'B') reed(s.klarnetK, 'klarnet', t, notes.map((n) => ({ m: n.m && n.m - (lead ? 0 : 12), d: n.d * e, v: lead ? 0.55 : 0.9, cut: 1, slide: 0.022, from: n.d >= 3 ? shift(n.m, -1, NIHAVENT) - (lead ? 0 : 12) : null })));
-    if (kind === 'stop' || kind === 'end') {
-      for (const n of notes) if (n.m) { pluck(s.basK, 'bas', n.m - 24, at(n.at), 0.85); hit(s.darbuka, n.at === 1 ? 'tek' : 'dum', at(n.at), 0.7); }
-      if (kind === 'stop') for (let k = 0; k < 7; k++) hit(s.kasik, 'spoon', at(4 + k * 0.42), 0.35 + (k % 2) * 0.25, k % 2 ? 1 : 1.06); // çay karıştırılır
-      else { hit(s.kasik, 'spoon', at(5), 0.7); hit(s.kasik, 'spoon', at(6), 0.9, 0.94); pluck(s.basK, 'bas', 38, at(6), 0.7); }
-      return 8 * e;
-    }
-    pluck(s.basK, 'bas', a.r, at(0), 0.9); pluck(s.basK, 'bas', a.f, at(3), 0.5); pluck(s.basK, 'bas', b.r, at(4), 0.8); if (i % 2) pluck(s.basK, 'bas', b.f, at(6), 0.5);
-    if (sec === 'A') for (const x of [2, 6]) saws(s.akordeon, 'sawtooth', (x < 4 ? a : b).t, at(x), 0.75 * e, 0.6, { cut: 1700, to: 1200, attack: 0.02, release: 0.08 });
-    else { saws(s.akordeon, 'sawtooth', a.t, at(0), 3.7 * e, 0.5, { cut: 1100, to: 1500, attack: 0.12, release: 0.2 }); saws(s.akordeon, 'sawtooth', b.t, at(4), 3.7 * e, 0.45, { cut: 1500, to: 1000, attack: 0.1, release: 0.2 }); }
-    [...'D.t..kt.D...t.k.'].forEach((c, k) => { if (c !== '.') hit(s.darbuka, { D: 'dum', t: 'tek', k: 'ka' }[c], at(k / 2), c === 'D' ? 0.8 : c === 't' ? 0.5 : 0.28); });
-    for (const x of sec === 'A' ? [2, 6] : [2, 5, 6]) hit(s.kasik, 'spoon', at(x), 0.35);
-    return 8 * e;
-  }
-
+  desk.level(0.72);
   return {
-    p, desk, title: 'Menü',
-    strips: () => styles[p.style],
-    warm: () => kit.warm(['key', 'zip', 'bell', 'stamp', 'spoon', 'dum', 'tek', 'ka'], [['bas', [33, 34, 36, 38, 39, 41, 43, 45]], ['pizz', [53, 54, 55, 57, 58, 60, 62, 63]], ['saz', [50, 51, 54, 55, 57, 58, 60, 62]]]),
+    p, desk,
+    strips: () => Object.values(s),
     step(t) {
-      if (style !== p.style) { style = p.style; part = i = 0; }
-      desk.level(style === 'daire' ? 0.72 : 0.55, t, 0.05);
-      const sec = FORM[style][part % FORM[style].length], d = style === 'daire' ? daire(t, sec) : kiraat(t, sec);
-      if (++i >= LENGTH[sec]) { i = 0; part++; if (style === 'daire' && part === FORM.daire.length) part = 1; } // giriş yalnız başta
+      const sec = FORM[part], d = bar(t, sec);
+      if (++i >= LENGTH[sec]) { i = 0; part = (part + 1) % FORM.length || 1; } // giriş yalnız başta
       return d;
     },
   };
@@ -168,11 +151,11 @@ function menuPiece(kit, target) {
 // --- SUMO --------------------------------------------------------------------------
 
 // Her yeni yasayla katılanlar, sırayla
-const LAW_BAND = ['Def', 'Bağlama', 'Akordeon', 'Parmak zili', 'Kanun', 'Davul ve alkış', 'İkinci klarnet', 'Daktilo', 'Düğün konvoyu'];
+export const LAW_BAND = ['Def', 'Bağlama', 'Akordeon', 'Parmak zili', 'Kanun', 'Davul ve alkış', 'İkinci klarnet', 'Daktilo', 'Düğün konvoyu'];
 
 function sumoPiece(kit, target) {
-  const desk = kit.desk(target, { seconds: 1, dark: 0.28, wet: 0.45 }), { hit, pluck, reed, saws } = kit;
-  const p = { heat: 0.2, laws: 0, words: [] };
+  const desk = kit.desk(target, NEEDS.sumo.room), { hit, pluck, reed, saws } = kit;
+  const p = { heat: 0.2, laws: 0 };
   const klarnet = desk.strip('Klarnet', 0.3, { pan: 0.05, send: 0.3 }), darbuka = desk.strip('Darbuka', 0.5, { pan: -0.15, send: 0.15 }), tuba = desk.strip('Tuba', 0.42, { send: 0.08 });
   const [def, saz, akordeon, zil, kanun, davul, ikinci, daktilo, korna] = [[0.3, 0.4, 0.2], [0.36, -0.35, 0.2], [0.36, 0.35, 0.2], [0.18, 0.5, 0.3], [0.3, -0.5, 0.3], [0.45, 0, 0.2], [0.2, -0.25, 0.3], [0.4, 0.55, 0.1], [0.17, -0.6, 0.35]]
     .map(([v, pan, send], k) => desk.strip(LAW_BAND[k], v, { pan, send }));
@@ -184,16 +167,15 @@ function sumoPiece(kit, target) {
   let n = 0, e = 60 / 200;
 
   return {
-    p, desk, title: 'SUMO',
+    p, desk,
     strips: () => [klarnet, darbuka, tuba, halk, ...LAW_BAND.slice(0, p.laws).map((x) => desk.list.get(x))],
-    warm: () => kit.warm(['dum', 'tek', 'ka', 'slap', 'def', 'defSoft', 'zil', 'zilShut', 'davul', 'cubuk', 'clap', 'key', 'bell', 'hey'], [['saz', [50, 51, 53, 54, 55, 57, 58, 60, 62, 63]], ['kanun', [66, 67, 69, 70, 72, 74, 75, 78]]]),
     step(t) {
       const sec = FORM[Math.floor(n / 8) % 4], i = n % 8, h = p.heat, L = p.laws, tight = h > 0.85 ? 3 : h > 0.55 ? 2 : h > 0.25 ? 1 : 0;
-      desk.level((0.46 + 0.12 * h) / (1 + L * 0.035), t, 0.2);
+      desk.level((0.35 + 0.09 * h) / (1 + L * 0.035), t, 0.2);
       const [c1, c2, text, kind] = TUNE[sec][i], raw = line(text), notes = placed(sec === 'C' ? raw : nine(raw)), scale = sec === 'B' ? NIHAVENT : HICAZ;
       e += (60 / (198 + 62 * h + 2 * L) - e) * 0.5; // heyecanlandıkça hızlanır
       const at = (x) => t + x * e, ch = (x) => CHORDS[x < 4 ? c1 : c2], brk = kind === 'stop' || kind === 'end';
-      if (sec === 'A') notes.filter((x) => x.m).forEach((x, k) => p.words.push({ t: at(x.at), k, m: x.m }));
+      if (sec === 'A') sing7(p, notes, at);
 
       // Klarnet: heyecan arttıkça süsler çoğalır
       const lead = [];
@@ -238,8 +220,8 @@ function sumoPiece(kit, target) {
 // --- PvP ARENA ---------------------------------------------------------------------
 
 function pvpPiece(kit, target) {
-  const desk = kit.desk(target, { seconds: 3.4, dark: 0.07, wet: 0.7 }), { hit, reed, saws, swell } = kit;
-  const p = { state: 'buy', close: 0.5, words: [] }; // buy: alışveriş, fight: çatışma, ink: mürekkep daralıyor
+  const desk = kit.desk(target, NEEDS.pvp.room), { hit, reed, saws, swell } = kit;
+  const p = { state: 'buy', close: 0 }; // buy: alışveriş, fight: çatışma, ink: mürekkep daralıyor
   const yay = desk.strip('Pes yaylılar', 0.42, { pan: -0.2, send: 0.25 }), kalin = desk.strip('Pes üflemeli', 0.2, { pan: 0.2, send: 0.5 }), saat = desk.strip('Saat', 0.3, { pan: 0.35, send: 0.25 }), davul = desk.strip('Davul ve damga', 0.6, { send: 0.4 });
   const kalp = desk.strip('Kalp atışı', 0.5, { send: 0.12 }), ugultu = desk.strip('Uğultu', 0.3, { send: 0.4 }), uzak = desk.strip('Uzaktan metal', 0.12, { pan: 0.5, send: 1 }), gerilim = desk.strip('Gerilim', 0.16, { pan: -0.1, send: 0.5 });
   const PARTS = { buy: [yay, kalin, saat, davul, ugultu], fight: [kalp, ugultu, uzak], ink: [kalp, saat, yay, kalin, gerilim, ugultu] };
@@ -258,7 +240,7 @@ function pvpPiece(kit, target) {
       if (q % 2 === 0) hit(saat, q ? 'tock' : 'tick', t + (q * b) / 4, 0.7);
     }
     const x = slow.find((s) => s.at === k);
-    if (x?.m) { reed(kalin, 'kalin', t, [{ m: x.m - 24, d: x.d * b, v: 0.85, cut: 0.96 }]); reed(kalin, 'klarnet', t, [{ m: x.m - 12, d: x.d * b, v: 0.4, cut: 0.96 }]); p.words.push({ t, k: slow.filter((s) => s.m && s.at >= k - (k % 8) && s.at < k).length, m: x.m }); }
+    if (x?.m) { reed(kalin, 'kalin', t, [{ m: x.m - 24, d: x.d * b, v: 0.85, cut: 0.96 }]); reed(kalin, 'klarnet', t, [{ m: x.m - 12, d: x.d * b, v: 0.4, cut: 0.96 }]); p.words?.push({ t, k: slow.filter((s) => s.m && s.at >= k - (k % 8) && s.at < k).length, m: x.m }); }
     if (k % 4 === 0) hit(davul, 'davul', t, 0.9, 0.86);
     if (k % 4 === 2) hit(davul, 'davul', t + b / 2, 0.55, 0.86);
     if (k % 16 === 12) hit(davul, 'stamp', t + b * 2, 0.8);
@@ -292,13 +274,12 @@ function pvpPiece(kit, target) {
 
   const { min } = Math;
   return {
-    p, desk, title: 'PvP Arena',
+    p, desk,
     strips: () => PARTS[p.state],
-    warm: () => kit.warm(['davul', 'stamp', 'tick', 'tock', 'heart', 'far', 'impact'], []),
     step(t) {
       if (state !== p.state) { state = p.state; beat = 0; if (state === 'fight') hit(davul, 'impact', t, 1); }
       // Çatışmada müzik iyice geri çekilir: silah sesi düşmanın yerini ele verir
-      desk.level({ buy: 0.45, fight: 0.11, ink: 0.11 + 0.13 * p.close }[state], t, 0.5);
+      desk.level({ buy: 0.45, fight: 0.17, ink: 0.13 + 0.07 * p.close }[state], t, 0.5);
       const d = { buy, fight, ink }[state](t);
       beat++;
       return d;
@@ -306,4 +287,4 @@ function pvpPiece(kit, target) {
   };
 }
 
-const PIECES = { menu: menuPiece, sumo: sumoPiece, pvp: pvpPiece };
+export const PIECES = { menu: menuPiece, sumo: sumoPiece, pvp: pvpPiece };

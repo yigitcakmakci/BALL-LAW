@@ -1,23 +1,23 @@
 // Dinleme sayfası: parçayı çalar, düğmeleri bağlar, çalan çalgıyı ve heceyi ışıklandırır.
-'use strict';
+// Oyunun kendi müzik kodunu kullanır; burada duyulan her değişiklik oyunda da geçerlidir.
+import { context, onLoud, play as effect, playAt, unlock } from '../public/sound.js';
+import { makeKit, makeMaster } from '../public/instruments.js';
+import { LAW_BAND, NEEDS, PIECES } from '../public/music.js';
 
 const $ = (id) => document.getElementById(id);
-const state = { menu: { style: 'daire' }, sumo: { heat: 0.2, laws: 0 }, pvp: { state: 'buy', close: 0.5 } };
+const state = { menu: {}, sumo: { heat: 0.2, laws: 0 }, pvp: { state: 'buy', close: 0.5 } };
 const muted = new Set();
-let ctx = null, kit = null, master = null, effects = null, now = null; // now: { name, piece, next }
+let ctx = null, kit = null, master = null, now = null; // now: { name, piece, next }
 
-function open() {
-  if (!ctx) {
-    ctx = new AudioContext();
-    kit = makeKit(ctx);
-    master = makeMaster(ctx);
-    effects = ctx.createDynamicsCompressor();
-    const g = ctx.createGain();
-    g.gain.value = 0.35; // oyundaki efekt düzeyi
-    effects.connect(g).connect(ctx.destination);
-    setVolume();
-  }
-  if (ctx.state === 'suspended') ctx.resume();
+async function open() {
+  unlock();
+  while (!context()) await new Promise((r) => setTimeout(r, 20));
+  if (ctx) return;
+  ctx = context();
+  kit = makeKit(ctx, { watch: true });
+  master = makeMaster(ctx);
+  onLoud(master.duck);
+  setVolume();
 }
 const setVolume = () => { if (master) master.gain.gain.setTargetAtTime((document.querySelector('#volume input').value / 70) ** 2 * 0.8, ctx.currentTime, 0.03); };
 
@@ -31,12 +31,12 @@ function stop() {
   paint();
 }
 
-function start(name) {
-  open();
+async function start(name) {
+  await open();
   stop();
+  for (const job of kit.jobs(NEEDS[name])) job();
   const piece = PIECES[name](kit, master.input);
-  Object.assign(piece.p, state[name]);
-  piece.warm();
+  Object.assign(piece.p, state[name], { words: [] });
   now = { name, piece, next: ctx.currentTime + 0.12 };
   for (const s of piece.desk.list.values()) if (muted.has(`${name}/${s.name}`)) s.mute(true);
   pump();
@@ -70,18 +70,19 @@ $('close').oninput = () => set('pvp', 'close', $('close').value / 100);
 
 // Maç gibi: çarpışmalar ve yasalar oyunda ölçülen sıklıkta gelir
 let match = null;
-function simulate(on) {
+async function simulate(on) {
   if (!on && !match) return;
-  match = on ? { round: 0, left: 19 } : null;
-  if (on) { if (now?.name !== 'sumo') start('sumo'); match = { left: 19 }; set('sumo', 'heat', 0.1); set('sumo', 'laws', 0); }
+  if (on && now?.name !== 'sumo') await start('sumo');
+  match = on ? { left: 19 } : null;
+  if (on) { set('sumo', 'heat', 0.1); set('sumo', 'laws', 0); }
   $('match').setAttribute('aria-pressed', String(!!match));
   $('match').textContent = match ? 'Maçı durdur' : 'Maç gibi oynat';
 }
 $('match').onclick = () => simulate(!match);
-function play(dt) {
+function advance(dt) {
   let { heat, laws } = state.sumo;
   heat *= Math.exp(-dt / 7);
-  if (Math.random() < dt * 3.6) { const p = Math.min(1.3, (200 + Math.random() ** 1.3 * 1500) / 1100); heat = Math.min(1, heat + p * 0.05); effect.hit(p); }
+  if (Math.random() < dt * 3.6) { const p = Math.min(1.3, (200 + Math.random() ** 1.3 * 1500) / 1100); heat = Math.min(1, heat + p * 0.05); effect('hit', Math.min(1, p)); }
   if ((match.left -= dt) < 0) { match.left = 19; heat *= 0.4; laws = Math.min(9, laws + 1); }
   state.sumo.heat = heat;
   if (now) now.piece.p.heat = heat;
@@ -89,26 +90,8 @@ function play(dt) {
   dials();
 }
 
-// Oyundaki efektlerin aynısı (public/sound.js); müziğin onları örtüp örtmediği duyulsun diye
-function tone(type, from, to, dur, vol, out = effects) {
-  const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
-  o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(out); o.start(t); o.stop(t + dur);
-}
-function noise(dur, freq, vol, out = effects) {
-  const b = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate), d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
-  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-  s.buffer = b; f.frequency.value = freq; g.gain.value = vol;
-  s.connect(f).connect(g).connect(out); s.start();
-}
-const effect = {
-  hit: (p) => { tone('sine', 190, 60, 0.13, 0.3 + p * 0.6); noise(0.05, 900, 0.3 * p); },
-  shot: (vol, pan) => { const g = ctx.createGain(), side = ctx.createStereoPanner(); g.gain.value = vol; side.pan.value = pan; g.connect(side).connect(effects); master.duck(); noise(0.11, 2000, 0.5, g); tone('triangle', 190, 50, 0.09, 0.4, g); },
-};
 // Önce kendi silahın, sonra uzaktan ve yandan gelenler
-$('shot').onclick = () => { open(); [[0, 1, 0], [140, 1, 0], [1100, 0.35, -0.8], [1240, 0.35, -0.8], [2300, 0.14, 0.8], [2440, 0.14, 0.8]].forEach(([ms, vol, pan]) => setTimeout(() => effect.shot(vol, pan), ms)); };
+$('shot').onclick = async () => { await open(); [[0, 1, 0], [140, 1, 0], [1100, 0.35, -0.8], [1240, 0.35, -0.8], [2300, 0.14, 0.8], [2440, 0.14, 0.8]].forEach(([ms, vol, pan]) => setTimeout(() => playAt('shot', { vol, pan }, 'rifle'), ms)); };
 
 // --- görünüm -----------------------------------------------------------------------
 
@@ -151,7 +134,7 @@ function frame(ms) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (ms - last) / 1000);
   last = ms;
-  if (match) play(dt);
+  if (match) advance(dt);
   const t = ctx ? ctx.currentTime - (ctx.outputLatency || 0) : 0;
   if (now) {
     const { p, desk } = now.piece;

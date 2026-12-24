@@ -15,7 +15,10 @@
   <div id="hud">
     <header id="bar">
       <span id="round"></span>
-      <button id="mute" type="button" aria-pressed="false">Ses açık</button>
+      <div id="audio" role="group" aria-label="Ses">
+        <button id="music" type="button" aria-pressed="true">Müzik</button>
+        <button id="mute" type="button" aria-pressed="true">Efekt</button>
+      </div>
     </header>
     <section id="scores" aria-label="Puan durumu"></section>
     <div id="stage"><div id="banner" aria-live="polite"></div></div>

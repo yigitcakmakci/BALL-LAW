@@ -46,6 +46,10 @@ Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları v
 
 Tribündeki her seyirci bir oyuncuyu tutar ve onun renginde atkı takar. Çarpışmalar sürdükçe heyecanlanırlar; tuttukları düşünce üzülürler.
 
+## Müzik
+
+Müzik ilk tıklamada başlar, sol üstteki **Müzik** düğmesiyle efektlerden ayrı kapatılır. SUMO müziği tribün coştukça hızlanır ve her yasada bir çalgı daha katılır. PvP Arena'da çatışma başlayınca susar gibi olur, mürekkep daraldıkça gerilir.
+
 ## Resmî Gazete
 
 Maç bitince manşet ve haberler çıkar: yılın rüşvetçisi, en ölümcül yasa, kan davası... Hepsi maçta tutulan sayılardan yazılır. "Görseli kopyala" ile sohbete yapıştırılır, "Görseli indir" ile PNG olarak kaydedilir.
@@ -100,7 +104,9 @@ PvP Arena:
 - `public/main.js`, `public/render.js`: ekranlar ve çizim
 - `public/crowd.js`, `public/scenery.js`: SUMO'nun seyircileri ve arenaların çevresi
 - `public/night.js`: PvP haritalarının zemini, duvarları, ışığı ve havası
-- `ornekler/muzik.html`: oyuna henüz bağlanmamış müzik örnekleri; çift tıklayınca tarayıcıda açılır
+- `public/instruments.js`, `public/music.js`: çalgılar ve besteler; hepsi kodla üretilir, ses dosyası yoktur
+- `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik düğmesi
+- `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`python -m http.server 3140` ile açılır, oyunun kodunu kullanır)
 
 Testler: `npm test`
 

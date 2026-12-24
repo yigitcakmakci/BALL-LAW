@@ -1,6 +1,10 @@
 // Dosya gerektirmeyen, anlık üretilen sesler.
 let ctx = null, main = null, out = null;
 let muted = localStorage.getItem('sessiz') === '1';
+let loud = () => {}; // müzik, önemli seslerin altında bir an geri çekilir
+
+export const context = () => (ctx?.state === 'running' ? ctx : null);
+export const onLoud = (fn) => { loud = fn; };
 
 export const isMuted = () => muted;
 export function setMuted(v) {
@@ -64,7 +68,7 @@ const SOUNDS = {
   stamp: () => { tone('sine', 110, 45, 0.18, 1); noise(0.07, 1400, 0.6); },
   tick: () => tone('square', 660, 660, 0.05, 0.12),
   go: () => tone('square', 990, 990, 0.2, 0.16),
-  win: () => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.2, 0.35, i * 0.1)),
+  win: () => [587, 740, 880, 1175].forEach((f, i) => tone('triangle', f, f, 0.2, 0.35, i * 0.1)),
   shield: () => { tone('triangle', 700, 1900, 0.16, 0.4); noise(0.06, 3000, 0.3, 'bandpass'); },
   // Tribün: uğultu ve üstünde birkaç "ooo"
   cheer: (p = 0.5) => {
@@ -80,14 +84,19 @@ const SOUNDS = {
   guilty: () => { tone('sawtooth', 220, 180, 0.25, 0.25); tone('sawtooth', 165, 120, 0.4, 0.25, 0.22); },
 };
 
+// Müziğin ineceği düzey (1: hiç inmez)
+const DIP = { shot: () => 0.2, boom: () => 0.2, flash: () => 0.2, stamp: () => 0.5, fall: () => 0.55, hit: (p = 0.5) => 1 - 0.55 * p };
+
 export function play(name, arg) {
   if (muted || !ctx || ctx.state !== 'running') return;
+  if (DIP[name]) loud(DIP[name](arg));
   SOUNDS[name](arg);
 }
 
 // Uzaktan ve yandan gelen ses. vol: 0..1, pan: -1 sol, 1 sağ
 export function playAt(name, { vol, pan }, arg) {
   if (muted || !ctx || ctx.state !== 'running' || vol < 0.03) return;
+  loud(0.2); // başkalarının sesi yerlerini ele verir, hiçbiri müziğin altında kalmasın
   const gain = ctx.createGain(), side = ctx.createStereoPanner();
   gain.gain.value = vol;
   side.pan.value = pan;

@@ -1,7 +1,7 @@
 // PvP Arena'nın tarayıcı tarafı: öngörü, kontroller, mağaza, skor ve can göstergesi.
 import { F_HIDE } from './shared.js';
 import { MAPS, clear } from './maps.js';
-import { ARMOR, GEAR, GUNS, MONEY, NADES, TEAMS, WIN_ROUNDS } from './pvp.js';
+import { ARMOR, GEAR, GUNS, MONEY, NADES, TEAMS, WIN_ROUNDS, ZONE_END, ZONE_START } from './pvp.js';
 import { BattleView } from './battle-render.js';
 import { Pilot, battleInput } from './pilot.js';
 import { dot, h } from './dom.js';
@@ -163,6 +163,12 @@ export function createPvp(app) {
     goal: WIN_ROUNDS, active, input, view, pilot, scores, shopView, teamsView, mapPicker, how, live,
     mapName: () => MAPS[app.room()?.pvp?.map],
     frame(snap) { view.push(snap); pilot.frame(snap); },
+    // Müziğin havası: alışverişte gergin, çatışmada sessiz, mürekkep daraldıkça sıkışır
+    mood() {
+      const { phase } = app.room(), left = (view.time - ZONE_START + 4) / (ZONE_END - ZONE_START + 4);
+      if (phase === 'playing' && left > 0) return { state: 'ink', close: Math.min(1, left) };
+      return { state: LIVE.includes(phase) ? 'fight' : 'buy' };
+    },
     draw(now, dt) {
       const room = app.room();
       view.setMap(room.pvp.map);

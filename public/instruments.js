@@ -1,11 +1,10 @@
 // Çalgılar. Hiçbiri kayıt değil: davullar, teller ve tıkırtılar açılışta hesaplanıp belleğe yazılır,
 // nefesliler ve yaylılar çalınırken üretilir. Hepsi numaralı notayla (69 = la 440) çalışır.
-'use strict';
 
 const TAU = Math.PI * 2;
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 
-function makeKit(ctx) {
+export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her vuruşun zamanı tutulur (dinleme sayfasındaki ışıklar)
   const SR = ctx.sampleRate, cache = new Map();
   const { sin, exp, max, min, abs, floor, tanh, random, PI } = Math;
 
@@ -141,21 +140,25 @@ function makeKit(ctx) {
 
   const gain = (v) => { const g = ctx.createGain(); g.gain.value = v; return g; };
 
-  function room(seconds, dark) {
-    const n = floor(SR * seconds), b = ctx.createBuffer(2, n, SR), c = ctx.createConvolver();
+  // Mekânın yankısı
+  function roomBuffer({ seconds, dark }) {
+    const key = `room${seconds}`, n = floor(SR * seconds);
+    if (cache.has(key)) return cache.get(key);
+    const b = ctx.createBuffer(2, n, SR);
     for (const ch of [0, 1]) {
       const d = b.getChannelData(ch);
       let low = 0;
       for (let i = 0; i < n; i++) { const k = dark + (0.5 - dark) * exp((-5 * i) / n); low += ((random() * 2 - 1) - low) * k; d[i] = low * exp((-6.9 * i) / n) * min(1, i / (SR * 0.006)); }
     }
-    c.buffer = b;
-    return c;
+    cache.set(key, b);
+    return b;
   }
 
   // Bir parçanın çalgı masası: her çalgının sesi, yönü, yankısı ve susturma düğmesi ayrı
-  function desk(target, { seconds, dark, wet }) {
+  function desk(target, room) {
     // trim: parçanın genel düzeyi, out: durdururken kısılan uç
-    const trim = gain(1), out = gain(1), echo = room(seconds, dark), back = gain(wet), list = new Map();
+    const trim = gain(1), out = gain(1), echo = ctx.createConvolver(), back = gain(room.wet), list = new Map();
+    echo.buffer = roomBuffer(room);
     echo.connect(back).connect(trim);
     trim.connect(out).connect(target);
     const strip = (name, vol, { pan = 0, send = 0.2 } = {}) => {
@@ -163,7 +166,7 @@ function makeKit(ctx) {
       side.pan.value = pan;
       input.connect(level).connect(side).connect(trim);
       level.connect(aux).connect(echo);
-      const s = { name, input, level, vol, on: true, marks: [], mark: (t) => s.marks.push(t) };
+      const s = { name, input, level, vol, on: true, marks: [], mark: (t) => { if (watch) s.marks.push(t); } };
       s.mute = (off) => { s.on = !off; input.gain.setTargetAtTime(off ? 0 : 1, ctx.currentTime, 0.02); };
       list.set(name, s);
       return s;
@@ -198,16 +201,15 @@ function makeKit(ctx) {
     // Mırlaton: arı gibi vızıldar
     kalin: { wave: wave([1, 0.7, 0.62, 0.5, 0.42, 0.33, 0.26, 0.2, 0.15, 0.11, 0.08]), cut: 380, open: 1100, air: 0.03, vib: 7, attack: 0.05 },
   };
-  let breath = null;
+  const breath = () => sample('breath', 2, (d) => { for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1; });
 
   // Nefesli ezgi. notes: [{ m, d (sn), v, cut (notanın ne kadarı duyulur), slide, from }], m boşsa es
   function reed(s, name, t, notes) {
     const r = REEDS[name], o = ctx.createOscillator(), env = gain(0), lp = ctx.createBiquadFilter(), total = notes.reduce((a, n) => a + n.d, 0);
-    breath ??= sample('breath', 2, (d) => { for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1; });
     o.setPeriodicWave(r.wave);
     lp.type = 'lowpass'; lp.Q.value = 0.8; lp.frequency.value = r.cut;
     const air = ctx.createBufferSource(), band = ctx.createBiquadFilter(), airGain = gain(r.air);
-    air.buffer = breath; air.loop = true; band.type = 'bandpass'; band.frequency.value = 2300; band.Q.value = 0.8;
+    air.buffer = breath(); air.loop = true; band.type = 'bandpass'; band.frequency.value = 2300; band.Q.value = 0.8;
     air.connect(band).connect(airGain).connect(env);
     o.connect(lp).connect(env).connect(s.input);
     const lfo = ctx.createOscillator(), depth = gain(0);
@@ -256,8 +258,7 @@ function makeKit(ctx) {
   // Kabaran gürültü: gerilim yükselirken
   function swell(s, t, d, v, from, to) {
     const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = gain(0);
-    breath ??= sample('breath', 2, (x) => { for (let i = 0; i < x.length; i++) x[i] = random() * 2 - 1; });
-    src.buffer = breath; src.loop = true;
+    src.buffer = breath(); src.loop = true;
     f.type = 'bandpass'; f.Q.value = 3;
     f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + d);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + d); g.gain.setTargetAtTime(0, t + d, 0.02);
@@ -266,24 +267,36 @@ function makeKit(ctx) {
     s.mark(t);
   }
 
-  // Çalarken hesap yapıp takılmasın diye önceden hazırlanacaklar
-  function warm(hits, plucks) {
-    for (const h of hits) h === 'key' ? [0, 1, 2, 3, 4, 5].forEach((k) => hitBuffer(`key${k}`)) : hitBuffer(h);
-    for (const [name, list] of plucks) for (const m of list) pluckBuffer(name, m);
-  }
+  // Oyun takılmasın diye önceden, parça parça yapılacak hesaplar
+  const jobs = ({ room, hits, plucks }) => [
+    () => roomBuffer(room), breath,
+    ...hits.flatMap((h) => (h === 'key' ? [0, 1, 2, 3, 4, 5].map((k) => () => hitBuffer(`key${k}`)) : [() => hitBuffer(h)])),
+    ...plucks.flatMap(([name, list]) => list.map((m) => () => pluckBuffer(name, m))),
+  ];
 
-  return { ctx, desk, hit, pluck, reed, saws, swell, warm };
+  return { ctx, cache, desk, hit, pluck, reed, saws, swell, jobs };
 }
 
 // Çıkış: ani tepeleri yumuşatan sınırlayıcı
-function makeMaster(ctx, volume = 1) {
+export function makeMaster(ctx, volume = 1) {
   const glue = ctx.createDynamicsCompressor(), stop = ctx.createDynamicsCompressor(), g = ctx.createGain();
   glue.threshold.value = -20; glue.ratio.value = 2.5; glue.attack.value = 0.012; glue.release.value = 0.2; glue.knee.value = 12;
   stop.threshold.value = -5; stop.ratio.value = 20; stop.attack.value = 0.002; stop.release.value = 0.09; stop.knee.value = 0;
   g.gain.value = volume;
-  const dip = ctx.createGain();
-  glue.connect(stop).connect(dip).connect(g).connect(ctx.destination);
-  // Silah sesi duyulunca müzik bir an geri çekilir
-  const duck = (t = ctx.currentTime) => { dip.gain.cancelScheduledValues(t); dip.gain.setTargetAtTime(0.2, t, 0.006); dip.gain.setTargetAtTime(1, t + 0.2, 0.18); };
-  return { input: glue, gain: g, duck };
+  const dip = ctx.createGain(), wall = ctx.createBiquadFilter();
+  wall.type = 'lowpass'; wall.frequency.value = 20000; wall.Q.value = 0.5;
+  glue.connect(stop).connect(wall).connect(dip).connect(g).connect(ctx.destination);
+  // Yasa yazılırken müzik yan odadan gelir gibi boğuklaşır
+  const soft = (on) => wall.frequency.setTargetAtTime(on ? 480 : 20000, ctx.currentTime, on ? 0.12 : 0.3);
+  // Önemli bir ses duyulunca müzik bir an geri çekilir. Hafif bir ses, süren derin inişi bozmaz.
+  let floor = 1, until = 0;
+  const duck = (to) => {
+    const t = ctx.currentTime;
+    if (t < until && to > floor) return;
+    floor = to; until = t + 0.2;
+    dip.gain.cancelScheduledValues(t);
+    dip.gain.setTargetAtTime(to, t, 0.006);
+    dip.gain.setTargetAtTime(1, until, 0.15);
+  };
+  return { input: glue, gain: g, duck, soft };
 }

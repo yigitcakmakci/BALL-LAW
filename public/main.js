@@ -10,6 +10,8 @@ import { directLink } from './direct.js';
 import { canCopy, copyImage, saveImage, today } from './gazette.js';
 import { SHAPES } from './shapes.js';
 import { isMuted, play, setMuted, unlock } from './sound.js';
+import { follow, isMusicOff, setMusicOff } from './soundtrack.js';
+import { LAW_BAND } from './music.js';
 
 const $ = (id) => document.getElementById(id);
 const overlay = $('overlay'), banner = $('banner');
@@ -171,9 +173,18 @@ function frame(now) {
     renderer.draw(now, dt, { room, meId: me?.id });
     tickTimers(now);
   } else renderer.draw(now, dt, { room: null, meId: null, guests: room?.players ?? [], party: room?.phase === 'final', dark: room?.mode === 'pvp' });
+  score();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// Sahnenin müziği. Yasa yazılırken ve mahkemede boğuklaşır; lobide seçili modun müziği hazırlanır.
+function score() {
+  const phase = room?.phase, hush = phase === 'picking' || phase === 'court';
+  if (!room || phase === 'lobby' || phase === 'final') follow('menu', {}, { soon: room && (room.mode === 'pvp' ? 'pvp' : 'sumo') });
+  else if (room.pvp) follow('pvp', pvp.mood(), { hush });
+  else follow('sumo', { heat: renderer.crowd.heat, laws: Math.min(LAW_BAND.length, room.rules.length) }, { hush });
+}
 
 function tickTimers(now) {
   if (!endsAt) return;
@@ -221,9 +232,12 @@ $('stage').addEventListener('pointerdown', (e) => {
 addEventListener('pointerdown', unlock);
 addEventListener('keydown', unlock);
 $('mute').addEventListener('click', () => { setMuted(!isMuted()); renderMute(); });
+$('music').addEventListener('click', () => { setMusicOff(!isMusicOff()); renderMute(); });
 function renderMute() {
-  $('mute').textContent = isMuted() ? 'Ses kapalı' : 'Ses açık';
-  $('mute').setAttribute('aria-pressed', String(isMuted()));
+  for (const [id, name, off] of [['mute', 'Efekt', isMuted()], ['music', 'Müzik', isMusicOff()]]) {
+    $(id).setAttribute('aria-pressed', String(!off));
+    $(id).title = off ? `${name} kapalı, aç` : `${name} açık, kapat`;
+  }
 }
 renderMute();
 
@@ -256,6 +270,8 @@ function onRoom(prev) {
   renderLaws();
   renderBanner();
   renderSheet();
+
+  score(); // sekme arkadayken kare çizilmez, müzik yine de sahneyi izlesin
 
   if (phase === 'lobby') show('lobby', lobbyView());
   else if (phase === 'buy') show(`shop${room.round}`, pvp.shopView());

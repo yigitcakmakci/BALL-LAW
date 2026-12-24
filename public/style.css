@@ -59,8 +59,17 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 [data-phase=home] #hud, [data-phase=lobby] #hud, [data-phase=final] #hud { visibility: hidden; }
 #bar { grid-area: bar; display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
 #round { font-weight: 800; font-size: 26px; }
-#mute { background: none; border-color: transparent; color: var(--kagit); padding: 6px 8px; }
-#mute:hover { background: var(--sumen-koyu); }
+#audio { display: flex; margin-right: -8px; }
+#audio button { background: none; border-color: transparent; color: var(--kagit); padding: 6px 8px; }
+#audio button:hover { background: var(--sumen-koyu); }
+#audio [aria-pressed=false] { opacity: .6; text-decoration: line-through 2px; }
+/* Maç dışında üst satır gizlidir, ses düğmeleri sol üst köşede tek başına durur */
+:is([data-phase=home], [data-phase=lobby], [data-phase=final]) #audio {
+  visibility: visible; position: fixed; z-index: 3; margin: 0; border-radius: 10px; background: rgb(var(--perde) / .8);
+  left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top));
+}
+@media (min-width: 1300px) { #audio { position: relative; z-index: 3; } } /* yasa yazılırken de erişilsin, form buraya kadar gelmez */
+@media (max-width: 1240px) { :is([data-phase=home], [data-phase=lobby], [data-phase=final]) #overlay { padding-top: 72px; } }
 #bar, #scores, #bets { background: rgb(var(--perde) / .8); padding: 0 12px; margin-left: -12px; }
 #scores { padding-bottom: 8px; }
 #stage { grid-area: stage; position: relative; min-height: 0; touch-action: none; }
@@ -204,7 +213,7 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 .night button.primary[aria-pressed=true] { background: none; border-color: var(--istampa); }
 .night input, .night .deal { background: #0f141c; }
 .night :is(.form, .slip, #sheet, #kit:not([hidden])) { border-color: #3b4657; }
-.night #mute { color: var(--murekkep); border-color: transparent; }
+.night #audio button { color: var(--murekkep); border-color: transparent; }
 .night #scores .ping { color: #a3b0bb; }
 .night #scores .ping.slow { color: #ff9087; }
 .night #scores .theirs { border-left-color: #ff5a4d; }
@@ -418,7 +427,7 @@ p + .bribe { border-top: 0; padding-top: 0; }
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
   #bar { min-height: 34px; }
   #round { font-size: 19px; }
-  #mute { font-size: 15px; min-height: 34px; padding: 0; }
+  #audio button { font-size: 15px; min-height: 34px; padding: 0 5px; }
   #scores li { min-height: 23px; font-size: 15px; gap: 6px; }
   #scores .ping { font-size: 12px; }
   #scores strong { font-size: 17px; }

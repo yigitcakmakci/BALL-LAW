@@ -139,6 +139,7 @@ export class BattleView extends Renderer {
     ctx.fillStyle = NIGHT;
     ctx.fillRect(0, 0, this.w, this.h);
     const s = this.sample(now);
+    this.time = s?.t ?? 0; // turun saati, müzik de buna bakar
     const own = pilot.pose();
     if (own && s) {
       const seen = s.players.find((p) => p.id === meId);
