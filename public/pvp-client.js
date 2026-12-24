@@ -23,7 +23,7 @@ export function createPvp(app) {
   const pilot = new Pilot({
     send: (k, c) => app.send({ t: 'c', k, v: Math.round(view.shown), c }),
     read: (me, peek) => input.read(me, peek),
-    fired: (gun) => { view.flares.set(app.me()?.id, 0.05); play('shot', gun); },
+    fired: (gun) => { view.flares.set(app.me()?.id, 0.05); view.flash(pilot.me.x, pilot.me.y, 240, 0.5, 0.09); play('shot', gun); },
   });
   const view = new BattleView($('arena'), $('stage'), { onEvent });
 

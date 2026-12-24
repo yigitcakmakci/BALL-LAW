@@ -1,7 +1,7 @@
 // Arena biçimleri. Kimin düştüğünü sunucu, kenarın nerede göründüğünü tarayıcı buradan hesaplar.
 // Bütün ölçüler o anki yarıçapın (R) oranıdır, arena küçülürken biçim bozulmaz.
 
-const HOLE = 0.25; // deliğin yarıçapı
+export const HOLE = 0.25; // deliğin yarıçapı
 const ISLE = 0.44, ISLE_X = 0.56; // adaların yarıçapı ve merkezden uzaklığı
 const BRIDGE = 0.12; // köprünün yarı genişliği
 

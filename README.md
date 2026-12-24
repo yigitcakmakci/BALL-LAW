@@ -4,7 +4,7 @@ Tarayıcıda oynanan, 2-8 kişilik parti oyunu. Her turun kaybedeni, maçın son
 
 Modu lobide oda sahibi seçer:
 
-- **Klasik:** Rakiplerini mühürden aşağı it. İlk düşen yasa yazar, maç 10 tur sürer.
+- **SUMO:** Rakiplerini mühürden aşağı it. İlk düşen yasa yazar, maç 10 tur sürer.
 - **PvP Arena:** İki takım, silahlar ve para. 6 tur alan takım kazanır.
 
 ## Arkadaşlarla oynamak
@@ -19,12 +19,12 @@ Herkes rengini lobide seçer, bir rengi yalnızca bir kişi alabilir.
 
 ## Yasalar
 
-Yasa, bir sarı (kim) ve bir pembe (ne olur) karttan oluşur. Her modun kendi kartları vardır: Klasik'te 12'şer, PvP Arena'da 12 sarı ve 13 pembe. PvP'de aşağıdaki ödül ve cezalar puan yerine parayla ödenir (1 puan = 500₺).
+Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları vardır: SUMO'da 12'şer, PvP Arena'da 12 ve 13. PvP'de aşağıdaki ödül ve cezalar puan yerine parayla ödenir (1 puan = 500₺).
 
 - **Gizli madde:** Bazı yasaların kimi tetiklediği karalanır, yalnızca yazan bilir. Yasanın yanındaki "Tahmin et" ile her tur bir tahmin yapılır, ilk bilen 2 puan alır.
 - **Anayasa Mahkemesi:** Herkes maçta bir kez, başkasının yasasına "İtiraz et" ile dava açabilir. Oyu taraf olmayanlar verir (tarafsız insan yoksa botlar), 10 saniye sürer. Çoğunluk isterse yasa kalkar; yoksa davayı açan 2 puan kaybeder.
 - **Rüşvet:** Yasa yazılırken diğerleri bir karta dokunup "olsun" ya da "olmasın" diye en çok 3 puan teklif eder. Yazan yalnızca birini kabul edebilir; puan hemen geçer, yasa anlaşmaya uymak zorunda kalır. Yazan botsa en yüksek teklifi alır.
-- **Hayalet bahsi (Klasik):** Düşen, turda bir kez sıradaki düşecek kişiye oynar. Bilirse 2 puan, yalnız iki kişi kaldıysa 1 puan alır. Düşüşten önceki son saniyede oynanan bahis sayılmaz, hak geri verilir.
+- **Hayalet bahsi (SUMO):** Düşen, turda bir kez sıradaki düşecek kişiye oynar. Bilirse 2 puan, yalnız iki kişi kaldıysa 1 puan alır. Düşüşten önceki son saniyede oynanan bahis sayılmaz, hak geri verilir.
 
 ## PvP Arena
 
@@ -36,13 +36,15 @@ Yasa, bir sarı (kim) ve bir pembe (ne olur) karttan oluşur. Her modun kendi ka
 - **Haritalar:** Adliye, Arşiv, Meydan. Kutuların üstündeki harf ve numara yer tarif etmek içindir ("B3'ün arkasında").
 - 5-5 olursa son tur karar turudur, yasaların etkisi iki katına çıkar.
 
-## Klasik arenalar
+## SUMO arenaları
 
 İlk tur düz arenada oynanır. Kalan turların yarısı kadarında farklı bir arena gelir, geri sayımda adı yazar:
 
-- **Ortası delik:** Dışarıdan da ortadan da düşülür.
-- **İki adalı:** Oyuncular iki adaya bölünür, aradaki köprü dardır. En az 4 kişi gerekir.
-- **Dönen:** Zemin üstündekileri, bombaları ve buz izlerini sürükler, dışa doğru savurur.
+- **Ortası delik (çay bahçesi):** Dışarıdan da ortadan da düşülür.
+- **İki adalı (Boğaz):** Oyuncular iki adaya bölünür, aradaki köprü dardır. En az 4 kişi gerekir.
+- **Dönen (lunapark):** Zemin üstündekileri, bombaları ve buz izlerini sürükler, dışa doğru savurur.
+
+Tribündeki her seyirci bir oyuncuyu tutar ve onun renginde atkı takar. Çarpışmalar sürdükçe heyecanlanırlar; tuttukları düşünce üzülürler.
 
 ## Resmî Gazete
 
@@ -60,7 +62,7 @@ Davet linki Cloudflare üzerinden dolaşır ve tek başına yaklaşık 100 ms pi
 
 ## Kontroller
 
-Klasik:
+SUMO:
 
 | | Bilgisayar | Telefon |
 |---|---|---|
@@ -82,7 +84,7 @@ PvP Arena:
 ## Kod
 
 - `public/modes.js`: modların listesi, kart desteleri ve para birimi. Yeni mod buraya eklenir
-- `public/shared.js`: klasik modun kart metinleri ve arena ölçüleri
+- `public/shared.js`: SUMO'nun kart metinleri ve arena ölçüleri
 - `public/shapes.js`: arena biçimleri; düşme sınırı ve çizim aynı yerden hesaplanır
 - `server/arena.js`: fizik ve kural etkileri. Yeni etki eklemek için `WHAT` içine kartı, `apply()` içine davranışını yaz
 - `server/room.js`: turlar, kart dağıtımı, puan, rüşvet, bahis, gizli madde, mahkeme, ihbar, süreler (`TIMING`)
@@ -96,6 +98,8 @@ PvP Arena:
 - `server/direct.js`, `public/direct.js`: tünele uğramayan doğrudan bağlantı (`node-datachannel`, isteğe bağlı)
 - `public/wire.js`, `server/pace.js`: karelerin sıkışık ağ biçimi ve oyuncunun hattına göre kare sıklığı
 - `public/main.js`, `public/render.js`: ekranlar ve çizim
+- `public/crowd.js`, `public/scenery.js`: SUMO'nun seyircileri ve arenaların çevresi
+- `public/night.js`: PvP haritalarının zemini, duvarları, ışığı ve havası
 
 Testler: `npm test`
 

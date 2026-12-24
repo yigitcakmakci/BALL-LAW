@@ -4,6 +4,9 @@ import {
 } from './shared.js';
 import { SHAPES, edgeRings, outline, seals } from './shapes.js';
 import { newer } from './wire.js';
+import { Crowd } from './crowd.js';
+import { drawHall } from './night.js';
+import { SLOGANS, drawGround, paperBoat, paperHull, seatOf, strawRope } from './scenery.js';
 
 const PAPER = '#f3f6f5';
 const STAMP = '#4b2ba0';
@@ -15,7 +18,11 @@ const INK_R = 640; // mürekkep tuvali en büyük arenayı kaplar
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 export class Renderer {
-  constructor(canvas, stage, { onEvent }) {
+  // Oyuncu çemberi, yazı ve yazının dış çizgisi; PvP karanlık zemine göre değiştirir
+  tone = { line: INK, halo: PAPER, note: STAMP, shade: 'rgba(28,36,48,.18)', fuse: INK, blast: '28,36,48' };
+
+  constructor(canvas, stage, { onEvent, onCheer }) {
+    this.crowd = new Crowd(52, 26, { onCheer });
     this.canvas = canvas;
     this.stage = stage;
     this.ctx = canvas.getContext('2d');
@@ -34,6 +41,7 @@ export class Renderer {
   }
 
   reset() {
+    this.crowd?.clear();
     this.snaps = [];
     this.late = [];
     this.offset = Infinity;
@@ -166,6 +174,7 @@ export class Renderer {
     const at = (id) => { const p = snap.pm.get(id) ?? this.trail.get(id); return p && (p.x !== undefined ? [p.x, p.y] : [p[1], p[2]]); };
     if (type === 'h') {
       const [, x, y, power, who, other] = e;
+      this.crowd.hit(x, y, power, who);
       this.splat(x, y, this.color(who), Math.min(power / 90, 9));
       if (power > 900) this.rings.push({ x, y, from: 12, to: 80, color: this.color(who), life: 0.28, t: 0, w: 9 }); // atılarak vuruş
       // Kamera yalnızca kendi çarpışmalarında, darbenin yönünde esner
@@ -173,6 +182,7 @@ export class Renderer {
       if (mine) this.kick(mine[0] - x, mine[1] - y, Math.min(5, power / 200));
     } else if (type === 'x') {
       const [, x, y] = e;
+      this.crowd.boom(x, y);
       this.rings.push({ x, y, from: 20, to: BOMB_R, color: INK, life: 0.4, t: 0, w: 14 });
       this.burst(x, y, INK, 22, 620);
       const g = this.inkCtx.createRadialGradient(x, y, 4, x, y, BOMB_R * 0.7);
@@ -198,7 +208,8 @@ export class Renderer {
       const [, x, y, who] = e;
       this.burst(x, y, this.color(who), 12, 260);
     } else if (type === 'f') {
-      const [, id, x, y, , , vx, vy] = e;
+      const [, id, x, y, killer, , vx, vy] = e;
+      this.crowd.fall(id, x, y, killer);
       const old = this.trail.get(id);
       this.fallers.push({ id, x, y, vx, vy, r: old?.r ?? 27, t: 0 });
     } else if (type === 'r') {
@@ -251,15 +262,17 @@ export class Renderer {
     c.globalAlpha = 1;
   }
 
-  draw(now, dt, { room, meId }) {
+  // dark: lobide PvP seçili, guests: maç dışında tribünün tuttuğu kişiler, party: maç bitti, tribün kutluyor
+  draw(now, dt, { room, meId, guests = room?.players ?? [], party = false, dark = false }) {
     const { ctx } = this;
     this.meId = meId;
     const bet = room?.players.find((p) => p.id === meId)?.bet;
     this.betOn = bet?.won === null ? bet.on : null; // hayaletin bahis oynadığı kişi
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    if (dark) return drawHall(ctx, this.w, this.h, now);
     ctx.clearRect(0, 0, this.w, this.h);
-    this.colors = new Map(room?.players.map((p) => [p.id, p.color]));
-    const names = new Map(room?.players.map((p) => [p.id, p.name]));
+    this.colors = new Map(guests.map((p) => [p.id, p.color]));
+    const names = new Map(guests.map((p) => [p.id, p.name]));
     this.place(!!room);
     this.shape = room?.arena?.shape ?? 'disc';
     this.spin = room?.arena?.spin ?? 0;
@@ -267,8 +280,8 @@ export class Renderer {
     const R = s ? s.R : ARENA_R;
     this.turn(s ? this.spin * s.clock : 0);
 
-    // Arena küçüldükçe hafifçe yaklaş
-    const zoom = Math.max(R * (this.shape === 'twin' ? 1.03 : 1.1), 330);
+    // Arena küçüldükçe hafifçe yaklaş. Çevrede seyircilere yer kalır.
+    const zoom = Math.max(R * (this.shape === 'twin' ? 1.12 : 1.2), 380);
     this.zoom += (zoom - this.zoom) * Math.min(1, dt * 2);
     this.view.s = this.fit / this.zoom;
     this.moveCamera(dt);
@@ -277,6 +290,7 @@ export class Renderer {
     ctx.translate(this.view.x + this.cam.x, this.view.y + this.cam.y);
     ctx.scale(this.view.s, this.view.s);
 
+    this.drawAround(now, dt, R, room, names, party);
     this.drawFallers(dt);
     if (R > 1) this.drawArena(R, room, s ? s.t * 1000 : 0);
 
@@ -290,7 +304,28 @@ export class Renderer {
       for (const p of bodies) if (!(p.flags & F_HIDE) || p.id === meId) this.drawName(p, names.get(p.who) ?? '', p.id === meId);
       this.drawPops(dt);
     }
+    if (room?.phase !== 'playing') this.crowd.drawScraps(ctx, dt, (id) => this.color(id));
     ctx.restore();
+  }
+
+  // Mekân ve seyirciler
+  drawAround(now, dt, R, room, names, party) {
+    const { ctx, view, crowd, shape } = this, t = now / 1000;
+    const phase = party ? 'party' : room?.phase ?? 'idle';
+    if (phase !== this.mood) {
+      if (phase === 'party') crowd.party();
+      if (phase === 'countdown') crowd.startWave();
+      if (phase === 'roundEnd') crowd.party(room.last?.winner ?? null);
+      this.mood = phase;
+    }
+    crowd.slogans = SLOGANS[shape];
+    const left = ['playing', 'roundEnd'].includes(room?.phase) ? room.players.filter((p) => p.in && p.alive).map((p) => p.id) : undefined;
+    crowd.update(dt, seatOf(shape, R), [...names.keys()], left);
+    const seen = [...this.toWorld(-20, -20), ...this.toWorld(this.w + 20, this.h + 20)];
+    drawGround(ctx, { shape, R, base: ARENA_R * SHAPES[shape].size, now: t, seen, angle: this.angle, spin: this.spin, heat: crowd.heat });
+    const boat = shape === 'twin';
+    crowd.draw(ctx, { seen, color: (id) => this.color(id), name: (id) => names.get(id), under: boat ? paperBoat(t) : null, over: boat ? paperHull : null });
+    if (phase === 'playing') crowd.drawScraps(ctx, dt, (id) => this.color(id));
   }
 
   drawArena(R, room, t) {
@@ -302,8 +337,8 @@ export class Renderer {
       ctx.beginPath(); outline(ctx, shape, R); ctx.fill();
       ctx.restore();
     };
-    floor('#0c3a30', 26);
-    floor('#b4c4c1', 14);
+    floor('rgba(8,24,30,.45)', 28);
+    floor('#a9782f', 14);
     floor(PAPER, 0);
     ctx.save();
     ctx.beginPath(); outline(ctx, shape, R); ctx.clip();
@@ -313,10 +348,9 @@ export class Renderer {
     if (shape === 'spin') this.drawSpokes(R, room.arena.spin);
     ctx.restore();
 
-    // Mühür çerçevesi
+    // Düşme sınırındaki halat ve mühür
+    strawRope(ctx, (grow) => outline(ctx, shape, R, grow));
     ctx.strokeStyle = STAMP;
-    ctx.lineWidth = 6;
-    ctx.beginPath(); outline(ctx, shape, R, -6); ctx.stroke();
     for (const [x, r] of seals(shape, R)) if (r > 90) this.drawSeal(x, r, room);
 
     // Yere bağlı yasaların sınırları
@@ -334,7 +368,7 @@ export class Renderer {
   }
 
   // İnce iç çizgi ve çevresinde dönen yazı
-  drawSeal(x, R, room) {
+  drawSeal(x, R, room, color = STAMP) {
     const { ctx } = this;
     const round = room && (room.round === room.rounds ? 'FİNAL TURU ★ ' : `${room.round}. TUR ★ `);
     const unit = `KAYBEDEN KURAL KOYAR ★ ${round ?? ''}`;
@@ -345,16 +379,35 @@ export class Renderer {
     ctx.translate(x, 0);
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(0, 0, R - 44, 0, TAU); ctx.stroke();
-    ctx.fillStyle = STAMP;
+    ctx.fillStyle = color;
     ctx.font = `800 25px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.rotate(this.angle);
+    // Dönen arenada her harf her karede yeni açıyla yazılırdı ve kare hızını yarıya indirirdi; orada hazır resmi basılır
+    const sheet = this.shape === 'spin' ? this.lettersOf(unit, color) : null;
     for (let i = 0; i < text.length; i++) {
-      ctx.fillText(text[i], 0, -r);
+      if (sheet) ctx.drawImage(sheet, (i % unit.length) * 96, 0, 96, 120, -16, -r - 20, 32, 40);
+      else ctx.fillText(text[i], 0, -r);
       ctx.rotate(da);
     }
     ctx.restore();
+  }
+
+  // Yazının harfleri yan yana, üç kat büyük. Yazı tipi sonradan yüklenirse yeniden çizilir.
+  lettersOf(unit, color) {
+    const key = `${unit}${color}${document.fonts.check(`800 25px ${FONT}`)}`;
+    if (this.letters?.key === key) return this.letters.sheet;
+    const sheet = document.createElement('canvas'), c = sheet.getContext('2d');
+    sheet.width = unit.length * 96; sheet.height = 120;
+    c.scale(3, 3);
+    c.fillStyle = color;
+    c.font = `800 25px ${FONT}`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    for (let i = 0; i < unit.length; i++) c.fillText(unit[i], i * 32 + 16, 20);
+    this.letters = { key, sheet };
+    return sheet;
   }
 
   // Zeminin döndüğünü ve hangi yöne döndüğünü gösteren oklar
@@ -407,15 +460,15 @@ export class Renderer {
   drawBomb([, x, y, left]) {
     const { ctx } = this;
     const f = Math.max(0, 1 - left / 1500);
-    ctx.strokeStyle = 'rgba(28,36,48,.45)';
+    ctx.strokeStyle = `rgba(${this.tone.blast},.45)`;
     ctx.lineWidth = 3;
     ctx.setLineDash([10, 10]);
     ctx.beginPath(); ctx.arc(x, y, BOMB_R, 0, TAU); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(28,36,48,.12)';
+    ctx.fillStyle = `rgba(${this.tone.blast},.12)`;
     ctx.beginPath(); ctx.arc(x, y, BOMB_R * f, 0, TAU); ctx.fill();
     const blink = Math.sin(f * f * 60) > 0;
-    ctx.fillStyle = blink ? '#c92a2a' : INK;
+    ctx.fillStyle = blink ? '#c92a2a' : this.tone.fuse;
     ctx.beginPath(); ctx.arc(x, y, 17 + f * 6, 0, TAU); ctx.fill();
     ctx.fillStyle = '#fff';
     ctx.beginPath(); ctx.arc(x - 6, y - 6, 4, 0, TAU); ctx.fill();
@@ -466,12 +519,12 @@ export class Renderer {
     // Görünmeyenin yalnızca gözleri kalır; kendisi soluk bir çember görür
     const hidden = p.flags & F_HIDE;
     if (!hidden) {
-      ctx.fillStyle = 'rgba(28,36,48,.18)';
+      ctx.fillStyle = this.tone.shade;
       ctx.beginPath(); ctx.ellipse(0, r * 0.3, r, r * 0.92, 0, 0, TAU); ctx.fill();
     }
 
     if (mine) {
-      ctx.strokeStyle = INK;
+      ctx.strokeStyle = this.tone.line;
       ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(0, 0, r + 9, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - p.cd / 100)); ctx.stroke();
     }
@@ -522,7 +575,7 @@ export class Renderer {
     ctx.textBaseline = 'alphabetic';
     ctx.lineJoin = 'round';
     ctx.lineWidth = 4 / this.view.s;
-    ctx.strokeStyle = PAPER;
+    ctx.strokeStyle = this.tone.halo;
     ctx.strokeText(text, x, y);
     ctx.fillStyle = fill;
     ctx.fillText(text, x, y);
@@ -578,7 +631,7 @@ export class Renderer {
       const p = this.trail.get(q.id) ?? q;
       this.ctx.globalAlpha = Math.min(1, (0.9 - q.t) * 4);
       const grow = q.t < 0.1 ? 0.6 + q.t * 4 : 1;
-      this.label(q.text, p.x, p.y - (p.r ?? 27) - 14 - (20 + row * 19) / this.view.s, q.size * grow, q.color ?? STAMP, 800);
+      this.label(q.text, p.x, p.y - (p.r ?? 27) - 14 - (20 + row * 19) / this.view.s, q.size * grow, q.color ?? this.tone.note, 800);
     }
     this.ctx.globalAlpha = 1;
   }

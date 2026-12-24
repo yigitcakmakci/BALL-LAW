@@ -66,6 +66,16 @@ const SOUNDS = {
   go: () => tone('square', 990, 990, 0.2, 0.16),
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.2, 0.35, i * 0.1)),
   shield: () => { tone('triangle', 700, 1900, 0.16, 0.4); noise(0.06, 3000, 0.3, 'bandpass'); },
+  // Tribün: uğultu ve üstünde birkaç "ooo"
+  cheer: (p = 0.5) => {
+    const dur = 0.7 + p * 0.7, buf = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / d.length) ** 1.5;
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = buf; f.type = 'bandpass'; f.frequency.value = 780 + p * 420; f.Q.value = 0.9; g.gain.value = 0.16 + p * 0.3;
+    s.connect(f).connect(g).connect(out);
+    s.start();
+    for (const hz of [262, 311, 370]) tone('triangle', hz * (0.9 + Math.random() * 0.1), hz * (1.1 + p * 0.3), dur * 0.8, 0.03 + p * 0.05, Math.random() * 0.08);
+  },
   coin: () => { tone('triangle', 1180, 1180, 0.07, 0.3); tone('triangle', 1570, 1570, 0.25, 0.3, 0.07); },
   guilty: () => { tone('sawtooth', 220, 180, 0.25, 0.25); tone('sawtooth', 165, 120, 0.4, 0.25, 0.22); },
 };

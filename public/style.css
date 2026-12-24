@@ -16,6 +16,7 @@
   --soluk: #52605f;
   --istampa: #4b2ba0;    /* damga moru */
   --kirmizi: #b92525;
+  --perde: 15 50 45;      /* oyunun üstüne inen yarı saydam örtü */
   --yazi: "Barlow Condensed", "Arial Narrow", sans-serif;
   --daktilo: "Courier Prime", "Courier New", monospace;
 }
@@ -60,11 +61,13 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 #round { font-weight: 800; font-size: 26px; }
 #mute { background: none; border-color: transparent; color: var(--kagit); padding: 6px 8px; }
 #mute:hover { background: var(--sumen-koyu); }
+#bar, #scores, #bets { background: rgb(var(--perde) / .8); padding: 0 12px; margin-left: -12px; }
+#scores { padding-bottom: 8px; }
 #stage { grid-area: stage; position: relative; min-height: 0; touch-action: none; }
 .ghost #stage { cursor: crosshair; }
 
 #scores { grid-area: scores; }
-#scores li { display: flex; align-items: center; gap: 9px; min-height: 40px; border-bottom: 1px solid #2f7263; font-size: 20px; }
+#scores li { display: flex; align-items: center; gap: 9px; min-height: 40px; border-bottom: 1px solid rgb(255 255 255 / .16); font-size: 20px; }
 #scores b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 #scores strong { font-weight: 800; font-size: 24px; font-variant-numeric: tabular-nums; min-width: 1.2em; text-align: right; }
 #scores .ping { font-size: 15px; color: #b9d5cd; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -77,7 +80,7 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 #scores .bettors { display: flex; gap: 3px; }
 #scores .bettors .dot { width: 11px; height: 11px; border: 2px solid var(--kagit); box-sizing: content-box; }
 
-#bets { grid-area: bets; align-self: start; margin-top: 14px; display: grid; gap: 6px; }
+#bets { grid-area: bets; align-self: start; margin-top: 10px; padding: 8px 12px 10px; display: grid; gap: 6px; }
 #bets h3 { font-weight: 800; font-size: 20px; }
 #bets p { font-size: 17px; line-height: 1.2; }
 #bets div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -105,7 +108,7 @@ input::placeholder { color: #6d7b79; opacity: 1; }
   position: fixed; z-index: 4; inset: 78px 20px auto auto; width: min(330px, calc(100vw - 40px)); max-height: calc(100dvh - 98px); overflow: auto;
   background: var(--kagit); color: var(--murekkep); border: 2px solid var(--murekkep); padding: 16px 18px 8px; display: grid; gap: 10px;
 }
-[data-phase=picking] #sheet { inset: 0; margin: auto; height: fit-content; width: min(400px, calc(100vw - 32px)); outline: 100vmax solid rgb(15 65 53 / .6); }
+[data-phase=picking] #sheet { inset: 0; margin: auto; height: fit-content; width: min(400px, calc(100vw - 32px)); outline: 100vmax solid rgb(var(--perde) / .6); }
 #sheet h3 { font-weight: 800; font-size: 19px; border-top: 1px solid var(--cizgi); padding-top: 10px; }
 #sheet .law { font: 700 19px/1.3 var(--daktilo); }
 .fine { font-size: 16px; line-height: 1.25; color: var(--soluk); text-wrap: pretty; }
@@ -131,8 +134,6 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 #kit .nade b { font-size: 19px; line-height: 1.38; }
 [data-mode=pvp]:is([data-phase=playing], [data-phase=roundEnd]) { cursor: none; user-select: none; -webkit-user-select: none; }
 [data-mode=pvp][data-phase].fallen { cursor: pointer; }
-[data-mode=pvp] #bar { background: rgb(15 65 53 / .86); padding: 0 12px; margin-left: -12px; }
-[data-mode=pvp] #scores { background: rgb(15 65 53 / .86); padding: 2px 12px 8px; margin-left: -12px; }
 [data-mode=pvp] #scores li { min-height: 30px; font-size: 18px; }
 [data-mode=pvp] #scores strong { font-size: 19px; }
 #scores h3 { display: flex; justify-content: space-between; font-weight: 800; font-size: 21px; margin-top: 8px; padding-left: 9px; border-left: 6px solid #a98bf0; }
@@ -143,7 +144,7 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 [data-mode=pvp] #laws li { padding: 5px 2px; }
 [data-mode=pvp] #laws b { font-size: 14px; }
 
-[data-phase=buy] #overlay { background: rgb(15 65 53 / .45); }
+[data-phase=buy] #overlay { background: rgb(var(--perde) / .45); }
 .form.shop { width: min(720px, 100%); padding-top: 28px; gap: 12px; }
 .shop header { display: flex; justify-content: space-between; align-items: baseline; }
 .shop .money { font-weight: 800; font-size: 34px; line-height: 1; color: var(--istampa); font-variant-numeric: tabular-nums; }
@@ -175,6 +176,57 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 [data-mode=pvp] .bots { grid-template-columns: 1fr 1fr; }
 [data-mode=pvp] .bots button:last-child { grid-column: 1 / -1; }
 
+/* --- iki modun havası --- */
+/* SUMO: yuvarlak köşeler, basınca çöken tombul düğmeler */
+:is([data-phase=home], [data-mode=klasik]) { --perde: 14 46 48; }
+:is([data-phase=home], [data-mode=klasik]) :is(.form, .slip, #laws, #sheet) { border-radius: 16px; box-shadow: 0 9px 0 rgb(10 30 34 / .32); }
+:is([data-phase=home], [data-mode=klasik]) .form { overflow: clip; }
+:is([data-phase=home], [data-mode=klasik]) :is(.card, .toast, .hint, .finale, .modes button, .guesses button, .warn) { border-radius: 10px; }
+:is([data-phase=home], [data-mode=klasik]) button:not(.swatch) { border-radius: 10px; }
+[data-mode=klasik] .invite button:not(.swatch) { border-radius: 0 10px 10px 0; }
+:is([data-phase=home], [data-mode=klasik]) button.primary { box-shadow: 0 5px 0 #2d1770; }
+:is([data-phase=home], [data-mode=klasik]) button.primary:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #2d1770; }
+[data-mode=klasik] #bar { border-radius: 14px 14px 0 0; }
+[data-mode=klasik] #scores { border-radius: 0 0 14px 14px; }
+[data-mode=klasik] #bets { border-radius: 14px; }
+[data-mode=klasik] .slip i { border-radius: 10px; }
+
+/* PvP: kâğıtlar kararır, köşeler keskin kalır */
+.night {
+  --sumen: #0a0e14; --sumen-koyu: #1b222d; --perde: 10 14 20; --kagit: #171d27; --murekkep: #e8edf0; --cizgi: #323c4a; --soluk: #a3b0bb;
+  --sari: #6b5520; --pembe: #6e2f40; --istampa: #b59cf7; --kirmizi: #d8433a;
+  color: var(--murekkep);
+}
+.night button { border-color: #56647a; }
+.night button:hover:not(:disabled) { background: #242d3b; }
+.night button.primary { background: #6641c9; border-color: #6641c9; }
+.night button.primary:hover:not(:disabled) { background: #7a55dd; }
+.night button.primary[aria-pressed=true] { background: none; border-color: var(--istampa); }
+.night input, .night .deal { background: #0f141c; }
+.night :is(.form, .slip, #sheet, #kit:not([hidden])) { border-color: #3b4657; }
+.night #mute { color: var(--murekkep); border-color: transparent; }
+.night #scores .ping { color: #a3b0bb; }
+.night #scores .ping.slow { color: #ff9087; }
+.night #scores .theirs { border-left-color: #ff5a4d; }
+.night .toast { background: #1f2733; color: var(--murekkep); }
+.night .toast:is(.coin, .solved) { background: var(--sari); }
+.night .toast.report { background: var(--pembe); }
+.night .toast.guilty { background: var(--kirmizi); }
+.night .hint { background: rgb(10 14 20 / .85); }
+.night .redacted { background: #05070a; }
+.night .card:is(.who, .what) { border-color: transparent; }
+.night .card:is([aria-pressed=true], .aim) { border-color: var(--istampa); }
+
+/* Lobideki düğmeler modun havasını önceden gösterir */
+.modes [data-key=mod-klasik] { background: var(--sari); }
+.modes [data-key=mod-klasik] span { color: var(--murekkep); }
+.modes [data-key=mod-pvp] { background: #171d27; color: #e8edf0; }
+.modes [data-key=mod-pvp] span { color: #a3b0bb; }
+.modes [data-key=mod-pvp][aria-pressed=true] { color: #c9b6ff; border-color: #a98bf5; box-shadow: inset 0 0 0 2px #a98bf5; }
+.modes [data-key^=mod-]:hover:not(:disabled) { filter: brightness(1.06); }
+.modes [data-key=mod-klasik]:hover:not(:disabled) { background: var(--sari); }
+.modes [data-key=mod-pvp]:hover:not(:disabled) { background: #171d27; }
+
 #touch { display: none; }
 
 /* --- arena üstü duyurular --- */
@@ -205,7 +257,7 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 
 /* --- formlar: giriş, lobi, yasa yazma, sonuç --- */
 #overlay { position: fixed; inset: 0; overflow: auto; display: grid; place-items: safe center; padding: 20px 16px; }
-[data-phase=picking] #overlay, [data-phase=court] #overlay { background: rgb(15 65 53 / .72); }
+[data-phase=picking] #overlay, [data-phase=court] #overlay { background: rgb(var(--perde) / .72); }
 .form { border: 2px solid var(--murekkep); position: relative; width: min(460px, 100%); background: var(--kagit); color: var(--murekkep); padding: 30px 30px 26px; display: grid; gap: 16px; }
 .form.enter { animation: rise .28s cubic-bezier(.2, .9, .3, 1.1); }
 .form h1 { font-weight: 800; font-size: clamp(46px, 13vw, 66px); line-height: .9; letter-spacing: -.01em; }
@@ -346,7 +398,7 @@ p + .bribe { border-top: 0; padding-top: 0; }
   [data-mode=pvp] #dash { width: 66px; height: 66px; font-size: 18px; }
   #aim::before { content: "Nişan"; position: absolute; right: 22px; top: 50%; width: 104px; height: 104px; margin-top: -52px; border: 3px dashed var(--sari); border-radius: 50%; display: grid; place-items: center; color: var(--sari); }
   #aim.on::before { display: none; }
-  [data-mode=pvp] #aim::before, [data-mode=pvp] #stick::before { background: rgb(15 65 53 / .6); }
+  [data-mode=pvp] #aim::before, [data-mode=pvp] #stick::before { background: rgb(var(--perde) / .6); }
   #aim i { display: none; position: absolute; width: 104px; height: 104px; margin: -52px; border: 3px solid var(--sari); border-radius: 50%; }
   #aim.on i { display: block; }
   #aim i::after { content: ""; position: absolute; inset: 24px; border-radius: 50%; background: var(--sari); transform: translate(var(--x, 0), var(--y, 0)); }
@@ -458,7 +510,8 @@ p + .bribe { border-top: 0; padding-top: 0; }
   #kit .life { min-width: 52px; }
   #kit .gun { min-width: 92px; }
   #kit .nade { display: none; } /* tuşları zaten görünür */
-  [data-mode=pvp] #bar { margin: 0 -12px; }
+  #bar { margin: 0 -12px; }
+  #scores, #bets { margin: 0 -12px; padding-inline: 12px !important; }
   [data-mode=pvp] #scores { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; margin: 0 -12px; padding: 0 12px 4px; }
   [data-mode=pvp] #scores h3 { grid-row: 1; margin: 0; font-size: 17px; }
   [data-mode=pvp] #scores h3 strong { font-size: 19px !important; }

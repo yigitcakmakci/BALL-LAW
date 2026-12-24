@@ -120,7 +120,7 @@ function receive(m) {
 
 // --- arena ------------------------------------------------------------------------
 
-const renderer = new Renderer($('arena'), $('stage'), { onEvent });
+const renderer = new Renderer($('arena'), $('stage'), { onEvent, onCheer: (p) => play('cheer', p) });
 const pvp = createPvp({
   room: () => room, me: () => me, send, toast, flashLaw, lawText: (r) => lawText(r), nameOf: (id) => nameOf(id), heading: () => heading,
   teamOf: (id) => room?.players.find((p) => p.id === id)?.team, reportButton: (p) => reportButton(p), pad: stickPad,
@@ -170,7 +170,7 @@ function frame(now) {
   } else if (room && room.phase !== 'lobby' && room.phase !== 'final') {
     renderer.draw(now, dt, { room, meId: me?.id });
     tickTimers(now);
-  } else renderer.draw(now, dt, { room: null, meId: null });
+  } else renderer.draw(now, dt, { room: null, meId: null, guests: room?.players ?? [], party: room?.phase === 'final', dark: room?.mode === 'pvp' });
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -234,6 +234,7 @@ function onRoom(prev) {
   document.body.dataset.phase = phase;
   document.body.dataset.mode = room.mode;
   const mine = myself(), out = phase === 'playing' && !!mine?.in && !mine.alive;
+  document.body.classList.toggle('night', pvp.active());
   document.body.classList.toggle('ghost', out && !room.pvp);
   document.body.classList.toggle('fallen', out && !!room.pvp);
 
@@ -290,7 +291,7 @@ function show(name, view) {
 function renderHome() {
   document.body.dataset.phase = 'home';
   document.body.dataset.mode = '';
-  document.body.classList.remove('ghost', 'fallen');
+  document.body.classList.remove('ghost', 'fallen', 'night');
   const code = (new URLSearchParams(location.search).get('oda') ?? '').toUpperCase().slice(0, 4);
   const go = (msg) => {
     const name = $('name').value.trim();
@@ -417,9 +418,9 @@ function pickView() {
   return h('section', { class: `form pick${mine ? ' mine' : ''}` },
     h('i', { class: 'timer', 'data-timer': pick.total }),
     h('h2', {}, mine ? `${room.pvp ? 'Takımından ilk düşen' : 'İlk düşen'} sendin. Yasayı sen yazıyorsun.` : `Yasayı yazan: ${author?.name ?? '?'}`),
-    h('p', { class: 'lead' }, mine ? `Bir sarı, bir pembe kâğıt seç. Yasa ${room.pvp ? 'iki takımı da' : 'seni de'} bağlar.` : 'Yazarken etkilemeye çalış, damgadan sonra tek yol mahkeme.'),
+    h('p', { class: 'lead' }, mine ? `Üstten bir "kim", alttan bir "ne olur" kâğıdı seç. Yasa ${room.pvp ? 'iki takımı da' : 'seni de'} bağlar.` : 'Yazarken etkilemeye çalış, damgadan sonra tek yol mahkeme.'),
     pick.secret && h('p', { class: 'warn' }, mine
-      ? `Gizli madde: sarı kısmı senden başkası göremeyecek. İlk çözen ${worth(GUESS_POINTS)} alır, belli etme.`
+      ? `Gizli madde: "kim" kısmını senden başkası göremeyecek. İlk çözen ${worth(GUESS_POINTS)} alır, belli etme.`
       : `Gizli madde: kimi tetiklediği karalanacak. Oyunda ilk çözen ${worth(GUESS_POINTS)} alır.`),
     pick.who
       ? h('div', { class: 'cards', role: 'group', 'aria-label': 'Kim?' }, pick.who.map((id) => card('who', id, WHO)))
