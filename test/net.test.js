@@ -12,20 +12,20 @@ test('kare ikili biçime çevrilip aynen geri okunur', () => {
     const a = new Arena({ players: Array.from({ length: 8 }, (_, i) => ({ id: i + 250, bot: true })), rules });
     while (!a.over) {
       a.step();
-      const s = JSON.parse(JSON.stringify(a.snapshot())), back = decode(withEvents(encode(s), s.e));
+      const s = { ...JSON.parse(JSON.stringify(a.snapshot())), tour: 200 }, back = decode(withEvents(encode(s), s.e));
       s.b.forEach((b, i) => { assert.ok(Math.abs(b[3] - back.b[i][3]) <= 10); back.b[i][3] = b[3]; });
       assert.deepEqual(back, s);
       bombs += s.b.length; decoys += s.d.length; events += s.e.length;
     }
   }
   assert.ok(bombs && decoys && events);
-  const still = decode(encode({ still: true, n: 0, R: 500, p: [[1, 9999, -9999, 27, 0, 0]], d: [], b: [] }));
+  const still = decode(encode({ still: true, tour: 1, n: 0, R: 500, p: [[1, 9999, -9999, 27, 0, 0]], d: [], b: [] }));
   assert.ok(still.still && still.p[0][1] > 3000 && still.p[0][2] < -3000, 'sınır dışı konum taşmaz');
 });
 
 // 50+50 ms gecikmeli bir hat; saniyede kaç kare taşıyacağı her çağrıda verilir
 function line(pacer, clock) {
-  let free = 0, got = 0, last = -Infinity;
+  let free = 0, last = -Infinity;
   const arrive = [], acks = [];
   return (perSec, seconds) => {
     let sent = 0, ping = 0, step = 1;
@@ -33,16 +33,15 @@ function line(pacer, clock) {
       clock.t += 1000 / 60;
       while (arrive.length && arrive[0] <= clock.t) {
         const at = arrive.shift();
-        got++;
-        if (at - last >= 100) { last = at; acks.push({ at: at + 50, k: got }); }
+        if (at - last >= 100) { last = at; acks.push({ at: at + 50, id: arrive.id - arrive.length }); }
       }
       while (acks.length && acks[0].at <= clock.t) {
-        pacer.ack(acks.shift().k);
+        pacer.ack(acks.shift().id);
         ping = Math.max(ping, pacer.ping);
         step = Math.max(step, pacer.step);
       }
       if (!pacer.ready()) continue;
-      pacer.sent();
+      pacer.sent(arrive.id = (arrive.id ?? 0) + 1);
       sent++;
       free = Math.max(free, clock.t) + 1000 / perSec;
       arrive.push(free + 50);
@@ -66,12 +65,13 @@ test('hat yetişmeyince kareler seyrelir, ping birikmez, hat düzelince toparlar
 test('onay hiç gelmezse akış yavaşlar ama durmaz, uydurma onay sayılmaz', () => {
   const clock = { t: 0 }, pacer = new Pacer(() => clock.t);
   let sent = 0;
-  for (let i = 0; i < 60 * 20; i++) { clock.t += 1000 / 60; if (pacer.ready()) { pacer.sent(); sent++; } }
+  for (let i = 0; i < 60 * 20; i++) { clock.t += 1000 / 60; if (pacer.ready()) { pacer.sent(++sent); } }
   assert.ok(sent > 20 && sent < 45, `${sent} kare`);
   for (const bad of [-1, 0, 1.5, 9999, '3', null, undefined, NaN]) pacer.ack(bad);
-  assert.equal(pacer.acked, 0);
+  assert.equal(pacer.ping, null);
+  const before = pacer.flight.length;
   pacer.ack(3, 'x');
-  assert.equal(pacer.acked, 3);
+  assert.equal(pacer.flight.length, before - 3, 'eski kareler de yoldan düşer');
 });
 
 test('atlanan karelerin olayları kaybolmaz', () => {

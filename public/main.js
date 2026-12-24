@@ -1,13 +1,16 @@
 import { APPEAL_COST, COLORS, GUESS_POINTS, MAX_PLAYERS, WHAT, WHO } from './shared.js';
 import { Renderer } from './render.js';
 import { setupInput } from './input.js';
-import { decode } from './wire.js';
+import { decode, frameId, newer } from './wire.js';
+import { directLink } from './direct.js';
 import { isMuted, play, setMuted, unlock } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const overlay = $('overlay'), banner = $('banner');
 
 let ws = null;
+let direct = null; // tünele uğramayan bağlantı
+let moves = 0, heading = [0, 0]; // son yollanan yön
 let me = null; // { id, token, code }
 let room = null;
 let endsAt = 0;
@@ -40,14 +43,12 @@ function connect(first) {
   const sock = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
   ws = sock;
   sock.binaryType = 'arraybuffer';
-  const count = receipts(sock);
   sock.onopen = () => { retry = 0; sock.send(JSON.stringify(first)); };
-  sock.onmessage = (e) => { 
-    if (sock !== ws) return;
-    if (typeof e.data === 'string') receive(JSON.parse(e.data)); else { count(); renderer.push(decode(e.data)); }
-  };
+  sock.onmessage = (e) => {  if (sock === ws) incoming(e.data); };
   sock.onclose = (e) => {
     if (sock !== ws) return;
+    direct?.close();
+    direct = null;
     if (e.code === 4001) { leave('Oyun başka bir sekmede açıldı.'); return; }
     if (!me) { homeError ||= 'Sunucuya ulaşılamadı. Linki atan kişinin oyunu açık mı?'; renderHome(); return; }
     document.body.classList.add('offline');
@@ -56,30 +57,37 @@ function connect(first) {
   };
 }
 
-// Sunucuya kaç kare aldığımızı bildirir; hattımız yetişmiyorsa kareleri seyreltir.
-function receipts(sock) {
-  let got = 0, ackAt = 0, timer = null;
-  return () => {
-    got++;
-    const now = performance.now();
-    const ack = () => {
-      clearTimeout(timer);
-      timer = null;
-      ackAt = performance.now();
-      if (sock.readyState === WebSocket.OPEN) sock.send(JSON.stringify({ t: 'a', k: got, w: Math.round(ackAt - now) }));
-    };
-    clearTimeout(timer);
-    if (now - ackAt >= 100) ack(); else timer = setTimeout(ack, 250);
-  };
+// Sunucuya aldığımız en yeni kareyi bildirir; hattımız yetişmiyorsa kareleri seyreltir.
+let newest = null, ackAt = 0, ackTimer = null;
+function acknowledge(frame) {
+  if (newest && !newer(frame, newest)) return;
+  newest = frame;
+  const got = performance.now();
+  const ack = () => { ackAt = performance.now(); send({ t: 'a', k: frameId(frame), w: Math.round(ackAt - got) }); };
+  clearTimeout(ackTimer);
+  if (got - ackAt >= 100) ack(); else ackTimer = setTimeout(ack, 250);
 }
 
-const send = (m) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
+// Hem tünelden hem doğrudan yoldan gelen mesajlar buraya düşer
+function incoming(data) {
+  if (typeof data === 'string') return receive(JSON.parse(data));
+  const frame = decode(data);
+  acknowledge(frame);
+  renderer.push(frame);
+}
+
+const viaTunnel = (m) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
+const send = (m) => { if (!direct?.send(JSON.stringify(m))) viaTunnel(m); };
+const steer = () => send({ t: 'in', x: heading[0], y: heading[1], s: ++moves });
+const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 const savedName = () => localStorage.getItem('ad') ?? '';
 
 function leave(message = '') {
   const old = ws;
   ws = null;
   old?.close();
+  direct?.close();
+  direct = null;
   me = null;
   room = null;
   openLaw = null;
@@ -96,6 +104,15 @@ function receive(m) {
     sessionStorage.setItem('oda', JSON.stringify(me));
     history.replaceState(null, '', `?oda=${m.code}`);
     document.body.classList.remove('offline');
+    renderer.tour = newest = null;
+    direct?.close();
+    direct = isLocal ? null : directLink({ signal: (s) => viaTunnel({ t: 'rtc', ...s }), message: incoming });
+    direct?.start();
+  } else if (m.t === 'rtc') direct?.receive(m);
+  else if (m.t === 'yol') {
+    renderer.resync(); // iki yolun gecikmesi farklı
+    direct?.path(m.dogrudan);
+    steer(); // kopan yolda kaybolan son yön basılı kalmasın
   } else if (m.t === 'room') {
     if (!me) return; // kimlik mesajından önce gelen ilk oda bilgisi; hemen ardından yenisi gelir
     const prev = room;
@@ -175,7 +192,7 @@ const nameOf = (id) => room?.players.find((p) => p.id === id)?.name ?? '?';
 
 setupInput({
   enabled: () => room?.phase === 'playing' || room?.phase === 'countdown' || room?.phase === 'roundEnd',
-  onMove: (x, y) => send({ t: 'in', x, y }),
+  onMove: (x, y) => { heading = [x, y]; steer(); },
   onDash: () => {
     send({ t: 'dash' });
     const now = performance.now();
@@ -291,10 +308,11 @@ function renderHome() {
     ]));
 }
 
+const PATHS = { dogrudan: 'doğrudan bağlı', tunel: 'tünelden bağlı' };
+
 function lobbyView() {
   const host = room.host === me.id;
-  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
-  const base = room.link ?? (local ? null : location.origin);
+  const base = room.link ?? (isLocal ? null : location.origin);
   const url = `${base ?? location.origin}/?oda=${room.code}`;
   const ready = room.players.filter((p) => p.on).length;
 
@@ -312,7 +330,7 @@ function lobbyView() {
       h('dt', {}, 'Yasalar'), h('dd', {}, 'Karalanmış yasayı ilk çözen puan alır. Beğenmediğin yasaya maçta bir kez dava açabilirsin.'))),
     h('div', { class: 'col' }, h('ul', { class: 'people' }, room.players.map((p) => h('li', { class: p.on ? '' : 'off' },
       dot(p.color), h('b', {}, p.name),
-      h('span', {}, !p.on ? 'bağlantısı koptu' : p.id === room.host ? 'oda sahibi' : p.id === me.id ? 'sen' : p.bot ? 'bot' : ''))),
+      h('span', {}, !p.on ? 'bağlantısı koptu' : [p.id === room.host ? 'oda sahibi' : p.id === me.id ? 'sen' : p.bot ? 'bot' : '', PATHS[p.path]].filter(Boolean).join(', ')))),
     h('li', { class: 'empty' }, `${room.players.length} / ${MAX_PLAYERS} kişi`)),
     host && h('div', { class: 'bots' },
       h('button', { type: 'button', key: 'bot+', disabled: room.players.length >= MAX_PLAYERS, onclick: () => send({ t: 'bot', add: true }) }, 'Bot ekle'),

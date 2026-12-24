@@ -2,6 +2,7 @@
 import {
   ARENA_R, BOMB_R, COLORS, EDGE_ZONE, F_BOOST, F_DASH, F_ICE, F_REVERSE, WHAT,
 } from './shared.js';
+import { newer } from './wire.js';
 
 const PAPER = '#f3f6f5';
 const STAMP = '#4b2ba0';
@@ -22,6 +23,7 @@ export class Renderer {
     this.inkCtx.translate(ARENA_R, ARENA_R);
     this.view = { x: 0, y: 0, s: 1 };
     this.zoom = ARENA_R * 1.1;
+    this.tour = null; // çizilen karelerin arenası
     this.cam = { x: 0, y: 0, vx: 0, vy: 0 }; // çarpınca hafifçe esneyen kamera
     this.reset();
     new ResizeObserver(() => this.resize()).observe(stage);
@@ -35,7 +37,6 @@ export class Renderer {
     this.offset = Infinity;
     this.shifted = 0;
     this.delay ??= 70; // bağlantı ölçümü turlar arasında korunur
-    this.handled = -1;
     this.trail = new Map(); // id -> son çizilen konum ve bakış yönü
     this.fallers = [];
     this.pops = [];
@@ -43,6 +44,9 @@ export class Renderer {
     this.bits = [];
     this.inkCtx.clearRect(-ARENA_R, -ARENA_R, ARENA_R * 2, ARENA_R * 2);
   }
+
+  // Bağlantı yolu değişti: gecikmeyi baştan ölç
+  resync() { this.late = []; this.shifted = 0; }
 
   resize() {
     const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -68,10 +72,17 @@ export class Renderer {
 
   push(snap) {
     const now = performance.now();
-    if (this.snaps.length && snap.n < this.snaps.at(-1).n) this.reset();
+    if (this.tour !== null && snap.tour !== this.tour) {
+      if (!newer(snap, this)) return; // önceki arenadan geç kalmış kare
+      this.reset();
+    }
+    this.tour = snap.tour;
     snap.pm = new Map(snap.p.map((p) => [p[0], p]));
     snap.dm = new Map(snap.d.map((d) => [d[0], d]));
-    this.snaps.push(snap);
+    // Doğrudan bağlantıda kareler sıra değiştirebilir, geç kalanı yerine koy
+    let at = this.snaps.length;
+    while (at > 0 && this.snaps[at - 1].n > snap.n) at--;
+    this.snaps.splice(at, 0, snap);
     if (this.snaps.length > 60) this.snaps.shift();
 
     // Geri sayımda dururken gelen kare saat hesabına katılmaz. Katılırsa bekleme süresi gecikme
@@ -89,7 +100,7 @@ export class Renderer {
     const spread = this.late.map((v) => v - this.offset).sort((a, b) => a - b)[Math.floor(this.late.length * 0.9)];
     // Kareler seyrek geliyorsa iki kare arasını dolduracak kadar geriden gidilir
     const back = Math.min(20, this.snaps.length - 1);
-    const gap = back > 0 ? (snap.n - this.snaps.at(-1 - back).n) / back : 17;
+    const gap = back > 0 ? (this.snaps.at(-1).n - this.snaps.at(-1 - back).n) / back : 17;
     const want = Math.max(32, Math.min(180, spread + gap + 4));
     this.delay += (want - this.delay) * Math.min(0.3, 0.04 * (gap / 17));
   }
@@ -102,7 +113,7 @@ export class Renderer {
     let i = s.length - 1;
     while (i > 0 && s[i].n > t) i--;
     const a = s[i], b = s[i + 1];
-    for (const q of s) if (q.n > this.handled && q.n <= t) { this.handled = q.n; for (const e of q.e) this.event(e, q); }
+    for (const q of s) if (!q.done && q.n <= t) { q.done = true; for (const e of q.e) this.event(e, q); }
 
     const prev = b ? a : s[i - 1] ?? a, next = b ?? a;
     const span = next.n - prev.n;

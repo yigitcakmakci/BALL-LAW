@@ -14,5 +14,8 @@
   },
   "dependencies": {
     "ws": "^8.23.4"
+  },
+  "optionalDependencies": {
+    "node-datachannel": "^0.33.7"
   }
 }

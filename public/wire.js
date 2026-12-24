@@ -1,8 +1,18 @@
 // Oyun karelerinin ağ biçimi. Saniyede 60 kare gittiği için metin yerine sıkışık ikili veri kullanılır.
 // Olaylar (çarpma, düşme...) seyrektir, karenin sonuna JSON olarak eklenir.
-const HEAD = 10, PLAYER = 9, DECOY = 9, BOMB = 7;
+// Doğrudan bağlantıda kareler kaybolabilir ya da sırası şaşabilir; bu yüzden her kare hangi arenadan
+// olduğunu (tour, 0-255) taşır.
+const HEAD = 11, PLAYER = 9, DECOY = 9, BOMB = 7;
 const text = { in: new TextEncoder(), out: new TextDecoder() };
 const pos = (v) => Math.max(-32767, Math.min(32767, Math.round(v * 10)));
+
+export const frameId = (s) => s.tour * 1e6 + s.n;
+
+// a karesi b'den yeni mi? (tour 255'ten sonra 0'a döner)
+export function newer(a, b) {
+  const ahead = (a.tour - b.tour + 256) % 256;
+  return ahead ? ahead < 128 : a.n > b.n;
+}
 
 // Herkese aynı giden kısım
 export function encode(s) {
@@ -12,6 +22,7 @@ export function encode(s) {
   v.setUint32(1, s.n);
   v.setUint16(5, s.R);
   v.setUint8(7, s.p.length); v.setUint8(8, s.d.length); v.setUint8(9, s.b.length);
+  v.setUint8(10, s.tour);
   let o = HEAD;
   for (const [id, x, y, r, flags, cd] of s.p) {
     v.setUint16(o, id); v.setInt16(o + 2, pos(x)); v.setInt16(o + 4, pos(y));
@@ -40,7 +51,7 @@ export function withEvents(body, events) {
 
 export function decode(data) {
   const v = ArrayBuffer.isView(data) ? new DataView(data.buffer, data.byteOffset, data.byteLength) : new DataView(data);
-  const s = { t: 's', n: v.getUint32(1), R: v.getUint16(5), p: [], d: [], b: [], e: [] };
+  const s = { t: 's', tour: v.getUint8(10), n: v.getUint32(1), R: v.getUint16(5), p: [], d: [], b: [], e: [] };
   if (v.getUint8(0) & 1) s.still = true;
   let o = HEAD;
   for (let i = v.getUint8(7); i > 0; i--, o += PLAYER) {

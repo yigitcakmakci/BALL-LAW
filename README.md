@@ -19,7 +19,13 @@ Herkes rengini lobide seçer, bir rengi yalnızca bir kişi alabilir.
 
 ## Ping
 
-Tur sırasında herkesin pingi puan tablosunda adının yanında yazar (telefonda yalnızca seninki). Hattı yetişmeyen oyuncuya kareler otomatik seyreltilir, böylece ping birikmez. Davet linki Cloudflare üzerinden dolaştığı için iyi bir hatta bile yaklaşık 100 ms görünür.
+Davet linki Cloudflare üzerinden dolaşır ve tek başına yaklaşık 100 ms ping demektir. Bu yüzden link açıldıktan sonra her oyuncu, oyunu açan bilgisayara doğrudan bağlanmayı da dener (WebRTC). Olursa oyun oradan akar, olmazsa ya da koparsa linkten sürer.
+
+- Lobide adların yanında "doğrudan bağlı" ya da "tünelden bağlı" yazar.
+- Tur sırasında herkesin pingi puan tablosundadır (telefonda yalnızca seninki).
+- Hattı yetişmeyen oyuncuya kareler seyreltilir, ping birikmez.
+- Doğrudan bağlanan oyuncu ile oyunu açan kişi birbirinin IP adresini öğrenebilir. Adresler Cloudflare ve Google'ın STUN sunucularına sorularak bulunur.
+- Bazı mobil ve iş yeri hatları doğrudan bağlantıya izin vermez.
 
 ## Kontroller
 
@@ -35,6 +41,7 @@ Tur sırasında herkesin pingi puan tablosunda adının yanında yazar (telefond
 - `server/arena.js`: fizik ve kural etkileri. Yeni etki eklemek için `WHAT` içine kartı, `apply()` içine davranışını yaz
 - `server/room.js`: turlar, kart dağıtımı, puan, gizli madde, mahkeme, ihbar, süreler (`TIMING`)
 - `server/index.js`, `server/tunnel.js`: web sunucusu ve davet linki
+- `server/direct.js`, `public/direct.js`: tünele uğramayan doğrudan bağlantı (`node-datachannel`, isteğe bağlı)
 - `public/wire.js`, `server/pace.js`: karelerin sıkışık ağ biçimi ve oyuncunun hattına göre kare sıklığı
 - `public/main.js`, `public/render.js`: ekranlar ve çizim
 

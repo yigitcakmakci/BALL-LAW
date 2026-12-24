@@ -26,6 +26,9 @@ export const WHAT = {
 export const ruleText = (rule) =>
   rule.text ?? `${WHO[rule.who].text} ${WHAT[rule.what].text}`;
 
+// Doğrudan bağlantı kurulurken iki tarafın dış adresini öğrenmek için
+export const STUN = ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'];
+
 export const MAX_PLAYERS = 8;
 export const MAX_RULES = 7;
 export const MAX_CHAIN = 5;

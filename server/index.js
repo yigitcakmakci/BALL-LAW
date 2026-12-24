@@ -5,9 +5,11 @@ import { extname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { WebSocketServer } from 'ws';
+import { Direct } from './direct.js';
 import { Pacer } from './pace.js';
 import { Room, cleanText } from './room.js';
 import { openTunnel } from './tunnel.js';
+import { withEvents } from '../public/wire.js';
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 const TYPES = {
@@ -45,7 +47,7 @@ export function createGame({ roomOptions = {} } = {}) {
     res.end(req.method === 'HEAD' ? undefined : file.body);
   });
 
-  const wss = new WebSocketServer({ server: http, maxPayload: 2048 });
+  const wss = new WebSocketServer({ server: http, maxPayload: 8192 });
   // ws, sunucunun hatalarını kendi üzerinden de yayar; dinleyen olmazsa süreç çöker.
   // Dolu kapı gibi hataları listen() zaten ele alıyor.
   wss.on('error', () => {});
@@ -60,18 +62,36 @@ export function createGame({ roomOptions = {} } = {}) {
     return room;
   }
 
-  wss.on('connection', (ws) => {
-    let room = null, player = null, budget = 120;
+  wss.on('connection', (ws, req) => {
+    let room = null, player = null, budget = 120, moved = 0;
     const refill = setInterval(() => { budget = 120; }, 1000);
     ws.alive = true;
     ws.on('pong', () => { ws.alive = true; });
     ws.on('error', () => {});
 
     const pace = new Pacer();
-    const send = (data) => { if (ws.readyState === ws.OPEN) ws.send(data); };
+    const viaTunnel = (data) => { if (ws.readyState === ws.OPEN) ws.send(data); };
+    // Yol değiştiğini hep tünelden bildiririz: tarayıcı bunu görene kadar öbür yoldan geleni bekletir,
+    // böylece oda bilgisi sırasını kaybetmez. Ardından herkese güncel durum gider.
+    const switched = (dogrudan) => { viaTunnel(JSON.stringify({ t: 'yol', dogrudan })); pace.reset(); };
+    const direct = new Direct({
+      signal: (m) => viaTunnel(JSON.stringify({ t: 'rtc', ...m })),
+      message: (raw) => receive(raw),
+      open: () => { switched(true); setImmediate(() => room?.sync()); },
+      close: () => { switched(false); room?.sync(); },
+    });
+    const send = (data) => { if (direct.ready) direct.send(data); else viaTunnel(data); };
+    const frame = (body, events, first) => {
+      if (!direct.ready) viaTunnel(withEvents(body, events));
+      else if (first || events.length) direct.send(withEvents(body, events)); // kaybolmaması gerekenler
+      else direct.fast(body);
+    };
+    const path = () => (direct.ready ? 'dogrudan' : req.headers['cf-ray'] ? 'tunel' : 'yerel');
+    const link = { send, frame, pace, path };
     const fail = (text) => send(JSON.stringify({ t: 'error', text }));
 
-    ws.on('message', (raw) => {
+    ws.on('message', (raw) => receive(raw));
+    function receive(raw) {
       if (--budget < 0) return;
       let m;
       try { m = JSON.parse(raw); } catch { return; }
@@ -83,6 +103,9 @@ export function createGame({ roomOptions = {} } = {}) {
         player = null;
         return room.remove(gone);
       }
+      if (m.t === 'rtc') { if (player) direct.receive(m); return; }
+      // Yol değişirken eski yön bilgisi yenisinden sonra gelebilir
+      if (m.t === 'in' && Number.isInteger(m.s)) { if (m.s <= moved) return; moved = m.s; }
       if (player) return room.handle(player, m);
 
       if (m.t !== 'create' && m.t !== 'join') return;
@@ -95,22 +118,23 @@ export function createGame({ roomOptions = {} } = {}) {
         const old = m.token && room.players.find((p) => p.token === m.token);
         if (old) {
           old.takeover?.();
-          player = room.reconnect(m.token, send, pace);
+          player = room.reconnect(m.token, link);
         }
       }
       if (!player) {
         const name = cleanText(m.name ?? '', 14);
         if (!name) { room = null; return fail('Önce adını yaz.'); }
-        player = room.addPlayer(name, { send, pace, color: Number.isInteger(m.color) ? m.color : null });
+        player = room.addPlayer(name, { ...link, color: Number.isInteger(m.color) ? m.color : null });
         if (!player) { room = null; return fail('Oda dolu (en fazla 8 kişi).'); }
       }
       const me = player;
       me.takeover = () => { player = null; ws.close(4001, 'baska sekme'); };
       send(JSON.stringify({ t: 'joined', id: me.id, token: me.token, code: room.code }));
       room.sync();
-    });
+    }
 
     ws.on('close', () => {
+      direct.end();
       clearInterval(refill);
       if (player) room.disconnect(player);
       player = null;
