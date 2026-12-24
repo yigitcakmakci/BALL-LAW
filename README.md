@@ -1,0 +1,33 @@
+# Kaybeden Kural Koyar
+
+Tarayıcıda oynanan, 2-8 kişilik arena oyunu. Rakiplerini mühürden aşağı itersin; ilk düşen, maçın sonuna kadar geçerli bir yasa ekler. 10 turun sonunda ortada kimsenin anlamadığı bir Anayasa kalır.
+
+## Arkadaşlarla oynamak
+
+1. Bir kez cloudflared kur (hesap gerekmez): `winget install --id Cloudflare.cloudflared`
+2. `baslat.bat` dosyasına çift tıkla. Oyun tarayıcında açılır.
+3. Oda kur. Davet linki bir dakika kadar içinde hazır olur; lobide görününce arkadaşlarına at.
+
+Siyah pencere açık kaldığı sürece oyun çalışır. Link her başlatışta değişir. Tek başına denemek için lobiden bot ekleyebilirsin.
+
+Herkes rengini lobide seçer, bir rengi yalnızca bir kişi alabilir.
+
+## Kontroller
+
+| | Bilgisayar | Telefon |
+|---|---|---|
+| Hareket | WASD / ok tuşları | Sol altı sürükle |
+| Atıl | Boşluk | Sağ alttaki tuş |
+| Hayalet itişi (düşünce) | Arenaya tıkla | Arenaya dokun |
+
+## Kod
+
+- `public/shared.js`: kartların metinleri ve arena ölçüleri
+- `server/arena.js`: fizik ve kural etkileri. Yeni etki eklemek için `WHAT` içine kartı, `apply()` içine davranışını yaz
+- `server/room.js`: turlar, kart dağıtımı, puan, ihbar, süreler (`TIMING`)
+- `server/index.js`, `server/tunnel.js`: web sunucusu ve davet linki
+- `public/main.js`, `public/render.js`: ekranlar ve çizim
+
+Testler: `npm test`
+
+Yazı tipleri (Barlow Condensed, Courier Prime) SIL Open Font License ile dağıtılır; lisansları `public/fonts` içinde.

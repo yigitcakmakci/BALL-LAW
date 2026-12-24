@@ -1,0 +1,136 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Arena, TICK } from '../server/arena.js';
+import { MAX_CHAIN, ROUND_LIMIT, WHAT, WHO } from '../public/shared.js';
+
+function seeded(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const law = (id, who, what) => ({ id, who, what, owner: 1, kills: 0 });
+const duo = (rules = [], extra = {}) => {
+  const a = new Arena({ players: [{ id: 1 }, { id: 2 }], rules, rng: seeded(1), ...extra });
+  Object.assign(a.byId.get(1), { x: -100, y: 0 });
+  Object.assign(a.byId.get(2), { x: 100, y: 0 });
+  return a;
+};
+const run = (a, seconds, log = []) => {
+  for (let i = 0; i < seconds / TICK; i++) { a.step(); log.push(...a.events); a.events = []; }
+  return log;
+};
+
+test('64 kuralın her biri, normal ve finalde, turu sorunsuz bitirir', () => {
+  let seed = 1;
+  for (const who of Object.keys(WHO)) {
+    for (const what of Object.keys(WHAT)) {
+      for (const power of [1, 2]) {
+        const helpers = [law(2, 'dash', 'bomb'), law(3, 'hit', 'swap')];
+        const a = new Arena({
+          players: [1, 2, 3, 4, 5, 6].map((id) => ({ id, bot: true, leader: id === 1 })),
+          rules: [law(1, who, what), ...helpers], power, rng: seeded(seed++),
+        });
+        while (!a.over) {
+          a.step();
+          assert.ok(a.t <= ROUND_LIMIT + 0.1, `${who}+${what} bitmedi`);
+          for (const p of a.players) assert.ok(Number.isFinite(p.x + p.y + p.vx + p.vy + p.size), `${who}+${what} sayı bozuldu`);
+          for (const e of a.events) if (e[0] === 'r') assert.ok(e[4] <= MAX_CHAIN);
+          a.events = [];
+        }
+        assert.equal(new Set(a.order).size, 6, 'herkes sıralamada bir kez olmalı');
+      }
+    }
+  }
+});
+
+test('8 bot ve 7 kural bir kareden çok daha hızlı hesaplanır', () => {
+  const rules = [law(1, 'dash', 'bomb'), law(2, 'blasted', 'swap'), law(3, 'swapped', 'bomb'), law(4, 'hit', 'decoy'), law(5, 'edge', 'pull'), law(6, 'still', 'grow'), law(7, 'kill', 'bomb')];
+  let worst = 0;
+  for (let s = 0; s < 20; s++) {
+    const a = new Arena({ players: [1, 2, 3, 4, 5, 6, 7, 8].map((id) => ({ id, bot: true })), rules, power: 2, rng: seeded(s) });
+    const t0 = performance.now();
+    while (!a.over) a.step();
+    worst = Math.max(worst, (performance.now() - t0) / a.tick);
+  }
+  assert.ok(worst < 4, `kare başına ${worst.toFixed(2)} ms`);
+});
+
+test('örnek zincir: atıl, büyü, çarp, yer değiştir, bomba', () => {
+  const a = duo([law(1, 'dash', 'grow'), law(2, 'hit', 'swap'), law(3, 'swapped', 'bomb')]);
+  a.setInput(1, 1, 0);
+  a.pressDash(1);
+  const log = run(a, 1.2);
+  const fired = log.filter((e) => e[0] === 'r').map((e) => e[3]);
+  assert.deepEqual(fired.slice(0, 2), ['grow', 'swap']);
+  assert.equal(fired.filter((f) => f === 'bomb').length, 2, 'yer değişen iki kişi de bomba bırakır');
+});
+
+test('kendini besleyen zincir 5. adımda durur', () => {
+  const a = duo([law(1, 'dash', 'swap'), law(2, 'swapped', 'swap')]);
+  a.pressDash(1);
+  const steps = run(a, 4).filter((e) => e[0] === 'r').map((e) => e[4]);
+  assert.equal(Math.max(...steps), MAX_CHAIN);
+  a.events = [];
+  assert.equal(run(a, 1).filter((e) => e[0] === 'r').length, 0);
+});
+
+test('kural yoksa atılan oyuncu rakibi iter ve düşüren olarak sayılır', () => {
+  const a = duo();
+  Object.assign(a.byId.get(1), { x: 380 });
+  Object.assign(a.byId.get(2), { x: 455 });
+  a.setInput(1, 1, 0);
+  a.pressDash(1);
+  run(a, 0.6);
+  assert.ok(a.over);
+  assert.deepEqual(a.order, [2, 1]);
+  assert.deepEqual(a.falls[0], { id: 2, killer: 1, rule: null });
+});
+
+test('düşüş, onu tetikleyen yasaya yazılır', () => {
+  const bomb = law(9, 'still', 'bomb');
+  const a = duo([bomb]);
+  Object.assign(a.byId.get(1), { x: 0 });
+  Object.assign(a.byId.get(2), { x: 440 });
+  a.bombs.push({ id: 5, x: 380, y: 0, at: 0, rule: bomb, owner: 1, depth: 0 });
+  run(a, 0.5);
+  assert.equal(a.falls[0].id, 2);
+  assert.equal(a.falls[0].rule, bomb);
+});
+
+test('itişmek akıcıdır: basılı tutan oyuncu geri sekmez, çarpan yerinde çakılmaz', () => {
+  const push = duo();
+  push.setInput(1, 1, 0);
+  push.setInput(2, -1, 0);
+  run(push, 0.8); // ilk çarpmanın sekmesi geçsin
+  let back = 0;
+  for (let i = 0; i < 90; i++) { push.step(); if (push.byId.get(1).vx < -20) back++; }
+  assert.equal(back, 0);
+
+  const chase = duo();
+  chase.setInput(1, 1, 0);
+  let before = 0;
+  while (!chase.events.some((e) => e[0] === 'h')) { before = chase.byId.get(1).vx; chase.step(); }
+  assert.ok(chase.byId.get(1).vx > before * 0.4, `${before} -> ${chase.byId.get(1).vx}`);
+});
+
+test('ters kontrol yönü çevirir, 2 saniye durmak kuralı tetikler', () => {
+  const a = duo([law(1, 'still', 'reverse')]);
+  run(a, 2.1);
+  a.setInput(1, 0, 1);
+  run(a, 0.3);
+  assert.ok(a.byId.get(1).y < -5);
+});
+
+test('hayalet yalnızca elendikten sonra ve aralıklı itebilir', () => {
+  const a = new Arena({ players: [{ id: 1 }, { id: 2 }, { id: 3 }], rng: seeded(3) });
+  assert.equal(a.ghostPush(1, 0, 0), false);
+  a.byId.get(1).x = 9999;
+  a.step();
+  const p = a.byId.get(2);
+  assert.equal(a.ghostPush(1, p.x - 20, p.y), true);
+  assert.ok(p.vx > 50);
+  assert.equal(a.ghostPush(1, p.x, p.y), false);
+});

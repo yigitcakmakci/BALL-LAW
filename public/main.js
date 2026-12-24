@@ -1,0 +1,426 @@
+import { COLORS, MAX_PLAYERS, WHAT, WHO } from './shared.js';
+import { Renderer } from './render.js';
+import { setupInput } from './input.js';
+import { isMuted, play, setMuted, unlock } from './sound.js';
+
+const $ = (id) => document.getElementById(id);
+const overlay = $('overlay'), banner = $('banner');
+
+let ws = null;
+let me = null; // { id, token, code }
+let room = null;
+let endsAt = 0;
+let retry = 0;
+let homeError = '';
+let lastDash = 0;
+let lastTick = 0;
+
+// Küçük yardımcı: metinler her zaman düz yazı olarak eklenir, HTML olarak yorumlanmaz.
+function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v === false || v == null) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'style') for (const [a, b] of Object.entries(v)) el.style.setProperty(a, b);
+    else if (k === 'key') el.dataset.key = v;
+    else if (k === 'value') el.value = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...children.flat().filter((c) => c != null && c !== false));
+  return el;
+}
+
+// --- bağlantı ------------------------------------------------------------------
+
+function connect(first) {
+  ws?.close();
+  const sock = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
+  ws = sock;
+  sock.onopen = () => { retry = 0; sock.send(JSON.stringify(first)); };
+  sock.onmessage = (e) => { if (sock === ws) receive(JSON.parse(e.data)); };
+  sock.onclose = (e) => {
+    if (sock !== ws) return;
+    if (e.code === 4001) { leave('Oyun başka bir sekmede açıldı.'); return; }
+    if (!me) { homeError ||= 'Sunucuya ulaşılamadı. Linki atan kişinin oyunu açık mı?'; renderHome(); return; }
+    document.body.classList.add('offline');
+    if (++retry > 20) { leave('Bağlantı koptu.'); return; }
+    setTimeout(() => connect({ t: 'join', code: me.code, token: me.token, name: savedName() }), Math.min(400 * retry, 3000));
+  };
+}
+
+const send = (m) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
+const savedName = () => localStorage.getItem('ad') ?? '';
+
+function leave(message = '') {
+  const old = ws;
+  ws = null;
+  old?.close();
+  me = null;
+  room = null;
+  homeError = message;
+  sessionStorage.removeItem('oda');
+  document.body.classList.remove('offline');
+  renderHome();
+}
+
+function receive(m) {
+  if (m.t === 's') renderer.push(m);
+  else if (m.t === 'joined') {
+    me = { id: m.id, token: m.token, code: m.code };
+    sessionStorage.setItem('oda', JSON.stringify(me));
+    history.replaceState(null, '', `?oda=${m.code}`);
+    document.body.classList.remove('offline');
+  } else if (m.t === 'room') {
+    if (!me) return; // kimlik mesajından önce gelen ilk oda bilgisi; hemen ardından yenisi gelir
+    const prev = room;
+    room = m;
+    endsAt = m.left == null ? 0 : performance.now() + m.left;
+    onRoom(prev);
+  } else if (m.t === 'toast') { toast(m.text, m.kind); if (m.kind === 'guilty') play('guilty'); }
+  else if (m.t === 'error') leave(m.text);
+}
+
+// --- arena ------------------------------------------------------------------------
+
+const renderer = new Renderer($('arena'), $('stage'), { onEvent });
+
+function onEvent(e) {
+  switch (e[0]) {
+    case 'd': if (e[1] !== me?.id) play('dash'); break;
+    case 'h': play('hit', Math.min(1, e[3] / 1000)); break;
+    case 'x': play('boom'); break;
+    case 'w': play('swap'); break;
+    case 'f': {
+      play('fall');
+      const [, id, , , killer, ruleId] = e;
+      const law = room?.rules.find((r) => r.id === ruleId);
+      const parts = [`${nameOf(id)} düştü`];
+      if (killer) parts.push(`iten: ${nameOf(killer)}`);
+      if (law) parts.push(`${law.ownerName} Yasası`);
+      toast(parts.join(' · '), 'fall');
+      break;
+    }
+    case 'r': {
+      if (e[4] > 1) play('chain', e[4]);
+      const row = document.querySelector(`#laws [data-law="${e[1]}"]`);
+      row?.animate([{ backgroundColor: 'var(--sari)' }, { backgroundColor: 'transparent' }], { duration: 700, easing: 'ease-out' });
+      break;
+    }
+  }
+}
+
+let prevFrame = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - prevFrame) / 1000);
+  prevFrame = now;
+  if (room && room.phase !== 'lobby' && room.phase !== 'final') {
+    renderer.draw(now, dt, { room, meId: me?.id });
+    tickTimers(now);
+  } else renderer.draw(now, dt, { room: null, meId: null });
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function tickTimers(now) {
+  if (!endsAt) return;
+  const left = Math.max(0, endsAt - now);
+  for (const el of document.querySelectorAll('[data-timer]')) {
+    const total = Number(el.dataset.timer);
+    el.style.setProperty('--left', Math.min(1, left / total));
+  }
+  const count = $('count');
+  if (count && room.phase === 'countdown') {
+    const n = Math.ceil(left / 1000);
+    const text = n > 3 || n < 1 ? '' : String(n);
+    if (count.textContent !== text) { count.textContent = text; if (text) play('tick'); }
+  }
+  if (room.phase === 'picking' && room.pick.by === me?.id) {
+    const s = Math.ceil(left / 1000);
+    if (s <= 5 && s > 0 && s !== lastTick) play('tick');
+    lastTick = s;
+  }
+}
+
+// --- girdiler ------------------------------------------------------------------------
+
+const myself = () => room?.players.find((p) => p.id === me?.id);
+const nameOf = (id) => room?.players.find((p) => p.id === id)?.name ?? '?';
+
+setupInput({
+  enabled: () => room?.phase === 'playing' || room?.phase === 'countdown' || room?.phase === 'roundEnd',
+  onMove: (x, y) => send({ t: 'in', x, y }),
+  onDash: () => {
+    send({ t: 'dash' });
+    const now = performance.now();
+    if (room?.phase === 'playing' && myself()?.alive && now - lastDash > 1100) { lastDash = now; play('dash'); }
+  },
+});
+
+// Elenenler arenaya tıklayarak iter
+$('stage').addEventListener('pointerdown', (e) => {
+  if (room?.phase !== 'playing' || myself()?.alive || !myself()?.in) return;
+  const [x, y] = renderer.toWorld(e.clientX, e.clientY);
+  send({ t: 'ghost', x, y });
+});
+
+addEventListener('pointerdown', unlock);
+addEventListener('keydown', unlock);
+$('mute').addEventListener('click', () => { setMuted(!isMuted()); renderMute(); });
+function renderMute() {
+  $('mute').textContent = isMuted() ? 'Ses kapalı' : 'Ses açık';
+  $('mute').setAttribute('aria-pressed', String(isMuted()));
+}
+renderMute();
+
+// --- ekranlar ----------------------------------------------------------------------------
+
+function onRoom(prev) {
+  const phase = room.phase;
+  document.body.dataset.phase = phase;
+  const mine = myself();
+  document.body.classList.toggle('ghost', phase === 'playing' && !!mine?.in && !mine.alive);
+
+  if (prev?.phase !== phase || prev?.round !== room.round) {
+    if (phase === 'countdown') { renderer.reset(); if (room.newRule) setTimeout(() => play('stamp'), 350); }
+    if (phase === 'playing') play('go');
+    if (phase === 'roundEnd' || phase === 'final') play('win');
+  }
+  if (room.notice) toast(room.notice, 'report');
+
+  $('round').textContent = phase === 'lobby' ? '' : room.round === room.rounds ? 'Final turu' : `Tur ${room.round} / ${room.rounds}`;
+  renderScores();
+  renderLaws();
+  renderBanner();
+
+  if (phase === 'lobby') show('lobby', lobbyView());
+  else if (phase === 'picking') show(`pick${room.round}`, pickView());
+  else if (phase === 'final') show('final', finalView());
+  else show('', null);
+}
+
+// Ekranı yeniden kurarken yazılan metni ve odağı korur
+function show(name, view) {
+  const active = document.activeElement?.dataset?.key;
+  const input = overlay.querySelector('input[data-key]:not([readonly])');
+  const keep = input && { key: input.dataset.key, value: input.value, pos: input.selectionStart };
+  const scroll = overlay.scrollTop;
+  const fresh = overlay.dataset.view !== name;
+  overlay.dataset.view = name;
+  overlay.hidden = !view;
+  overlay.replaceChildren(...(view ? [view] : []));
+  if (!view) return;
+  view.classList.toggle('enter', fresh);
+  if (fresh) { overlay.scrollTop = 0; return; }
+  overlay.scrollTop = scroll;
+  const again = keep && overlay.querySelector(`input[data-key="${keep.key}"]`);
+  if (again) again.value = keep.value;
+  if (active) {
+    const el = overlay.querySelector(`[data-key="${active}"]`);
+    el?.focus({ preventScroll: true });
+    if (el && el === again) el.setSelectionRange(keep.pos, keep.pos);
+  }
+}
+
+function renderHome() {
+  document.body.dataset.phase = 'home';
+  document.body.classList.remove('ghost');
+  const code = (new URLSearchParams(location.search).get('oda') ?? '').toUpperCase().slice(0, 4);
+  const go = (msg) => {
+    const name = $('name').value.trim();
+    if (!name) { homeError = 'Önce adını yaz.'; renderHome(); $('name').focus(); return; }
+    localStorage.setItem('ad', name);
+    homeError = '';
+    unlock();
+    const color = localStorage.getItem('renk');
+    connect({ ...msg, name, color: color === null ? null : Number(color) });
+  };
+  const create = () => go({ t: 'create' });
+  const join = () => go({ t: 'join', code: code || $('code').value.trim() });
+
+  show('home', h('form', {
+    class: 'form home', onsubmit: (e) => { e.preventDefault(); if (code || $('code')?.value.trim()) join(); else create(); },
+  },
+  h('h1', {}, 'Kaybeden', h('br'), 'Kural Koyar'),
+  h('p', { class: 'lead' }, 'Rakiplerini mühürden aşağı it. İlk düşen, oyuna kalıcı bir yasa ekler.'),
+  h('label', { for: 'name' }, 'Adın'),
+  h('input', { id: 'name', key: 'name', maxlength: 14, autocomplete: 'nickname', value: savedName(), required: true }),
+  homeError && h('p', { class: 'error', role: 'alert' }, homeError),
+  code
+    ? [
+      h('button', { type: 'submit', class: 'primary' }, `${code} odasına gir`),
+      h('button', { type: 'button', class: 'plain', onclick: () => { history.replaceState(null, '', '/'); homeError = ''; renderHome(); } }, 'Başka oda'),
+    ]
+    : [
+      h('button', { type: 'button', class: 'primary', onclick: create }, 'Oda kur'),
+      h('div', { class: 'or' },
+        h('input', { id: 'code', key: 'code', maxlength: 4, placeholder: 'Oda kodu', 'aria-label': 'Oda kodu', autocapitalize: 'characters', autocomplete: 'off' }),
+        h('button', { type: 'submit' }, 'Odaya gir')),
+    ]));
+}
+
+function lobbyView() {
+  const host = room.host === me.id;
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+  const base = room.link ?? (local ? null : location.origin);
+  const url = `${base ?? location.origin}/?oda=${room.code}`;
+  const ready = room.players.filter((p) => p.on).length;
+
+  return h('section', { class: 'form lobby' },
+    h('div', { class: 'col' }, h('h1', { class: 'code' }, h('small', {}, 'Oda'), room.code),
+    h('div', { class: 'invite' },
+      h('input', { key: 'link', readonly: true, value: url, 'aria-label': 'Davet linki', onfocus: (e) => e.target.select() }),
+      h('button', { type: 'button', key: 'copy', disabled: !base && room.linkPending, onclick: () => copy(url) }, 'Linki kopyala')),
+    !base && h('p', { class: 'warn' }, room.linkPending ? 'Davet linki hazırlanıyor, bir dakika kadar sürebilir. Hazır olunca burada değişecek.' : 'Bu link yalnızca bu bilgisayarda açılır. Uzaktaki arkadaşların için oyunu baslat.bat ile aç.'),
+    colorPicker(),
+    h('dl', { class: 'how' },
+      h('dt', {}, 'Hareket'), h('dd', { class: 'desk' }, 'WASD ya da ok tuşları'), h('dd', { class: 'phone' }, 'Sol altı sürükle'),
+      h('dt', {}, 'Atıl'), h('dd', { class: 'desk' }, 'Boşluk tuşu'), h('dd', { class: 'phone' }, 'Sağ alttaki tuş'),
+      h('dt', {}, 'Puan'), h('dd', {}, 'Son kalan 3, ikinci 1. Yasan birini düşürürse 1 puan daha.'))),
+    h('div', { class: 'col' }, h('ul', { class: 'people' }, room.players.map((p) => h('li', { class: p.on ? '' : 'off' },
+      dot(p.color), h('b', {}, p.name),
+      h('span', {}, !p.on ? 'bağlantısı koptu' : p.id === room.host ? 'oda sahibi' : p.id === me.id ? 'sen' : p.bot ? 'bot' : ''))),
+    h('li', { class: 'empty' }, `${room.players.length} / ${MAX_PLAYERS} kişi`)),
+    host && h('div', { class: 'bots' },
+      h('button', { type: 'button', key: 'bot+', disabled: room.players.length >= MAX_PLAYERS, onclick: () => send({ t: 'bot', add: true }) }, 'Bot ekle'),
+      h('button', { type: 'button', key: 'bot-', disabled: !room.players.some((p) => p.bot), onclick: () => send({ t: 'bot' }) }, 'Bot çıkar')),
+    host
+      ? h('button', { type: 'button', class: 'primary', key: 'start', disabled: ready < 2, onclick: () => send({ t: 'start' }) }, ready < 2 ? 'En az 2 kişi gerekli' : 'Maçı başlat')
+      : h('p', { class: 'wait' }, `Maçı ${nameOf(room.host)} başlatacak.`),
+    h('button', { type: 'button', class: 'plain', onclick: () => { send({ t: 'leave' }); history.replaceState(null, '', '/'); leave(); } }, 'Odadan çık')));
+}
+
+// Seçili renk oyundaki gibi gözlü görünür, başkasının aldığı çizilidir. Botun rengi alınabilir.
+function colorPicker() {
+  return h('div', { class: 'colors', role: 'group', 'aria-label': 'Rengini seç' },
+    h('h3', {}, 'Rengini seç'),
+    COLORS.map((c, i) => {
+      const owner = room.players.find((p) => p.color === i);
+      const mine = owner?.id === me.id, taken = !!owner && !mine && !owner.bot;
+      const label = c.name + (mine ? ', senin rengin' : taken ? `, ${owner.name} aldı` : '');
+      return h('button', {
+        type: 'button', class: `swatch${taken ? ' taken' : ''}`, key: `renk-${i}`, disabled: taken, 'aria-pressed': String(mine),
+        'aria-label': label, title: label, style: { '--c': c.hex },
+        onclick: () => { localStorage.setItem('renk', String(i)); send({ t: 'color', color: i }); },
+      });
+    }));
+}
+
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); toast('Link kopyalandı', 'ok'); } catch { overlay.querySelector('.invite input').select(); toast('Kopyalanamadı, linki seçip kendin kopyala', 'report'); }
+}
+
+function pickView() {
+  const { pick } = room;
+  const mine = pick.by === me.id;
+  const author = room.players.find((p) => p.id === pick.by);
+  const { who, what, drop } = pick.sel;
+  const clash = who && what && pick.blocked.includes(`${who}+${what}`);
+  const total = author?.bot || !author?.on ? 3500 : pick.blank ? 30000 : 15000;
+
+  const card = (kind, id, dict) => h('button', {
+    type: 'button', class: `card ${kind}`, key: `${kind}-${id}`, disabled: !mine,
+    'aria-pressed': String(pick.sel[kind] === id), onclick: () => send({ t: 'sel', [kind]: id }),
+  }, h('b', {}, dict[id].text), h('span', {}, dict[id].hint));
+
+  return h('section', { class: `form pick${mine ? ' mine' : ''}` },
+    h('i', { class: 'timer', 'data-timer': total }),
+    h('h2', {}, mine ? 'İlk düşen sendin. Yasayı sen yazıyorsun.' : `Yasayı yazan: ${author?.name ?? '?'}`),
+    h('p', { class: 'lead' }, mine ? 'Bir sarı, bir pembe kâğıt seç. Yasa maç sonuna kadar kalır, seni de bağlar.' : 'Beğenmediysen şimdi itiraz et, damga basılınca geç olur.'),
+    h('div', { class: 'cards', role: 'group', 'aria-label': 'Kim?' }, pick.who.map((id) => card('who', id, WHO))),
+    h('div', { class: 'cards', role: 'group', 'aria-label': 'Ne olur?' }, pick.what.map((id) => card('what', id, WHAT))),
+    h('p', { class: 'draft' }, h('span', { class: who ? 'y' : 'y gap' }, who ? WHO[who].text : 'kim?'), ' ', h('span', { class: what ? 'p' : 'p gap' }, what ? WHAT[what].text : 'ne olur?')),
+    clash && h('p', { class: 'warn' }, 'Bu yasa zaten yürürlükte, başka bir eşleşme seç.'),
+    mine && h('button', { type: 'button', class: 'primary', key: 'enact', disabled: !who || !what || clash, onclick: () => send({ t: 'enact' }) }, 'Damgayı bas'),
+    pick.blank && (mine
+      ? h('form', { class: 'blank', onsubmit: (e) => { e.preventDefault(); send({ t: 'enact', text: overlay.querySelector('[data-key=blank]').value }); } },
+        h('label', { for: 'blank' }, 'Boş kart çıktı! İstersen kuralı kendin yaz. Oyun denetleyemez, uymayanı ihbar edersiniz.'),
+        h('div', { class: 'or' },
+          h('input', { id: 'blank', key: 'blank', maxlength: 60, minlength: 3, required: true, placeholder: 'Kimse "abi" diyemez', autocomplete: 'off' }),
+          h('button', { type: 'submit', key: 'blankgo' }, 'Bunu damgala')))
+      : h('p', { class: 'warn' }, 'Elinde boş kart var, kendi kuralını yazabilir.')),
+    pick.full && h('div', { class: 'drop' },
+      h('h3', {}, 'Anayasa dolu, çizili yasa kalkacak'),
+      room.rules.map((r, i) => h('button', {
+        type: 'button', key: `drop-${r.id}`, disabled: !mine,
+        'aria-pressed': String(drop ? drop === r.id : i === 0), onclick: () => send({ t: 'sel', drop: r.id }),
+      }, r.text))));
+}
+
+function finalView() {
+  const host = room.host === me.id;
+  const rank = [...room.players].sort((a, b) => b.score - a.score || b.wins - a.wins);
+  const laws = room.history;
+  const top = Math.max(0, ...laws.map((l) => l.kills));
+  const victim = [...room.players].sort((a, b) => b.ownGoals - a.ownGoals)[0];
+
+  return h('section', { class: 'form final' },
+    h('div', { class: 'col' }, h('h1', {}, h('small', {}, 'Kazanan'), rank[0].name),
+    h('ol', { class: 'rank' }, rank.map((p) => h('li', {}, dot(p.color), h('b', {}, p.name), h('span', {}, `${p.wins} tur`), h('strong', {}, String(p.score))))),
+    host
+      ? h('div', { class: 'or' },
+        h('button', { type: 'button', class: 'primary', key: 'again', onclick: () => send({ t: 'start' }) }, 'Tekrar oyna'),
+        h('button', { type: 'button', key: 'lobby', onclick: () => send({ t: 'lobby' }) }, 'Lobiye dön'))
+      : h('p', { class: 'wait' }, `Yeni maçı ${nameOf(room.host)} başlatabilir.`)),
+    h('div', { class: 'col' }, h('h2', {}, 'Anayasa'),
+    h('ol', { class: 'constitution' }, laws.map((l) => h('li', { class: l.dropped ? 'dropped' : '' },
+      h('div', {}, h('b', {}, l.text), h('span', {}, `${l.ownerName} Yasası${l.dropped ? ', kaldırıldı' : ''}`),
+        top > 0 && l.kills === top && h('em', {}, 'En ölümcül')),
+      h('strong', {}, l.custom ? '–' : `${l.kills} kurban`)))),
+    victim?.ownGoals > 0 && h('p', { class: 'lead' }, `Kendi yazdığı yasaya en çok düşen: ${victim.name} (${victim.ownGoals} kez)`)));
+}
+
+function renderScores() {
+  const custom = room.rules.some((r) => r.custom);
+  const rank = [...room.players].sort((a, b) => b.score - a.score || a.id - b.id);
+  $('scores').replaceChildren(h('ol', {}, rank.map((p) => h('li', { class: [['playing', 'roundEnd'].includes(room.phase) && p.in && !p.alive && 'out', !p.on && 'off', p.id === me.id && 'me'].filter(Boolean).join(' ') },
+    dot(p.color), h('b', {}, p.name),
+    custom && !p.bot && p.id !== me.id && h('button', { type: 'button', onclick: () => send({ t: 'report', id: p.id }) }, 'İhbar et'),
+    h('strong', {}, String(p.score))))));
+}
+
+function renderLaws() {
+  $('laws').replaceChildren(
+    h('h2', {}, 'Anayasa'),
+    room.rules.length
+      ? h('ol', {}, room.rules.map((r, i) => h('li', { 'data-law': r.id },
+        h('span', { class: 'no' }, String(i + 1)),
+        h('div', {}, h('b', {}, r.text), h('span', {}, dot(r.ownerColor), `${r.ownerName} Yasası`)))))
+      : h('p', {}, 'Henüz yasa yok. İlk düşen, ilk yasayı yazar.'));
+}
+
+function renderBanner() {
+  const key = `${room.phase}${room.round}${document.body.classList.contains('ghost')}`;
+  if (banner.dataset.key === key) return;
+  banner.dataset.key = key;
+  const { last, newRule } = room;
+  if (room.phase === 'countdown') {
+    banner.replaceChildren(
+      ...(newRule ? [h('div', { class: 'slip' }, h('span', {}, `${newRule.ownerName} Yasası`), h('b', {}, newRule.text), h('i', {}, 'Kabul edildi'))] : []),
+      ...(room.round === room.rounds ? [h('p', { class: 'finale' }, 'Final turu: bütün etkiler iki kat')] : []),
+      h('div', { id: 'count' }));
+  } else if (room.phase === 'roundEnd') {
+    banner.replaceChildren(h('div', { class: 'slip result' },
+      h('b', {}, `Turu kazanan: ${nameOf(last.winner)}`),
+      h('span', {}, room.round < room.rounds ? `İlk düşen: ${nameOf(last.loser)}. Yasayı o yazacak.` : 'Son tur bitti.')));
+  } else if (document.body.classList.contains('ghost')) {
+    banner.replaceChildren(h('p', { class: 'hint' }, matchMedia('(pointer: coarse)').matches ? 'Düştün. Arenaya dokun, hayalet olarak it.' : 'Düştün. Arenaya tıkla, hayalet olarak it.'));
+  } else banner.replaceChildren();
+}
+
+function dot(color) { return h('i', { class: 'dot', style: { '--c': COLORS[color].hex } }); }
+
+function toast(text, kind = 'ok') {
+  const el = h('p', { class: `toast ${kind}` }, text);
+  $('toasts').append(el);
+  while ($('toasts').children.length > 4) $('toasts').firstChild.remove();
+  setTimeout(() => el.remove(), kind === 'fall' ? 2600 : 4200);
+}
+
+// --- açılış: sayfa yenilendiyse aynı oyuncu olarak geri dön -------------------------------
+
+const stored = JSON.parse(sessionStorage.getItem('oda') ?? 'null');
+const wanted = new URLSearchParams(location.search).get('oda');
+if (stored && (!wanted || wanted.toUpperCase() === stored.code)) {
+  me = stored;
+  connect({ t: 'join', code: stored.code, token: stored.token, name: savedName() });
+} else renderHome();

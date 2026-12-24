@@ -1,0 +1,179 @@
+// Web sunucusu + WebSocket. Çalıştırma: npm start  (arkadaşlarla: npm run davet)
+import { createServer } from 'node:http';
+import { readFileSync, readdirSync } from 'node:fs';
+import { extname, join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
+import { WebSocketServer } from 'ws';
+import { Room, cleanText } from './room.js';
+import { openTunnel } from './tunnel.js';
+
+const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8',
+};
+const CODE_LETTERS = 'ABCDEFGHJKLMNPRSTUVYZ'; // karışan harfler yok
+const MAX_ROOMS = 50;
+
+// Sunulacak dosyalar baştan listelenir; listede olmayan hiçbir yol açılmaz.
+function listFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? listFiles(join(dir, e.name)) : [join(dir, e.name)]);
+}
+
+export function createGame({ roomOptions = {} } = {}) {
+  // Dosyalar baştan belleğe alınır: oyun açıkken klasörde yapılan değişiklik oynayanları etkilemez.
+  const files = new Map(listFiles(PUBLIC).map((f) => ['/' + relative(PUBLIC, f).split(sep).join('/'), { ext: extname(f), body: readFileSync(f) }]));
+  const rooms = new Map();
+  let link = { url: null, pending: false };
+
+  const http = createServer((req, res) => {
+    const path = new URL(req.url, 'http://x').pathname;
+    const file = files.get(path === '/' ? '/index.html' : path);
+    if (!file || (req.method !== 'GET' && req.method !== 'HEAD')) {
+      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Bulunamadı');
+      return;
+    }
+    res.writeHead(200, {
+      'content-type': TYPES[file.ext] ?? 'application/octet-stream',
+      'cache-control': file.ext === '.woff2' ? 'max-age=604800' : 'no-cache',
+      'x-content-type-options': 'nosniff',
+      'referrer-policy': 'no-referrer',
+    });
+    res.end(req.method === 'HEAD' ? undefined : file.body);
+  });
+
+  const wss = new WebSocketServer({ server: http, maxPayload: 2048 });
+  // ws, sunucunun hatalarını kendi üzerinden de yayar; dinleyen olmazsa süreç çöker.
+  // Dolu kapı gibi hataları listen() zaten ele alıyor.
+  wss.on('error', () => {});
+
+  function newRoom() {
+    if (rooms.size >= MAX_ROOMS) return null;
+    let code;
+    do code = Array.from({ length: 4 }, () => CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)]).join('');
+    while (rooms.has(code));
+    const room = new Room(code, { ...roomOptions, getLink: () => link, onEmpty: () => rooms.delete(code) });
+    rooms.set(code, room);
+    return room;
+  }
+
+  wss.on('connection', (ws) => {
+    let room = null, player = null, budget = 120;
+    const refill = setInterval(() => { budget = 120; }, 1000);
+    ws.alive = true;
+    ws.on('pong', () => { ws.alive = true; });
+    ws.on('error', () => {});
+
+    const send = (data, droppable) => {
+      if (ws.readyState !== ws.OPEN) return;
+      if (droppable && ws.bufferedAmount > 32_000) return; // yavaş bağlantıda eski kareleri biriktirme
+      ws.send(data);
+    };
+    const fail = (text) => send(JSON.stringify({ t: 'error', text }));
+
+    ws.on('message', (raw) => {
+      if (--budget < 0) return;
+      let m;
+      try { m = JSON.parse(raw); } catch { return; }
+      if (!m || typeof m !== 'object') return;
+      if (m.t === 'ping') return send(JSON.stringify({ t: 'pong', c: m.c }));
+      if (player && m.t === 'leave') {
+        const gone = player;
+        player = null;
+        return room.remove(gone);
+      }
+      if (player) return room.handle(player, m);
+
+      if (m.t !== 'create' && m.t !== 'join') return;
+      if (m.t === 'create') {
+        room = newRoom();
+        if (!room) return fail('Sunucu dolu, biraz sonra tekrar dene.');
+      } else {
+        room = rooms.get(String(m.code ?? '').toUpperCase());
+        if (!room) return fail('Bu kodla açık bir oda yok.');
+        const old = m.token && room.players.find((p) => p.token === m.token);
+        if (old) {
+          old.takeover?.();
+          player = room.reconnect(m.token, send);
+        }
+      }
+      if (!player) {
+        const name = cleanText(m.name ?? '', 14);
+        if (!name) { room = null; return fail('Önce adını yaz.'); }
+        player = room.addPlayer(name, { send, color: Number.isInteger(m.color) ? m.color : null });
+        if (!player) { room = null; return fail('Oda dolu (en fazla 8 kişi).'); }
+      }
+      const me = player;
+      me.takeover = () => { player = null; ws.close(4001, 'baska sekme'); };
+      send(JSON.stringify({ t: 'joined', id: me.id, token: me.token, code: room.code }));
+      room.sync();
+    });
+
+    ws.on('close', () => {
+      clearInterval(refill);
+      if (player) room.disconnect(player);
+      player = null;
+    });
+  });
+
+  // Kopmuş ama kapanmamış bağlantıları temizle
+  const heartbeat = setInterval(() => {
+    for (const ws of wss.clients) {
+      if (!ws.alive) { ws.terminate(); continue; }
+      ws.alive = false;
+      ws.ping();
+    }
+  }, 10_000);
+
+  return {
+    http, rooms,
+    setLink(url, pending = false) { link = { url, pending }; for (const r of rooms.values()) r.sync(); },
+    close() {
+      clearInterval(heartbeat);
+      for (const r of [...rooms.values()]) r.close();
+      for (const ws of wss.clients) ws.terminate();
+      wss.close();
+      http.close();
+    },
+  };
+}
+
+export function listen(http, port, host, tries = 10) {
+  return new Promise((resolve, reject) => {
+    http.once('error', (e) => {
+      if (e.code === 'EADDRINUSE' && tries > 0 && !process.env.PORT) resolve(listen(http, port + 1, host, tries - 1));
+      else reject(e);
+    });
+    http.listen(port, host, () => resolve(http.address().port));
+  });
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const game = createGame();
+  // Varsayılan olarak yalnızca bu bilgisayardan erişilir; dışarıya tünel açar.
+  // Bir barındırma sitesinde HOST=0.0.0.0 verilmeli.
+  const port = await listen(game.http, Number(process.env.PORT) || 3131, process.env.HOST ?? '127.0.0.1');
+  const local = `http://localhost:${port}`;
+  console.log(`\n  Kaybeden Kural Koyar çalışıyor\n  Senin için:  ${local}`);
+
+  if (process.argv.includes('--davet')) {
+    game.setLink(null, true);
+    console.log('  Arkadaşların için link hazırlanıyor, bir dakika kadar sürebilir...');
+    openTunnel(port, {
+      onUrl(url, ready) {
+        game.setLink(url);
+        if (!ready) console.log('\n  Link açıldı ama henüz cevap vermedi. Çalışmazsa bir dakika sonra yeniden dene.');
+        console.log(`\n  Arkadaşlarına at:  ${url}\n  Bu pencere açık kaldığı sürece çalışır. Kapatmak için Ctrl+C.\n`);
+      },
+      onFail(text) {
+        game.setLink(null);
+        console.log(`\n  ${text}\n`);
+      },
+    });
+  }
+  if (process.argv.includes('--ac') && process.platform === 'win32') {
+    spawn('cmd', ['/c', 'start', '', local], { stdio: 'ignore', windowsHide: true });
+  }
+}

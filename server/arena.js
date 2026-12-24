@@ -1,0 +1,453 @@
+// Tek bir turun simülasyonu. Ağdan ve odadan habersizdir, bu yüzden tek başına test edilebilir.
+import {
+  ARENA_R, BOMB_R, EDGE_ZONE, MAX_CHAIN, ROUND_LIMIT, arenaRadius,
+  F_BOOST, F_DASH, F_ICE, F_REVERSE,
+} from '../public/shared.js';
+
+export const TICK = 1 / 60;
+
+const BASE_R = 27;
+const ACCEL = 1700;
+const DAMP = 4.2;
+const DASH_SPEED = 620;
+const DASH_COOLDOWN = 1.1;
+const HIT_SPEED = 140; // bundan yavaş temaslar "çarpma" sayılmaz
+const MAX_SPEED = 1500;
+const CHAIN_DELAY = 0.18; // zincir adımları gözle takip edilebilsin
+const MAX_BOMBS = 24;
+const MAX_DECOYS = 12;
+
+const len = (x, y) => Math.hypot(x, y);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+export class Arena {
+  constructor({ players, rules = [], power = 1, rng = Math.random }) {
+    this.rng = rng;
+    this.rules = rules;
+    this.power = power; // finalde 2
+    this.t = 0;
+    this.tick = 0;
+    this.radius = ARENA_R;
+    this.over = false;
+    this.order = []; // elenme sırası, kazanan en sonda
+    this.falls = []; // { id, killer, rule }
+    this.events = [];
+    this.queue = [];
+    this.bombs = [];
+    this.decoys = [];
+    this.nextId = 1;
+    this.nextLeaderAt = 5;
+
+    const turn = rng() * Math.PI * 2;
+    this.players = players.map((p, i) => {
+      const a = turn + (i / players.length) * Math.PI * 2;
+      return makeBody({
+        id: p.id, bot: !!p.bot, leader: !!p.leader,
+        x: Math.cos(a) * 300, y: Math.sin(a) * 300,
+        fx: -Math.cos(a), fy: -Math.sin(a),
+      });
+    });
+    this.byId = new Map(this.players.map((p) => [p.id, p]));
+  }
+
+  // --- oyuncu girdileri -------------------------------------------------
+
+  setInput(id, x, y) {
+    const p = this.byId.get(id);
+    if (!p) return;
+    const l = len(x, y);
+    p.ix = l > 1 ? x / l : x;
+    p.iy = l > 1 ? y / l : y;
+  }
+
+  pressDash(id) {
+    const p = this.byId.get(id);
+    if (p?.alive) p.dashBuffer = 0.18; // bekleme bitmeden azıcık erken basılırsa boşa gitmesin
+  }
+
+  ghostPush(id, x, y) {
+    const g = this.byId.get(id);
+    if (!g || g.alive || this.over || g.ghostReady > this.t) return false;
+    g.ghostReady = this.t + 1.5;
+    for (const b of this.bodies()) {
+      const dx = b.x - x, dy = b.y - y, d = len(dx, dy);
+      if (d > 150) continue;
+      const k = (300 * (1 - d / 200)) / Math.sqrt(mass(b)) / (d || 1);
+      b.vx += dx * k;
+      b.vy += dy * k;
+    }
+    this.events.push(['g', id, Math.round(x), Math.round(y)]);
+    return true;
+  }
+
+  punish(id) {
+    const p = this.byId.get(id);
+    if (p?.alive) p.reverse = Math.max(p.reverse, 4);
+  }
+
+  // --- ana döngü --------------------------------------------------------
+
+  alive() { return this.players.filter((p) => p.alive); }
+  bodies() { return [...this.alive(), ...this.decoys]; }
+
+  step() {
+    this.t += TICK;
+    this.tick++;
+    if (!this.over) this.radius = arenaRadius(this.t);
+
+    for (const b of this.bodies()) this.move(b);
+    this.collide();
+    this.updateBombs();
+    this.updateDecoys();
+    if (!this.over) {
+      this.checkTriggers();
+      this.runQueue();
+      this.checkFalls();
+    }
+  }
+
+  move(b) {
+    if (b.bot || b.decoy) this.think(b);
+
+    const ice = b.ice > 0;
+    const sign = b.reverse > 0 ? -1 : 1;
+    const dx = b.ix * sign, dy = b.iy * sign;
+    if (dx || dy) { const l = len(dx, dy); b.fx = dx / l; b.fy = dy / l; }
+
+    const speed = b.size ** -0.45 * (b.boost > 0 ? 1.3 : 1);
+    const accel = (ice ? 760 : ACCEL) * speed;
+    b.vx += dx * accel * TICK;
+    b.vy += dy * accel * TICK;
+
+    if (b.dashBuffer > 0 && b.dashCd <= 0) {
+      b.dashBuffer = 0;
+      b.dashCd = DASH_COOLDOWN;
+      b.dashT = 0.28;
+      b.vx += b.fx * DASH_SPEED;
+      b.vy += b.fy * DASH_SPEED;
+      this.events.push(['d', b.id]);
+      if (!b.decoy) this.fire('dash', b);
+    }
+
+    const k = Math.exp(-(ice ? 1.2 : DAMP) * TICK);
+    b.vx *= k;
+    b.vy *= k;
+    const v = len(b.vx, b.vy);
+    if (v > MAX_SPEED) { b.vx *= MAX_SPEED / v; b.vy *= MAX_SPEED / v; }
+    b.x += b.vx * TICK;
+    b.y += b.vy * TICK;
+
+    // büyüklük yavaşça normale döner
+    b.size += (1 - b.size) * TICK * 0.16;
+    if (Math.abs(b.size - 1) < 0.12) b.sizeRule = null;
+    for (const key of ['ice', 'reverse', 'boost', 'dashT', 'dashCd', 'dashBuffer']) {
+      if (b[key] > 0) b[key] -= TICK;
+    }
+  }
+
+  collide() {
+    const list = this.bodies();
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const a = list[i], b = list[j];
+        let dx = b.x - a.x, dy = b.y - a.y;
+        let d = len(dx, dy);
+        const gap = radius(a) + radius(b) - d;
+        if (gap <= 0) continue;
+        if (d < 0.01) { const r = this.rng() * 6.28; dx = Math.cos(r); dy = Math.sin(r); d = 1; }
+        const nx = dx / d, ny = dy / d;
+        const ma = mass(a), mb = mass(b);
+
+        a.x -= nx * gap * (mb / (ma + mb));
+        a.y -= ny * gap * (mb / (ma + mb));
+        b.x += nx * gap * (ma / (ma + mb));
+        b.y += ny * gap * (ma / (ma + mb));
+
+        const toB = a.vx * nx + a.vy * ny;
+        const toA = -(b.vx * nx + b.vy * ny);
+        const closing = toA + toB;
+        if (closing <= 0) continue;
+
+        // Yavaş temasta sekme yok, böylece itişmek akıcı kalır; hızlı çarpmada seker.
+        const bounce = clamp((closing - 200) / 900, 0, 0.6);
+        const jImp = ((1 + bounce) * closing) / (1 / ma + 1 / mb);
+        // Hızlı gelen taraf hızının bir kısmını korur, yoksa her çarpmada yerinde çakılır.
+        const lead = (toB - toA) / closing; // 1: yalnızca a geliyor, -1: yalnızca b geliyor
+        const ja = jImp * (1 - 0.5 * clamp(lead, 0, 1));
+        const jb = jImp * (1 - 0.5 * clamp(-lead, 0, 1));
+        a.vx -= (ja / ma) * nx; a.vy -= (ja / ma) * ny;
+        b.vx += (jb / mb) * nx; b.vy += (jb / mb) * ny;
+        if (closing < HIT_SPEED) continue;
+
+        const [hitter, victim, dir] = toB >= toA ? [a, b, 1] : [b, a, -1];
+        if (hitter.dashT > 0) {
+          const extra = 300 * clamp(Math.sqrt(mass(hitter) / mass(victim)), 0.4, 2);
+          victim.vx += nx * dir * extra;
+          victim.vy += ny * dir * extra;
+        }
+        this.markHit(victim, hitter);
+        if (Math.min(toA, toB) > HIT_SPEED) this.markHit(hitter, victim);
+        this.events.push([
+          'h', Math.round(a.x + nx * radius(a)), Math.round(a.y + ny * radius(a)),
+          Math.round(closing), hitter.owner ?? hitter.id, victim.id,
+        ]);
+        if (!hitter.decoy) this.fire('hit', hitter);
+      }
+    }
+  }
+
+  markHit(victim, hitter) {
+    if (victim.decoy) return;
+    if (hitter.decoy) this.blame(victim, hitter.rule);
+    else victim.lastHit = { by: hitter.id, t: this.t };
+  }
+
+  updateBombs() {
+    const due = this.bombs.filter((b) => b.at <= this.t);
+    if (!due.length) return;
+    this.bombs = this.bombs.filter((b) => b.at > this.t);
+    for (const bomb of due) {
+      this.events.push(['x', Math.round(bomb.x), Math.round(bomb.y)]);
+      for (const b of this.bodies()) {
+        let dx = b.x - bomb.x, dy = b.y - bomb.y;
+        let d = len(dx, dy);
+        const reach = BOMB_R + radius(b) * 0.6;
+        if (d > reach) continue;
+        if (d < 1) { const r = this.rng() * 6.28; dx = Math.cos(r); dy = Math.sin(r); d = 1; }
+        const push = (820 * this.power * (1 - 0.55 * (d / reach))) / Math.sqrt(mass(b));
+        b.vx += (dx / d) * push;
+        b.vy += (dy / d) * push;
+        if (b.decoy) continue;
+        this.blame(b, bomb.rule);
+        if (bomb.owner !== b.id) b.lastHit = { by: bomb.owner, t: this.t };
+        this.fire('blasted', b, bomb.depth + 1);
+      }
+    }
+  }
+
+  updateDecoys() {
+    this.decoys = this.decoys.filter((d) => {
+      if (d.until > this.t && len(d.x, d.y) <= this.radius) return true;
+      this.events.push(['v', Math.round(d.x), Math.round(d.y), d.owner]);
+      return false;
+    });
+  }
+
+  checkTriggers() {
+    for (const p of this.alive()) {
+      const idle = !p.ix && !p.iy && len(p.vx, p.vy) < 40;
+      p.stillT = idle ? p.stillT + TICK : 0;
+      if (p.stillT >= 2) { p.stillT = 0; this.fire('still', p); }
+
+      const d = len(p.x, p.y);
+      if (!p.nearEdge && d > this.radius * EDGE_ZONE) {
+        p.nearEdge = true;
+        this.fire('edge', p);
+      } else if (p.nearEdge && d < this.radius * (EDGE_ZONE - 0.06)) {
+        p.nearEdge = false;
+      }
+    }
+    if (this.t >= this.nextLeaderAt) {
+      this.nextLeaderAt += 5;
+      for (const p of this.alive()) if (p.leader) this.fire('leader', p);
+    }
+  }
+
+  checkFalls() {
+    const out = this.alive()
+      .map((p) => ({ p, d: len(p.x, p.y) }))
+      .filter(({ d }) => d > this.radius || this.t >= ROUND_LIMIT)
+      .sort((a, b) => b.d - a.d); // aynı anda düşenlerde merkeze yakın olan kazançlı
+    for (const { p } of out) {
+      if (this.alive().length <= 1) break;
+      this.eliminate(p);
+    }
+    const left = this.alive();
+    if (left.length <= 1) {
+      this.over = true;
+      if (left[0]) this.order.push(left[0].id);
+      this.queue = [];
+      this.bombs = [];
+    }
+  }
+
+  eliminate(p) {
+    p.alive = false;
+    this.order.push(p.id);
+    const killer = p.lastHit && this.t - p.lastHit.t < 4 ? this.byId.get(p.lastHit.by) : null;
+    let rule = null;
+    if (p.lastRule && this.t - p.lastRule.t < 2.5) rule = p.lastRule.rule;
+    else if (killer?.sizeRule) rule = killer.sizeRule; // büyüten yasa sayesinde itti
+    const fall = { id: p.id, killer: killer?.id ?? null, rule };
+    this.falls.push(fall);
+    this.events.push([
+      'f', p.id, Math.round(p.x), Math.round(p.y), fall.killer, rule?.id ?? null,
+      Math.round(p.vx), Math.round(p.vy),
+    ]);
+    if (killer?.alive) this.fire('kill', killer);
+  }
+
+  // --- kurallar ---------------------------------------------------------
+
+  // Bir tetikleyici gerçekleşti. depth: zincirde kaçıncı adımdan geldiği.
+  fire(trigger, p, depth = 0) {
+    if (this.over || !p.alive || depth >= MAX_CHAIN) return;
+    if ((p.cool[trigger] ?? 0) > this.t) return;
+    const matching = this.rules.filter((r) => r.who === trigger);
+    if (!matching.length) return;
+    p.cool[trigger] = this.t + (trigger === 'hit' ? 0.8 : 0.12);
+    for (const rule of matching) {
+      this.queue.push({ at: this.t + (depth ? CHAIN_DELAY : 0), rule, p, depth });
+    }
+  }
+
+  runQueue() {
+    if (!this.queue.length) return;
+    const due = this.queue.filter((q) => q.at <= this.t);
+    this.queue = this.queue.filter((q) => q.at > this.t);
+    for (const { rule, p, depth } of due) if (p.alive) this.apply(rule, p, depth);
+  }
+
+  blame(p, rule) { p.lastRule = { rule, t: this.t }; }
+
+  apply(rule, p, depth) {
+    const w = this.power;
+    this.events.push(['r', rule.id, p.id, rule.what, depth + 1]);
+    switch (rule.what) {
+      case 'grow':
+        p.size = Math.min(p.size * 1.38 ** w, w > 1 ? 3.5 : 2.7);
+        p.sizeRule = rule;
+        break;
+      case 'shrink':
+        p.size = Math.max(p.size * 0.72 ** w, w > 1 ? 0.4 : 0.52);
+        p.boost = 4 * w;
+        this.blame(p, rule);
+        break;
+      case 'ice':
+        p.ice = 3 * w;
+        this.blame(p, rule);
+        break;
+      case 'reverse':
+        p.reverse = 3 * w;
+        this.blame(p, rule);
+        break;
+      case 'bomb':
+        if (this.bombs.length < MAX_BOMBS) {
+          this.bombs.push({
+            id: this.nextId++, x: p.x, y: p.y, at: this.t + 1.5, rule, owner: p.id, depth,
+          });
+        }
+        break;
+      case 'pull':
+        for (const o of this.alive()) {
+          if (o === p) continue;
+          const dx = p.x - o.x, dy = p.y - o.y, d = len(dx, dy) || 1;
+          const k = (520 * w) / Math.sqrt(mass(o)) / d;
+          o.vx += dx * k;
+          o.vy += dy * k;
+          this.blame(o, rule);
+        }
+        break;
+      case 'swap': {
+        // finalde iki kez: önce en yakınla, sonra ikinci en yakınla
+        const near = this.alive().filter((o) => o !== p)
+          .sort((a, b) => len(a.x - p.x, a.y - p.y) - len(b.x - p.x, b.y - p.y))
+          .slice(0, w);
+        for (const o of near) {
+          this.events.push(['w', p.id, o.id, Math.round(p.x), Math.round(p.y), Math.round(o.x), Math.round(o.y)]);
+          for (const key of ['x', 'y', 'vx', 'vy']) [p[key], o[key]] = [o[key], p[key]];
+          this.blame(p, rule);
+          this.blame(o, rule);
+        }
+        if (near.length) for (const q of [p, ...near]) this.fire('swapped', q, depth + 1);
+        break;
+      }
+      case 'decoy':
+        for (let i = 0; i < w; i++) {
+          if (this.decoys.length >= MAX_DECOYS) break;
+          if (this.decoys.filter((d) => d.owner === p.id).length >= 3) break;
+          const a = this.rng() * Math.PI * 2;
+          this.decoys.push(makeBody({
+            id: `k${this.nextId++}`, decoy: true, owner: p.id, rule, until: this.t + 6,
+            x: p.x + Math.cos(a) * 45, y: p.y + Math.sin(a) * 45,
+            vx: Math.cos(a) * 250, vy: Math.sin(a) * 250, size: p.size,
+          }));
+        }
+        break;
+    }
+  }
+
+  // --- botlar ve sahte kopyalar ------------------------------------------
+
+  think(b) {
+    if (b.thinkAt > this.t) return;
+    b.thinkAt = this.t + 0.12 + this.rng() * 0.16;
+    if (this.over) { b.ix = Math.cos(this.t * 5); b.iy = Math.sin(this.t * 5); return; }
+
+    const d = len(b.x, b.y);
+    let tx = 0, ty = 0;
+    const danger = d + Math.max(0, (b.x * b.vx + b.y * b.vy) / (d || 1)) * (b.ice > 0 ? 0.6 : 0.25);
+    if (danger > this.radius * 0.72) {
+      tx = -b.x; ty = -b.y;
+    } else {
+      let best = null, bd = Infinity;
+      for (const o of this.alive()) {
+        if (o === b || o.id === b.owner) continue;
+        const od = len(o.x - b.x, o.y - b.y);
+        if (od < bd) { bd = od; best = o; }
+      }
+      if (best) {
+        tx = best.x - b.x; ty = best.y - b.y;
+        const outward = len(best.x, best.y) > d - 30;
+        if (bd < 190 && outward && this.rng() < 0.4) b.dashBuffer = 0.1;
+      }
+    }
+    // hayattaki bombadan uzaklaş
+    for (const m of this.bombs) {
+      const md = len(b.x - m.x, b.y - m.y);
+      if (md < BOMB_R && d < this.radius * 0.7) { tx = b.x - m.x; ty = b.y - m.y; }
+    }
+    const a = Math.atan2(ty, tx) + (this.rng() - 0.5) * 0.9;
+    const go = this.rng() < 0.93 ? 1 : 0;
+    // ters kontrole insan gibi biraz geç uyum sağla
+    if (b.reverse <= 0) b.adaptAt = this.t + 0.5 + this.rng() * 0.5;
+    const flip = b.reverse > 0 && this.t > b.adaptAt ? -1 : 1;
+    b.ix = Math.cos(a) * go * flip;
+    b.iy = Math.sin(a) * go * flip;
+  }
+
+  // --- ağ için özet ------------------------------------------------------
+
+  snapshot() {
+    const r = Math.round;
+    const events = this.events;
+    this.events = [];
+    return {
+      t: 's',
+      n: r(this.t * 1000),
+      R: r(this.radius),
+      p: this.alive().map((p) => [
+        p.id, r(p.x), r(p.y), r(radius(p)),
+        (p.ice > 0 ? F_ICE : 0) | (p.reverse > 0 ? F_REVERSE : 0)
+          | (p.boost > 0 ? F_BOOST : 0) | (p.dashT > 0 ? F_DASH : 0),
+        Math.max(0, r((p.dashCd / DASH_COOLDOWN) * 100)),
+      ]),
+      d: this.decoys.map((d) => [d.id, d.owner, r(d.x), r(d.y), r(radius(d))]),
+      b: this.bombs.map((b) => [b.id, r(b.x), r(b.y), r((b.at - this.t) * 1000)]),
+      e: events,
+    };
+  }
+}
+
+function makeBody(props) {
+  return {
+    x: 0, y: 0, vx: 0, vy: 0, fx: 1, fy: 0, ix: 0, iy: 0,
+    size: 1, sizeRule: null, ice: 0, reverse: 0, boost: 0,
+    dashT: 0, dashCd: 0, dashBuffer: 0, stillT: 0, nearEdge: false,
+    alive: true, lastHit: null, lastRule: null, cool: {}, ghostReady: 0, thinkAt: 0, adaptAt: 0,
+    ...props,
+  };
+}
+
+const radius = (b) => BASE_R * b.size;
+const mass = (b) => b.size * b.size;

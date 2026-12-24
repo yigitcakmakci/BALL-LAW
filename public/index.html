@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kaybeden Kural Koyar</title>
+  <meta name="description" content="Turu kaybeden, oyuna kalıcı bir yasa ekler.">
+  <meta name="theme-color" content="#17594a">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-phase="home">
+  <canvas id="arena" aria-hidden="true"></canvas>
+
+  <div id="hud">
+    <header id="bar">
+      <span id="round"></span>
+      <button id="mute" type="button" aria-pressed="false">Ses açık</button>
+    </header>
+    <section id="scores" aria-label="Puan durumu"></section>
+    <div id="stage"><div id="banner" aria-live="polite"></div></div>
+    <section id="laws" aria-label="Yürürlükteki yasalar"></section>
+    <div id="touch" aria-hidden="true">
+      <div id="stick"><i></i></div>
+      <button id="dash" type="button" tabindex="-1">Atıl</button>
+    </div>
+  </div>
+
+  <main id="overlay"></main>
+  <div id="toasts" role="status"></div>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

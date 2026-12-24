@@ -1,0 +1,451 @@
+// Arenayı çizer: sunucudan gelen kareleri yumuşatır, mürekkep izlerini ve efektleri ekler.
+import {
+  ARENA_R, BOMB_R, COLORS, EDGE_ZONE, F_BOOST, F_DASH, F_ICE, F_REVERSE, WHAT,
+} from './shared.js';
+
+const PAPER = '#f3f6f5';
+const STAMP = '#4b2ba0';
+const INK = '#1c2430';
+const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif';
+const TAU = Math.PI * 2;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+export class Renderer {
+  constructor(canvas, stage, { onEvent }) {
+    this.canvas = canvas;
+    this.stage = stage;
+    this.ctx = canvas.getContext('2d');
+    this.onEvent = onEvent;
+    this.ink = document.createElement('canvas');
+    this.ink.width = this.ink.height = ARENA_R * 2;
+    this.inkCtx = this.ink.getContext('2d');
+    this.inkCtx.translate(ARENA_R, ARENA_R);
+    this.view = { x: 0, y: 0, s: 1 };
+    this.zoom = ARENA_R * 1.1;
+    this.cam = { x: 0, y: 0, vx: 0, vy: 0 }; // çarpınca hafifçe esneyen kamera
+    this.reset();
+    new ResizeObserver(() => this.resize()).observe(stage);
+    addEventListener('resize', () => this.resize());
+    this.resize();
+  }
+
+  reset() {
+    this.snaps = [];
+    this.late = [];
+    this.offset = Infinity;
+    this.shifted = 0;
+    this.delay ??= 70; // bağlantı ölçümü turlar arasında korunur
+    this.handled = -1;
+    this.trail = new Map(); // id -> son çizilen konum ve bakış yönü
+    this.fallers = [];
+    this.pops = [];
+    this.rings = [];
+    this.bits = [];
+    this.inkCtx.clearRect(-ARENA_R, -ARENA_R, ARENA_R * 2, ARENA_R * 2);
+  }
+
+  resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    this.w = innerWidth;
+    this.h = innerHeight;
+    this.canvas.width = this.w * dpr;
+    this.canvas.height = this.h * dpr;
+    this.dpr = dpr;
+    this.box = this.stage.getBoundingClientRect();
+  }
+
+  // Oyunda arena sahnenin ortasında, giriş ekranlarında sayfanın ortasında durur
+  place(inGame) {
+    const b = inGame ? this.box : { left: 0, top: 0, width: this.w, height: this.h };
+    this.view.x = b.left + b.width / 2;
+    this.view.y = b.top + b.height / 2;
+    this.fit = (inGame ? Math.min(b.width, b.height) : Math.max(620, Math.min(b.width, b.height) * 1.15)) / 2;
+  }
+
+  toWorld(px, py) {
+    return [(px - this.view.x) / this.view.s, (py - this.view.y) / this.view.s];
+  }
+
+  push(snap) {
+    const now = performance.now();
+    if (this.snaps.length && snap.n < this.snaps.at(-1).n) this.reset();
+    snap.pm = new Map(snap.p.map((p) => [p[0], p]));
+    snap.dm = new Map(snap.d.map((d) => [d[0], d]));
+    this.snaps.push(snap);
+    if (this.snaps.length > 60) this.snaps.shift();
+
+    // Geri sayımda dururken gelen kare saat hesabına katılmaz. Katılırsa bekleme süresi gecikme
+    // sanılır ve turun ilk saniyeleri tahminle, takılarak çizilir.
+    if (snap.still) return;
+    const late = now - snap.n;
+    // Sunucu bir an durakladıysa saat kalıcı olarak kayar: eski ölçümleri at
+    this.shifted = late - this.offset > 300 ? this.shifted + 1 : 0;
+    if (this.shifted >= 3) { this.late = []; this.shifted = 0; }
+
+    // Gecikme payı bağlantının dalgalanmasına göre ayarlanır: iyi bağlantı = daha seri kontrol
+    this.late.push(late);
+    if (this.late.length > 150) this.late.shift();
+    this.offset = Math.min(...this.late);
+    const spread = this.late.map((v) => v - this.offset).sort((a, b) => a - b)[Math.floor(this.late.length * 0.9)];
+    const want = Math.max(32, Math.min(140, spread + 20));
+    this.delay += (want - this.delay) * 0.04;
+  }
+
+  // Şu an gösterilecek konumlar
+  sample(now) {
+    const s = this.snaps;
+    if (!s.length) return null;
+    const t = this.late.length ? now - this.offset - this.delay : s.at(-1).n;
+    let i = s.length - 1;
+    while (i > 0 && s[i].n > t) i--;
+    const a = s[i], b = s[i + 1];
+    for (const q of s) if (q.n > this.handled && q.n <= t) { this.handled = q.n; for (const e of q.e) this.event(e, q); }
+
+    const prev = b ? a : s[i - 1] ?? a, next = b ?? a;
+    const span = next.n - prev.n;
+    // sonraki kare gelmediyse en fazla 80 ms ileriye tahmin et
+    const f = span > 0 ? Math.max(0, Math.min((t - prev.n) / span, b ? 1 : 1 + 80 / span)) : 1;
+    const mix = (map, id, q, xi) => {
+      const o = map.get(id);
+      if (!o || Math.hypot(q[xi] - o[xi], q[xi + 1] - o[xi + 1]) > 110) return [q[xi], q[xi + 1], true];
+      return [o[xi] + (q[xi] - o[xi]) * f, o[xi + 1] + (q[xi + 1] - o[xi + 1]) * f, false];
+    };
+    return {
+      t: next.n / 1000,
+      R: prev.R + (next.R - prev.R) * Math.min(f, 1),
+      players: next.p.map((q) => { const [x, y, jump] = mix(prev.pm, q[0], q, 1); return { id: q[0], who: q[0], x, y, jump, r: q[3], flags: q[4], cd: q[5] }; }),
+      decoys: next.d.map((q) => { const [x, y, jump] = mix(prev.dm, q[0], q, 2); return { id: q[0], who: q[1], x, y, jump, r: q[4], flags: 0, cd: 0, decoy: true }; }),
+      bombs: next.b,
+    };
+  }
+
+  event(e, snap) {
+    const [type] = e;
+    const at = (id) => { const p = snap.pm.get(id) ?? this.trail.get(id); return p && (p.x !== undefined ? [p.x, p.y] : [p[1], p[2]]); };
+    if (type === 'h') {
+      const [, x, y, power, who, other] = e;
+      this.splat(x, y, this.color(who), Math.min(power / 90, 9));
+      // Kamera yalnızca kendi çarpışmalarında, darbenin yönünde esner
+      const mine = (who === this.meId || other === this.meId) && at(this.meId);
+      if (mine) this.kick(mine[0] - x, mine[1] - y, Math.min(5, power / 200));
+    } else if (type === 'x') {
+      const [, x, y] = e;
+      this.rings.push({ x, y, from: 20, to: BOMB_R, color: INK, life: 0.4, t: 0, w: 14 });
+      this.burst(x, y, INK, 22, 620);
+      const g = this.inkCtx.createRadialGradient(x, y, 4, x, y, BOMB_R * 0.7);
+      g.addColorStop(0, 'rgba(28,36,48,.5)');
+      g.addColorStop(1, 'rgba(28,36,48,0)');
+      this.inkCtx.fillStyle = g;
+      this.inkCtx.fillRect(x - BOMB_R, y - BOMB_R, BOMB_R * 2, BOMB_R * 2);
+      this.kick(-x, -y, 5);
+    } else if (type === 'w') {
+      const [, a, b, x1, y1, x2, y2] = e;
+      this.rings.push({ x: x1, y: y1, from: 60, to: 12, color: this.color(b), life: 0.3, t: 0, w: 6 });
+      this.rings.push({ x: x2, y: y2, from: 60, to: 12, color: this.color(a), life: 0.3, t: 0, w: 6 });
+    } else if (type === 'g') {
+      const [, who, x, y] = e;
+      this.rings.push({ x, y, from: 10, to: 150, color: this.color(who), life: 0.45, t: 0, w: 5 });
+    } else if (type === 'v') {
+      const [, x, y, who] = e;
+      this.burst(x, y, this.color(who), 12, 260);
+    } else if (type === 'f') {
+      const [, id, x, y, , , vx, vy] = e;
+      const old = this.trail.get(id);
+      this.fallers.push({ id, x, y, vx, vy, r: old?.r ?? 27, t: 0 });
+    } else if (type === 'r') {
+      const [, , id, what, depth] = e;
+      const p = at(id);
+      if (p) {
+        this.pops.push({ id, x: p[0], y: p[1], text: WHAT[what].shout + (depth > 1 ? ` ×${depth}` : ''), size: 13 + depth * 3, t: 0 });
+        if (what === 'pull') this.rings.push({ x: p[0], y: p[1], from: 420, to: 30, color: STAMP, life: 0.35, t: 0, w: 5 });
+      }
+    }
+    this.onEvent(e);
+  }
+
+  color(id) { return COLORS[this.colors?.get(id) ?? 7].hex; }
+
+  // Sönümlü yay: rastgele titreme yok, tek ve yumuşak bir esneme. n: yaklaşık piksel
+  kick(dx, dy, n) {
+    if (calm.matches) return;
+    const d = Math.hypot(dx, dy) || 1, v = n * 55;
+    this.cam.vx = Math.max(-330, Math.min(330, this.cam.vx + (dx / d) * v));
+    this.cam.vy = Math.max(-330, Math.min(330, this.cam.vy + (dy / d) * v));
+  }
+
+  moveCamera(dt) {
+    const c = this.cam, damp = Math.exp(-38 * dt);
+    c.vx = (c.vx - c.x * 600 * dt) * damp;
+    c.vy = (c.vy - c.y * 600 * dt) * damp;
+    c.x += c.vx * dt;
+    c.y += c.vy * dt;
+  }
+
+  burst(x, y, color, n, speed) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, v = speed * (0.3 + Math.random() * 0.7);
+      this.bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 3 + Math.random() * 6, color, t: 0, life: 0.3 + Math.random() * 0.3 });
+    }
+  }
+
+  splat(x, y, color, n) {
+    this.burst(x, y, color, n, 420);
+    const c = this.inkCtx;
+    c.fillStyle = color;
+    c.globalAlpha = 0.3;
+    for (let i = 0; i < n * 1.5; i++) {
+      const a = Math.random() * TAU, d = Math.random() ** 2 * 85;
+      c.beginPath();
+      c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 1.5 + Math.random() * 7 * (1 - d / 110), 0, TAU);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+
+  draw(now, dt, { room, meId }) {
+    const { ctx } = this;
+    this.meId = meId;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, this.w, this.h);
+    this.colors = new Map(room?.players.map((p) => [p.id, p.color]));
+    const names = new Map(room?.players.map((p) => [p.id, p.name]));
+    this.place(!!room);
+    const s = room ? this.sample(now) : null;
+    const R = s ? s.R : ARENA_R;
+
+    // Arena küçüldükçe hafifçe yaklaş
+    const zoom = Math.max(R * 1.1, 330);
+    this.zoom += (zoom - this.zoom) * Math.min(1, dt * 2);
+    this.view.s = this.fit / this.zoom;
+    this.moveCamera(dt);
+
+    ctx.save();
+    ctx.translate(this.view.x + this.cam.x, this.view.y + this.cam.y);
+    ctx.scale(this.view.s, this.view.s);
+
+    this.drawFallers(dt);
+    if (R > 1) this.drawArena(R, room);
+
+    if (s) {
+      for (const b of s.bombs) this.drawBomb(b);
+      const bodies = [...s.decoys, ...s.players].sort((a, b) => a.y - b.y);
+      for (const p of bodies) this.track(p, dt);
+      for (const p of bodies) this.drawBody(p, now, p.id === meId);
+      this.drawFx(dt);
+      for (const p of bodies) this.drawName(p, names.get(p.who) ?? '', p.id === meId);
+      this.drawPops(dt);
+    }
+    ctx.restore();
+  }
+
+  drawArena(R, room) {
+    const { ctx } = this;
+    ctx.fillStyle = '#0c3a30';
+    ctx.beginPath(); ctx.arc(0, 26, R, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#b4c4c1';
+    ctx.beginPath(); ctx.arc(0, 14, R, 0, TAU); ctx.fill();
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU);
+    ctx.fillStyle = PAPER;
+    ctx.fill();
+    ctx.clip();
+    ctx.drawImage(this.ink, -ARENA_R, -ARENA_R);
+    ctx.restore();
+
+    // Mühür çerçevesi
+    ctx.strokeStyle = STAMP;
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(0, 0, R - 6, 0, TAU); ctx.stroke();
+    if (R > 90) {
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, R - 44, 0, TAU); ctx.stroke();
+      const round = room && (room.round === room.rounds ? 'FİNAL TURU ★ ' : `${room.round}. TUR ★ `);
+      const unit = `KAYBEDEN KURAL KOYAR ★ ${round ?? ''}`;
+      const r = R - 25, step = 15.5;
+      const count = Math.max(1, Math.floor((TAU * r) / (step * unit.length)));
+      const text = unit.repeat(count), da = TAU / text.length;
+      ctx.fillStyle = STAMP;
+      ctx.font = `800 25px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < text.length; i++) {
+        ctx.save();
+        ctx.rotate(i * da);
+        ctx.fillText(text[i], 0, -r);
+        ctx.restore();
+      }
+    }
+    if (room?.rules.some((r) => r.who === 'edge')) {
+      ctx.setLineDash([16, 14]);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#c92a2a';
+      ctx.beginPath(); ctx.arc(0, 0, R * EDGE_ZONE, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  drawBomb([, x, y, left]) {
+    const { ctx } = this;
+    const f = Math.max(0, 1 - left / 1500);
+    ctx.strokeStyle = 'rgba(28,36,48,.45)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 10]);
+    ctx.beginPath(); ctx.arc(x, y, BOMB_R, 0, TAU); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(28,36,48,.12)';
+    ctx.beginPath(); ctx.arc(x, y, BOMB_R * f, 0, TAU); ctx.fill();
+    const blink = Math.sin(f * f * 60) > 0;
+    ctx.fillStyle = blink ? '#c92a2a' : INK;
+    ctx.beginPath(); ctx.arc(x, y, 17 + f * 6, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(x - 6, y - 6, 4, 0, TAU); ctx.fill();
+  }
+
+  // Hız, bakış yönü ve kâğıttaki mürekkep izi
+  track(p, dt) {
+    const old = this.trail.get(p.id);
+    let vx = 0, vy = 0, fx = old?.fx ?? 1, fy = old?.fy ?? 0;
+    if (old && !p.jump) {
+      const dx = p.x - old.x, dy = p.y - old.y, d = Math.hypot(dx, dy);
+      if (d < 110) {
+        vx = dx / Math.max(dt, 0.004); vy = dy / Math.max(dt, 0.004);
+        if (d > 0.4) {
+          const k = Math.min(1, dt * 14);
+          fx += (dx / d - fx) * k; fy += (dy / d - fy) * k;
+        }
+      }
+    }
+    p.vx = vx; p.vy = vy; p.fx = fx; p.fy = fy;
+    // İz, eşit aralıklı çok soluk damlalardan oluşur: ekran hızı ne olursa olsun aynı ve kesintisiz görünür
+    let ink = old?.ink;
+    if (!ink || p.jump) ink = [p.x, p.y];
+    let gap = Math.hypot(p.x - ink[0], p.y - ink[1]);
+    if (gap >= 4) {
+      const c = this.inkCtx, dash = p.flags & F_DASH;
+      const sx = ((p.x - ink[0]) / gap) * 4, sy = ((p.y - ink[1]) / gap) * 4;
+      c.fillStyle = this.color(p.who);
+      c.globalAlpha = dash ? 0.055 : 0.03;
+      ink = [...ink];
+      for (; gap >= 4; gap -= 4) {
+        ink[0] += sx; ink[1] += sy;
+        c.beginPath(); c.arc(ink[0], ink[1], p.r * (dash ? 0.75 : 0.45), 0, TAU); c.fill();
+      }
+      c.globalAlpha = 1;
+    }
+    this.trail.set(p.id, { x: p.x, y: p.y, r: p.r, fx, fy, ink });
+  }
+
+  drawBody(p, now, mine) {
+    const { ctx } = this;
+    const color = this.color(p.who), r = p.r;
+    const speed = Math.hypot(p.vx, p.vy);
+    const st = Math.min(0.22, speed / 4200);
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.fillStyle = 'rgba(28,36,48,.18)';
+    ctx.beginPath(); ctx.ellipse(0, r * 0.3, r, r * 0.92, 0, 0, TAU); ctx.fill();
+
+    if (mine) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, r + 9, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - p.cd / 100)); ctx.stroke();
+    }
+    if (p.flags & F_ICE) {
+      ctx.strokeStyle = '#3f9fd8';
+      ctx.lineWidth = 5;
+      ctx.setLineDash([9, 7]);
+      ctx.beginPath(); ctx.arc(0, 0, r + 5, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.save();
+    ctx.rotate(Math.atan2(p.vy, p.vx));
+    ctx.scale(1 + st, 1 - st);
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+    if (p.flags & F_BOOST) {
+      ctx.fillStyle = 'rgba(255,255,255,.45)';
+      for (const k of [-0.5, 0, 0.5]) ctx.fillRect(-r * 0.95, k * r - 1.5, r * 0.6, 3);
+    }
+    ctx.restore();
+
+    // Gözler: gidilen yöne bakar, ters kontrolde fırıl fırıl döner
+    const e = r * 0.3, ex = p.fx * r * 0.22, ey = p.fy * r * 0.22;
+    const spin = p.flags & F_REVERSE;
+    for (const side of [-1, 1]) {
+      const cx = side * r * 0.36 + ex, cy = -r * 0.12 + ey;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(cx, cy, e, 0, TAU); ctx.fill();
+      const a = spin ? now / 90 * side : Math.atan2(p.fy, p.fx);
+      ctx.fillStyle = INK;
+      ctx.beginPath(); ctx.arc(cx + Math.cos(a) * e * 0.45, cy + Math.sin(a) * e * 0.45, e * 0.5, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  label(text, x, y, px, fill, weight = 600) {
+    const { ctx } = this;
+    ctx.font = `${weight} ${px / this.view.s}px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 4 / this.view.s;
+    ctx.strokeStyle = PAPER;
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = fill;
+    ctx.fillText(text, x, y);
+  }
+
+  drawName(p, name, mine) {
+    this.label(mine ? `▼ ${name}` : name, p.x, p.y - p.r - 14, mine ? 16 : 14, INK, mine ? 800 : 600);
+  }
+
+  drawFallers(dt) {
+    const { ctx } = this;
+    this.fallers = this.fallers.filter((f) => (f.t += dt) < 0.7);
+    for (const f of this.fallers) {
+      f.x += f.vx * dt * 0.6; f.y += (f.vy * 0.6 + 500 * f.t) * dt;
+      const k = 1 - f.t / 0.7;
+      ctx.globalAlpha = Math.min(1, k * 1.6);
+      ctx.fillStyle = this.color(f.id);
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r * k, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  drawFx(dt) {
+    const { ctx } = this;
+    this.rings = this.rings.filter((q) => (q.t += dt) < q.life);
+    for (const q of this.rings) {
+      const f = q.t / q.life;
+      ctx.globalAlpha = 1 - f * 0.8;
+      ctx.strokeStyle = q.color;
+      ctx.lineWidth = q.w * (1 - f * 0.7);
+      ctx.beginPath(); ctx.arc(q.x, q.y, q.from + (q.to - q.from) * f, 0, TAU); ctx.stroke();
+    }
+    this.bits = this.bits.filter((q) => (q.t += dt) < q.life);
+    for (const q of this.bits) {
+      q.x += q.vx * dt; q.y += q.vy * dt;
+      ctx.globalAlpha = 1 - q.t / q.life;
+      ctx.fillStyle = q.color;
+      ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  drawPops(dt) {
+    // Yazılar oyuncuyu takip eder; aynı oyuncununkiler üst üste binmek yerine alt alta dizilir
+    this.pops = this.pops.filter((q) => (q.t += dt) < 0.9);
+    const rows = new Map();
+    for (let i = this.pops.length - 1; i >= 0; i--) {
+      const q = this.pops[i], row = rows.get(q.id) ?? 0;
+      if (row > 2) continue;
+      rows.set(q.id, row + 1);
+      const p = this.trail.get(q.id) ?? q;
+      this.ctx.globalAlpha = Math.min(1, (0.9 - q.t) * 4);
+      const grow = q.t < 0.1 ? 0.6 + q.t * 4 : 1;
+      this.label(q.text, p.x, p.y - (p.r ?? 27) - 14 - (20 + row * 19) / this.view.s, q.size * grow, STAMP, 800);
+    }
+    this.ctx.globalAlpha = 1;
+  }
+}

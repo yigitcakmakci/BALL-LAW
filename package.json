@@ -1,0 +1,18 @@
+{
+  "name": "kaybeden-kural-koyar",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Her turun kaybedeninin kalıcı bir kural eklediği çok oyunculu arena oyunu",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "davet": "node server/index.js --davet --ac",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  }
+}
