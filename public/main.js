@@ -3,6 +3,7 @@ import { Renderer } from './render.js';
 import { setupInput } from './input.js';
 import { decode, frameId, newer } from './wire.js';
 import { directLink } from './direct.js';
+import { canCopy, copyImage, saveImage, today } from './gazette.js';
 import { SHAPES } from './shapes.js';
 import { isMuted, play, setMuted, unlock } from './sound.js';
 
@@ -484,24 +485,34 @@ function courtView() {
 function finalView() {
   const host = room.host === me.id;
   const rank = [...room.players].sort((a, b) => b.score - a.score || b.wins - a.wins);
-  const laws = room.history;
+  const laws = room.history, { lead, items } = room.gazette;
   const top = Math.max(0, ...laws.map((l) => l.kills));
-  const victim = [...room.players].sort((a, b) => b.ownGoals - a.ownGoals)[0];
+  const data = { code: room.code, rounds: room.rounds, gazette: room.gazette, rank };
 
   return h('section', { class: 'form final' },
-    h('div', { class: 'col' }, h('h1', {}, h('small', {}, 'Kazanan'), rank[0].name),
-    h('ol', { class: 'rank' }, rank.map((p) => h('li', {}, dot(p.color), h('b', {}, p.name), h('span', {}, `${p.wins} tur`), h('strong', {}, String(p.score))))),
-    host
-      ? h('div', { class: 'or' },
-        h('button', { type: 'button', class: 'primary', key: 'again', onclick: () => send({ t: 'start' }) }, 'Tekrar oyna'),
-        h('button', { type: 'button', key: 'lobby', onclick: () => send({ t: 'lobby' }) }, 'Lobiye dön'))
-      : h('p', { class: 'wait' }, `Yeni maçı ${nameOf(room.host)} başlatabilir.`)),
-    h('div', { class: 'col' }, h('h2', {}, 'Anayasa'),
-    h('ol', { class: 'constitution' }, laws.map((l) => h('li', { class: l.dropped ? 'dropped' : '' },
-      h('div', {}, h('b', {}, l.text), h('span', {}, `${l.ownerName} Yasası${l.cancelled ? ', mahkeme iptal etti' : l.dropped ? ', kaldırıldı' : ''}${l.solvedBy ? `, gizliydi, çözen ${l.solvedBy}` : l.wasSecret ? ', gizliydi, çözen çıkmadı' : ''}${l.bribe ? `, rüşvet: ${l.bribe.name}, ${l.bribe.points} puan` : ''}`),
-        top > 0 && l.kills === top && h('em', {}, 'En ölümcül')),
-      h('strong', {}, l.custom ? '–' : `${l.kills} kurban`)))),
-    victim?.ownGoals > 0 && h('p', { class: 'lead' }, `Kendi yazdığı yasaya en çok düşen: ${victim.name} (${victim.ownGoals} kez)`)));
+    h('div', { class: 'col' },
+      h('header', { class: 'front' },
+        h('p', { class: 'masthead' }, 'Resmî Gazete'),
+        h('p', { class: 'dateline' }, h('span', {}, today()), h('span', {}, `Oda ${room.code}`), h('span', {}, `${room.rounds} tur`)),
+        h('p', { class: 'kicker' }, lead.title),
+        h('h1', {}, lead.name),
+        h('p', { class: 'lead' }, lead.text)),
+      h('div', { class: 'news' }, items.map((n) => h('article', {}, h('h3', {}, n.title), h('p', {}, n.text)))),
+      h('div', { class: 'export' },
+        canCopy() && h('button', { type: 'button', key: 'gazete-kopyala', onclick: () => copyImage(data).then(() => toast('Gazete kopyalandı, sohbete yapıştır'), () => toast('Kopyalanamadı, görseli indirip gönder', 'report')) }, 'Görseli kopyala'),
+        h('button', { type: 'button', key: 'gazete-indir', onclick: () => saveImage(data).catch(() => toast('Görsel hazırlanamadı', 'report')) }, 'Görseli indir'))),
+    h('div', { class: 'col' },
+      h('ol', { class: 'rank' }, rank.map((p) => h('li', {}, dot(p.color), h('b', {}, p.name), h('span', {}, `${p.wins} tur`), h('strong', {}, String(p.score))))),
+      host
+        ? h('div', { class: 'or again' },
+          h('button', { type: 'button', class: 'primary', key: 'again', onclick: () => send({ t: 'start' }) }, 'Tekrar oyna'),
+          h('button', { type: 'button', key: 'lobby', onclick: () => send({ t: 'lobby' }) }, 'Lobiye dön'))
+        : h('p', { class: 'wait again' }, `Yeni maçı ${nameOf(room.host)} başlatabilir.`),
+      h('div', { class: 'book' }, h('h2', {}, 'Anayasa'),
+        h('ol', { class: 'constitution' }, laws.map((l) => h('li', { class: l.dropped ? 'dropped' : '' },
+          h('div', {}, h('b', {}, l.text), h('span', {}, `${l.ownerName} Yasası${l.cancelled ? ', mahkeme iptal etti' : l.dropped ? ', kaldırıldı' : ''}${l.solvedBy ? `, gizliydi, çözen ${l.solvedBy}` : l.wasSecret ? ', gizliydi, çözen çıkmadı' : ''}${l.bribe ? `, rüşvet: ${l.bribe.name}, ${l.bribe.points} puan` : ''}`),
+            top > 0 && l.kills === top && h('em', {}, 'En ölümcül')),
+          h('strong', {}, l.custom ? '–' : `${l.kills} kurban`)))))));
 }
 
 function renderScores() {

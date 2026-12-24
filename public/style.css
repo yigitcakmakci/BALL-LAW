@@ -241,6 +241,17 @@ p + .bribe { border-top: 0; padding-top: 0; }
 
 .final { width: min(980px, 100%); grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 24px 38px; }
 .final h1 { color: var(--istampa); overflow-wrap: anywhere; }
+.front { display: grid; gap: 8px; text-align: center; }
+.masthead { font-weight: 800; font-size: clamp(44px, 12vw, 62px); line-height: .95; }
+.dateline { display: flex; justify-content: space-between; border-block: 3px double var(--murekkep); padding: 4px 0; font-size: 17px; }
+.kicker { font-weight: 800; font-size: 22px; margin-top: 8px; }
+.news { columns: 2; column-gap: 28px; column-rule: 1px solid var(--cizgi); border-top: 3px double var(--murekkep); padding-top: 12px; }
+.news article { break-inside: avoid; padding-bottom: 12px; }
+.news h3 { font-size: 22px; line-height: 1.1; }
+.news p { font-size: 18px; line-height: 1.25; text-wrap: pretty; overflow-wrap: anywhere; }
+.export { display: flex; flex-wrap: wrap; gap: 10px; }
+.export button { flex: 1; }
+.book { display: grid; gap: 10px; }
 .rank { border-top: 2px solid var(--murekkep); }
 .rank strong { font-weight: 800; font-size: 26px; min-width: 1.6em; text-align: right; }
 .constitution { border-top: 3px double var(--murekkep); }
@@ -336,7 +347,12 @@ p + .bribe { border-top: 0; padding-top: 0; }
   #bets button { min-height: 44px; }
   .deal { grid-template-columns: 1fr; }
   .bribe li button { flex: 1 0 100%; }
-  .lobby .col { display: contents; }
+  .lobby .col, .final .col { display: contents; }
+  .final .rank { order: 1; } /* telefonda sıra: manşet, puanlar, tekrar oyna, haberler, anayasa */
+  .final .again { order: 2; }
+  .final .news { order: 3; }
+  .final .export { order: 4; }
+  .final .book { order: 5; }
   .lobby .how { order: 1; } /* başlat düğmesi ilk ekranda kalsın */
   .deal .law { grid-column: auto; }
   #laws { padding: 4px 10px; align-self: end; width: 100%; max-height: 30dvh; }

@@ -4,6 +4,7 @@ import { APPEAL_COST, BET_POINTS, BRIBE_MAX, COLORS, GUESS_POINTS, MAX_PLAYERS, 
 import { encode, frameId, withEvents } from '../public/wire.js';
 import { SHAPES } from '../public/shapes.js';
 import { Arena, TICK } from './arena.js';
+import { writeGazette } from './gazette.js';
 
 const BOT_NAMES = ['Bot Nuri', 'Bot Şükran', 'Bot Cemal', 'Bot Perihan', 'Bot Rıza', 'Bot Müjgan', 'Bot Hilmi'];
 
@@ -47,6 +48,7 @@ export class Room {
     this.rules = []; // yürürlükteki yasalar
     this.history = []; // kaldırılanlar dahil hepsi
     this.nextRuleId = 1;
+    this.gazette = null; // maç sonu haberleri
     this.shapes = []; // her turun arena biçimi
     this.pick = null;
     this.nextOfferId = 1;
@@ -90,6 +92,7 @@ export class Room {
       score: 0,
       wins: 0,
       ownGoals: 0,
+      deeds: {}, // gazete için sayılar
       appealed: false, // maçtaki tek dava hakkı
       guessRound: 0, // en son hangi turda tahmin etti
       dropTimer: null,
@@ -192,7 +195,8 @@ export class Room {
     this.cases = [];
     this.court = null;
     this.shapes = this.drawShapes();
-    for (const q of this.players) Object.assign(q, { score: 0, wins: 0, ownGoals: 0, appealed: false, guessRound: 0 });
+    for (const q of this.players) Object.assign(q, { score: 0, wins: 0, ownGoals: 0, deeds: {}, appealed: false, guessRound: 0 });
+    this.gazette = null;
     this.nextRound();
   }
 
@@ -273,7 +277,20 @@ export class Room {
     }, 8); // Windows zamanlayıcısı 16 ms'yi 31'e yuvarlar; kısa aralık her adımda bir kare demek
   }
 
-  scoreFall({ id, rule }) {
+  // Gazeteye malzeme: oyuncunun maç boyunca yaptıkları
+  note(id, key, n = 1) {
+    const p = this.find(id);
+    if (p) p.deeds[key] = (p.deeds[key] ?? 0) + n;
+  }
+
+  scoreFall({ id, rule, killer }) {
+    this.note(id, 'fell');
+    const hunter = this.find(killer);
+    if (hunter) {
+      this.note(killer, 'pushed');
+      const { victims = {} } = hunter.deeds;
+      hunter.deeds.victims = { ...victims, [id]: (victims[id] ?? 0) + 1 };
+    }
     if (!rule) return;
     rule.kills++;
     const owner = this.find(rule.owner);
@@ -305,6 +322,7 @@ export class Room {
         continue;
       }
       bet.won = out.includes(bet.on);
+      this.note(id, bet.won ? 'betWon' : 'betLost');
       if (!bet.won || !p) continue;
       p.score += bet.pays;
       this.broadcast({ t: 'toast', kind: 'coin', text: `${p.name} sıradaki düşeni bildi, ${bet.pays} puan aldı.` });
@@ -324,6 +342,7 @@ export class Room {
     const second = this.find(order.at(-2));
     if (winner) { winner.score += 3; winner.wins++; }
     if (second && order.length > 2) second.score += 1;
+    this.note(order[0], 'first');
     this.last = { winner: order.at(-1), second: order.length > 2 ? order.at(-2) : null, loser: order[0] };
     // kazanan bu sırada arenada zafer turu atar
     this.setPhase('roundEnd', this.timing.roundEnd, () => {
@@ -336,6 +355,7 @@ export class Room {
 
   finish() {
     this.arena = null;
+    this.gazette = writeGazette(this);
     this.setPhase('final');
     this.sync();
   }
@@ -486,6 +506,8 @@ export class Room {
     }
     payer.score -= offer.points;
     p.score += offer.points;
+    this.note(payer.id, 'bribeOut', offer.points);
+    this.note(p.id, 'bribeIn', offer.points);
     pick.deal = { ...offer, name: payer.name };
     pick.offers = [];
     if (offer.want) pick.sel[offer.kind] = offer.card;
@@ -515,6 +537,7 @@ export class Room {
       rule.secret = false;
       rule.solvedBy = p.name;
       p.score += GUESS_POINTS;
+      this.note(p.id, 'solved');
       this.broadcast({ t: 'toast', kind: 'solved', text: `${p.name} gizli maddeyi çözdü: ${ruleText(rule)}. ${GUESS_POINTS} puan aldı.` });
     } else {
       rule.wrong.push(who);
@@ -596,10 +619,12 @@ export class Room {
     let lost = 0;
     if (cancelled) {
       rule.dropped = rule.cancelled = true;
+      rule.suedBy = court.byName;
       rule.secret = false;
       this.rules = this.rules.filter((r) => r !== rule);
       if (this.newRule === rule) this.newRule = null;
     } else {
+      this.note(court.by, 'suitLost');
       const plaintiff = this.find(court.by);
       if (plaintiff) { lost = Math.min(APPEAL_COST, plaintiff.score); plaintiff.score -= lost; }
     }
@@ -625,6 +650,7 @@ export class Room {
     if (votes.length >= need) {
       this.reports.delete(targetId);
       target.immuneUntil = now + 6000;
+      this.note(targetId, 'guilty');
       target.score = Math.max(0, target.score - 1);
       this.arena?.punish(targetId);
       this.broadcast({ t: 'toast', kind: 'guilty', text: `${target.name} suçlu bulundu: 1 puan gitti, kontroller ters!` });
@@ -696,7 +722,7 @@ export class Room {
       host: this.host()?.id ?? null,
       players: this.players.map((p) => ({
         id: p.id, name: p.name, color: p.color, bot: p.bot, on: p.connected,
-        score: p.score, wins: p.wins, ownGoals: p.ownGoals,
+        score: p.score, wins: p.wins,
         path: p.path?.() ?? null, appealed: p.appealed, guessed: p.guessRound === this.round,
         in: !!this.arena?.byId.has(p.id), alive: !!this.arena?.byId.get(p.id)?.alive, bet: bet(p.id),
       })),
@@ -704,6 +730,7 @@ export class Room {
       rules: this.rules.map(rule),
       newRule: this.newRule && rule(this.newRule),
       history: this.phase === 'final' ? this.history.map(rule) : null,
+      gazette: this.phase === 'final' ? this.gazette : null,
       pick: blind ? { ...pick, who: null, blocked: [], sel: { ...pick.sel, who: null } } : pick,
       court: court && {
         by: court.by, byName: court.byName, rule: rule(court.rule), jury: court.jury, total: court.total,

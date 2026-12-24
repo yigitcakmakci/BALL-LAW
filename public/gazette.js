@@ -1,0 +1,110 @@
+// Maç sonu gazetesini paylaşılabilir bir görsele çevirir.
+import { COLORS } from './shared.js';
+
+const W = 1080, PAD = 64, GAP = 44;
+const PAPER = '#f3f6f5', INK = '#1c2430', SOFT = '#52605f', STAMP = '#4b2ba0', LINE = '#c3cfcc';
+const SANS = '"Barlow Condensed", "Arial Narrow", sans-serif', TYPE = '"Courier Prime", "Courier New", monospace';
+
+export const today = () => new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+
+// data: { code, rounds, gazette, rank: [{ name, color, wins, score }] }
+export async function drawGazette(data) {
+  await Promise.all([`800 60px ${SANS}`, `600 30px ${SANS}`, `700 30px ${TYPE}`].map((f) => document.fonts.load(f, 'ağşıİçöü')));
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = 10;
+  const height = paint(canvas.getContext('2d'), data); // ilk geçiş yalnızca boyu ölçer
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(0, 0, W, height);
+  paint(ctx, data);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 8;
+  ctx.strokeRect(4, 4, W - 8, height - 8);
+  return canvas;
+}
+
+function paint(ctx, { code, rounds, gazette, rank }) {
+  let y = PAD;
+  const inner = W - PAD * 2;
+  const wrap = (text, width) => {
+    const lines = [''];
+    for (const word of text.split(' ')) {
+      const next = lines.at(-1) ? `${lines.at(-1)} ${word}` : word;
+      if (ctx.measureText(next).width <= width || !lines.at(-1)) lines[lines.length - 1] = next; else lines.push(word);
+    }
+    return lines;
+  };
+  const write = (text, { x = PAD, at = y, width = inner, font, size, lead = size * 1.2, color = INK, align = 'left' }) => {
+    ctx.font = font;
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'top';
+    const lines = wrap(text, width);
+    lines.forEach((l, i) => ctx.fillText(l, align === 'center' ? x + width / 2 : align === 'right' ? x + width : x, at + i * lead));
+    return at + lines.length * lead;
+  };
+  const rule = (at, thick, color = INK) => { ctx.fillStyle = color; ctx.fillRect(PAD, at, inner, thick); };
+
+  // Başlık
+  y = write('Resmî Gazete', { font: `800 132px ${SANS}`, size: 132, lead: 128, align: 'center' });
+  y = write('Kaybeden Kural Koyar oyununun yayın organı', { font: `600 30px ${SANS}`, size: 30, color: SOFT, align: 'center' }) + 12;
+  rule(y, 6); rule(y + 11, 2);
+  y += 24;
+  write(today(), { font: `600 28px ${SANS}`, size: 28 });
+  write(`Oda ${code}`, { font: `600 28px ${SANS}`, size: 28, align: 'center' });
+  y = write(`${rounds} tur`, { font: `600 28px ${SANS}`, size: 28, align: 'right' }) + 8;
+  rule(y, 2);
+  y += 36;
+
+  // Manşet: uzun ad sığana kadar küçülür
+  const { lead, items } = gazette;
+  y = write(lead.title, { font: `800 44px ${SANS}`, size: 44, align: 'center' });
+  let size = 170;
+  do { size -= 6; ctx.font = `800 ${size}px ${SANS}`; } while (ctx.measureText(lead.name).width > inner && size > 60);
+  y = write(lead.name, { font: `800 ${size}px ${SANS}`, size, lead: size, color: STAMP, align: 'center' }) + 8;
+  y = write(lead.text, { font: `600 38px ${SANS}`, size: 38, align: 'center' }) + 34;
+  rule(y, 6); rule(y + 11, 2);
+  y += 40;
+
+  // Haberler iki sütun, her biri kısa olan sütuna girer
+  const col = (inner - GAP) / 2, top = y, ends = [y, y];
+  for (const item of items) {
+    const i = ends[0] <= ends[1] ? 0 : 1, x = PAD + i * (col + GAP);
+    let at = ends[i];
+    if (at > top) { ctx.fillStyle = LINE; ctx.fillRect(x, at, col, 2); at += 22; }
+    at = write(item.title, { x, at, width: col, font: `800 42px ${SANS}`, size: 42, lead: 44 }) + 6;
+    ends[i] = write(item.text, { x, at, width: col, font: `600 31px ${SANS}`, size: 31, lead: 38 }) + 24;
+  }
+  y = Math.max(...ends);
+  ctx.fillStyle = LINE;
+  ctx.fillRect(PAD + col + GAP / 2 - 1, top, 2, y - top - 24);
+  rule(y, 2);
+
+  // Puan durumu
+  for (const p of rank) {
+    y += 14;
+    ctx.fillStyle = COLORS[p.color].hex;
+    ctx.beginPath(); ctx.arc(PAD + 14, y + 20, 14, 0, Math.PI * 2); ctx.fill();
+    write(p.name, { x: PAD + 46, font: `800 38px ${SANS}`, size: 38 });
+    write(`${p.wins} tur`, { width: inner - 110, font: `600 30px ${SANS}`, size: 30, color: SOFT, align: 'right', at: y + 6 });
+    y = write(String(p.score), { font: `800 42px ${SANS}`, size: 42, lead: 48, align: 'right' }) + 6;
+    rule(y, 2, LINE);
+  }
+  return Math.ceil(y + PAD);
+}
+
+const png = async (data) => { const c = await drawGazette(data); return new Promise((ok) => c.toBlob(ok, 'image/png')); };
+const fileName = (data) => `resmi-gazete-${data.code}.png`;
+
+export const canCopy = () => typeof ClipboardItem !== 'undefined' && !!navigator.clipboard?.write;
+// Bazı tarayıcılar panoya ancak tıklama anında yazdırır, bu yüzden görselin kendisi değil sözü verilir
+export const copyImage = (data) => navigator.clipboard.write([new ClipboardItem({ 'image/png': png(data) })]);
+
+export async function saveImage(data) {
+  const url = URL.createObjectURL(await png(data));
+  const a = Object.assign(document.createElement('a'), { href: url, download: fileName(data) });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
