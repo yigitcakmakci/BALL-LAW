@@ -1,5 +1,5 @@
 // Dosya gerektirmeyen, anlık üretilen sesler.
-let ctx = null, out = null;
+let ctx = null, main = null, out = null;
 let muted = localStorage.getItem('sessiz') === '1';
 
 export const isMuted = () => muted;
@@ -12,10 +12,10 @@ export function setMuted(v) {
 export function unlock() {
   if (!ctx) {
     ctx = new AudioContext();
-    out = ctx.createDynamicsCompressor();
+    main = out = ctx.createDynamicsCompressor();
     const gain = ctx.createGain();
     gain.gain.value = 0.35;
-    out.connect(gain).connect(ctx.destination);
+    main.connect(gain).connect(ctx.destination);
   }
   if (ctx.state === 'suspended') ctx.resume();
 }
@@ -46,7 +46,15 @@ function noise(dur, freq, vol = 0.5, type = 'lowpass') {
   s.start();
 }
 
+const SHOTS = { pistol: [0.09, 2400, 0.4, 260], smg: [0.06, 3000, 0.3, 300], shotgun: [0.22, 1300, 0.8, 130], rifle: [0.11, 2000, 0.5, 190], sniper: [0.4, 1500, 0.9, 110] };
+
 const SOUNDS = {
+  shot: (gun) => { const [dur, freq, vol, low] = SHOTS[gun] ?? SHOTS.pistol; noise(dur, freq, vol); tone('triangle', low, 50, dur * 0.8, vol * 0.8); },
+  reload: () => { noise(0.03, 2600, 0.3, 'bandpass'); tone('square', 240, 180, 0.03, 0.12, 0.12); },
+  hurt: () => { tone('sawtooth', 260, 120, 0.12, 0.35); noise(0.06, 700, 0.4); },
+  mark: () => tone('square', 1500, 1500, 0.035, 0.12),
+  flash: () => { noise(0.2, 6000, 0.6, 'highpass'); tone('sine', 3200, 2900, 0.7, 0.12); },
+  smoke: () => noise(0.7, 900, 0.3, 'bandpass'),
   dash: () => noise(0.14, 1800, 0.35, 'bandpass'),
   hit: (p = 0.5) => { tone('sine', 190, 60, 0.13, 0.3 + p * 0.6); noise(0.05, 900, 0.3 * p); },
   boom: () => { tone('sine', 130, 32, 0.45, 1); noise(0.4, 500, 1); },
@@ -65,4 +73,16 @@ const SOUNDS = {
 export function play(name, arg) {
   if (muted || !ctx || ctx.state !== 'running') return;
   SOUNDS[name](arg);
+}
+
+// Uzaktan ve yandan gelen ses. vol: 0..1, pan: -1 sol, 1 sağ
+export function playAt(name, { vol, pan }, arg) {
+  if (muted || !ctx || ctx.state !== 'running' || vol < 0.03) return;
+  const gain = ctx.createGain(), side = ctx.createStereoPanner();
+  gain.gain.value = vol;
+  side.pan.value = pan;
+  gain.connect(side).connect(main);
+  out = gain;
+  SOUNDS[name](arg);
+  out = main;
 }

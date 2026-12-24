@@ -7,7 +7,7 @@ const SANS = '"Barlow Condensed", "Arial Narrow", sans-serif', TYPE = '"Courier 
 
 export const today = () => new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
 
-// data: { code, rounds, gazette, rank: [{ name, color, wins, score }] }
+// data: { code, rounds, gazette, rank: [{ name, color, note, wins, score }] }
 export async function drawGazette(data) {
   await Promise.all([`800 60px ${SANS}`, `600 30px ${SANS}`, `700 30px ${TYPE}`].map((f) => document.fonts.load(f, 'ağşıİçöü')));
   const canvas = document.createElement('canvas');
@@ -88,7 +88,7 @@ function paint(ctx, { code, rounds, gazette, rank }) {
     ctx.fillStyle = COLORS[p.color].hex;
     ctx.beginPath(); ctx.arc(PAD + 14, y + 20, 14, 0, Math.PI * 2); ctx.fill();
     write(p.name, { x: PAD + 46, font: `800 38px ${SANS}`, size: 38 });
-    write(`${p.wins} tur`, { width: inner - 110, font: `600 30px ${SANS}`, size: 30, color: SOFT, align: 'right', at: y + 6 });
+    write(p.note ?? `${p.wins} tur`, { width: inner - 110, font: `600 30px ${SANS}`, size: 30, color: SOFT, align: 'right', at: y + 6 });
     y = write(String(p.score), { font: `800 42px ${SANS}`, size: 42, lead: 48, align: 'right' }) + 6;
     rule(y, 2, LINE);
   }

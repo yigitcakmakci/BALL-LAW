@@ -31,9 +31,6 @@ export const WHAT = {
   shield: { text: 'sıradaki çarpmayı geri yansıtır', hint: '8 saniye içinde', shout: 'KALKAN' },
 };
 
-export const ruleText = (rule) =>
-  rule.text ?? `${WHO[rule.who].text} ${WHAT[rule.what].text}`;
-
 // Doğrudan bağlantı kurulurken iki tarafın dış adresini öğrenmek için
 export const STUN = ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'];
 

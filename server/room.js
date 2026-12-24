@@ -1,10 +1,14 @@
 // Bir oda: oyuncular, turlar, kural seçimi ve puanlar.
 import { randomUUID } from 'node:crypto';
-import { APPEAL_COST, BET_POINTS, BRIBE_MAX, COLORS, GUESS_POINTS, MAX_PLAYERS, MAX_RULES, WHAT, WHO, ruleText } from '../public/shared.js';
+import { APPEAL_COST, BET_POINTS, BRIBE_MAX, COLORS, GUESS_POINTS, MAX_PLAYERS, MAX_RULES } from '../public/shared.js';
+import { MODES, ruleText, worth } from '../public/modes.js';
+import { MAPS } from '../public/maps.js';
+import { MONEY, POINT } from '../public/pvp.js';
 import { encode, frameId, withEvents } from '../public/wire.js';
 import { SHAPES } from '../public/shapes.js';
 import { Arena, TICK } from './arena.js';
 import { writeGazette } from './gazette.js';
+import { PvpMatch } from './pvp.js';
 
 const BOT_NAMES = ['Bot Nuri', 'Bot Şükran', 'Bot Cemal', 'Bot Perihan', 'Bot Rıza', 'Bot Müjgan', 'Bot Hilmi'];
 
@@ -12,6 +16,7 @@ export const TIMING = {
   countdown: 3000,
   countdownWithRule: 5500,
   roundEnd: 3800,
+  buy: 25_000, // PvP alışverişi; herkes hazırsa beklenmez
   pick: 20_000,
   pickBlank: 30000, // boş kart yazı yazmayı gerektiriyor
   botPick: 3500,
@@ -43,7 +48,10 @@ export class Room {
     this.onEmpty = onEmpty;
     this.players = [];
     this.nextPlayerId = 1;
-    this.phase = 'lobby'; // lobby | countdown | playing | roundEnd | court | picking | final
+    this.mode = 'klasik';
+    this.map = null; // PvP haritası; boşsa her maçta rastgele
+    this.pvp = null; // PvP maçı sürerken akışı
+    this.phase = 'lobby'; // lobby | buy | countdown | playing | roundEnd | court | picking | final
     this.round = 0;
     this.rules = []; // yürürlükteki yasalar
     this.history = []; // kaldırılanlar dahil hepsi
@@ -82,6 +90,7 @@ export class Room {
       token: randomUUID(),
       name: unique,
       color: this.freeColor(),
+      team: Number(this.players.filter((p) => p.team === 0).length > this.players.filter((p) => p.team === 1).length),
       bot,
       send,
       frame, // kare gönderimi; yoksa send kullanılır
@@ -93,11 +102,15 @@ export class Room {
       wins: 0,
       ownGoals: 0,
       deeds: {}, // gazete için sayılar
+      money: MONEY.start,
+      kit: {}, // PvP eşyaları: { gun, armor, frag, smoke, flash }
+      deaths: 0,
       appealed: false, // maçtaki tek dava hakkı
       guessRound: 0, // en son hangi turda tahmin etti
       dropTimer: null,
     };
     this.players.push(player);
+    this.pvp?.join(player);
     if (color !== null) this.takeColor(player, color); // geçen seferki rengi boşsa onu ver
     this.sync();
     return player;
@@ -122,6 +135,26 @@ export class Room {
     this.sync();
   }
 
+  // Oda sahibinin lobideki ayarları: mod, harita, takımları karıştırma
+  setUp(m) {
+    if (m.t === 'mode' && Object.hasOwn(MODES, m.mode)) this.mode = m.mode;
+    if (m.t === 'map') this.map = Object.hasOwn(MAPS, m.map) ? m.map : null;
+    if (m.t === 'shuffle') {
+      const order = this.players.map((p) => ({ p, at: this.rng() })).sort((a, b) => a.p.bot - b.p.bot || a.at - b.at);
+      const first = Number(this.rng() < 0.5);
+      order.forEach(({ p }, i) => { p.team = (i + first) % 2; });
+    }
+    this.sync();
+  }
+
+  // Herkes kendini, oda sahibi herkesi karşı takıma geçirebilir
+  switchTeam(p, id = p.id) {
+    const target = this.find(id);
+    if (this.phase !== 'lobby' || !target || (target !== p && p !== this.host())) return;
+    target.team = 1 - target.team;
+    this.sync();
+  }
+
   addBot() {
     const name = BOT_NAMES.find((n) => !this.players.some((p) => p.name === n)) ?? 'Bot';
     return this.addPlayer(name, { bot: true });
@@ -137,6 +170,7 @@ export class Room {
     if (!p) return null;
     clearTimeout(p.dropTimer);
     Object.assign(p, { send, frame, pace, path, missed: [] });
+    this.arena?.setInput(p.id, 0, 0);
     p.connected = true;
     this.sync();
     return p;
@@ -157,6 +191,7 @@ export class Room {
     }
     this.sync();
     this.checkCourt();
+    this.pvp?.checkReady();
   }
 
   remove(p) {
@@ -166,6 +201,7 @@ export class Room {
     if (!this.humans().length) return this.close();
     this.sync();
     this.checkCourt();
+    this.pvp?.checkReady();
   }
 
   close() {
@@ -197,6 +233,7 @@ export class Room {
     this.shapes = this.drawShapes();
     for (const q of this.players) Object.assign(q, { score: 0, wins: 0, ownGoals: 0, deeds: {}, appealed: false, guessRound: 0 });
     this.gazette = null;
+    this.pvp = this.mode === 'pvp' ? new PvpMatch(this) : null;
     this.nextRound();
   }
 
@@ -211,6 +248,7 @@ export class Room {
   backToLobby(notice = null) {
     this.setPhase('lobby');
     this.arena = null;
+    this.pvp = null;
     this.round = 0;
     this.rules = [];
     this.pick = null;
@@ -231,6 +269,7 @@ export class Room {
 
   // Arenayı yürürlükteki yasalarla kurar ve geri sayımı başlatır
   prepare() {
+    if (this.pvp) return this.pvp.prepare();
     const active = this.players.filter((p) => p.connected);
     if (active.length < 2) return this.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
     const top = Math.max(...active.map((p) => p.score)), low = Math.min(...active.map((p) => p.score));
@@ -265,12 +304,12 @@ export class Room {
       acc = Math.min(acc + (now - prev) / 1000, 0.25);
       prev = now;
       while (acc >= TICK) { acc -= TICK; arena.step(); }
-      if (arena.tick > sent) { sent = arena.tick; this.sendFrame(arena.snapshot()); }
+      if (arena.tick > sent) { sent = arena.tick; if (this.pvp) this.pvp.send(); else this.sendFrame(arena.snapshot()); }
       if (now > pingAt) { pingAt = now + 2000; this.sharePings(); }
       if (arena.falls.length > falls) {
-        for (const f of arena.falls.slice(falls)) { this.scoreFall(f); this.settleBets(f); }
+        for (const f of arena.falls.slice(falls)) { if (this.pvp) this.pvp.fall(f); else { this.scoreFall(f); this.settleBets(f); } }
         falls = arena.falls.length;
-        this.botBets();
+        if (!this.pvp) this.botBets();
         this.sync();
       }
       if (arena.over && this.phase === 'playing') this.endRound();
@@ -283,13 +322,23 @@ export class Room {
     if (p) p.deeds[key] = (p.deeds[key] ?? 0) + n;
   }
 
+  grudge(hunter, id) {
+    const { victims = {} } = hunter.deeds;
+    hunter.deeds.victims = { ...victims, [id]: (victims[id] ?? 0) + 1 };
+  }
+
+  // Rüşvet ve davada harcanabilecek puan; PvP'de para puana çevrilir
+  purse(p) { return this.pvp ? Math.floor(p.money / POINT) : p.score; }
+  pay(p, points) { if (this.pvp) this.pvp.pay(p, points * POINT); else p.score = Math.max(0, p.score + points); }
+  worth(points) { return worth(points, this.mode); }
+  lastRound() { return this.pvp ? this.pvp.lastRound() : this.round === this.rounds; }
+
   scoreFall({ id, rule, killer }) {
     this.note(id, 'fell');
     const hunter = this.find(killer);
     if (hunter) {
       this.note(killer, 'pushed');
-      const { victims = {} } = hunter.deeds;
-      hunter.deeds.victims = { ...victims, [id]: (victims[id] ?? 0) + 1 };
+      this.grudge(hunter, id);
     }
     if (!rule) return;
     rule.kills++;
@@ -301,6 +350,7 @@ export class Room {
 
   // Düşen, turda bir kez sıradaki düşecek kişiye oynar
   bet(p, on) {
+    if (this.pvp) return;
     const { arena, bets } = this;
     const ghost = arena?.byId.get(p.id);
     if (this.phase !== 'playing' || !ghost || ghost.alive || bets.has(p.id) || !arena.byId.get(on)?.alive) return;
@@ -337,6 +387,7 @@ export class Room {
   }
 
   endRound() {
+    if (this.pvp) return this.pvp.endRound();
     const { order } = this.arena;
     const winner = this.find(order.at(-1));
     const second = this.find(order.at(-2));
@@ -378,7 +429,7 @@ export class Room {
       deal: null, // kabul edilen teklif
     };
     const { timing } = this;
-    const payer = this.humans().some((q) => q.connected && q !== by && q.score > 0);
+    const payer = this.humans().some((q) => q.connected && q !== by && this.purse(q) > 0);
     this.pick.total = !by.connected ? timing.botPick : by.bot ? (payer ? timing.botBribe : timing.botPick) : blank ? timing.pickBlank : timing.pick;
     this.setPhase('picking', this.pick.total, () => this.enactRandom());
     if (!by.bot && by.connected) this.botOffers();
@@ -386,6 +437,7 @@ export class Room {
   }
 
   deal(by) {
+    const { who: WHO, what: WHAT } = MODES[this.mode];
     const active = new Set(this.rules.map((r) => r.what));
     // başkasının gizli maddesi elde "zaten var" diye belli olmasın
     const taken = (who, what) => this.rules.some((r) => r.who === who && r.what === what && (!r.secret || r.owner === by));
@@ -438,7 +490,7 @@ export class Room {
     const { pick } = this;
     const author = this.find(pick.by);
     if (author?.bot && !pick.deal) {
-      const [best] = pick.offers.filter((o) => this.find(o.by)?.score >= o.points).sort((a, b) => b.points - a.points);
+      const [best] = pick.offers.filter((o) => this.canPay(o)).sort((a, b) => b.points - a.points);
       if (best) this.acceptOffer(author, best.id);
     }
     const options = this.options(pick.deal);
@@ -478,6 +530,8 @@ export class Room {
     this.hearCases(() => this.nextRound());
   }
 
+  canPay(offer) { const p = this.find(offer.by); return !!p && this.purse(p) >= offer.points; }
+
   // --- rüşvet -----------------------------------------------------------------
 
   // Bir kart yazılsın ya da yazılmasın diye puan teklifi. Herkesin tek teklifi olur, yenisi eskisinin yerine geçer.
@@ -485,7 +539,7 @@ export class Room {
     const { pick } = this;
     if (this.phase !== 'picking' || pick.by === p.id || pick.deal) return;
     if ((kind !== 'what' && (kind !== 'who' || pick.secret)) || !pick[kind].includes(card) || typeof want !== 'boolean') return;
-    if (!Number.isInteger(points) || points < 1 || points > Math.min(BRIBE_MAX, p.score)) return;
+    if (!Number.isInteger(points) || points < 1 || points > Math.min(BRIBE_MAX, this.purse(p))) return;
     const offer = { id: this.nextOfferId++, by: p.id, kind, card, want, points };
     if (!this.options(offer).length) return this.tell(p, 'Bu istekle yazılabilecek yasa kalmıyor.');
     this.dropOffer(p);
@@ -500,27 +554,28 @@ export class Room {
     if (this.phase !== 'picking' || pick.by !== p.id || pick.deal) return;
     const offer = pick.offers.find((o) => o.id === id), payer = offer && this.find(offer.by);
     if (!payer) return;
-    if (payer.score < offer.points) {
+    if (!this.canPay(offer)) {
       this.dropOffer(payer);
-      return this.tell(p, `${payer.name} bu puanı artık ödeyemiyor.`);
+      return this.tell(p, `${payer.name} bunu artık ödeyemiyor.`);
     }
-    payer.score -= offer.points;
-    p.score += offer.points;
+    this.pay(payer, -offer.points);
+    this.pay(p, offer.points);
     this.note(payer.id, 'bribeOut', offer.points);
     this.note(p.id, 'bribeIn', offer.points);
     pick.deal = { ...offer, name: payer.name };
     pick.offers = [];
     if (offer.want) pick.sel[offer.kind] = offer.card;
     else if (pick.sel[offer.kind] === offer.card) pick.sel[offer.kind] = null;
-    this.broadcast({ t: 'toast', kind: 'coin', text: `${p.name} rüşveti kabul etti. ${payer.name} ${offer.points} puan ödedi.` });
+    this.broadcast({ t: 'toast', kind: 'coin', text: `${p.name} rüşveti kabul etti. ${payer.name} ${this.worth(offer.points)} ödedi.` });
   }
 
   botOffers() {
     const { pick } = this, any = (l) => l[Math.floor(this.rng() * l.length)];
     for (const p of this.players) {
-      if (!p.bot || p.score < 1 || this.rng() >= BOT_BRIBE_CHANCE) continue;
+      const rich = this.purse(p);
+      if (!p.bot || rich < 1 || this.rng() >= BOT_BRIBE_CHANCE) continue;
       const kind = pick.secret || this.rng() < 0.5 ? 'what' : 'who';
-      this.offer(p, { kind, card: any(pick[kind]), want: false, points: 1 + Math.floor(this.rng() * Math.min(2, p.score)) });
+      this.offer(p, { kind, card: any(pick[kind]), want: false, points: 1 + Math.floor(this.rng() * Math.min(2, rich)) });
     }
   }
 
@@ -530,18 +585,18 @@ export class Room {
   guess(p, ruleId, who) {
     if (this.phase === 'lobby' || this.phase === 'final') return;
     const rule = this.rules.find((r) => r.id === ruleId);
-    if (!rule?.secret || rule.owner === p.id || !Object.hasOwn(WHO, who) || rule.wrong.includes(who)) return;
+    if (!rule?.secret || rule.owner === p.id || !Object.hasOwn(MODES[this.mode].who, who) || rule.wrong.includes(who)) return;
     if (p.guessRound === this.round) return this.tell(p, 'Bu turdaki tahminini kullandın.');
     p.guessRound = this.round;
     if (rule.who === who) {
       rule.secret = false;
       rule.solvedBy = p.name;
-      p.score += GUESS_POINTS;
+      this.pay(p, GUESS_POINTS);
       this.note(p.id, 'solved');
-      this.broadcast({ t: 'toast', kind: 'solved', text: `${p.name} gizli maddeyi çözdü: ${ruleText(rule)}. ${GUESS_POINTS} puan aldı.` });
+      this.broadcast({ t: 'toast', kind: 'solved', text: `${p.name} gizli maddeyi çözdü: ${ruleText(rule, this.mode)}. ${this.worth(GUESS_POINTS)} aldı.` });
     } else {
       rule.wrong.push(who);
-      this.broadcast({ t: 'toast', kind: 'report', text: `${p.name} "${WHO[who].text}" dedi, yanlış.` });
+      this.broadcast({ t: 'toast', kind: 'report', text: `${p.name} "${MODES[this.mode].who[who].text}" dedi, yanlış.` });
     }
     this.sync();
   }
@@ -560,13 +615,13 @@ export class Room {
     const rule = this.rules.find((r) => r.id === ruleId);
     if (!rule || rule.owner === p.id || this.onTrial(rule)) return;
     if (p.appealed) return this.tell(p, 'Bu maçtaki dava hakkını kullandın.');
-    if (this.round === this.rounds && (this.phase === 'playing' || this.phase === 'roundEnd')) return this.tell(p, 'Son tur oynanıyor, mahkeme kapandı.');
+    if (this.lastRound() && (this.phase === 'playing' || this.phase === 'roundEnd')) return this.tell(p, 'Son tur oynanıyor, mahkeme kapandı.');
     if (!this.juryFor(p.id, rule).length) return this.tell(p, 'Oy verecek tarafsız kimse yok. Mahkeme için en az 3 oyuncu gerekir.');
     p.appealed = true;
     this.cases.push({ by: p.id, rule });
     this.broadcast({ t: 'toast', kind: 'report', text: `${p.name}, ${rule.ownerName} Yasası'na dava açtı.` });
-    // Geri sayımdaysa hemen toplan. Tur oynanırken ya da yasa yazılırken bitmesi beklenir.
-    if (this.phase === 'countdown') {
+    // Geri sayımdaysa hemen toplan. Tur oynanırken ya da yasa yazılırken bitmesi beklenir (PvP'de hep tur sonu).
+    if (this.phase === 'countdown' && !this.pvp) {
       this.newRule = null;
       this.hearCases(() => this.prepare());
     } else this.sync();
@@ -626,7 +681,7 @@ export class Room {
     } else {
       this.note(court.by, 'suitLost');
       const plaintiff = this.find(court.by);
-      if (plaintiff) { lost = Math.min(APPEAL_COST, plaintiff.score); plaintiff.score -= lost; }
+      if (plaintiff) { lost = Math.min(APPEAL_COST, this.purse(plaintiff)); this.pay(plaintiff, -lost); }
     }
     court.result = { cancelled, yes, no, lost };
     this.setPhase('court', this.timing.verdict, () => this.hearCases(court.next));
@@ -651,9 +706,9 @@ export class Room {
       this.reports.delete(targetId);
       target.immuneUntil = now + 6000;
       this.note(targetId, 'guilty');
-      target.score = Math.max(0, target.score - 1);
+      this.pay(target, -1);
       this.arena?.punish(targetId);
-      this.broadcast({ t: 'toast', kind: 'guilty', text: `${target.name} suçlu bulundu: 1 puan gitti, kontroller ters!` });
+      this.broadcast({ t: 'toast', kind: 'guilty', text: `${target.name} suçlu bulundu: ${this.worth(1)} gitti, kontroller ters!` });
       this.sync();
     } else {
       this.reports.set(targetId, votes);
@@ -666,11 +721,11 @@ export class Room {
   handle(p, m) {
     switch (m.t) {
       case 'in':
-        if (Number.isFinite(m.x) && Number.isFinite(m.y)) this.arena?.setInput(p.id, m.x, m.y);
+        if (!this.pvp && Number.isFinite(m.x) && Number.isFinite(m.y)) this.arena?.setInput(p.id, m.x, m.y);
         break;
-      case 'dash': if (this.phase === 'playing') this.arena.pressDash(p.id); break;
+      case 'dash': if (!this.pvp && this.phase === 'playing') this.arena.pressDash(p.id); break;
       case 'ghost':
-        if (this.phase === 'playing' && Number.isFinite(m.x) && Number.isFinite(m.y)) this.arena.ghostPush(p.id, m.x, m.y);
+        if (!this.pvp && this.phase === 'playing' && Number.isFinite(m.x) && Number.isFinite(m.y)) this.arena.ghostPush(p.id, m.x, m.y);
         break;
       case 'start': this.start(p); break;
       case 'lobby': if (p === this.host() && this.phase === 'final') this.backToLobby(); break;
@@ -679,6 +734,15 @@ export class Room {
         if (m.add) this.addBot(); else this.removeBot();
         break;
       case 'color': this.chooseColor(p, m.color); break;
+      case 'mode':
+      case 'map':
+      case 'shuffle':
+        if (p === this.host() && this.phase === 'lobby') this.setUp(m);
+        break;
+      case 'team': this.switchTeam(p, m.id); break;
+      case 'buy': this.pvp?.buy(p, m.item); break;
+      case 'ready': this.pvp?.setReady(p); break;
+      case 'c': if (this.pvp && (this.phase === 'playing' || this.phase === 'roundEnd')) this.arena.command(p.id, m.k, m.v, m.c); break;
       case 'sel': this.select(p, m); break;
       case 'enact': this.enact(p, m.text); break;
       case 'offer':
@@ -702,7 +766,7 @@ export class Room {
       const hidden = r.secret && r.owner !== viewer.id && this.phase !== 'final';
       return {
         id: r.id, owner: r.owner, ownerName: r.ownerName, ownerColor: r.ownerColor,
-        who: hidden ? null : r.who ?? null, what: r.what ?? null, text: hidden ? null : ruleText(r),
+        who: hidden ? null : r.who ?? null, what: r.what ?? null, text: hidden ? null : ruleText(r, this.mode),
         hidden, secret: r.secret, wasSecret: r.wasSecret, solvedBy: r.solvedBy, wrong: r.wrong,
         round: r.round, kills: r.kills, dropped: r.dropped, cancelled: r.cancelled, custom: !!r.text, trial: this.onTrial(r), bribe: r.bribe ?? null,
       };
@@ -715,6 +779,9 @@ export class Room {
       code: this.code,
       link: this.getLink().url,
       linkPending: this.getLink().pending,
+      mode: this.mode,
+      map: this.map,
+      pvp: this.pvp?.state(viewer) ?? null,
       phase: this.phase,
       left: this.phaseEndsAt ? Math.max(0, this.phaseEndsAt - Date.now()) : null,
       round: this.round,
@@ -722,7 +789,8 @@ export class Room {
       host: this.host()?.id ?? null,
       players: this.players.map((p) => ({
         id: p.id, name: p.name, color: p.color, bot: p.bot, on: p.connected,
-        score: p.score, wins: p.wins,
+        score: p.score, wins: p.wins, team: p.team,
+        ...(this.pvp && { deaths: p.deaths, ready: p.bot || this.pvp.ready.has(p.id), money: p.team === viewer.team ? p.money : null }),
         path: p.path?.() ?? null, appealed: p.appealed, guessed: p.guessRound === this.round,
         in: !!this.arena?.byId.has(p.id), alive: !!this.arena?.byId.get(p.id)?.alive, bet: bet(p.id),
       })),
@@ -755,14 +823,15 @@ export class Room {
   sendFrame(snap) {
     snap.tour = this.tour;
     const body = encode(snap), id = frameId(snap);
-    for (const p of this.players) {
-      if (!p.send) continue;
-      const events = snap.still || !p.missed.length ? snap.e : [...p.missed, ...snap.e];
-      if (p.pace && !snap.still && !p.pace.ready()) { p.missed = events.slice(-60); continue; }
-      p.missed = [];
-      if (p.frame) p.frame(body, events, !!snap.still); else p.send(withEvents(body, events));
-      p.pace?.sent(id);
-    }
+    for (const p of this.players) if (p.send) this.deliver(p, body, id, snap.e, !!snap.still);
+  }
+
+  deliver(p, body, id, now, still) {
+    const events = still || !p.missed.length ? now : [...p.missed, ...now];
+    if (p.pace && !still && !p.pace.ready()) { p.missed = events.slice(-60); return; }
+    p.missed = [];
+    if (p.frame) p.frame(body, events, still); else p.send(withEvents(body, events));
+    p.pace?.sent(id);
   }
 
   sharePings() {

@@ -1,0 +1,177 @@
+// PvP Arena'nın tarayıcı tarafı: öngörü, kontroller, mağaza, skor ve can göstergesi.
+import { F_HIDE } from './shared.js';
+import { MAPS, clear } from './maps.js';
+import { ARMOR, GEAR, GUNS, MONEY, NADES, TEAMS, WIN_ROUNDS } from './pvp.js';
+import { BattleView } from './battle-render.js';
+import { Pilot, battleInput } from './pilot.js';
+import { dot, h } from './dom.js';
+import { play, playAt } from './sound.js';
+
+const $ = (id) => document.getElementById(id);
+const HOW = { frag: 'el bombası', law: 'yasa bombası', dash: 'çarparak', zone: 'mürekkepte kaldı' };
+const LIVE = ['playing', 'roundEnd'];
+
+// app: { room(), me(), send(m), toast(text, kind), nameOf(id), flashLaw(id), pad(el, fn) }
+export function createPvp(app) {
+  const active = () => app.room()?.mode === 'pvp' && !['lobby', 'final'].includes(app.room().phase);
+  const live = () => active() && LIVE.includes(app.room().phase);
+  const mine = () => app.room()?.players.find((p) => p.id === app.me()?.id);
+  const input = battleInput({
+    assist, pad: (fn) => app.pad($('aim'), fn), toWorld: (x, y) => view.toWorld(x, y), enabled: live,
+    wantSlot: (slot) => !!pilot.me && pilot.me.slot !== slot && !!pilot.me.guns[slot],
+  });
+  const pilot = new Pilot({
+    send: (k, c) => app.send({ t: 'c', k, v: Math.round(view.shown), c }),
+    read: (me, peek) => input.read(me, peek),
+    fired: (gun) => { view.flares.set(app.me()?.id, 0.05); play('shot', gun); },
+  });
+  const view = new BattleView($('arena'), $('stage'), { onEvent });
+
+  addEventListener('pointerdown', (e) => { if (live() && !pilot.me && !e.target.closest?.('button, a, input')) view.watch++; });
+  for (const el of document.querySelectorAll('#touch [data-bit]')) {
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); input.press(Number(el.dataset.bit)); });
+  }
+
+  // Parmakla nişan kabadır: çubuğun gösterdiği yönün 10 derece yakınında görünen düşman varsa ona döner
+  function assist(me, angle) {
+    let best = angle, near = 0.17;
+    for (const b of view.bodies) {
+      if (b.id === app.me()?.id || b.flags & F_HIDE || app.teamOf(b.who) === mine()?.team || Math.hypot(b.x - me.x, b.y - me.y) > 900) continue;
+      const a = Math.atan2(b.y - me.y, b.x - me.x), off = Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle)));
+      if (off < near && clear(view.map, me.x, me.y, b.x, b.y)) { near = off; best = a; }
+    }
+    return best;
+  }
+
+  // Sesin uzaklığı ve yönü, baktığımız noktaya göre
+  const from = (x, y) => { const f = view.focus ?? { x, y }, d = Math.hypot(x - f.x, y - f.y); return { vol: Math.max(0.04, 1 - d / 1500) ** 1.6, pan: Math.max(-0.8, Math.min(0.8, (x - f.x) / 700)) }; };
+  const spot = (id) => { const p = view.bodies.find((b) => b.id === id); return p ? from(p.x, p.y) : { vol: 0.4, pan: 0 }; };
+
+  function onEvent(e) {
+    const id = app.me()?.id;
+    switch (e[0]) {
+      case 'b': if (e[1] !== id) playAt('shot', from(e[2], e[3]), Object.keys(GUNS)[e[4]]); break;
+      case 'n': playAt(e[3] < 0 ? 'boom' : 'shot', { ...from(e[1], e[2]), vol: from(e[1], e[2]).vol * 0.6 }, Object.keys(GUNS)[e[3]]); break;
+      case 'h': if (e[3] === id) play('hurt'); else if (e[4] === id) play('mark'); else playAt('hit', from(e[1], e[2]), 0.3); break;
+      case 'x': playAt('boom', from(e[1], e[2])); break;
+      case 'q': playAt('flash', from(e[1], e[2])); break;
+      case 's': playAt('smoke', from(e[1], e[2])); break;
+      case 'd': playAt('dash', spot(e[1])); break;
+      case 'l': playAt('reload', spot(e[1])); break;
+      case 't': playAt('dash', spot(e[1])); break;
+      case 'w': play('swap'); break;
+      case 'k': playAt('shield', from(e[2], e[3])); break;
+      case 'f': fallen(e, id); break;
+      case 'r': if (e[4] > 1) play('chain', e[4]); app.flashLaw(e[1]); break;
+    }
+  }
+
+  function fallen([, id, , , killer, ruleId, how], self) {
+    const law = app.room()?.rules.find((r) => r.id === ruleId);
+    const parts = [killer ? `${app.nameOf(killer)} → ${app.nameOf(id)}` : `${app.nameOf(id)} düştü`, GUNS[how]?.name ?? HOW[how]];
+    if (law) parts.push(`${law.ownerName} Yasası`);
+    if (killer === self) parts.push(`+${MONEY.kill}₺`);
+    app.toast(parts.join(' · '), killer === self ? 'coin' : 'fall');
+    play(id === self ? 'fall' : killer === self ? 'coin' : 'swap');
+  }
+
+  // --- can, mermi ve eşyalar ---------------------------------------------------------
+
+  let shownKit = '';
+  function renderKit() {
+    const { me } = pilot, box = $('kit'), room = app.room();
+    box.hidden = !me || !['playing', 'countdown', 'roundEnd'].includes(room.phase);
+    if (box.hidden) { shownKit = ''; return; }
+    const id = me.guns[me.slot], gun = GUNS[id], bits = NADES.map((k, i) => !!(me.nades & (1 << i)));
+    const key = [me.hp, me.armor, id, me.ammo[me.slot], me.reload > 0, me.jam > 0, bits, room.pvp.money].join();
+    if (key === shownKit) return;
+    shownKit = key;
+    box.replaceChildren(
+      h('div', { class: `life${me.hp <= 35 ? ' low' : ''}`, style: { '--f': Math.min(1, me.hp / me.maxHp) } }, h('span', {}, 'Can'), h('b', {}, String(me.hp))),
+      h('div', { class: 'life', style: { '--f': me.armor / ARMOR } }, h('span', {}, 'Zırh'), h('b', {}, String(me.armor))),
+      h('div', { class: 'gun' }, h('span', {}, gun.name), h('b', {}, me.jam > 0 ? 'tutukluk' : me.reload > 0 ? 'doluyor' : `${me.ammo[me.slot]} / ${gun.mag}`)),
+      ...NADES.map((k, i) => bits[i] && h('div', { class: 'nade' }, h('span', { class: 'desk' }, `Tuş ${i + 3}`), h('b', {}, GEAR[k].name))).filter(Boolean),
+      h('div', { class: 'cash' }, h('span', {}, 'Para'), h('b', {}, `${room.pvp.money}₺`)));
+    for (const [i, k] of NADES.entries()) document.querySelector(`#touch [data-nade="${k}"]`).hidden = !bits[i];
+  }
+
+  // --- ekranlar --------------------------------------------------------------------------
+
+  function scores() {
+    const room = app.room(), team = mine()?.team ?? 0;
+    return [team, 1 - team].flatMap((t) => [
+      h('h3', { class: t === team ? 'ours' : 'theirs' }, TEAMS[t], h('strong', {}, String(room.pvp.wins[t]))),
+      h('ol', {}, room.players.filter((p) => p.team === t).sort((a, b) => b.score - a.score || a.deaths - b.deaths).map((p) => h('li', {
+        class: [LIVE.includes(room.phase) && p.in && !p.alive && 'out', !p.on && 'off', p.id === app.me().id && 'me'].filter(Boolean).join(' '),
+      }, dot(p.color), h('b', {}, p.name), !p.bot && p.on && h('span', { class: 'ping', 'data-ping': p.id }), app.reportButton(p), h('strong', { title: 'elediği / düştüğü' }, `${p.score}/${p.deaths}`))))]);
+  }
+
+  function shopView() {
+    const room = app.room(), { money, kit, cart } = room.pvp, me = mine();
+    const { total } = room.pvp;
+    const card = (id, item, slot) => {
+      const now = !!cart && cart[slot] === id, own = !now && (slot === 'gun' ? kit.gun === id : slot === 'armor' ? kit.armor >= ARMOR : !!kit[slot]);
+      const back = slot === 'gun' && cart?.gun ? GUNS[cart.gun].price : 0;
+      const poor = !now && !own && money + back < item.price;
+      return h('button', { type: 'button', class: `ware${now ? ' now' : ''}`, key: `al-${id}`, disabled: own || poor, 'aria-pressed': String(now || own), onclick: () => app.send({ t: 'buy', item: id }) },
+        h('b', {}, item.name), h('span', {}, item.hint), h('strong', {}, own ? 'Sende var' : now ? 'Aldın, geri ver' : `${item.price}₺`));
+    };
+    const mates = room.players.filter((p) => p.team === me?.team && p.on), waiting = room.players.filter((p) => !p.ready && p.on && p.in);
+    return h('section', { class: 'form shop' },
+      h('i', { class: 'timer', 'data-timer': total }),
+      h('header', {}, h('h2', {}, room.pvp.final ? 'Karar turu' : `${room.round}. tur`), h('strong', { class: 'money' }, `${money}₺`)),
+      room.pvp.final && h('p', { class: 'warn' }, 'Bu turu alan maçı alır. Yasaların etkisi iki kat.'),
+      room.newRule && h('p', { class: 'warn' }, `Yeni yasa: `, app.lawText(room.newRule)),
+      me?.in
+        ? [h('div', { class: 'wares' }, Object.entries(GUNS).filter(([id]) => id !== 'pistol').map(([id, g]) => card(id, g, 'gun'))),
+          h('div', { class: 'wares' }, Object.entries(GEAR).map(([id, g]) => card(id, g, id))),
+          h('button', { type: 'button', class: 'primary', key: 'hazir', 'aria-pressed': String(me.ready), onclick: () => app.send({ t: 'ready' }) }, me.ready ? `Hazırsın, bekleniyor: ${waiting.map((p) => p.name).join(', ')}` : 'Hazırım')]
+        : h('p', { class: 'wait' }, 'Sonraki tur oyuna gireceksin.'),
+      h('ul', { class: 'mates' }, mates.map((p) => h('li', {}, dot(p.color), h('span', {}, p.name), h('b', {}, `${p.money}₺`), p.ready && !p.bot && h('em', {}, 'hazır')))),
+      h('p', { class: 'fine' }, `Tabanca bedava ve hep yanında. Hayatta kalan, eşyalarını sonraki tura taşır. ${WIN_ROUNDS} tur alan takım kazanır.`));
+  }
+
+  // Lobideki takım listeleri. row(p): ortak oyuncu satırının içi
+  function teamsView(row) {
+    const room = app.room(), host = room.host === app.me().id;
+    return h('div', { class: 'teams' }, TEAMS.map((name, t) => {
+      const list = room.players.filter((p) => p.team === t);
+      return h('div', {}, h('h3', {}, name), h('ul', { class: 'people' }, list.map((p) => h('li', { class: p.on ? '' : 'off' }, ...row(p),
+        (p.id === app.me().id || host) && h('button', { type: 'button', key: `takim-${p.id}`, 'aria-label': `${p.name}: karşı takıma geçir`, onclick: () => app.send({ t: 'team', id: p.id }) }, 'Değiştir'))),
+      !list.length && h('li', { class: 'empty' }, 'Bu takımda kimse yok')));
+    }));
+  }
+
+  function mapPicker() {
+    const room = app.room(), host = room.host === app.me().id;
+    if (!host) return h('p', { class: 'fine' }, `Harita: ${room.map ? MAPS[room.map] : 'rastgele'}`);
+    return h('div', { class: 'maps', role: 'group', 'aria-label': 'Harita' }, [[null, 'Rastgele'], ...Object.entries(MAPS)].map(([id, name]) => h('button', {
+      type: 'button', key: `harita-${id}`, 'aria-pressed': String(room.map === id), onclick: () => app.send({ t: 'map', map: id }),
+    }, name)));
+  }
+
+  const how = () => [
+    ['Hareket', 'WASD', 'Sol altı sürükle'], ['Ateş', 'Fareyle nişan al, sol tuş', 'Sağ altı sürükle, sona itince ateş eder'],
+    ['Şarjör', 'R (bitince kendiliğinden)', 'Bitince kendiliğinden'], ['Silah', '1, 2 ya da tekerlek', 'Silah tuşu'],
+    ['Bombalar', '3, 4, 5 ya da sağ tuş', 'Bomba tuşları'], ['Atıl', 'Boşluk; çarptığını yaralar', 'Atıl tuşu; çarptığını yaralar'],
+    ['Görüş', 'Yalnızca takımının gördüğü düşman görünür. Silah sesi yerini belli eder.'],
+    ['Mürekkep', '50. saniyeden sonra kenarlardan basar, içinde kalan can kaybeder.'],
+    ['Yasa', 'Turu kaybeden takımdan ilk düşen yazar, iki takımı da bağlar.'],
+  ].flatMap(([k, desk, phone]) => [h('dt', {}, k), phone ? h('dd', { class: 'desk' }, desk) : h('dd', {}, desk), phone && h('dd', { class: 'phone' }, phone)]);
+
+  return {
+    goal: WIN_ROUNDS, active, input, view, pilot, scores, shopView, teamsView, mapPicker, how, live,
+    mapName: () => MAPS[app.room()?.pvp?.map],
+    frame(snap) { view.push(snap); pilot.frame(snap); },
+    draw(now, dt) {
+      const room = app.room();
+      view.setMap(room.pvp.map);
+      pilot.map = view.map;
+      input.state.x = app.heading()[0]; input.state.y = app.heading()[1];
+      pilot.update(dt, live(), view.bodies.filter((b) => b.id !== app.me()?.id && app.teamOf(b.who) !== mine()?.team));
+      view.draw(now, dt, { room, meId: app.me()?.id, pilot, pointer: input.state.pointer ?? (matchMedia('(pointer: coarse)').matches ? null : { x: innerWidth / 2 + 100, y: innerHeight / 2 }) });
+      renderKit();
+    },
+    reset() { view.reset(); view.tour = null; pilot.clear(); pilot.tour = null; input.calm(); },
+  };
+}

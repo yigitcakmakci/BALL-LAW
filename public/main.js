@@ -1,6 +1,10 @@
-import { APPEAL_COST, BET_POINTS, BRIBE_MAX, COLORS, GUESS_POINTS, MAX_PLAYERS, WHAT, WHO } from './shared.js';
+import { APPEAL_COST, BET_POINTS, BRIBE_MAX, COLORS, GUESS_POINTS, MAX_PLAYERS } from './shared.js';
+import { MODES, worth as worthIn } from './modes.js';
+import { TEAMS } from './pvp.js';
+import { createPvp } from './pvp-client.js';
+import { dot, h } from './dom.js';
 import { Renderer } from './render.js';
-import { setupInput } from './input.js';
+import { setupInput, stickPad } from './input.js';
 import { decode, frameId, newer } from './wire.js';
 import { directLink } from './direct.js';
 import { canCopy, copyImage, saveImage, today } from './gazette.js';
@@ -23,21 +27,6 @@ let lastTick = 0;
 let pings = new Map(); // oyuncu -> ms
 let openLaw = null; // tahmin ve dava paneli açık olan yasa
 let draft = null; // hazırlanan rüşvet: { round, kind, card, want, points }
-
-// Küçük yardımcı: metinler her zaman düz yazı olarak eklenir, HTML olarak yorumlanmaz.
-function h(tag, props = {}, ...children) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (v === false || v == null) continue;
-    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if (k === 'style') for (const [a, b] of Object.entries(v)) el.style.setProperty(a, b);
-    else if (k === 'key') el.dataset.key = v;
-    else if (k === 'value') el.value = v;
-    else el.setAttribute(k, v === true ? '' : v);
-  }
-  el.append(...children.flat().filter((c) => c != null && c !== false));
-  return el;
-}
 
 // --- bağlantı ------------------------------------------------------------------
 
@@ -76,12 +65,12 @@ function incoming(data) {
   if (typeof data === 'string') return receive(JSON.parse(data));
   const frame = decode(data);
   acknowledge(frame);
-  renderer.push(frame);
+  if (frame.battle) pvp.frame(frame); else renderer.push(frame);
 }
 
 const viaTunnel = (m) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
 const send = (m) => { if (!direct?.send(JSON.stringify(m))) viaTunnel(m); };
-const steer = () => send({ t: 'in', x: heading[0], y: heading[1], s: ++moves });
+const steer = () => pvp.active() || send({ t: 'in', x: heading[0], y: heading[1], s: ++moves });
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 const savedName = () => localStorage.getItem('ad') ?? '';
 
@@ -108,12 +97,14 @@ function receive(m) {
     history.replaceState(null, '', `?oda=${m.code}`);
     document.body.classList.remove('offline');
     renderer.tour = newest = null;
+    pvp.reset();
     direct?.close();
     direct = isLocal ? null : directLink({ signal: (s) => viaTunnel({ t: 'rtc', ...s }), message: incoming });
     direct?.start();
   } else if (m.t === 'rtc') direct?.receive(m);
   else if (m.t === 'yol') {
     renderer.resync(); // iki yolun gecikmesi farklı
+    pvp.view.resync();
     direct?.path(m.dogrudan);
     steer(); // kopan yolda kaybolan son yön basılı kalmasın
   } else if (m.t === 'room') {
@@ -130,6 +121,19 @@ function receive(m) {
 // --- arena ------------------------------------------------------------------------
 
 const renderer = new Renderer($('arena'), $('stage'), { onEvent });
+const pvp = createPvp({
+  room: () => room, me: () => me, send, toast, flashLaw, lawText: (r) => lawText(r), nameOf: (id) => nameOf(id), heading: () => heading,
+  teamOf: (id) => room?.players.find((p) => p.id === id)?.team, reportButton: (p) => reportButton(p), pad: stickPad,
+});
+
+// Seçili modun kartları ve para birimi
+const deck = () => MODES[room.mode];
+const worth = (points) => worthIn(points, room.mode);
+const purse = () => (room.pvp ? Math.floor(room.pvp.money / room.pvp.point) : myself()?.score ?? 0);
+
+function flashLaw(id) {
+  document.querySelector(`#laws [data-law="${id}"]`)?.animate([{ backgroundColor: 'var(--sari)' }, { backgroundColor: 'transparent' }], { duration: 700, easing: 'ease-out' });
+}
 
 function onEvent(e) {
   switch (e[0]) {
@@ -150,8 +154,7 @@ function onEvent(e) {
     }
     case 'r': {
       if (e[4] > 1) play('chain', e[4]);
-      const row = document.querySelector(`#laws [data-law="${e[1]}"]`);
-      row?.animate([{ backgroundColor: 'var(--sari)' }, { backgroundColor: 'transparent' }], { duration: 700, easing: 'ease-out' });
+      flashLaw(e[1]);
       break;
     }
   }
@@ -161,7 +164,10 @@ let prevFrame = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - prevFrame) / 1000);
   prevFrame = now;
-  if (room && room.phase !== 'lobby' && room.phase !== 'final') {
+  if (pvp.active()) {
+    pvp.draw(now, dt);
+    tickTimers(now);
+  } else if (room && room.phase !== 'lobby' && room.phase !== 'final') {
     renderer.draw(now, dt, { room, meId: me?.id });
     tickTimers(now);
   } else renderer.draw(now, dt, { room: null, meId: null });
@@ -198,6 +204,7 @@ setupInput({
   enabled: () => room?.phase === 'playing' || room?.phase === 'countdown' || room?.phase === 'roundEnd',
   onMove: (x, y) => { heading = [x, y]; steer(); },
   onDash: () => {
+    if (pvp.active()) return pvp.input.press(4);
     send({ t: 'dash' });
     const now = performance.now();
     if (room?.phase === 'playing' && myself()?.alive && now - lastDash > 1100) { lastDash = now; play('dash'); }
@@ -206,7 +213,7 @@ setupInput({
 
 // Elenenler arenaya tıklayarak iter
 $('stage').addEventListener('pointerdown', (e) => {
-  if (room?.phase !== 'playing' || myself()?.alive || !myself()?.in) return;
+  if (pvp.active() || room?.phase !== 'playing' || myself()?.alive || !myself()?.in) return;
   const [x, y] = renderer.toWorld(e.clientX, e.clientY);
   send({ t: 'ghost', x, y });
 });
@@ -225,11 +232,13 @@ renderMute();
 function onRoom(prev) {
   const phase = room.phase;
   document.body.dataset.phase = phase;
-  const mine = myself();
-  document.body.classList.toggle('ghost', phase === 'playing' && !!mine?.in && !mine.alive);
+  document.body.dataset.mode = room.mode;
+  const mine = myself(), out = phase === 'playing' && !!mine?.in && !mine.alive;
+  document.body.classList.toggle('ghost', out && !room.pvp);
+  document.body.classList.toggle('fallen', out && !!room.pvp);
 
   if (prev?.phase !== phase || prev?.round !== room.round) {
-    if (phase === 'countdown') { renderer.reset(); if (room.newRule) setTimeout(() => play('stamp'), 350); }
+    if (phase === 'countdown') { if (!room.pvp) renderer.reset(); if (room.newRule) setTimeout(() => play('stamp'), 350); }
     if (phase === 'playing') {
       play('go');
       if (matchMedia('(pointer: coarse)').matches) openLaw = null; // telefonda panel tuşların üstünü örter
@@ -240,7 +249,7 @@ function onRoom(prev) {
   if (phase === 'picking' && room.pick.by === me.id && room.pick.offers.length > (prev?.pick?.offers.length ?? 0)) play('coin');
   if (room.notice) toast(room.notice, 'report');
 
-  $('round').textContent = phase === 'lobby' ? '' : room.round === room.rounds ? 'Final turu' : `Tur ${room.round} / ${room.rounds}`;
+  $('round').textContent = phase === 'lobby' ? '' : room.pvp ? `${room.round}. tur` : room.round === room.rounds ? 'Final turu' : `Tur ${room.round} / ${room.rounds}`;
   renderScores();
   renderBets();
   renderLaws();
@@ -248,6 +257,7 @@ function onRoom(prev) {
   renderSheet();
 
   if (phase === 'lobby') show('lobby', lobbyView());
+  else if (phase === 'buy') show(`shop${room.round}`, pvp.shopView());
   else if (phase === 'picking') show(`pick${room.round}`, pickView());
   else if (phase === 'court') show(`court${room.court.rule.id}`, courtView());
   else if (phase === 'final') show('final', finalView());
@@ -279,7 +289,8 @@ function show(name, view) {
 
 function renderHome() {
   document.body.dataset.phase = 'home';
-  document.body.classList.remove('ghost');
+  document.body.dataset.mode = '';
+  document.body.classList.remove('ghost', 'fallen');
   const code = (new URLSearchParams(location.search).get('oda') ?? '').toUpperCase().slice(0, 4);
   const go = (msg) => {
     const name = $('name').value.trim();
@@ -297,7 +308,7 @@ function renderHome() {
     class: 'form home', onsubmit: (e) => { e.preventDefault(); if (code || $('code')?.value.trim()) join(); else create(); },
   },
   h('h1', {}, 'Kaybeden', h('br'), 'Kural Koyar'),
-  h('p', { class: 'lead' }, 'Rakiplerini mühürden aşağı it. İlk düşen, oyuna kalıcı bir yasa ekler.'),
+  h('p', { class: 'lead' }, 'Arkadaşlarınla kapış. Kaybeden, oyuna kalıcı bir yasa ekler.'),
   h('label', { for: 'name' }, 'Adın'),
   h('input', { id: 'name', key: 'name', maxlength: 14, autocomplete: 'nickname', value: savedName(), required: true }),
   homeError && h('p', { class: 'error', role: 'alert' }, homeError),
@@ -321,6 +332,8 @@ function lobbyView() {
   const base = room.link ?? (isLocal ? null : location.origin);
   const url = `${base ?? location.origin}/?oda=${room.code}`;
   const ready = room.players.filter((p) => p.on).length;
+  const row = (p) => [dot(p.color), h('b', {}, p.name),
+    h('span', {}, !p.on ? 'bağlantısı koptu' : [p.id === room.host ? 'oda sahibi' : p.id === me.id ? 'sen' : p.bot ? 'bot' : '', PATHS[p.path]].filter(Boolean).join(', '))];
 
   return h('section', { class: 'form lobby' },
     h('div', { class: 'col' }, h('h1', { class: 'code' }, h('small', {}, 'Oda'), room.code),
@@ -329,24 +342,35 @@ function lobbyView() {
       h('button', { type: 'button', key: 'copy', disabled: !base && room.linkPending, onclick: () => copy(url) }, 'Linki kopyala')),
     !base && h('p', { class: 'warn' }, room.linkPending ? 'Davet linki hazırlanıyor, bir dakika kadar sürebilir. Hazır olunca burada değişecek.' : 'Bu link yalnızca bu bilgisayarda açılır. Uzaktaki arkadaşların için oyunu baslat.bat ile aç.'),
     colorPicker(),
-    h('dl', { class: 'how' },
+    h('dl', { class: 'how' }, ...(room.mode === 'pvp' ? pvp.how() : [
       h('dt', {}, 'Hareket'), h('dd', { class: 'desk' }, 'WASD ya da ok tuşları'), h('dd', { class: 'phone' }, 'Sol altı sürükle'),
       h('dt', {}, 'Atıl'), h('dd', { class: 'desk' }, 'Boşluk tuşu'), h('dd', { class: 'phone' }, 'Sağ alttaki tuş'),
       h('dt', {}, 'Puan'), h('dd', {}, 'Son kalan 3, ikinci 1. Yasan birini düşürürse 1 puan daha.'),
       h('dt', {}, 'Yasalar'), h('dd', {}, 'Karalanmış yasayı ilk çözen puan alır. Beğenmediğin yasaya maçta bir kez dava açabilirsin.'),
       h('dt', {}, 'Rüşvet'), h('dd', {}, 'Yasa yazılırken bir karta dokun, yazana puan teklif et.'),
-      h('dt', {}, 'Düşünce'), h('dd', {}, 'Hayalet olup it ve sıradaki düşecek kişiye bahis oyna.'))),
-    h('div', { class: 'col' }, h('ul', { class: 'people' }, room.players.map((p) => h('li', { class: p.on ? '' : 'off' },
-      dot(p.color), h('b', {}, p.name),
-      h('span', {}, !p.on ? 'bağlantısı koptu' : [p.id === room.host ? 'oda sahibi' : p.id === me.id ? 'sen' : p.bot ? 'bot' : '', PATHS[p.path]].filter(Boolean).join(', ')))),
-    h('li', { class: 'empty' }, `${room.players.length} / ${MAX_PLAYERS} kişi`)),
+      h('dt', {}, 'Düşünce'), h('dd', {}, 'Hayalet olup it ve sıradaki düşecek kişiye bahis oyna.')]))),
+    h('div', { class: 'col' }, modePicker(host),
+    room.mode === 'pvp' ? pvp.teamsView(row) : h('ul', { class: 'people' }, room.players.map((p) => h('li', { class: p.on ? '' : 'off' }, ...row(p))),
+      h('li', { class: 'empty' }, `${room.players.length} / ${MAX_PLAYERS} kişi`)),
     host && h('div', { class: 'bots' },
       h('button', { type: 'button', key: 'bot+', disabled: room.players.length >= MAX_PLAYERS, onclick: () => send({ t: 'bot', add: true }) }, 'Bot ekle'),
-      h('button', { type: 'button', key: 'bot-', disabled: !room.players.some((p) => p.bot), onclick: () => send({ t: 'bot' }) }, 'Bot çıkar')),
+      h('button', { type: 'button', key: 'bot-', disabled: !room.players.some((p) => p.bot), onclick: () => send({ t: 'bot' }) }, 'Bot çıkar'),
+      room.mode === 'pvp' && h('button', { type: 'button', key: 'karistir', onclick: () => send({ t: 'shuffle' }) }, 'Takımları karıştır')),
     host
       ? h('button', { type: 'button', class: 'primary', key: 'start', disabled: ready < 2, onclick: () => send({ t: 'start' }) }, ready < 2 ? 'En az 2 kişi gerekli' : 'Maçı başlat')
       : h('p', { class: 'wait' }, `Maçı ${nameOf(room.host)} başlatacak.`),
     h('button', { type: 'button', class: 'plain', onclick: () => { send({ t: 'leave' }); history.replaceState(null, '', '/'); leave(); } }, 'Odadan çık')));
+}
+
+// Modu ve haritayı oda sahibi seçer, diğerleri seçileni görür
+function modePicker(host) {
+  return h('div', { class: 'modes' },
+    host
+      ? h('div', { role: 'group', 'aria-label': 'Oyun modu' }, Object.entries(MODES).map(([id, m]) => h('button', {
+        type: 'button', key: `mod-${id}`, 'aria-pressed': String(room.mode === id), onclick: () => send({ t: 'mode', mode: id }),
+      }, h('b', {}, m.name), h('span', {}, m.hint))))
+      : h('p', { class: 'warn' }, h('b', {}, `${deck().name}: `), deck().hint),
+    room.mode === 'pvp' && pvp.mapPicker());
 }
 
 // Seçili renk oyundaki gibi gözlü görünür, başkasının aldığı çizilidir. Botun rengi alınabilir.
@@ -377,7 +401,8 @@ function pickView() {
   const clash = who && what && pick.blocked.includes(`${who}+${what}`);
   const { deal } = pick;
   const locked = (kind, id) => !!deal && deal.kind === kind && (deal.card === id) !== deal.want;
-  const budget = Math.min(BRIBE_MAX, myself()?.score ?? 0);
+  const budget = Math.min(BRIBE_MAX, purse());
+  const { who: WHO, what: WHAT } = deck();
   const canBribe = !mine && !deal && !!author?.on && budget > 0;
   if (!canBribe || draft?.round !== room.round) draft = null;
   if (draft) draft.points = Math.min(draft.points, budget);
@@ -391,11 +416,11 @@ function pickView() {
 
   return h('section', { class: `form pick${mine ? ' mine' : ''}` },
     h('i', { class: 'timer', 'data-timer': pick.total }),
-    h('h2', {}, mine ? 'İlk düşen sendin. Yasayı sen yazıyorsun.' : `Yasayı yazan: ${author?.name ?? '?'}`),
-    h('p', { class: 'lead' }, mine ? 'Bir sarı, bir pembe kâğıt seç. Yasa seni de bağlar.' : 'Yazarken etkilemeye çalış, damgadan sonra tek yol mahkeme.'),
+    h('h2', {}, mine ? `${room.pvp ? 'Takımından ilk düşen' : 'İlk düşen'} sendin. Yasayı sen yazıyorsun.` : `Yasayı yazan: ${author?.name ?? '?'}`),
+    h('p', { class: 'lead' }, mine ? `Bir sarı, bir pembe kâğıt seç. Yasa ${room.pvp ? 'iki takımı da' : 'seni de'} bağlar.` : 'Yazarken etkilemeye çalış, damgadan sonra tek yol mahkeme.'),
     pick.secret && h('p', { class: 'warn' }, mine
-      ? `Gizli madde: sarı kısmı senden başkası göremeyecek. İlk çözen ${GUESS_POINTS} puan alır, belli etme.`
-      : `Gizli madde: kimi tetiklediği karalanacak. Oyunda ilk çözen ${GUESS_POINTS} puan alır.`),
+      ? `Gizli madde: sarı kısmı senden başkası göremeyecek. İlk çözen ${worth(GUESS_POINTS)} alır, belli etme.`
+      : `Gizli madde: kimi tetiklediği karalanacak. Oyunda ilk çözen ${worth(GUESS_POINTS)} alır.`),
     pick.who
       ? h('div', { class: 'cards', role: 'group', 'aria-label': 'Kim?' }, pick.who.map((id) => card('who', id, WHO)))
       : h('div', { class: 'cards', 'aria-hidden': 'true' }, [0, 1, 2].map(() => h('div', { class: 'card who' }, redacted(), h('span', {}, 'yalnızca yazan görür')))),
@@ -423,7 +448,7 @@ function pickView() {
 }
 
 const redraw = () => { if (room?.phase === 'picking') show(`pick${room.round}`, pickView()); };
-const wish = (o) => `"${(o.kind === 'who' ? WHO : WHAT)[o.card].text}" ${o.want ? 'olsun' : 'olmasın'}`;
+const wish = (o) => `"${deck()[o.kind][o.card].text}" ${o.want ? 'olsun' : 'olmasın'}`;
 
 // Masadaki rüşvet teklifleri; yazan birini kabul eder, diğerleri teklif hazırlar
 function bribeBox({ mine, author, canBribe, budget }) {
@@ -434,25 +459,25 @@ function bribeBox({ mine, author, canBribe, budget }) {
 
   return h('div', { class: 'bribe' },
     h('h3', {}, 'Rüşvet'),
-    deal && h('p', { class: 'warn' }, `${deal.name} ${deal.points} puan ödedi: ${wish(deal)}.`),
+    deal && h('p', { class: 'warn' }, `${deal.name} ${worth(deal.points)} ödedi: ${wish(deal)}.`),
     offers.length > 0 && h('ul', { class: 'people' }, offers.map((o) => h('li', {},
-      dot(room.players.find((p) => p.id === o.by)?.color ?? 7), h('b', {}, nameOf(o.by)), h('span', {}, wish(o)), h('strong', {}, `${o.points} puan`),
+      dot(room.players.find((p) => p.id === o.by)?.color ?? 7), h('b', {}, nameOf(o.by)), h('span', {}, wish(o)), h('strong', {}, worth(o.points)),
       mine && h('button', { type: 'button', key: `kabul-${o.id}`, onclick: () => send({ t: 'accept', id: o.id }) }, 'Kabul et'),
       o.by === me.id && h('button', { type: 'button', key: 'geri', onclick: () => send({ t: 'offer', cancel: true }) }, 'Geri çek')))),
     draft && h('div', { class: 'deal' },
       h('p', { class: 'law' }, wish(draft)),
       h('div', { role: 'group', 'aria-label': 'İsteğin' },
         choice('olmasin', !draft.want, 'Olmasın', { want: false }), choice('olsun', draft.want, 'Olsun', { want: true })),
-      h('div', { role: 'group', 'aria-label': 'Kaç puan' },
-        Array.from({ length: BRIBE_MAX }, (_, i) => choice(`puan-${i + 1}`, draft.points === i + 1, `${i + 1} puan`, { points: i + 1 }, i + 1 > budget))),
+      h('div', { role: 'group', 'aria-label': 'Ne kadar' },
+        Array.from({ length: BRIBE_MAX }, (_, i) => choice(`puan-${i + 1}`, draft.points === i + 1, worth(i + 1), { points: i + 1 }, i + 1 > budget))),
       h('button', {
         type: 'button', class: 'sue', key: 'teklif',
         onclick: () => { const { kind, card, want, points } = draft; draft = null; send({ t: 'offer', kind, card, want, points }); redraw(); },
       }, 'Teklif et')),
     !deal && (mine || author?.on) && h('p', { class: 'fine' }, mine
-      ? offers.length ? 'Yalnızca birini kabul edebilirsin. Puan hemen geçer, yasa da anlaşmaya uymak zorunda kalır.' : 'Puanı olanlar teklif verirse burada görürsün.'
-      : !canBribe ? 'Teklif verecek puanın yok, ikna etmeyi dene.'
-        : `${draft ? 'Kabul edilirse puanın hemen geçer.' : 'Teklif için bir karta dokun.'}${author.bot ? ' Bot en yüksek teklifi kabul eder.' : ''}`));
+      ? offers.length ? 'Yalnızca birini kabul edebilirsin. Ödeme hemen geçer, yasa da anlaşmaya uymak zorunda kalır.' : 'Teklif veren olursa burada görürsün.'
+      : !canBribe ? `Teklif verecek ${room.pvp ? 'paran' : 'puanın'} yok, ikna etmeyi dene.`
+        : `${draft ? 'Kabul edilirse ödeme hemen geçer.' : 'Teklif için bir karta dokun.'}${author.bot ? ' Bot en yüksek teklifi kabul eder.' : ''}`));
 }
 
 function courtView() {
@@ -472,13 +497,13 @@ function courtView() {
       h('dl', { class: 'how' },
         h('dt', {}, `İptal: ${result.yes.length}`), h('dd', {}, names(result.yes)),
         h('dt', {}, `Kalsın: ${result.no.length}`), h('dd', {}, names(result.no))),
-      !result.cancelled && h('p', { class: 'wait' }, result.lost ? `${byName} ${result.lost} puan kaybetti.` : `${byName} davayı kaybetti ama gidecek puanı yoktu.`),
+      !result.cancelled && h('p', { class: 'wait' }, result.lost ? `${byName} ${worth(result.lost)} kaybetti.` : `${byName} davayı kaybetti ama ödeyecek bir şeyi yoktu.`),
     ] : [
       jury.includes(me.id)
         ? h('div', { class: 'ballots', role: 'group', 'aria-label': 'Oyun' }, ballot(true, 'İptal edilsin'), ballot(false, 'Yürürlükte kalsın'))
         : h('p', { class: 'wait' }, by === me.id ? 'Davayı sen açtın. Oy verecekleri ikna et.' : rule.owner === me.id ? 'Bu senin yasan. Savun, kararı diğerleri veriyor.' : 'Karar bekleniyor.'),
       h('ul', { class: 'people' }, jury.map((id) => h('li', {}, dot(room.players.find((p) => p.id === id)?.color ?? 7), h('b', {}, nameOf(id)), h('span', {}, voted.includes(id) ? 'oyunu verdi' : 'düşünüyor')))),
-      h('p', { class: 'fine' }, `Davayı açan iptale, yasanın sahibi kalmasına sayılır. Eşitlikte yasa kalır, davayı açan ${APPEAL_COST} puan kaybeder.`),
+      h('p', { class: 'fine' }, `Davayı açan iptale, yasanın sahibi kalmasına sayılır. Eşitlikte yasa kalır, davayı açan ${worth(APPEAL_COST)} kaybeder.`),
     ]);
 }
 
@@ -487,13 +512,16 @@ function finalView() {
   const rank = [...room.players].sort((a, b) => b.score - a.score || b.wins - a.wins);
   const laws = room.history, { lead, items } = room.gazette;
   const top = Math.max(0, ...laws.map((l) => l.kills));
-  const data = { code: room.code, rounds: room.rounds, gazette: room.gazette, rank };
+  const best = room.pvp && Number(room.pvp.wins[1] > room.pvp.wins[0]), rounds = room.pvp ? room.round : room.rounds;
+  if (room.pvp) rank.sort((a, b) => (b.team === best) - (a.team === best) || b.score - a.score || a.deaths - b.deaths);
+  const note = (p) => (room.pvp ? `${TEAMS[p.team]}, ${p.deaths} kez düştü` : `${p.wins} tur`);
+  const data = { code: room.code, rounds, gazette: room.gazette, rank: rank.map((p) => ({ ...p, note: note(p) })) };
 
   return h('section', { class: 'form final' },
     h('div', { class: 'col' },
       h('header', { class: 'front' },
         h('p', { class: 'masthead' }, 'Resmî Gazete'),
-        h('p', { class: 'dateline' }, h('span', {}, today()), h('span', {}, `Oda ${room.code}`), h('span', {}, `${room.rounds} tur`)),
+        h('p', { class: 'dateline' }, h('span', {}, today()), h('span', {}, `Oda ${room.code}`), h('span', {}, `${rounds} tur`)),
         h('p', { class: 'kicker' }, lead.title),
         h('h1', {}, lead.name),
         h('p', { class: 'lead' }, lead.text)),
@@ -502,7 +530,7 @@ function finalView() {
         canCopy() && h('button', { type: 'button', key: 'gazete-kopyala', onclick: () => copyImage(data).then(() => toast('Gazete kopyalandı, sohbete yapıştır'), () => toast('Kopyalanamadı, görseli indirip gönder', 'report')) }, 'Görseli kopyala'),
         h('button', { type: 'button', key: 'gazete-indir', onclick: () => saveImage(data).catch(() => toast('Görsel hazırlanamadı', 'report')) }, 'Görseli indir'))),
     h('div', { class: 'col' },
-      h('ol', { class: 'rank' }, rank.map((p) => h('li', {}, dot(p.color), h('b', {}, p.name), h('span', {}, `${p.wins} tur`), h('strong', {}, String(p.score))))),
+      h('ol', { class: 'rank' }, rank.map((p) => h('li', {}, dot(p.color), h('b', {}, p.name), h('span', {}, note(p)), h('strong', {}, String(p.score))))),
       host
         ? h('div', { class: 'or again' },
           h('button', { type: 'button', class: 'primary', key: 'again', onclick: () => send({ t: 'start' }) }, 'Tekrar oyna'),
@@ -510,20 +538,23 @@ function finalView() {
         : h('p', { class: 'wait again' }, `Yeni maçı ${nameOf(room.host)} başlatabilir.`),
       h('div', { class: 'book' }, h('h2', {}, 'Anayasa'),
         h('ol', { class: 'constitution' }, laws.map((l) => h('li', { class: l.dropped ? 'dropped' : '' },
-          h('div', {}, h('b', {}, l.text), h('span', {}, `${l.ownerName} Yasası${l.cancelled ? ', mahkeme iptal etti' : l.dropped ? ', kaldırıldı' : ''}${l.solvedBy ? `, gizliydi, çözen ${l.solvedBy}` : l.wasSecret ? ', gizliydi, çözen çıkmadı' : ''}${l.bribe ? `, rüşvet: ${l.bribe.name}, ${l.bribe.points} puan` : ''}`),
+          h('div', {}, h('b', {}, l.text), h('span', {}, `${l.ownerName} Yasası${l.cancelled ? ', mahkeme iptal etti' : l.dropped ? ', kaldırıldı' : ''}${l.solvedBy ? `, gizliydi, çözen ${l.solvedBy}` : l.wasSecret ? ', gizliydi, çözen çıkmadı' : ''}${l.bribe ? `, rüşvet: ${l.bribe.name}, ${worth(l.bribe.points)}` : ''}`),
             top > 0 && l.kills === top && h('em', {}, 'En ölümcül')),
           h('strong', {}, l.custom ? '–' : `${l.kills} kurban`)))))));
 }
 
 function renderScores() {
-  const custom = room.rules.some((r) => r.custom);
+  if (room.pvp) { $('scores').replaceChildren(...pvp.scores()); renderPings(); return; }
   const rank = [...room.players].sort((a, b) => b.score - a.score || a.id - b.id);
   $('scores').replaceChildren(h('ol', {}, rank.map((p) => h('li', { class: [['playing', 'roundEnd'].includes(room.phase) && p.in && !p.alive && 'out', !p.on && 'off', p.id === me.id && 'me'].filter(Boolean).join(' ') },
     dot(p.color), h('b', {}, p.name), bettors(p.id), !p.bot && p.on && h('span', { class: 'ping', 'data-ping': p.id }),
-    custom && !p.bot && p.id !== me.id && h('button', { type: 'button', onclick: () => send({ t: 'report', id: p.id }) }, 'İhbar et'),
+    reportButton(p),
     h('strong', {}, String(p.score))))));
   renderPings();
 }
+
+// Boş kartla yazılmış kural varsa uymayan ihbar edilir
+const reportButton = (p) => room.rules.some((r) => r.custom) && !p.bot && p.id !== me.id && h('button', { type: 'button', onclick: () => send({ t: 'report', id: p.id }) }, 'İhbar et');
 
 // Bu kişinin düşeceğine oynayan hayaletlerin renkleri
 function bettors(id) {
@@ -574,9 +605,9 @@ function renderLaws() {
 // --- yasalar: gizli madde tahmini ve dava ---------------------------------------------------
 
 const redacted = () => h('span', { class: 'redacted', role: 'img', 'aria-label': 'karalanmış' });
-const lawText = (r) => (r.hidden ? [redacted(), ` ${WHAT[r.what].text}`] : [r.text]);
+const lawText = (r) => (r.hidden ? [redacted(), ` ${deck().what[r.what].text}`] : [r.text]);
 
-const courtClosed = () => room.round === room.rounds && ['playing', 'roundEnd'].includes(room.phase);
+const courtClosed = () => (room.pvp ? room.pvp.final : room.round === room.rounds) && ['playing', 'roundEnd'].includes(room.phase);
 const canGuess = (r) => r.hidden && !myself()?.guessed;
 const canAppeal = (r) => r.owner !== me.id && !r.trial && !myself()?.appealed && !courtClosed();
 
@@ -593,19 +624,19 @@ function renderSheet() {
   if (!r || (!r.hidden && !canAppeal(r))) { openLaw = null; sheet.hidden = true; return; }
   const close = () => { openLaw = null; sheet.hidden = true; };
   const focused = document.activeElement?.dataset?.key;
-  const when = { countdown: 'Duruşma hemen başlar.', picking: 'Duruşma yeni yasa yazılınca başlar.' }[room.phase] ?? 'Duruşma tur bitince başlar.';
+  const when = { ...(!room.pvp && { countdown: 'Duruşma hemen başlar.' }), picking: 'Duruşma yeni yasa yazılınca başlar.' }[room.phase] ?? 'Duruşma tur bitince başlar.';
   sheet.hidden = false;
   sheet.replaceChildren(...[
     h('p', { class: 'law' }, lawText(r)),
     r.hidden && h('h3', {}, 'Karalanan kısım hangisi?'),
-    r.hidden && h('div', { class: 'guesses' }, Object.entries(WHO).map(([id, w]) => h('button', {
+    r.hidden && h('div', { class: 'guesses' }, Object.entries(deck().who).map(([id, w]) => h('button', {
       type: 'button', key: `tahmin-${id}`, class: r.wrong.includes(id) ? 'wrong' : '', disabled: !canGuess(r) || r.wrong.includes(id),
       onclick: () => send({ t: 'guess', id: r.id, who: id }),
     }, w.text))),
-    r.hidden && h('p', { class: 'fine' }, canGuess(r) ? `Her tur tek tahmin hakkın var. İlk bilen ${GUESS_POINTS} puan alır.` : 'Bu turdaki tahminini kullandın, sonraki tur yine dene.'),
+    r.hidden && h('p', { class: 'fine' }, canGuess(r) ? `Her tur tek tahmin hakkın var. İlk bilen ${worth(GUESS_POINTS)} alır.` : 'Bu turdaki tahminini kullandın, sonraki tur yine dene.'),
     canAppeal(r) && h('h3', {}, 'Bu yasa kalksın mı?'),
     canAppeal(r) && h('button', { type: 'button', class: 'sue', key: 'dava', onclick: () => { send({ t: 'appeal', id: r.id }); close(); } }, 'Dava aç'),
-    canAppeal(r) && h('p', { class: 'fine' }, `${when} Kaybedersen ${APPEAL_COST} puanın gider. Maçta tek dava hakkın var.`),
+    canAppeal(r) && h('p', { class: 'fine' }, `${when} Kaybedersen ${worth(APPEAL_COST)} gider. Maçta tek dava hakkın var.`),
     h('button', { type: 'button', class: 'plain', key: 'kapat', onclick: close }, 'Kapat')].filter(Boolean));
   if (focused) sheet.querySelector(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
 }
@@ -613,16 +644,24 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && openLaw) { openLa
 
 function renderBanner() {
   const trial = room.rules.some((r) => r.trial);
-  const key = `${room.phase}${room.round}${document.body.classList.contains('ghost')}${trial}${room.newRule?.hidden}`;
+  const key = `${room.phase}${room.round}${document.body.classList.contains('ghost')}${document.body.classList.contains('fallen')}${trial}${room.newRule?.hidden}`;
   if (banner.dataset.key === key) return;
   banner.dataset.key = key;
   const { last, newRule } = room;
   if (room.phase === 'countdown') {
     banner.replaceChildren(
-      ...(newRule ? [h('div', { class: 'slip' }, h('span', {}, `${newRule.ownerName} Yasası${newRule.bribe ? `, ${newRule.bribe.name} ${newRule.bribe.points} puan ödedi` : ''}`), h('b', {}, lawText(newRule)), h('i', {}, newRule.secret ? 'Gizli madde' : 'Kabul edildi'))] : []),
-      ...(room.round === room.rounds ? [h('p', { class: 'finale' }, 'Final turu: bütün etkiler iki kat')] : []),
+      ...(newRule ? [h('div', { class: 'slip' }, h('span', {}, `${newRule.ownerName} Yasası${newRule.bribe ? `, ${newRule.bribe.name} ${worth(newRule.bribe.points)} ödedi` : ''}`), h('b', {}, lawText(newRule)), h('i', {}, newRule.secret ? 'Gizli madde' : 'Kabul edildi'))] : []),
+      ...(room.pvp ? [h('p', { class: 'finale' }, room.pvp.final ? 'Karar turu: bütün etkiler iki kat' : `${pvp.mapName()}, ${TEAMS[0]} ${room.pvp.wins.join(' - ')} ${TEAMS[1]}`)] : []),
+      ...(!room.pvp && room.round === room.rounds ? [h('p', { class: 'finale' }, 'Final turu: bütün etkiler iki kat')] : []),
       ...(SHAPES[room.arena?.shape]?.name ? [h('p', { class: 'finale' }, SHAPES[room.arena.shape].name)] : []),
       h('div', { id: 'count' }));
+  } else if (room.phase === 'roundEnd' && room.pvp) {
+    const over = room.pvp.wins.some((w) => w >= pvp.goal), ours = last.winner === myself()?.team;
+    banner.replaceChildren(h('div', { class: 'slip result' },
+      h('b', {}, `${ours ? 'Tur sizin' : 'Tur onların'}: ${room.pvp.wins[last.winner]} - ${room.pvp.wins[1 - last.winner]}`),
+      h('span', {}, over ? `Maçı ${TEAMS[last.winner]} aldı.` : `${trial ? 'Önce mahkeme toplanıyor. ' : ''}Yasayı yazacak: ${nameOf(last.loser)}.`)));
+  } else if (document.body.classList.contains('fallen')) {
+    banner.replaceChildren(h('p', { class: 'hint' }, `Düştün. Takımını izliyorsun, ${matchMedia('(pointer: coarse)').matches ? 'dokununca' : 'tıklayınca'} sıradakine geçer.`));
   } else if (room.phase === 'roundEnd') {
     banner.replaceChildren(h('div', { class: 'slip result' },
       h('b', {}, `Turu kazanan: ${nameOf(last.winner)}`),
@@ -631,8 +670,6 @@ function renderBanner() {
     banner.replaceChildren(h('p', { class: 'hint' }, matchMedia('(pointer: coarse)').matches ? 'Düştün. Arenaya dokun, hayalet olarak it.' : 'Düştün. Arenaya tıkla, hayalet olarak it.'));
   } else banner.replaceChildren();
 }
-
-function dot(color) { return h('i', { class: 'dot', style: { '--c': COLORS[color].hex } }); }
 
 function toast(text, kind = 'ok') {
   const el = h('p', { class: `toast ${kind}` }, text);

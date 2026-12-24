@@ -88,8 +88,7 @@ export class Renderer {
       this.reset();
     }
     this.tour = snap.tour;
-    snap.pm = new Map(snap.p.map((p) => [p[0], p]));
-    snap.dm = new Map(snap.d.map((d) => [d[0], d]));
+    this.index(snap);
     // Doğrudan bağlantıda kareler sıra değiştirebilir, geç kalanı yerine koy
     let at = this.snaps.length;
     while (at > 0 && this.snaps[at - 1].n > snap.n) at--;
@@ -116,8 +115,14 @@ export class Renderer {
     this.delay += (want - this.delay) * Math.min(0.3, 0.04 * (gap / 17));
   }
 
-  // Şu an gösterilecek konumlar
-  sample(now) {
+  // Kimliğe göre hızlı erişim
+  index(snap) {
+    snap.pm = new Map(snap.p.map((p) => [p[0], p]));
+    snap.dm = new Map(snap.d.map((d) => [d[0], d]));
+  }
+
+  // Şu anın iki yanındaki kareler ve aralarındaki oran. Zamanı gelen olayları da işler.
+  moment(now) {
     const s = this.snaps;
     if (!s.length) return null;
     const t = this.late.length ? now - this.offset - this.delay : s.at(-1).n;
@@ -130,17 +135,27 @@ export class Renderer {
     const span = next.n - prev.n;
     // sonraki kare gelmediyse en fazla 80 ms ileriye tahmin et
     const f = span > 0 ? Math.max(0, Math.min((t - prev.n) / span, b ? 1 : 1 + 80 / span)) : 1;
-    const mix = (map, id, q, xi) => {
-      const o = map.get(id);
-      if (!o || Math.hypot(q[xi] - o[xi], q[xi + 1] - o[xi + 1]) > 110) return [q[xi], q[xi + 1], true];
-      return [o[xi] + (q[xi] - o[xi]) * f, o[xi + 1] + (q[xi + 1] - o[xi + 1]) * f, false];
-    };
+    return { prev, next, f };
+  }
+
+  // q'nun önceki karedeki yeriyle arasındaki konum: [x, y, sıçradı mı]. xi: x'in dizideki sırası
+  between(map, q, xi, f, limit = 110) {
+    const o = map.get(q[0]);
+    if (!o || Math.hypot(q[xi] - o[xi], q[xi + 1] - o[xi + 1]) > limit) return [q[xi], q[xi + 1], true];
+    return [o[xi] + (q[xi] - o[xi]) * f, o[xi + 1] + (q[xi + 1] - o[xi + 1]) * f, false];
+  }
+
+  // Şu an gösterilecek konumlar
+  sample(now) {
+    const m = this.moment(now);
+    if (!m) return null;
+    const { prev, next, f } = m;
     return {
       t: next.n / 1000,
-      clock: (prev.n + span * f) / 1000,
+      clock: (prev.n + (next.n - prev.n) * f) / 1000,
       R: prev.R + (next.R - prev.R) * Math.min(f, 1),
-      players: next.p.map((q) => { const [x, y, jump] = mix(prev.pm, q[0], q, 1); return { id: q[0], who: q[0], x, y, jump, r: q[3], flags: q[4], cd: q[5] }; }),
-      decoys: next.d.map((q) => { const [x, y, jump] = mix(prev.dm, q[0], q, 2); return { id: q[0], who: q[1], x, y, jump, r: q[4], flags: 0, cd: 0, decoy: true }; }),
+      players: next.p.map((q) => { const [x, y, jump] = this.between(prev.pm, q, 1, f); return { id: q[0], who: q[0], x, y, jump, r: q[3], flags: q[4], cd: q[5] }; }),
+      decoys: next.d.map((q) => { const [x, y, jump] = this.between(prev.dm, q, 2, f); return { id: q[0], who: q[1], x, y, jump, r: q[4], flags: 0, cd: 0, decoy: true }; }),
       bombs: next.b,
       ropes: next.i,
     };
@@ -563,7 +578,7 @@ export class Renderer {
       const p = this.trail.get(q.id) ?? q;
       this.ctx.globalAlpha = Math.min(1, (0.9 - q.t) * 4);
       const grow = q.t < 0.1 ? 0.6 + q.t * 4 : 1;
-      this.label(q.text, p.x, p.y - (p.r ?? 27) - 14 - (20 + row * 19) / this.view.s, q.size * grow, STAMP, 800);
+      this.label(q.text, p.x, p.y - (p.r ?? 27) - 14 - (20 + row * 19) / this.view.s, q.size * grow, q.color ?? STAMP, 800);
     }
     this.ctx.globalAlpha = 1;
   }

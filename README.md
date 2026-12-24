@@ -1,6 +1,11 @@
 # Kaybeden Kural Koyar
 
-Tarayıcıda oynanan, 2-8 kişilik arena oyunu. Rakiplerini mühürden aşağı itersin; ilk düşen, maçın sonuna kadar geçerli bir yasa ekler. 10 turun sonunda ortada kimsenin anlamadığı bir Anayasa kalır.
+Tarayıcıda oynanan, 2-8 kişilik parti oyunu. Her turun kaybedeni, maçın sonuna kadar geçerli bir yasa ekler. Sonunda ortada kimsenin anlamadığı bir Anayasa kalır.
+
+Modu lobide oda sahibi seçer:
+
+- **Klasik:** Rakiplerini mühürden aşağı it. İlk düşen yasa yazar, maç 10 tur sürer.
+- **PvP Arena:** İki takım, silahlar ve para. 6 tur alan takım kazanır.
 
 ## Arkadaşlarla oynamak
 
@@ -14,14 +19,24 @@ Herkes rengini lobide seçer, bir rengi yalnızca bir kişi alabilir.
 
 ## Yasalar
 
-Yasa, bir sarı (kim) ve bir pembe (ne olur) karttan oluşur. 12'şer kart var, yani 144 farklı yasa.
+Yasa, bir sarı (kim) ve bir pembe (ne olur) karttan oluşur. Her modun kendi kartları vardır: Klasik'te 12'şer, PvP Arena'da 12 sarı ve 13 pembe. PvP'de aşağıdaki ödül ve cezalar puan yerine parayla ödenir (1 puan = 500₺).
 
 - **Gizli madde:** Bazı yasaların kimi tetiklediği karalanır, yalnızca yazan bilir. Yasanın yanındaki "Tahmin et" ile her tur bir tahmin yapılır, ilk bilen 2 puan alır.
 - **Anayasa Mahkemesi:** Herkes maçta bir kez, başkasının yasasına "İtiraz et" ile dava açabilir. Oyu taraf olmayanlar verir (tarafsız insan yoksa botlar), 10 saniye sürer. Çoğunluk isterse yasa kalkar; yoksa davayı açan 2 puan kaybeder.
 - **Rüşvet:** Yasa yazılırken diğerleri bir karta dokunup "olsun" ya da "olmasın" diye en çok 3 puan teklif eder. Yazan yalnızca birini kabul edebilir; puan hemen geçer, yasa anlaşmaya uymak zorunda kalır. Yazan botsa en yüksek teklifi alır.
-- **Hayalet bahsi:** Düşen, turda bir kez sıradaki düşecek kişiye oynar. Bilirse 2 puan, yalnız iki kişi kaldıysa 1 puan alır. Düşüşten önceki son saniyede oynanan bahis sayılmaz, hak geri verilir.
+- **Hayalet bahsi (Klasik):** Düşen, turda bir kez sıradaki düşecek kişiye oynar. Bilirse 2 puan, yalnız iki kişi kaldıysa 1 puan alır. Düşüşten önceki son saniyede oynanan bahis sayılmaz, hak geri verilir.
 
-## Arenalar
+## PvP Arena
+
+- **Takımlar:** İktidar ve Muhalefet. Lobide herkes takımını değiştirebilir, oda sahibi karıştırabilir. Bir turu, son ayakta kalan takım alır.
+- **Alışveriş:** Her tur 25 saniyelik mağazayla başlar, herkes "Hazırım" derse beklenmez. Tabanca bedavadır. Hayatta kalan, eşyalarını sonraki tura taşır. Eleme, tur galibiyeti ve mağlubiyet para kazandırır; üst üste kaybeden daha çok alır.
+- **Görüş:** Yalnızca takımının gördüğü düşman ekrana gelir. Görülmeyenin yeri tarayıcıya hiç yollanmaz, yani hileyle de açılmaz. Silah sesi yerini kabaca belli eder. Sis görüşü keser, flaş ona bakanı kör eder.
+- **Mürekkep:** 50. saniyeden sonra harita kenarlardan daralır, dışarıda kalan can kaybeder.
+- **Yasa:** Turu kaybeden takımdan ilk düşen yazar, iki takımı da bağlar. Örnek: "Şarjör değiştiren bomba bırakır".
+- **Haritalar:** Adliye, Arşiv, Meydan. Kutuların üstündeki harf ve numara yer tarif etmek içindir ("B3'ün arkasında").
+- 5-5 olursa son tur karar turudur, yasaların etkisi iki katına çıkar.
+
+## Klasik arenalar
 
 İlk tur düz arenada oynanır. Kalan turların yarısı kadarında farklı bir arena gelir, geri sayımda adı yazar:
 
@@ -45,18 +60,37 @@ Davet linki Cloudflare üzerinden dolaşır ve tek başına yaklaşık 100 ms pi
 
 ## Kontroller
 
+Klasik:
+
 | | Bilgisayar | Telefon |
 |---|---|---|
 | Hareket | WASD / ok tuşları | Sol altı sürükle |
 | Atıl | Boşluk | Sağ alttaki tuş |
 | Hayalet itişi (düşünce) | Arenaya tıkla | Arenaya dokun |
 
+PvP Arena:
+
+| | Bilgisayar | Telefon |
+|---|---|---|
+| Hareket | WASD / ok tuşları | Sol altı sürükle |
+| Nişan ve ateş | Fare, sol tuş | Sağ altı sürükle, sona itince ateş eder |
+| Şarjör | R (bitince kendiliğinden) | Bitince kendiliğinden |
+| Silah değiştir | 1, 2, Q ya da tekerlek | Silah tuşu |
+| El bombası, sis, flaş | 3, 4, 5 (sağ tuş eldeki ilkini atar) | Kendi tuşları |
+| Atıl (çarptığını yaralar) | Boşluk | Atıl tuşu |
+
 ## Kod
 
-- `public/shared.js`: kartların metinleri ve arena ölçüleri
+- `public/modes.js`: modların listesi, kart desteleri ve para birimi. Yeni mod buraya eklenir
+- `public/shared.js`: klasik modun kart metinleri ve arena ölçüleri
 - `public/shapes.js`: arena biçimleri; düşme sınırı ve çizim aynı yerden hesaplanır
 - `server/arena.js`: fizik ve kural etkileri. Yeni etki eklemek için `WHAT` içine kartı, `apply()` içine davranışını yaz
 - `server/room.js`: turlar, kart dağıtımı, puan, rüşvet, bahis, gizli madde, mahkeme, ihbar, süreler (`TIMING`)
+- `public/pvp.js`: PvP'nin silahları, fiyatları, kartları; hareket ve atış. Sunucu ve tarayıcı aynı kodu çalıştırır, böylece oyuncu kendi hareketini ping beklemeden görür (`public/pilot.js`)
+- `public/maps.js`: PvP haritaları. Üst yarısı çizilir, alt yarısı döndürülerek üretilir
+- `server/battle.js`, `server/battle-bots.js`: PvP turunun simülasyonu, görüş, yasa etkileri ve botlar
+- `server/pvp.js`: PvP maçının akışı, alışveriş ve para
+- `public/pvp-client.js`, `public/battle-render.js`, `public/battle-wire.js`: PvP ekranları, çizimi ve ağ biçimi
 - `server/gazette.js`, `public/gazette.js`: maç sonu haberleri ve paylaşılan görsel
 - `server/index.js`, `server/tunnel.js`: web sunucusu ve davet linki
 - `server/direct.js`, `public/direct.js`: tünele uğramayan doğrudan bağlantı (`node-datachannel`, isteğe bağlı)

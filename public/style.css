@@ -115,6 +115,66 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 .guesses .wrong { text-decoration: line-through; }
 .sue { background: var(--pembe); font-weight: 800; font-size: 20px; }
 
+/* --- PvP Arena --- */
+#kit { display: none; }
+[data-mode=pvp] #kit:not([hidden]) {
+  position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 2; display: flex; pointer-events: none;
+  background: var(--kagit); color: var(--murekkep); border: 2px solid var(--murekkep);
+}
+#kit > div { display: grid; align-content: center; padding: 5px 14px 6px; border-left: 1px solid var(--cizgi); white-space: nowrap; }
+#kit > div:first-child { border: 0; }
+#kit span { font-size: 15px; line-height: 1.1; color: var(--soluk); }
+#kit b { font-weight: 800; font-size: 25px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+#kit .life { min-width: 84px; background: linear-gradient(var(--istampa) 0 0) left bottom / calc(var(--f) * 100%) 5px no-repeat; }
+#kit .low { background-color: var(--pembe); }
+#kit .gun { min-width: 132px; }
+#kit .nade b { font-size: 19px; line-height: 1.38; }
+[data-mode=pvp]:is([data-phase=playing], [data-phase=roundEnd]) { cursor: none; user-select: none; -webkit-user-select: none; }
+[data-mode=pvp][data-phase].fallen { cursor: pointer; }
+[data-mode=pvp] #bar { background: rgb(15 65 53 / .86); padding: 0 12px; margin-left: -12px; }
+[data-mode=pvp] #scores { background: rgb(15 65 53 / .86); padding: 2px 12px 8px; margin-left: -12px; }
+[data-mode=pvp] #scores li { min-height: 30px; font-size: 18px; }
+[data-mode=pvp] #scores strong { font-size: 19px; }
+#scores h3 { display: flex; justify-content: space-between; font-weight: 800; font-size: 21px; margin-top: 8px; padding-left: 9px; border-left: 6px solid #a98bf0; }
+#scores .theirs { border-left-color: var(--pembe); }
+#scores h3 strong { font-size: 25px !important; line-height: 1.1; }
+[data-mode=pvp]:not([data-phase=lobby]) #laws { padding: 8px 12px; opacity: .94; max-height: 60dvh; }
+[data-mode=pvp] #laws h2 { font-size: 20px; }
+[data-mode=pvp] #laws li { padding: 5px 2px; }
+[data-mode=pvp] #laws b { font-size: 14px; }
+
+[data-phase=buy] #overlay { background: rgb(15 65 53 / .45); }
+.form.shop { width: min(720px, 100%); padding-top: 28px; gap: 12px; }
+.shop header { display: flex; justify-content: space-between; align-items: baseline; }
+.shop .money { font-weight: 800; font-size: 34px; line-height: 1; color: var(--istampa); font-variant-numeric: tabular-nums; }
+.wares { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ware { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; text-align: left; padding: 9px 11px; min-height: 112px; border-radius: 0; }
+.ware b { font: 700 17px/1.15 var(--daktilo); }
+.ware span { font-size: 16px; line-height: 1.12; color: var(--soluk); }
+.ware strong { font-weight: 800; font-size: 20px; line-height: 1; }
+.ware[aria-pressed=true] { border-color: var(--istampa); box-shadow: inset 0 0 0 2px var(--istampa); opacity: 1; }
+.ware[aria-pressed=true] strong { color: var(--istampa); font-size: 17px; }
+.mates { display: flex; flex-wrap: wrap; gap: 4px 18px; border-top: 1px solid var(--cizgi); padding-top: 10px; }
+.mates li { display: flex; align-items: center; gap: 6px; }
+.mates b { font-weight: 800; }
+.mates em { font-style: normal; color: var(--istampa); }
+.shop .primary[aria-pressed=true] { background: none; color: var(--istampa); }
+
+.modes { display: grid; gap: 8px; }
+.modes > [role=group] { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.modes > .maps { grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.modes button { text-align: left; border-radius: 0; padding: 8px 12px; display: grid; gap: 2px; align-content: start; }
+.modes button b { font-weight: 800; font-size: 22px; line-height: 1.1; }
+.modes button span { font-size: 16px; line-height: 1.15; color: var(--soluk); }
+.modes .maps button { text-align: center; padding: 4px; min-height: 38px; font-size: 17px; align-content: center; }
+.modes [aria-pressed=true] { border-color: var(--istampa); box-shadow: inset 0 0 0 2px var(--istampa); color: var(--istampa); }
+.teams { display: grid; gap: 12px; }
+.teams h3 { padding-left: 8px; border-left: 6px solid var(--istampa); line-height: 1.1; margin-bottom: 4px; }
+.teams div + div h3 { border-color: var(--kirmizi); }
+.teams li button { min-height: 32px; padding: 0 9px; font-size: 16px; }
+[data-mode=pvp] .bots { grid-template-columns: 1fr 1fr; }
+[data-mode=pvp] .bots button:last-child { grid-column: 1 / -1; }
+
 #touch { display: none; }
 
 /* --- arena üstü duyurular --- */
@@ -278,13 +338,28 @@ p + .bribe { border-top: 0; padding-top: 0; }
   #stick i::after { content: ""; position: absolute; inset: 24px; border-radius: 50%; background: var(--kagit); transform: translate(var(--x, 0), var(--y, 0)); }
   #dash { align-self: center; width: 116px; height: 116px; border-radius: 50%; border: 0; background: var(--sari); font-weight: 800; font-size: 26px; touch-action: none; }
   #dash:active { transform: scale(.94); }
-  .ghost #touch { visibility: hidden; }
+  .ghost #touch, .fallen #touch { visibility: hidden; }
+  #aim, #tools { display: none; }
+  [data-mode=pvp] #aim { display: block; position: relative; flex: 1; touch-action: none; }
+  [data-mode=pvp] #tools { display: grid; align-content: center; gap: 5px; z-index: 3; }
+  #tools button { min-height: 38px; padding: 0 10px; font-size: 16px; touch-action: none; }
+  [data-mode=pvp] #dash { width: 66px; height: 66px; font-size: 18px; }
+  #aim::before { content: "Nişan"; position: absolute; right: 22px; top: 50%; width: 104px; height: 104px; margin-top: -52px; border: 3px dashed var(--sari); border-radius: 50%; display: grid; place-items: center; color: var(--sari); }
+  #aim.on::before { display: none; }
+  [data-mode=pvp] #aim::before, [data-mode=pvp] #stick::before { background: rgb(15 65 53 / .6); }
+  #aim i { display: none; position: absolute; width: 104px; height: 104px; margin: -52px; border: 3px solid var(--sari); border-radius: 50%; }
+  #aim.on i { display: block; }
+  #aim i::after { content: ""; position: absolute; inset: 24px; border-radius: 50%; background: var(--sari); transform: translate(var(--x, 0), var(--y, 0)); }
+  #kit .desk { display: none; }
 }
+@media (pointer: fine) { #tools, #aim { display: none; } }
 @media (pointer: coarse) and (orientation: landscape) {
   #hud { grid: "bar stage laws" auto "scores stage laws" auto "bets stage laws" 1fr / 150px minmax(0, 1fr) 190px; gap: 0 8px; padding-block: 8px; }
   #touch { position: fixed; inset: auto 14px 8px; min-height: 0; height: 130px; pointer-events: none; }
   #stick { flex: 0 0 34%; pointer-events: auto; }
   #dash { pointer-events: auto; width: 104px; height: 104px; }
+  [data-mode=pvp] #aim { flex: 0 0 30%; pointer-events: auto; }
+  [data-mode=pvp] #tools { pointer-events: auto; }
   #toasts { bottom: auto; top: 10px; left: 158px; right: 198px; max-width: none; justify-items: center; }
   .toast:not(:last-child) { display: none; }
 }
@@ -375,8 +450,48 @@ p + .bribe { border-top: 0; padding-top: 0; }
   .toast.guilty { font-size: 17px; }
   .toast:not(:last-child) { display: none; }
   .draft { font-size: 19px; }
+  [data-mode=pvp] #kit:not([hidden]) { position: static; transform: none; grid-area: kit; justify-self: center; max-width: 100%; }
+  [data-mode=pvp] #hud { grid: "bar" auto "scores" auto "stage" minmax(0, 1fr) "laws" auto "kit" auto "touch" auto / minmax(0, 1fr); }
+  #kit > div { padding: 2px 9px 4px; }
+  #kit span { font-size: 13px; }
+  #kit b { font-size: 19px; }
+  #kit .life { min-width: 52px; }
+  #kit .gun { min-width: 92px; }
+  #kit .nade { display: none; } /* tuşları zaten görünür */
+  [data-mode=pvp] #bar { margin: 0 -12px; }
+  [data-mode=pvp] #scores { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; margin: 0 -12px; padding: 0 12px 4px; }
+  [data-mode=pvp] #scores h3 { grid-row: 1; margin: 0; font-size: 17px; }
+  [data-mode=pvp] #scores h3 strong { font-size: 19px !important; }
+  [data-mode=pvp] #scores ol { grid-row: 2; gap: 0 9px; }
+  [data-mode=pvp] #scores li { min-height: 22px; font-size: 15px; }
+  [data-mode=pvp] #scores li strong { font-size: 15px; }
+  .wares { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ware { min-height: 84px; padding: 7px 9px; }
+  .ware b { font: 800 17px/1.1 var(--yazi); }
+  .ware span { font-size: 15px; }
+  .modes button { padding: 6px 9px; }
+  .modes button span { font-size: 15px; }
+  .modes .maps button { font-size: 15px; }
   .slip b { font-size: 19px; }
   #count { font-size: 96px; }
+}
+
+/* Yan tutulan telefon: alt kenar parmaklara kalır */
+@media (pointer: coarse) and (max-height: 500px) {
+  [data-mode=pvp] #kit:not([hidden]) { top: 8px; bottom: auto; }
+  #kit > div { padding: 1px 9px 4px; }
+  #kit span { font-size: 13px; }
+  #kit b { font-size: 18px; }
+  #kit .life { min-width: 50px; }
+  #kit .gun { min-width: 88px; }
+  #kit .nade { display: none; }
+  [data-mode=pvp] #scores h3 { font-size: 17px; margin-top: 2px; }
+  [data-mode=pvp] #scores h3 strong { font-size: 19px !important; }
+  [data-mode=pvp] #scores li { min-height: 21px; font-size: 15px; }
+  [data-mode=pvp] #scores li strong { font-size: 15px; }
+  .ware { min-height: 58px; }
+  .ware b { font: 800 17px/1.1 var(--yazi); }
+  .ware span { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

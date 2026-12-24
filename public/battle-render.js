@@ -1,0 +1,440 @@
+// PvP Arena'yı çizer: kâğıt zemin, dosya kutusu duvarlar, görüş alanı, mermiler. Toplar klasik modla aynıdır.
+import { F_HIDE } from './shared.js';
+import { loadMap, ray } from './maps.js';
+import { DASH_COOL, F_BOUNCE, F_JAM, F_RELOAD, F_REVEAL, GUNS, PVP_WHAT, TEAMS, VISION, ZONE_START, angleOf, spreadOf } from './pvp.js';
+import { Renderer } from './render.js';
+
+const PAPER = '#f3f6f5', INK = '#1c2430', STAMP = '#4b2ba0', RED = '#c92a2a', GOLD = '#e3b400';
+const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif', TYPE = '"Courier Prime", "Courier New", monospace';
+const TAU = Math.PI * 2;
+const VIEW_AREA = 1420 * 900; // ekran ne olursa olsun haritanın bu kadarı görünür, büyük ekran avantaj sağlamaz
+const MASK = 0.5; // görüş maskesi yarı çözünürlükte
+const { hypot, cos, sin, atan2, min, max } = Math;
+
+export class BattleView extends Renderer {
+  constructor(canvas, stage, options) {
+    super(canvas, stage, options);
+    this.mask = document.createElement('canvas');
+    this.maskCtx = this.mask.getContext('2d');
+    this.eye = { x: 0, y: 0 }; // bakılan nokta
+    this.lean = { x: 0, y: 0 }; // nişan yönüne doğru kayma
+    this.shown = 0; // ekranda görünen sunucu zamanı (ms)
+    this.watch = 0; // ölünce izlenen takım arkadaşı
+    this.seenShapes = new Map();
+    this.bodies = [];
+  }
+
+  setMap(id) {
+    if (this.map?.id === id) return;
+    this.map = loadMap(id);
+    this.ink.width = this.map.w;
+    this.ink.height = this.map.h;
+    this.labels = labelsFor(this.map);
+    this.seenShapes.clear();
+    this.reset();
+  }
+
+  reset() {
+    super.reset();
+    this.stings = []; // vurulma yönü göstergeleri: { a, t }
+    this.flares = new Map(); // namlu alevi: oyuncu -> kalan süre
+    this.noises = [];
+    this.focus = null;
+    if (this.map) this.inkCtx.clearRect(-this.map.w / 2, -this.map.h / 2, this.map.w, this.map.h);
+  }
+
+  turn() { this.angle = 0; this.inkCtx.setTransform(1, 0, 0, 1, this.ink.width / 2, this.ink.height / 2); }
+
+  index(snap) {
+    super.index(snap);
+    snap.qm = new Map(snap.q.map((q) => [q[0], q]));
+    snap.gm = new Map(snap.g.map((g) => [g[0], g]));
+  }
+
+  sample(now) {
+    const m = this.moment(now);
+    if (!m) return null;
+    const { prev, next, f } = m;
+    this.shown = prev.n + (next.n - prev.n) * f;
+    const aim = (map, id, a, i) => { const o = map.get(id); if (!o) return angleOf(a); const d = ((a - o[i] + 98304) % 65536) - 32768; return angleOf(o[i] + d * min(1, f)); };
+    return {
+      R: prev.R + (next.R - prev.R) * min(f, 1),
+      t: this.shown / 1000,
+      players: next.p.map((q) => {
+        const [x, y, jump] = this.between(prev.pm, q, 1, f);
+        return { id: q[0], who: q[0], x, y, jump, r: q[3], flags: q[4], a: aim(prev.pm, q[0], q[5], 5), gun: q[6], hp: q[7], cd: 0 };
+      }),
+      decoys: next.d.map((q) => {
+        const [x, y, jump] = this.between(prev.dm, q, 2, f);
+        return { id: q[0], who: q[1], x, y, jump, r: q[4], flags: 0, a: aim(prev.dm, q[0], q[5], 5), gun: q[6], hp: 100, cd: 0, decoy: true };
+      }),
+      bombs: next.b,
+      bullets: next.q.map((q) => { const [x, y] = this.between(prev.qm, q, 2, f, 260); return { who: q[1], x, y, a: angleOf(q[4]) }; }),
+      nades: next.g.map((q) => { const [x, y] = this.between(prev.gm, q, 2, f, 260); return { kind: q[1], x, y }; }),
+      smokes: next.m,
+    };
+  }
+
+  // Sunucudan gelen olayların görüntüsü; sesi ve yazıyı onEvent halleder
+  event(e, snap) {
+    const [type] = e, at = (id) => { const p = snap.pm.get(id); return p && [p[1], p[2]]; };
+    if (type === 'b') this.flares.set(e[1], 0.05);
+    else if (type === 'h') {
+      const [, x, y, victim, by, damage, aim] = e;
+      this.splat(x, y, this.color(victim), min(3 + damage / 9, 9));
+      if (victim === this.meId) {
+        const a = angleOf(aim);
+        this.stings.push({ a: a + Math.PI, t: 0 });
+        this.kick(cos(a), sin(a), min(5, 1.5 + damage / 12));
+      }
+      if (by === this.meId && damage > 0) this.pops.push({ id: `n${this.pops.length}${snap.n}`, x, y: y - 10, text: String(damage), size: 15 + min(9, damage / 9), color: RED, t: 0.35 });
+    } else if (type === 'x') {
+      const [, x, y, R] = e;
+      this.rings.push({ x, y, from: 20, to: R, color: INK, life: 0.4, t: 0, w: 14 });
+      this.burst(x, y, INK, 24, 640);
+      this.scorch(x, y, R * 0.6);
+      if (this.focus) this.kick(this.focus.x - x, this.focus.y - y, max(0, 6 - hypot(this.focus.x - x, this.focus.y - y) / 120));
+    } else if (type === 'q') this.rings.push({ x: e[1], y: e[2], from: 10, to: 260, color: '#ffffff', life: 0.35, t: 0, w: 26 });
+    else if (type === 'n') this.noises.push({ x: e[1], y: e[2], t: 0 });
+    else if (type === 'f') {
+      const [, id, x, y, , , , vx, vy] = e, old = this.trail.get(id);
+      if (old && hypot(old.x - x, old.y - y) < 200) {
+        this.fallers.push({ id, x, y, vx, vy, r: old.r, t: 0 });
+        this.splat(x, y, this.color(id), 14);
+      }
+    } else if (type === 'r') {
+      const [, , id, what, depth] = e, p = at(id);
+      if (p) this.pops.push({ id, x: p[0], y: p[1], text: PVP_WHAT[what].shout + (depth > 1 ? ` ×${depth}` : ''), size: 13 + depth * 3, t: 0 });
+    } else if (type === 'w' || type === 'k' || type === 'v') return super.event(e, snap);
+    this.onEvent(e);
+  }
+
+  scorch(x, y, r) {
+    const g = this.inkCtx.createRadialGradient(x, y, 4, x, y, r);
+    g.addColorStop(0, 'rgba(28,36,48,.5)');
+    g.addColorStop(1, 'rgba(28,36,48,0)');
+    this.inkCtx.fillStyle = g;
+    this.inkCtx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  // pilot: kendi oyuncumuzun öngörülen durumu. pointer: { x, y } fare ya da null (dokunmatik)
+  draw(now, dt, { room, meId, pilot, pointer }) {
+    const { ctx } = this;
+    this.meId = meId;
+    const mine = room.players.find((p) => p.id === meId), myTeam = mine?.team ?? 0;
+    this.colors = new Map(room.players.map((p) => [p.id, p.color]));
+    const names = new Map(room.players.map((p) => [p.id, p.name])), team = new Map(room.players.map((p) => [p.id, p.team]));
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, this.w, this.h);
+    const s = this.sample(now);
+    const own = pilot.pose();
+    if (own && s) {
+      const seen = s.players.find((p) => p.id === meId);
+      s.players = [...s.players.filter((p) => p.id !== meId), {
+        ...own, id: meId, who: meId, jump: own.jump, flags: seen?.flags ?? 0, hp: seen?.hp ?? 100, cd: (own.dashCd / DASH_COOL) * 100,
+      }];
+    }
+    const mates = s ? s.players.filter((p) => team.get(p.id) === myTeam) : [];
+    this.look(dt, own, mates, pointer);
+    this.moveCamera(dt);
+
+    ctx.save();
+    ctx.translate(this.cam.x, this.cam.y);
+    ctx.translate(this.view.x, this.view.y);
+    ctx.scale(this.view.s, this.view.s);
+    this.drawFloor(room, myTeam);
+    if (s?.t > ZONE_START - 4) this.drawFlood(s.R, now);
+    ctx.restore();
+    if (s && room.phase !== 'roundEnd') this.drawFog(mates);
+
+    ctx.save();
+    ctx.translate(this.view.x + this.cam.x, this.view.y + this.cam.y);
+    ctx.scale(this.view.s, this.view.s);
+    this.drawWalls();
+    if (s) {
+      this.bodies = [...s.decoys, ...s.players].sort((a, b) => a.y - b.y);
+      this.drawFallers(dt);
+      for (const b of s.bombs) this.drawBomb(b);
+      for (const g of s.nades) this.drawNade(g, now);
+      for (const p of this.bodies) { this.track(p, dt); p.fx = cos(p.a); p.fy = sin(p.a); } // gözler nişana bakar
+      for (const p of this.bodies) this.drawFighter(p, now, dt, p.id === meId, team.get(p.who) === myTeam);
+      ctx.fillStyle = INK;
+      for (const q of s.bullets) if (q.who !== meId) this.drawBullet(q.x, q.y, q.a, this.color(q.who));
+      for (const q of pilot.shots) this.drawBullet(q.x, q.y, atan2(q.dy, q.dx), this.color(meId));
+      this.drawSmokes(s.smokes, own);
+      this.drawFx(dt);
+      for (const p of this.bodies) {
+        const friend = team.get(p.who) === myTeam;
+        if (p.flags & F_HIDE && !friend) continue;
+        this.label(p.id === meId ? `▼ ${names.get(p.who)}` : names.get(p.who) ?? '', p.x, p.y - p.r - 16, p.id === meId ? 16 : 14, friend ? INK : RED, p.id === meId ? 800 : 600);
+      }
+      this.drawPops(dt);
+      this.drawNoises(dt);
+      if (own) this.drawStings(dt, own);
+    }
+    ctx.restore();
+    if (own && ['playing', 'countdown', 'roundEnd'].includes(room.phase)) this.drawAim(own, pointer);
+    if (own?.flash > 0) {
+      ctx.globalAlpha = min(1, own.flash / 45);
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(0, 0, this.w, this.h);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // Kamera kendi topumuzu, öldüysek bir takım arkadaşını izler ve nişan yönüne hafifçe kayar
+  look(dt, own, mates, pointer) {
+    const target = own ?? mates[this.watch % max(1, mates.length)] ?? this.focus ?? { x: 0, y: 0 };
+    this.focus = { x: target.x, y: target.y };
+    this.spectated = own ? null : mates.length ? target.id : null;
+    const s = max(0.4, Math.sqrt((this.w * this.h) / VIEW_AREA)), b = this.box;
+    const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+    let lx = 0, ly = 0;
+    if (own) {
+      const far = own.gun === 'sniper' ? 0.5 : 0.28;
+      if (pointer) { lx = ((pointer.x - cx) / s) * far; ly = ((pointer.y - cy) / s) * far; } else { lx = cos(own.a) * 320 * far; ly = sin(own.a) * 320 * far; }
+    }
+    const k = min(1, dt * 9);
+    this.lean.x += (lx - this.lean.x) * k;
+    this.lean.y += (ly - this.lean.y) * k;
+    if (own || hypot(this.eye.x - target.x, this.eye.y - target.y) > 900) this.eye = { ...this.focus };
+    else { this.eye.x += (target.x - this.eye.x) * k; this.eye.y += (target.y - this.eye.y) * k; }
+    this.view.s = s;
+    this.view.x = cx - (this.eye.x + this.lean.x) * s;
+    this.view.y = cy - (this.eye.y + this.lean.y) * s;
+  }
+
+  drawFloor(room, myTeam) {
+    const { ctx, map } = this, { w, h } = map;
+    for (const [color, y] of [['#0c3a30', 30], ['#b4c4c1', 16], [PAPER, 0]]) { ctx.fillStyle = color; ctx.fillRect(-w / 2, -h / 2 + y, w, h); }
+    ctx.globalAlpha = 0.3;
+    ctx.strokeStyle = STAMP;
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(0, 0, 330, 0, TAU); ctx.stroke();
+    this.drawSeal(0, 336, { ...room, rounds: 0 });
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `800 58px ${FONT}`;
+    map.spawns.forEach((spots, t) => {
+      const x = spots.reduce((q, p) => q + p.x, 0) / spots.length, y = spots.reduce((q, p) => q + p.y, 0) / spots.length;
+      ctx.fillStyle = t === myTeam ? STAMP : RED;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(TEAMS[t].toLocaleUpperCase('tr'), 0, 0);
+      ctx.restore();
+    });
+    ctx.globalAlpha = 1;
+    ctx.drawImage(this.ink, -w / 2, -h / 2);
+  }
+
+  // Kenarlardan basan mürekkep: kıyısı dalgalı
+  drawFlood(R, now) {
+    const { ctx, map } = this;
+    ctx.beginPath();
+    ctx.rect(-map.w / 2, -map.h / 2, map.w, map.h);
+    for (let i = 0; i <= 90; i++) {
+      const a = (-i / 90) * TAU, r = max(0, R + sin(a * 7 + now / 700) * 9 + sin(a * 13 - now / 500) * 6);
+      ctx[i ? 'lineTo' : 'moveTo'](cos(a) * r, sin(a) * r);
+    }
+    ctx.fillStyle = 'rgba(28,36,48,.62)';
+    ctx.fill('evenodd');
+  }
+
+  // Takımın görmediği yerler koyu kalır
+  drawFog(mates) {
+    const { ctx, maskCtx: c, mask, view } = this, w = Math.ceil(this.w * MASK), h = Math.ceil(this.h * MASK);
+    if (mask.width !== w || mask.height !== h) { mask.width = w; mask.height = h; }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = 'copy';
+    c.fillStyle = 'rgba(20,45,48,.5)';
+    c.fillRect(0, 0, w, h);
+    c.globalCompositeOperation = 'destination-out';
+    c.setTransform(MASK * view.s, 0, 0, MASK * view.s, (view.x + this.cam.x) * MASK, (view.y + this.cam.y) * MASK);
+    c.fillStyle = '#000';
+    for (const p of mates) {
+      const shape = this.sightOf(p);
+      c.beginPath();
+      for (let i = 0; i < shape.length; i += 2) c[i ? 'lineTo' : 'moveTo'](shape[i], shape[i + 1]);
+      c.fill();
+    }
+    ctx.drawImage(mask, 0, 0, w / MASK, h / MASK);
+  }
+
+  // Bir noktadan görünen alanın çokgeni: köşelere ve aralara ışın atılır
+  sightOf(p) {
+    const old = this.seenShapes.get(p.id);
+    if (old && hypot(old.x - p.x, old.y - p.y) < 0.5) return old.shape;
+    const angles = Array.from({ length: 72 }, (_, i) => (i / 72) * TAU - Math.PI);
+    for (const [x, y] of this.map.corners) {
+      if (hypot(x - p.x, y - p.y) > VISION) continue;
+      const a = atan2(y - p.y, x - p.x);
+      angles.push(a - 0.0006, a, a + 0.0006);
+    }
+    angles.sort((a, b) => a - b);
+    const shape = new Float32Array(angles.length * 2);
+    angles.forEach((a, i) => { const dx = cos(a), dy = sin(a), d = ray(this.map, p.x, p.y, dx, dy, VISION); shape[i * 2] = p.x + dx * d; shape[i * 2 + 1] = p.y + dy * d; });
+    this.seenShapes.set(p.id, { x: p.x, y: p.y, shape });
+    return shape;
+  }
+
+  // Duvarlar arşiv kutularıdır; üstlerindeki numara sesli tarif için ("B2'nin arkasında")
+  drawWalls() {
+    const { ctx, map } = this;
+    ctx.fillStyle = '#131a24';
+    for (const b of map.blocks) ctx.fillRect(b.x, b.y + b.h - 1, b.w, 15);
+    ctx.fillStyle = '#2f3b4f';
+    for (const b of map.blocks) ctx.fillRect(b.x - 0.5, b.y - 0.5, b.w + 1, b.h + 1);
+    ctx.fillStyle = '#3d4b62';
+    for (const b of map.blocks) if (!b.edge) ctx.fillRect(b.x + 5, b.y + 5, b.w - 10, 4);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 24px ${TYPE}`;
+    for (const l of this.labels) {
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(l.x - 25, l.y - 16, 50, 32);
+      ctx.fillStyle = INK;
+      ctx.fillText(l.text, l.x, l.y + 2);
+    }
+  }
+
+  drawFighter(p, now, dt, mine, friend) {
+    const { ctx } = this, hidden = p.flags & F_HIDE, gun = GUNS[p.gun];
+    if (!hidden || mine || friend) {
+      // Halka: dost düz mor, düşman kesik kırmızı
+      ctx.globalAlpha = hidden ? 0.35 : 1;
+      ctx.strokeStyle = friend ? STAMP : RED;
+      ctx.lineWidth = 4;
+      if (!friend) ctx.setLineDash([10, 6]);
+      if (!mine) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 6, 0, TAU); ctx.stroke(); }
+      ctx.setLineDash([]);
+      if (p.flags & F_REVEAL) { const f = (now % 700) / 700; ctx.globalAlpha = 1 - f; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 6 + f * 60, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+      if (gun) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.a);
+        const w = p.gun === 'shotgun' ? 13 : p.gun === 'sniper' ? 8 : 10;
+        ctx.fillStyle = p.flags & F_JAM ? '#8b949e' : INK;
+        ctx.fillRect(p.r * 0.5, -w / 2, p.r * 0.5 + gun.length, w);
+        if (p.flags & F_BOUNCE) { ctx.fillStyle = GOLD; ctx.fillRect(p.r + gun.length - 7, -w / 2, 7, w); }
+        const flare = this.flares.get(p.who) ?? 0;
+        if (flare > 0 && !p.decoy) {
+          this.flares.set(p.who, flare - dt);
+          ctx.fillStyle = '#f8dc6b';
+          ctx.beginPath(); ctx.moveTo(p.r + gun.length, -9); ctx.lineTo(p.r + gun.length + 30, 0); ctx.lineTo(p.r + gun.length, 9); ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+    this.drawBody(p, now, mine);
+    if (p.flags & F_RELOAD && !hidden) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(p.x + p.r + 12, p.y - p.r - 4, 7, now / 120, now / 120 + 4.4); ctx.stroke();
+    }
+    if (friend && !p.decoy && p.hp < 100) {
+      const w = 46, x = p.x - w / 2, y = p.y + p.r + 12;
+      ctx.fillStyle = INK; ctx.fillRect(x - 2, y - 2, w + 4, 9);
+      ctx.fillStyle = p.hp > 35 ? PAPER : '#f5b5c6'; ctx.fillRect(x, y, (w * p.hp) / 100, 5);
+    }
+  }
+
+  drawBullet(x, y, a, color) {
+    const { ctx } = this, dx = cos(a), dy = sin(a);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = INK; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(x - dx * 34, y - dy * 34); ctx.lineTo(x, y); ctx.stroke();
+    ctx.strokeStyle = color; ctx.lineWidth = 3.5; ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
+
+  drawNade({ kind, x, y }, now) {
+    const { ctx } = this;
+    ctx.fillStyle = ['#c92a2a', '#7d8a88', '#ffffff'][kind];
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(x, y, 10, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, 16, now / 90, now / 90 + 2); ctx.stroke();
+  }
+
+  drawSmokes(smokes, own) {
+    const { ctx } = this;
+    for (const [x, y, r, left] of smokes) {
+      ctx.globalAlpha = min(1, left) * (own && hypot(own.x - x, own.y - y) < r ? 0.72 : 0.95);
+      for (const [grow, color] of [[1, '#a9b7b5'], [0.93, '#d5dedc']]) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        for (let i = 0; i < 9; i++) {
+          const a = (i / 9) * TAU + x, q = r * 0.62, cx = x + cos(a) * q, cy = y + sin(a) * q, k = r * (0.4 + 0.05 * sin(i * 4 + y)) * grow;
+          ctx.moveTo(cx + k, cy); ctx.arc(cx, cy, k, 0, TAU);
+        }
+        ctx.moveTo(x + r * 0.7, y); ctx.arc(x, y, r * 0.7, 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // Görülmeyen silah sesinin kabaca yeri
+  drawNoises(dt) {
+    const { ctx } = this;
+    this.noises = this.noises.filter((n) => (n.t += dt) < 0.7);
+    ctx.strokeStyle = PAPER;
+    for (const n of this.noises) {
+      ctx.globalAlpha = 0.9 * (1 - n.t / 0.7);
+      ctx.lineWidth = 5;
+      for (const k of [0, 1]) { ctx.beginPath(); ctx.arc(n.x, n.y, 14 + k * 22 + n.t * 60, 0, TAU); ctx.stroke(); }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  drawStings(dt, own) {
+    const { ctx } = this;
+    this.stings = this.stings.filter((q) => (q.t += dt) < 0.8);
+    ctx.strokeStyle = RED;
+    ctx.lineWidth = 9;
+    for (const q of this.stings) { ctx.globalAlpha = 1 - q.t / 0.8; ctx.beginPath(); ctx.arc(own.x, own.y, own.r + 44, q.a - 0.35, q.a + 0.35); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+
+  // Fare nişangâhı sapmayla açılır; dokunmatikte nişan çizgisi görünür
+  drawAim(own, pointer) {
+    const { ctx, view } = this, gun = GUNS[own.gun];
+    if (!pointer) {
+      const d = ray(this.map, own.x, own.y, cos(own.a), sin(own.a), 420), from = own.r + gun.length + 8;
+      if (d <= from) return;
+      ctx.save();
+      ctx.translate(view.x, view.y); ctx.scale(view.s, view.s);
+      ctx.strokeStyle = 'rgba(75,43,160,.55)'; ctx.lineWidth = 4; ctx.setLineDash([14, 12]);
+      ctx.beginPath(); ctx.moveTo(own.x + cos(own.a) * from, own.y + sin(own.a) * from); ctx.lineTo(own.x + cos(own.a) * d, own.y + sin(own.a) * d); ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    const [wx, wy] = this.toWorld(pointer.x, pointer.y);
+    const gap = 5 + min(60, spreadOf(gun, min(1, hypot(own.vx, own.vy) / 255), own.heat) * hypot(wx - own.x, wy - own.y) * view.s);
+    const hot = this.bodies.some((b) => b.id !== this.meId && hypot(b.x - wx, b.y - wy) < b.r + 6);
+    for (const [color, w] of [[PAPER, 6], [own.jam > 0 || own.reload > 0 ? '#8b949e' : hot ? RED : STAMP, 3]]) {
+      ctx.strokeStyle = color; ctx.lineWidth = w;
+      ctx.beginPath();
+      for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(pointer.x + x * gap, pointer.y + y * gap); ctx.lineTo(pointer.x + x * (gap + 9), pointer.y + y * (gap + 9)); }
+      ctx.stroke();
+    }
+    if (own.reload > 0) {
+      const f = 1 - own.reload / (gun.reload * 60);
+      ctx.strokeStyle = INK; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(pointer.x, pointer.y, 22, -Math.PI / 2, -Math.PI / 2 + TAU * f); ctx.stroke();
+    }
+  }
+}
+
+// Büyük kutulara soldan sağa harf, yukarıdan aşağı numara
+function labelsFor(map) {
+  const big = map.blocks.filter((b) => !b.edge && max(b.w, b.h) >= 160).map((b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 }));
+  const count = {};
+  return big.sort((a, b) => a.y - b.y || a.x - b.x).map((b) => {
+    const letter = 'ABCDE'[Math.min(4, Math.floor(((b.x + map.w / 2) / map.w) * 5))];
+    count[letter] = (count[letter] ?? 0) + 1;
+    return { ...b, text: `${letter}${count[letter]}` };
+  });
+}

@@ -2,6 +2,8 @@
 // Olaylar (çarpma, düşme...) seyrektir, karenin sonuna JSON olarak eklenir.
 // Doğrudan bağlantıda kareler kaybolabilir ya da sırası şaşabilir; bu yüzden her kare hangi arenadan
 // olduğunu (tour, 0-255) taşır.
+import { decodeBattle } from './battle-wire.js';
+
 const HEAD = 12, PLAYER = 9, DECOY = 9, BOMB = 7, ROPE = 4;
 const text = { in: new TextEncoder(), out: new TextDecoder() };
 const pos = (v) => Math.max(-32767, Math.min(32767, Math.round(v * 10)));
@@ -52,6 +54,11 @@ export function withEvents(body, events) {
 
 export function decode(data) {
   const v = ArrayBuffer.isView(data) ? new DataView(data.buffer, data.byteOffset, data.byteLength) : new DataView(data);
+  if (v.getUint8(0) & 2) {
+    const { s, end } = decodeBattle(v);
+    s.e = eventsAt(v, end);
+    return s;
+  }
   const s = { t: 's', tour: v.getUint8(10), n: v.getUint32(1), R: v.getUint16(5), p: [], d: [], b: [], i: [], e: [] };
   if (v.getUint8(0) & 1) s.still = true;
   let o = HEAD;
@@ -65,6 +72,8 @@ export function decode(data) {
     s.b.push([v.getUint16(o), v.getInt16(o + 2) / 10, v.getInt16(o + 4) / 10, v.getUint8(o + 6) * 10]);
   }
   for (let i = v.getUint8(11); i > 0; i--, o += ROPE) s.i.push([v.getUint16(o), v.getUint16(o + 2)]);
-  if (o < v.byteLength) s.e = JSON.parse(text.out.decode(new Uint8Array(v.buffer, v.byteOffset + o, v.byteLength - o)));
+  s.e = eventsAt(v, o);
   return s;
 }
+
+const eventsAt = (v, o) => (o < v.byteLength ? JSON.parse(text.out.decode(new Uint8Array(v.buffer, v.byteOffset + o, v.byteLength - o))) : []);

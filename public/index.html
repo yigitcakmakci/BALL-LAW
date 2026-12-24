@@ -19,11 +19,19 @@
     </header>
     <section id="scores" aria-label="Puan durumu"></section>
     <div id="stage"><div id="banner" aria-live="polite"></div></div>
+    <section id="kit" aria-label="Can ve silah" hidden></section>
     <section id="bets" aria-label="Hayalet bahsi" hidden></section>
     <section id="laws" aria-label="Yürürlükteki yasalar"></section>
     <div id="touch" aria-hidden="true">
       <div id="stick"><i></i></div>
       <button id="dash" type="button" tabindex="-1">Atıl</button>
+      <div id="tools">
+        <button type="button" tabindex="-1" data-bit="8">Silah</button>
+        <button type="button" tabindex="-1" data-bit="16" data-nade="frag" hidden>Bomba</button>
+        <button type="button" tabindex="-1" data-bit="32" data-nade="smoke" hidden>Sis</button>
+        <button type="button" tabindex="-1" data-bit="64" data-nade="flash" hidden>Flaş</button>
+      </div>
+      <div id="aim"><i></i></div>
     </div>
   </div>
 

@@ -35,38 +35,38 @@ export function setupInput({ onMove, onDash, enabled }) {
   addEventListener('keyup', (e) => { if (held.delete(e.code)) keys(); });
   addEventListener('blur', () => { held.clear(); emit(0, 0); });
 
-  // Parmağın değdiği yer çubuğun merkezi olur
-  const stick = document.getElementById('stick'), knob = stick.firstElementChild;
+  stickPad(document.getElementById('stick'), (x, y) => { const l = Math.hypot(x, y); emit(l < 0.18 ? 0 : x, l < 0.18 ? 0 : y); });
+  document.getElementById('dash').addEventListener('pointerdown', (e) => { e.preventDefault(); if (enabled()) onDash(); });
+}
+
+// Dokunmatik çubuk: parmağın değdiği yer merkez olur, onMove(x, y) boyu en çok 1 olan yönü alır
+export function stickPad(el, onMove) {
+  const knob = el.firstElementChild, REACH = 46;
   let finger = null, ox = 0, oy = 0;
-  const REACH = 46;
-  stick.addEventListener('pointerdown', (e) => {
+  const show = (x, y) => { knob.style.setProperty('--x', `${x * REACH}px`); knob.style.setProperty('--y', `${y * REACH}px`); onMove(x, y); };
+  el.addEventListener('pointerdown', (e) => {
     if (finger !== null) return;
     finger = e.pointerId;
-    stick.setPointerCapture(finger);
-    const r = stick.getBoundingClientRect();
+    el.setPointerCapture(finger);
+    const r = el.getBoundingClientRect();
     ox = e.clientX; oy = e.clientY;
     knob.style.left = `${ox - r.left}px`;
     knob.style.top = `${oy - r.top}px`;
-    stick.classList.add('on');
+    el.classList.add('on');
   });
-  stick.addEventListener('pointermove', (e) => {
+  el.addEventListener('pointermove', (e) => {
     if (e.pointerId !== finger) return;
     let x = (e.clientX - ox) / REACH, y = (e.clientY - oy) / REACH;
     const l = Math.hypot(x, y);
     if (l > 1) { x /= l; y /= l; }
-    knob.style.setProperty('--x', `${x * REACH}px`);
-    knob.style.setProperty('--y', `${y * REACH}px`);
-    emit(l < 0.18 ? 0 : x, l < 0.18 ? 0 : y);
+    show(x, y);
   });
   const release = (e) => {
     if (e.pointerId !== finger) return;
     finger = null;
-    stick.classList.remove('on');
-    knob.style.setProperty('--x', '0px');
-    knob.style.setProperty('--y', '0px');
-    emit(0, 0);
+    el.classList.remove('on');
+    show(0, 0);
   };
-  stick.addEventListener('pointerup', release);
-  stick.addEventListener('pointercancel', release);
-  document.getElementById('dash').addEventListener('pointerdown', (e) => { e.preventDefault(); if (enabled()) onDash(); });
+  el.addEventListener('pointerup', release);
+  el.addEventListener('pointercancel', release);
 }
