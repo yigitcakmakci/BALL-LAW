@@ -173,6 +173,7 @@ function frame(now) {
     renderer.draw(now, dt, { room, meId: me?.id });
     tickTimers(now);
   } else renderer.draw(now, dt, { room: null, meId: null, guests: room?.players ?? [], party: room?.phase === 'final', dark: room?.mode === 'pvp' });
+  if (room?.phase === 'lobby' && room.mode === 'pvp') pvp.rehearse(now);
   score();
   requestAnimationFrame(frame);
 }

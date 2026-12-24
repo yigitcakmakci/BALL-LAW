@@ -178,6 +178,7 @@ export function createPvp(app) {
       view.draw(now, dt, { room, meId: app.me()?.id, pilot, pointer: input.state.pointer ?? (matchMedia('(pointer: coarse)').matches ? null : { x: innerWidth / 2 + 100, y: innerHeight / 2 }) });
       renderKit();
     },
+    rehearse: (now) => view.rehearse(now),
     reset() { view.reset(); view.tour = null; pilot.clear(); pilot.tour = null; input.calm(); },
   };
 }

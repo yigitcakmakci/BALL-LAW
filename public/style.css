@@ -137,7 +137,8 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 #kit > div:first-child { border: 0; }
 #kit span { font-size: 15px; line-height: 1.1; color: var(--soluk); }
 #kit b { font-weight: 800; font-size: 25px; line-height: 1.05; font-variant-numeric: tabular-nums; }
-#kit .life { min-width: 84px; background: linear-gradient(var(--istampa) 0 0) left bottom / calc(var(--f) * 100%) 5px no-repeat; }
+#kit .life { min-width: 84px; position: relative; }
+#kit .life::after { content: ''; position: absolute; left: 0; bottom: 0; width: calc(var(--f) * 100%); height: 5px; background: var(--istampa); }
 #kit .low { background-color: var(--pembe); }
 #kit .gun { min-width: 132px; }
 #kit .nade b { font-size: 19px; line-height: 1.38; }
