@@ -422,7 +422,7 @@ export class Arena {
   // --- ağ için özet ------------------------------------------------------
 
   snapshot() {
-    const r = Math.round;
+    const r = Math.round, fine = (v) => Math.round(v * 10) / 10; // konumlar onda bir hassasiyetle
     const events = this.events;
     this.events = [];
     return {
@@ -430,12 +430,12 @@ export class Arena {
       n: r(this.t * 1000),
       R: r(this.radius),
       p: this.alive().map((p) => [
-        p.id, r(p.x), r(p.y), r(radius(p)),
+        p.id, fine(p.x), fine(p.y), r(radius(p)),
         (p.ice > 0 ? F_ICE : 0) | (p.reverse > 0 ? F_REVERSE : 0)
           | (p.boost > 0 ? F_BOOST : 0) | (p.dashT > 0 ? F_DASH : 0),
         Math.max(0, r((p.dashCd / DASH_COOLDOWN) * 100)),
       ]),
-      d: this.decoys.map((d) => [d.id, d.owner, r(d.x), r(d.y), r(radius(d))]),
+      d: this.decoys.map((d) => [d.id, d.owner, fine(d.x), fine(d.y), r(radius(d))]),
       b: this.bombs.map((b) => [b.id, r(b.x), r(b.y), r((b.at - this.t) * 1000)]),
       e: events,
     };

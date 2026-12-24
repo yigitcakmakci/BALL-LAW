@@ -12,7 +12,7 @@ function table(names, options) {
   const people = names.map((n) => {
     const p = room.addPlayer(n);
     p.view = null; p.toasts = [];
-    p.send = (d) => { const m = JSON.parse(d); if (m.t === 'room') { p.view = m; p.raw = d; } if (m.t === 'toast') p.toasts.push(m.text); };
+    p.send = (d) => { if (typeof d !== 'string') return; const m = JSON.parse(d); if (m.t === 'room') { p.view = m; p.raw = d; } if (m.t === 'toast') p.toasts.push(m.text); };
     return p;
   });
   return { room, people };

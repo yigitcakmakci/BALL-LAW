@@ -67,6 +67,8 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 #scores li { display: flex; align-items: center; gap: 9px; min-height: 40px; border-bottom: 1px solid #2f7263; font-size: 20px; }
 #scores b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 #scores strong { font-weight: 800; font-size: 24px; font-variant-numeric: tabular-nums; min-width: 1.2em; text-align: right; }
+#scores .ping { font-size: 15px; color: #b9d5cd; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#scores .ping.slow { color: var(--pembe); }
 #scores .me b { font-weight: 800; }
 #scores .out b { text-decoration: line-through; opacity: .65; }
 #scores .off { opacity: .45; }
@@ -251,6 +253,7 @@ input::placeholder { color: #6d7b79; opacity: 1; }
   #round { font-size: 19px; }
   #mute { font-size: 15px; min-height: 34px; padding: 0; }
   #scores li { min-height: 23px; font-size: 15px; gap: 6px; }
+  #scores .ping { font-size: 12px; }
   #scores strong { font-size: 17px; }
   #scores button { min-height: 22px; font-size: 13px; padding: 0 6px; }
   #scores .dot { width: 11px; height: 11px; }
@@ -289,6 +292,8 @@ input::placeholder { color: #6d7b79; opacity: 1; }
   #scores ol { display: flex; flex-wrap: wrap; gap: 2px 14px; }
   #scores li { border: 0; min-height: 26px; gap: 5px; font-size: 17px; }
   #scores strong { font-size: 19px; min-width: 0; }
+  #scores li:not(.me) .ping { display: none; }
+  #scores .ping { font-size: 13px; }
   #scores button { min-height: 28px; }
   #laws { padding: 4px 10px; align-self: end; width: 100%; max-height: 30dvh; }
   #laws h2 { display: none; }

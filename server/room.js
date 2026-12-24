@@ -1,6 +1,7 @@
 // Bir oda: oyuncular, turlar, kural seçimi ve puanlar.
 import { randomUUID } from 'node:crypto';
 import { APPEAL_COST, COLORS, GUESS_POINTS, MAX_PLAYERS, MAX_RULES, WHAT, WHO, ruleText } from '../public/shared.js';
+import { encode, withEvents } from '../public/wire.js';
 import { Arena, TICK } from './arena.js';
 
 const BOT_NAMES = ['Bot Nuri', 'Bot Şükran', 'Bot Cemal', 'Bot Perihan', 'Bot Rıza', 'Bot Müjgan', 'Bot Hilmi'];
@@ -60,7 +61,7 @@ export class Room {
   host() { return this.humans().find((p) => p.connected) ?? null; }
   find(id) { return this.players.find((p) => p.id === id); }
 
-  addPlayer(name, { bot = false, send = null, color = null } = {}) {
+  addPlayer(name, { bot = false, send = null, pace = null, color = null } = {}) {
     if (this.players.length >= MAX_PLAYERS) return null;
     let unique = name;
     for (let i = 2; this.players.some((p) => p.name === unique); i++) unique = `${name} ${i}`;
@@ -71,6 +72,8 @@ export class Room {
       color: this.freeColor(),
       bot,
       send,
+      pace, // bağlantısının kaldırdığı kare sıklığı
+      missed: [], // atlanan karelerde kalan olaylar
       connected: true,
       score: 0,
       wins: 0,
@@ -114,11 +117,13 @@ export class Room {
     if (bot) this.remove(bot);
   }
 
-  reconnect(token, send) {
+  reconnect(token, send, pace = null) {
     const p = this.players.find((q) => q.token === token);
     if (!p) return null;
     clearTimeout(p.dropTimer);
     p.send = send;
+    p.pace = pace;
+    p.missed = [];
     p.connected = true;
     this.sync();
     return p;
@@ -209,7 +214,7 @@ export class Room {
     });
     this.setPhase('countdown', this.newRule ? this.timing.countdownWithRule : this.timing.countdown, () => this.play());
     this.sync();
-    this.broadcast({ ...this.arena.snapshot(), still: true });
+    this.sendFrame({ ...this.arena.snapshot(), still: true });
   }
 
   play() {
@@ -222,13 +227,14 @@ export class Room {
   runLoop() {
     clearInterval(this.loop);
     const arena = this.arena;
-    let prev = performance.now(), acc = 0, sent = arena.tick, falls = 0;
+    let prev = performance.now(), acc = 0, sent = arena.tick, falls = 0, pingAt = prev + 1000;
     this.loop = setInterval(() => {
       const now = performance.now();
       acc = Math.min(acc + (now - prev) / 1000, 0.25);
       prev = now;
       while (acc >= TICK) { acc -= TICK; arena.step(); }
-      if (arena.tick > sent) { sent = arena.tick; this.broadcast(arena.snapshot(), true); }
+      if (arena.tick > sent) { sent = arena.tick; this.sendFrame(arena.snapshot()); }
+      if (now > pingAt) { pingAt = now + 2000; this.sharePings(); }
       if (arena.falls.length > falls) {
         for (const f of arena.falls.slice(falls)) this.scoreFall(f);
         falls = arena.falls.length;
@@ -575,9 +581,28 @@ export class Room {
 
   tell(p, text) { p.send?.(JSON.stringify({ t: 'toast', kind: 'report', text })); }
 
-  broadcast(msg, droppable = false) {
+  broadcast(msg) {
     const data = JSON.stringify(msg);
-    for (const p of this.players) p.send?.(data, droppable);
+    for (const p of this.players) p.send?.(data);
+  }
+
+  // Hattı yetişmeyen oyuncuya bazı kareler atlanır; o karelerin olayları bir sonrakine eklenir.
+  // Duran ilk kare turun başıdır, hiç atlanmaz.
+  sendFrame(snap) {
+    const body = encode(snap);
+    for (const p of this.players) {
+      if (!p.send) continue;
+      const events = snap.still || !p.missed.length ? snap.e : [...p.missed, ...snap.e];
+      if (p.pace && !snap.still && !p.pace.ready()) { p.missed = events.slice(-60); continue; }
+      p.missed = [];
+      p.send(withEvents(body, events));
+      p.pace?.sent();
+    }
+  }
+
+  sharePings() {
+    const p = this.players.filter((q) => q.connected && q.pace?.ping != null).map((q) => [q.id, Math.round(q.pace.ping)]);
+    if (p.length) this.broadcast({ t: 'ping', p });
   }
 }
 

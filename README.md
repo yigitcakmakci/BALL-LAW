@@ -17,6 +17,10 @@ Herkes rengini lobide seçer, bir rengi yalnızca bir kişi alabilir.
 - **Gizli madde:** Bazı yasaların kimi tetiklediği karalanır, yalnızca yazan bilir. Yasanın yanındaki "Tahmin et" ile her tur bir tahmin yapılır, ilk bilen 2 puan alır.
 - **Anayasa Mahkemesi:** Herkes maçta bir kez, başkasının yasasına "İtiraz et" ile dava açabilir. Oyu taraf olmayanlar verir (tarafsız insan yoksa botlar), 10 saniye sürer. Çoğunluk isterse yasa kalkar; yoksa davayı açan 2 puan kaybeder.
 
+## Ping
+
+Tur sırasında herkesin pingi puan tablosunda adının yanında yazar (telefonda yalnızca seninki). Hattı yetişmeyen oyuncuya kareler otomatik seyreltilir, böylece ping birikmez. Davet linki Cloudflare üzerinden dolaştığı için iyi bir hatta bile yaklaşık 100 ms görünür.
+
 ## Kontroller
 
 | | Bilgisayar | Telefon |
@@ -31,6 +35,7 @@ Herkes rengini lobide seçer, bir rengi yalnızca bir kişi alabilir.
 - `server/arena.js`: fizik ve kural etkileri. Yeni etki eklemek için `WHAT` içine kartı, `apply()` içine davranışını yaz
 - `server/room.js`: turlar, kart dağıtımı, puan, gizli madde, mahkeme, ihbar, süreler (`TIMING`)
 - `server/index.js`, `server/tunnel.js`: web sunucusu ve davet linki
+- `public/wire.js`, `server/pace.js`: karelerin sıkışık ağ biçimi ve oyuncunun hattına göre kare sıklığı
 - `public/main.js`, `public/render.js`: ekranlar ve çizim
 
 Testler: `npm test`

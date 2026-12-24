@@ -87,8 +87,11 @@ export class Renderer {
     if (this.late.length > 150) this.late.shift();
     this.offset = Math.min(...this.late);
     const spread = this.late.map((v) => v - this.offset).sort((a, b) => a - b)[Math.floor(this.late.length * 0.9)];
-    const want = Math.max(32, Math.min(140, spread + 20));
-    this.delay += (want - this.delay) * 0.04;
+    // Kareler seyrek geliyorsa iki kare arasını dolduracak kadar geriden gidilir
+    const back = Math.min(20, this.snaps.length - 1);
+    const gap = back > 0 ? (snap.n - this.snaps.at(-1 - back).n) / back : 17;
+    const want = Math.max(32, Math.min(180, spread + gap + 4));
+    this.delay += (want - this.delay) * Math.min(0.3, 0.04 * (gap / 17));
   }
 
   // Şu an gösterilecek konumlar

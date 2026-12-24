@@ -5,6 +5,7 @@ import { extname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { WebSocketServer } from 'ws';
+import { Pacer } from './pace.js';
 import { Room, cleanText } from './room.js';
 import { openTunnel } from './tunnel.js';
 
@@ -66,11 +67,8 @@ export function createGame({ roomOptions = {} } = {}) {
     ws.on('pong', () => { ws.alive = true; });
     ws.on('error', () => {});
 
-    const send = (data, droppable) => {
-      if (ws.readyState !== ws.OPEN) return;
-      if (droppable && ws.bufferedAmount > 32_000) return; // yavaş bağlantıda eski kareleri biriktirme
-      ws.send(data);
-    };
+    const pace = new Pacer();
+    const send = (data) => { if (ws.readyState === ws.OPEN) ws.send(data); };
     const fail = (text) => send(JSON.stringify({ t: 'error', text }));
 
     ws.on('message', (raw) => {
@@ -78,6 +76,7 @@ export function createGame({ roomOptions = {} } = {}) {
       let m;
       try { m = JSON.parse(raw); } catch { return; }
       if (!m || typeof m !== 'object') return;
+      if (m.t === 'a') return pace.ack(m.k, m.w);
       if (m.t === 'ping') return send(JSON.stringify({ t: 'pong', c: m.c }));
       if (player && m.t === 'leave') {
         const gone = player;
@@ -96,13 +95,13 @@ export function createGame({ roomOptions = {} } = {}) {
         const old = m.token && room.players.find((p) => p.token === m.token);
         if (old) {
           old.takeover?.();
-          player = room.reconnect(m.token, send);
+          player = room.reconnect(m.token, send, pace);
         }
       }
       if (!player) {
         const name = cleanText(m.name ?? '', 14);
         if (!name) { room = null; return fail('Önce adını yaz.'); }
-        player = room.addPlayer(name, { send, color: Number.isInteger(m.color) ? m.color : null });
+        player = room.addPlayer(name, { send, pace, color: Number.isInteger(m.color) ? m.color : null });
         if (!player) { room = null; return fail('Oda dolu (en fazla 8 kişi).'); }
       }
       const me = player;

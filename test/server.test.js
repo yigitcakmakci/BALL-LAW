@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { createGame, listen } from '../server/index.js';
 import { Room, cleanText } from '../server/room.js';
 import { URL_PATTERN, waitUntil } from '../server/tunnel.js';
+import { decode } from '../public/wire.js';
 
 const FAST = { countdown: 20, countdownWithRule: 20, roundEnd: 20, pick: 5000, pickBlank: 5000, botPick: 20 };
 
@@ -19,8 +20,8 @@ async function client(port, first) {
   const ws = new WebSocket(`ws://127.0.0.1:${port}`);
   const c = { ws, msgs: [], room: null, me: null, send: (m) => ws.send(JSON.stringify(m)) };
   const waiters = new Set();
-  ws.on('message', (d) => {
-    const m = JSON.parse(d);
+  ws.on('message', (d, binary) => {
+    const m = binary ? decode(d) : JSON.parse(d);
     if (m.t === 'room') c.room = m;
     if (m.t === 'joined') c.me = m;
     c.msgs.push(m);
@@ -99,7 +100,7 @@ test('ilk düşen kuralı seçer, kural yürürlüğe girer, sayfa yenileyen ger
 test('botlarla 10 turluk maç Anayasa ekranına ulaşır, 7 yasa sınırı korunur', () => {
   const states = [];
   const room = new Room('TEST', { rng: Math.random });
-  const host = room.addPlayer('Ayşe', { send: (d) => { const m = JSON.parse(d); if (m.t === 'room') states.push(m); } });
+  const host = room.addPlayer('Ayşe', { send: (d) => { if (typeof d !== 'string') return; const m = JSON.parse(d); if (m.t === 'room') states.push(m); } });
   for (let i = 0; i < 4; i++) room.addBot();
   // zamanı beklemeden akışı elle ilerlet
   room.setPhase = function (phase, ms, next) { this.phase = phase; this.next = next ?? null; };
@@ -125,7 +126,7 @@ test('boş kart yazılır ve iki ihbar ceza getirir', () => {
   const toasts = [];
   const room = new Room('TEST', { timing: FAST });
   const [a, b, c] = ['Ayşe', 'Barış', 'Can'].map((n) => room.addPlayer(n, { send: () => {} }));
-  a.send = (d) => { const m = JSON.parse(d); if (m.t === 'toast') toasts.push(m); };
+  a.send = (d) => { if (typeof d !== 'string') return; const m = JSON.parse(d); if (m.t === 'toast') toasts.push(m); };
   room.round = 1;
   c.score = 2;
   room.phase = 'picking';

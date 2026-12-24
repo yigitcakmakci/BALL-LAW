@@ -1,6 +1,7 @@
 import { APPEAL_COST, COLORS, GUESS_POINTS, MAX_PLAYERS, WHAT, WHO } from './shared.js';
 import { Renderer } from './render.js';
 import { setupInput } from './input.js';
+import { decode } from './wire.js';
 import { isMuted, play, setMuted, unlock } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -14,6 +15,7 @@ let retry = 0;
 let homeError = '';
 let lastDash = 0;
 let lastTick = 0;
+let pings = new Map(); // oyuncu -> ms
 let openLaw = null; // tahmin ve dava paneli açık olan yasa
 
 // Küçük yardımcı: metinler her zaman düz yazı olarak eklenir, HTML olarak yorumlanmaz.
@@ -37,8 +39,13 @@ function connect(first) {
   ws?.close();
   const sock = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
   ws = sock;
+  sock.binaryType = 'arraybuffer';
+  const count = receipts(sock);
   sock.onopen = () => { retry = 0; sock.send(JSON.stringify(first)); };
-  sock.onmessage = (e) => { if (sock === ws) receive(JSON.parse(e.data)); };
+  sock.onmessage = (e) => { 
+    if (sock !== ws) return;
+    if (typeof e.data === 'string') receive(JSON.parse(e.data)); else { count(); renderer.push(decode(e.data)); }
+  };
   sock.onclose = (e) => {
     if (sock !== ws) return;
     if (e.code === 4001) { leave('Oyun başka bir sekmede açıldı.'); return; }
@@ -46,6 +53,23 @@ function connect(first) {
     document.body.classList.add('offline');
     if (++retry > 20) { leave('Bağlantı koptu.'); return; }
     setTimeout(() => connect({ t: 'join', code: me.code, token: me.token, name: savedName() }), Math.min(400 * retry, 3000));
+  };
+}
+
+// Sunucuya kaç kare aldığımızı bildirir; hattımız yetişmiyorsa kareleri seyreltir.
+function receipts(sock) {
+  let got = 0, ackAt = 0, timer = null;
+  return () => {
+    got++;
+    const now = performance.now();
+    const ack = () => {
+      clearTimeout(timer);
+      timer = null;
+      ackAt = performance.now();
+      if (sock.readyState === WebSocket.OPEN) sock.send(JSON.stringify({ t: 'a', k: got, w: Math.round(ackAt - now) }));
+    };
+    clearTimeout(timer);
+    if (now - ackAt >= 100) ack(); else timer = setTimeout(ack, 250);
   };
 }
 
@@ -67,8 +91,7 @@ function leave(message = '') {
 }
 
 function receive(m) {
-  if (m.t === 's') renderer.push(m);
-  else if (m.t === 'joined') {
+  if (m.t === 'joined') {
     me = { id: m.id, token: m.token, code: m.code };
     sessionStorage.setItem('oda', JSON.stringify(me));
     history.replaceState(null, '', `?oda=${m.code}`);
@@ -79,7 +102,8 @@ function receive(m) {
     room = m;
     endsAt = m.left == null ? 0 : performance.now() + m.left;
     onRoom(prev);
-  } else if (m.t === 'toast') { toast(m.text, m.kind); if (m.kind === 'guilty') play('guilty'); if (m.kind === 'solved') play('win'); }
+  } else if (m.t === 'ping') { pings = new Map(m.p); renderPings(); }
+  else if (m.t === 'toast') { toast(m.text, m.kind); if (m.kind === 'guilty') play('guilty'); if (m.kind === 'solved') play('win'); }
   else if (m.t === 'error') leave(m.text);
 }
 
@@ -418,9 +442,18 @@ function renderScores() {
   const custom = room.rules.some((r) => r.custom);
   const rank = [...room.players].sort((a, b) => b.score - a.score || a.id - b.id);
   $('scores').replaceChildren(h('ol', {}, rank.map((p) => h('li', { class: [['playing', 'roundEnd'].includes(room.phase) && p.in && !p.alive && 'out', !p.on && 'off', p.id === me.id && 'me'].filter(Boolean).join(' ') },
-    dot(p.color), h('b', {}, p.name),
+    dot(p.color), h('b', {}, p.name), !p.bot && p.on && h('span', { class: 'ping', 'data-ping': p.id }),
     custom && !p.bot && p.id !== me.id && h('button', { type: 'button', onclick: () => send({ t: 'report', id: p.id }) }, 'İhbar et'),
     h('strong', {}, String(p.score))))));
+  renderPings();
+}
+
+function renderPings() {
+  for (const el of document.querySelectorAll('#scores [data-ping]')) {
+    const ms = pings.get(Number(el.dataset.ping));
+    el.textContent = ms == null ? '' : `${ms} ms`;
+    el.classList.toggle('slow', ms > 180);
+  }
 }
 
 function renderLaws() {
