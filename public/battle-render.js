@@ -39,13 +39,26 @@ export class BattleView extends Renderer {
     this.reset();
   }
 
-  // Tarayıcı bir efekti ilk gördüğünde ekran kartı için derler ve o sırada donar. Maç açılırken olmasın diye
-  // sahne lobideyken görünmeyen bir tuvalde, her seferinde bir adım çizilir. Her karede çağrılabilir.
-  rehearse(now) {
-    this.scenes ??= rehearsal(this);
-    if (!this.scenes.length || now < this.nextScene) return;
-    this.nextScene = now + 120;
-    this.ctx.drawImage(this.scenes.shift()(now), 0, 0, 1, 1); // tarayıcı tuvali ancak kullanılınca işler
+  // Provanın adımları: her harita önce boş, sonra dostu düşmanıyla
+  rehearsal() {
+    const mask = document.createElement('canvas');
+    const stunt = this.stunt({ map: null, mask, maskCtx: mask.getContext('2d'), seenShapes: new Map(), eye: { x: 0, y: 0 }, lean: { x: 0, y: 0 } });
+    const ball = { x: 0, y: 0, r: 26, flags: 0, a: 0, gun: 'pistol', hp: 60, cd: 0 };
+    const own = { ...ball, id: 1, vx: 0, vy: 0, dashCd: 0, heat: 0, jam: 0, reload: 0, flash: 0 };
+    const cast = { R: 300, t: ZONE_START, players: [{ ...ball, id: 1, who: 1 }, { ...ball, id: 2, who: 2, x: 90 }], decoys: [], bombs: [], bullets: [{ who: 2, x: 60, y: 40, a: 0 }], nades: [{ kind: 0, x: 40, y: 60 }], smokes: [[0, 120, 100, 1]] };
+    const play = (now, phase, s) => {
+      stunt.sample = () => s;
+      stunt.draw(now, 0.016, {
+        room: { phase, round: 1, players: [{ id: 1, name: 'A', color: 0, team: 0 }, { id: 2, name: 'B', color: 1, team: 1 }] },
+        meId: 1, pilot: { pose: () => s && { ...own }, shots: [] }, pointer: { x: 400, y: 200 },
+      });
+      return stunt.canvas;
+    };
+    return Object.keys(MAPS).flatMap((id) => [
+      () => { stunt.setMap(id); stunt.ctx.drawImage(stunt.ground, 0, 0); return stunt.canvas; },
+      (now) => play(now, 'buy', null),
+      (now) => { stunt.flash(0, 0, 200, 1, 1); return play(now, 'playing', cast); },
+    ]);
   }
 
   reset() {
@@ -457,32 +470,6 @@ export class BattleView extends Renderer {
       ctx.beginPath(); ctx.arc(pointer.x, pointer.y, 22, -Math.PI / 2, -Math.PI / 2 + TAU * f); ctx.stroke();
     }
   }
-}
-
-// Provanın adımları. Oynayan, asıl görünümün kendi tuvali ve durumu olan bir kopyasıdır; asıl görünüm değişmez.
-function rehearsal(view) {
-  const canvas = document.createElement('canvas'), ink = document.createElement('canvas'), mask = document.createElement('canvas');
-  const w = canvas.width = 640, h = canvas.height = 400, ctx = canvas.getContext('2d');
-  const stunt = Object.assign(Object.create(view), {
-    ctx, ink, inkCtx: ink.getContext('2d'), mask, maskCtx: mask.getContext('2d'), map: null, seenShapes: new Map(), w, h, dpr: 1,
-    box: { left: 0, top: 0, width: w, height: h }, view: { x: 0, y: 0, s: 1 }, cam: { x: 0, y: 0, vx: 0, vy: 0 }, eye: { x: 0, y: 0 }, lean: { x: 0, y: 0 },
-  });
-  const ball = { x: 0, y: 0, r: 26, flags: 0, a: 0, gun: 'pistol', hp: 60, cd: 0 };
-  const own = { ...ball, id: 1, vx: 0, vy: 0, dashCd: 0, heat: 0, jam: 0, reload: 0, flash: 0 };
-  const cast = { R: 300, t: ZONE_START, players: [{ ...ball, id: 1, who: 1 }, { ...ball, id: 2, who: 2, x: 90 }], decoys: [], bombs: [], bullets: [{ who: 2, x: 60, y: 40, a: 0 }], nades: [{ kind: 0, x: 40, y: 60 }], smokes: [[0, 120, 100, 1]] };
-  const play = (now, phase, s) => {
-    stunt.sample = () => s;
-    stunt.draw(now, 0.016, {
-      room: { phase, round: 1, players: [{ id: 1, name: 'A', color: 0, team: 0 }, { id: 2, name: 'B', color: 1, team: 1 }] },
-      meId: 1, pilot: { pose: () => s && { ...own }, shots: [] }, pointer: { x: 400, y: 200 },
-    });
-    return canvas;
-  };
-  return Object.keys(MAPS).flatMap((id) => [
-    () => { stunt.setMap(id); ctx.drawImage(stunt.ground, 0, 0); return canvas; },
-    (now) => play(now, 'buy', null),
-    (now) => { stunt.flash(0, 0, 200, 1, 1); return play(now, 'playing', cast); },
-  ]);
 }
 
 // Büyük kutulara soldan sağa harf, yukarıdan aşağı numara

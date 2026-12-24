@@ -2,7 +2,9 @@
 // Tünel, verilen her şeyi bu bilgisayarda hemen teslim alır; hat yetmezse kareler uzakta birikir ve ping
 // durmadan yükselir. Bunu ancak oyuncunun "şu kadar kare aldım" onayından anlarız.
 const SLACK = 70; // ms: en iyi pingin bu kadar üstü birikme sayılır
-const HOLD = 110; // ms: onay en iyi pingden bu kadar fazla gecikirse yeni kare gönderilmez
+// ms: onay en iyi pingden bu kadar fazla gecikirse yeni kare gönderilmez. Tarayıcının onay aralığından (wire.js,
+// ACK_EVERY) çok daha uzun olmalı: yakın olursa ufacık bir gecikme akışı keser ve oyun donar.
+const HOLD = 150;
 const MAX_STEP = 4; // en kötü 4 karede bir: saniyede 15
 
 export class Pacer {

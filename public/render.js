@@ -4,6 +4,7 @@ import {
 } from './shared.js';
 import { SHAPES, edgeRings, outline, seals } from './shapes.js';
 import { newer } from './wire.js';
+import { stamp } from './stamps.js';
 import { Crowd } from './crowd.js';
 import { drawHall } from './night.js';
 import { SLOGANS, drawGround, paperBoat, paperHull, seatOf, strawRope } from './scenery.js';
@@ -55,6 +56,43 @@ export class Renderer {
     this.frost = []; // yerdeki buz lekeleri: { x, y, until }
     this.turn(0);
     this.inkCtx.clearRect(-INK_R, -INK_R, INK_R * 2, INK_R * 2);
+  }
+
+  // Tarayıcı bir efekti ilk gördüğünde ekran kartı için derler ve o sırada donar. Oyunda olmasın diye sahneler
+  // lobideyken görünmeyen bir tuvalde, her seferinde bir adım çizilir. Her karede çağrılabilir.
+  rehearse(now) {
+    this.scenes ??= this.rehearsal();
+    if (!this.scenes.length || now < this.nextScene) return;
+    this.nextScene = now + 120;
+    this.ctx.drawImage(this.scenes.shift()(now), 0, 0, 1, 1); // tarayıcı tuvali ancak kullanılınca işler
+  }
+
+  // Provada oynayan: bu görünümün kendi tuvali ve durumu olan bir kopyası; asıl görünüm değişmez
+  stunt(extra) {
+    const canvas = document.createElement('canvas'), ink = document.createElement('canvas');
+    const w = canvas.width = 640, h = canvas.height = 400;
+    ink.width = ink.height = INK_R * 2;
+    const s = Object.assign(Object.create(this), {
+      canvas, ctx: canvas.getContext('2d'), ink, inkCtx: ink.getContext('2d'), w, h, dpr: 1, onEvent() {},
+      box: { left: 0, top: 0, width: w, height: h }, view: { x: 0, y: 0, s: 1 }, cam: { x: 0, y: 0, vx: 0, vy: 0 },
+    }, extra);
+    s.reset();
+    return s;
+  }
+
+  // Provanın adımları: her arena, bütün işaretler ve çarpışma, patlama, düşme gibi olaylarla
+  rehearsal() {
+    const s = this.stunt({ crowd: new Crowd(6, 2) });
+    const flags = [F_ICE | F_SHIELD, F_BOOST, F_HIDE, F_REVERSE], players = flags.map((_, i) => ({ id: i + 1, name: 'A', color: i, in: true, alive: true }));
+    const snap = { n: 0, pm: new Map(players.map((p) => [p.id, [p.id, p.id * 60, 0]])) };
+    const events = [['h', 0, 0, 1200, 1, 2], ['x', 60, 0], ['w', 1, 2, 0, 0, 60, 0], ['g', 1, 0, 0], ['z', 0, 40, 9000], ['k', 1, 0, 0], ['v', 0, 0, 1], ['f', 4, 200, 0, 1, 0, 90, 0], ['r', 1, 1, 'pull', 2]];
+    s.sample = () => ({ t: 0, clock: 0, R: 400, players: players.map((p, i) => ({ id: p.id, who: p.id, x: p.id * 60, y: 0, r: 27, flags: flags[i], cd: 40 })), decoys: [], bombs: [[1, 0, 90, 700]], ropes: [[1, 2]] });
+    return Object.keys(SHAPES).flatMap((shape) => ['playing', 'roundEnd'].map((phase) => (now) => {
+      if (phase === 'playing') for (const e of events) s.event(e, snap);
+      s.crowd.heat = 1;
+      s.draw(now, 0.05, { room: { phase, round: 1, rounds: 2, players, rules: [{ who: 'edge' }, { who: 'center' }], arena: { shape, spin: shape === 'spin' ? 0.5 : 0 } }, meId: 1 });
+      return s.canvas;
+    }));
   }
 
   // Dönen zeminin açısı. Mürekkep hep zemine göre doğru yere damlar.
@@ -379,35 +417,21 @@ export class Renderer {
     ctx.translate(x, 0);
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(0, 0, R - 44, 0, TAU); ctx.stroke();
-    ctx.fillStyle = color;
-    ctx.font = `800 25px ${FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    // Yazının harfleri yan yana, 32x40'lık kutularda
+    const sheet = stamp(ctx, `mühür|${unit}|${color}`, unit.length * 32, 40, (c) => {
+      c.fillStyle = color;
+      c.font = `800 25px ${FONT}`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      for (let i = 0; i < unit.length; i++) c.fillText(unit[i], i * 32 + 16, 20);
+    });
+    const cell = sheet.width / unit.length;
     ctx.rotate(this.angle);
-    // Dönen arenada her harf her karede yeni açıyla yazılırdı ve kare hızını yarıya indirirdi; orada hazır resmi basılır
-    const sheet = this.shape === 'spin' ? this.lettersOf(unit, color) : null;
     for (let i = 0; i < text.length; i++) {
-      if (sheet) ctx.drawImage(sheet, (i % unit.length) * 96, 0, 96, 120, -16, -r - 20, 32, 40);
-      else ctx.fillText(text[i], 0, -r);
+      ctx.drawImage(sheet, (i % unit.length) * cell, 0, cell, sheet.height, -16, -r - 20, 32, 40);
       ctx.rotate(da);
     }
     ctx.restore();
-  }
-
-  // Yazının harfleri yan yana, üç kat büyük. Yazı tipi sonradan yüklenirse yeniden çizilir.
-  lettersOf(unit, color) {
-    const key = `${unit}${color}${document.fonts.check(`800 25px ${FONT}`)}`;
-    if (this.letters?.key === key) return this.letters.sheet;
-    const sheet = document.createElement('canvas'), c = sheet.getContext('2d');
-    sheet.width = unit.length * 96; sheet.height = 120;
-    c.scale(3, 3);
-    c.fillStyle = color;
-    c.font = `800 25px ${FONT}`;
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    for (let i = 0; i < unit.length; i++) c.fillText(unit[i], i * 32 + 16, 20);
-    this.letters = { key, sheet };
-    return sheet;
   }
 
   // Zeminin döndüğünü ve hangi yöne döndüğünü gösteren oklar
@@ -568,17 +592,21 @@ export class Renderer {
     ctx.restore();
   }
 
+  // px: ekrandaki boyu. Kamera ölçeği dışında, tam sayı boyda yazılır; yoksa yakınlaşırken her karede yeniden üretilir.
   label(text, x, y, px, fill, weight = 600) {
-    const { ctx } = this;
-    ctx.font = `${weight} ${px / this.view.s}px ${FONT}`;
+    const { ctx, view, cam, dpr } = this;
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, dpr * (view.x + cam.x + x * view.s), dpr * (view.y + cam.y + y * view.s));
+    ctx.font = `${weight} ${Math.round(px)}px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = 4 / this.view.s;
+    ctx.lineWidth = 4;
     ctx.strokeStyle = this.tone.halo;
-    ctx.strokeText(text, x, y);
+    ctx.strokeText(text, 0, 0);
     ctx.fillStyle = fill;
-    ctx.fillText(text, x, y);
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
   }
 
   drawName(p, name, mine) {

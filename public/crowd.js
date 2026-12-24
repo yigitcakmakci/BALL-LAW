@@ -1,5 +1,7 @@
 // Seyirciler: kâğıt renkli küçük insanlar. Her biri bir oyuncuyu tutar, onun renginde atkı takar.
 // Çarpışma, çarpışma yerinden dalga gibi yayılır; arka arkaya çarpışmalar bütün tribünü ısıtır (heat).
+import { stamp } from './stamps.js';
+
 const PAPER = '#f3f6f5', INK = '#1c2430';
 const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif';
 const TAU = Math.PI * 2;
@@ -287,16 +289,20 @@ function drawHat(ctx, f, hy) {
 }
 
 function drawBanner(ctx, text, y, tilt) {
+  ctx.font = `800 25px ${FONT}`;
+  const w = ctx.measureText(text).width + 27, h = 39;
+  const sheet = stamp(ctx, `pankart|${text}`, w, h, (c) => {
+    c.fillStyle = INK; c.fillRect(0, 0, w, h);
+    c.fillStyle = PAPER; c.fillRect(2.5, 2.5, w - 5, h - 5);
+    c.fillStyle = INK;
+    c.font = `800 25px ${FONT}`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(text, w / 2, 21);
+  });
   ctx.save();
   ctx.translate(0, y);
   ctx.rotate(tilt);
-  ctx.font = `800 25px ${FONT}`;
-  const w = ctx.measureText(text).width + 22;
-  ctx.fillStyle = INK; ctx.fillRect(-w / 2 - 2.5, -19.5, w + 5, 39);
-  ctx.fillStyle = PAPER; ctx.fillRect(-w / 2, -17, w, 34);
-  ctx.fillStyle = INK;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, 0, 1.5);
+  ctx.drawImage(sheet, -w / 2, -h / 2, w, h);
   ctx.restore();
 }

@@ -5,7 +5,7 @@ import { createPvp } from './pvp-client.js';
 import { dot, h } from './dom.js';
 import { Renderer } from './render.js';
 import { setupInput, stickPad } from './input.js';
-import { decode, frameId, newer } from './wire.js';
+import { decode, receipts } from './wire.js';
 import { directLink } from './direct.js';
 import { canCopy, copyImage, saveImage, today } from './gazette.js';
 import { SHAPES } from './shapes.js';
@@ -51,27 +51,17 @@ function connect(first) {
   };
 }
 
-// Sunucuya aldığımız en yeni kareyi bildirir; hattımız yetişmiyorsa kareleri seyreltir.
-let newest = null, ackAt = 0, ackTimer = null;
-function acknowledge(frame) {
-  if (newest && !newer(frame, newest)) return;
-  newest = frame;
-  const got = performance.now();
-  const ack = () => { ackAt = performance.now(); send({ t: 'a', k: frameId(frame), w: Math.round(ackAt - got) }); };
-  clearTimeout(ackTimer);
-  if (got - ackAt >= 100) ack(); else ackTimer = setTimeout(ack, 250);
-}
-
 // Hem tünelden hem doğrudan yoldan gelen mesajlar buraya düşer
 function incoming(data) {
   if (typeof data === 'string') return receive(JSON.parse(data));
   const frame = decode(data);
-  acknowledge(frame);
+  acks.got(frame);
   if (frame.battle) pvp.frame(frame); else renderer.push(frame);
 }
 
 const viaTunnel = (m) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
 const send = (m) => { if (!direct?.send(JSON.stringify(m))) viaTunnel(m); };
+const acks = receipts((k, w) => send({ t: 'a', k, w }));
 const steer = () => pvp.active() || send({ t: 'in', x: heading[0], y: heading[1], s: ++moves });
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 const savedName = () => localStorage.getItem('ad') ?? '';
@@ -98,7 +88,8 @@ function receive(m) {
     sessionStorage.setItem('oda', JSON.stringify(me));
     history.replaceState(null, '', `?oda=${m.code}`);
     document.body.classList.remove('offline');
-    renderer.tour = newest = null;
+    renderer.tour = null;
+    acks.reset();
     pvp.reset();
     direct?.close();
     direct = isLocal ? null : directLink({ signal: (s) => viaTunnel({ t: 'rtc', ...s }), message: incoming });
@@ -173,7 +164,7 @@ function frame(now) {
     renderer.draw(now, dt, { room, meId: me?.id });
     tickTimers(now);
   } else renderer.draw(now, dt, { room: null, meId: null, guests: room?.players ?? [], party: room?.phase === 'final', dark: room?.mode === 'pvp' });
-  if (room?.phase === 'lobby' && room.mode === 'pvp') pvp.rehearse(now);
+  if (!room || room.phase === 'lobby') { if (room?.mode === 'pvp') pvp.rehearse(now); else renderer.rehearse(now); }
   score();
   requestAnimationFrame(frame);
 }

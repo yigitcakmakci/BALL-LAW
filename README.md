@@ -104,6 +104,7 @@ PvP Arena:
 - `public/main.js`, `public/render.js`: ekranlar ve çizim
 - `public/crowd.js`, `public/scenery.js`: SUMO'nun seyircileri ve arenaların çevresi
 - `public/night.js`: PvP haritalarının zemini, duvarları, ışığı ve havası
+- `public/stamps.js`: kamera yaklaşırken yavaşlatmasın diye resim olarak hazır tutulan yazılar
 - `public/instruments.js`, `public/music.js`: çalgılar ve besteler; hepsi kodla üretilir, ses dosyası yoktur
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik düğmesi
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`python -m http.server 3140` ile açılır, oyunun kodunu kullanır)

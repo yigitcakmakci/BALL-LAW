@@ -77,3 +77,21 @@ export function decode(data) {
 }
 
 const eventsAt = (v, o) => (o < v.byteLength ? JSON.parse(text.out.decode(new Uint8Array(v.buffer, v.byteOffset + o, v.byteLength - o))) : []);
+
+// Sunucuya alınan en yeni kareyi bildirir; sunucu buna bakıp hattı yetişmeyene kareleri seyreltir.
+// Yeni kare gelmezse onay hemen gider, yoksa iki taraf birbirini bekler ve oyun donar.
+const ACK_EVERY = 50, ACK_IDLE = 40; // ms
+export function receipts(send) {
+  let newest = null, at = -Infinity, timer = null;
+  return {
+    got(frame) {
+      if (newest && !newer(frame, newest)) return;
+      newest = frame;
+      const got = performance.now();
+      const ack = () => { at = performance.now(); send(frameId(frame), Math.round(at - got)); };
+      clearTimeout(timer);
+      if (got - at >= ACK_EVERY) ack(); else timer = setTimeout(ack, ACK_IDLE);
+    },
+    reset() { newest = null; },
+  };
+}

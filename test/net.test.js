@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Arena } from '../server/arena.js';
 import { Pacer } from '../server/pace.js';
 import { Room } from '../server/room.js';
-import { decode, encode, withEvents } from '../public/wire.js';
+import { decode, encode, frameId, receipts, withEvents } from '../public/wire.js';
 
 test('kare ikili biçime çevrilip aynen geri okunur', () => {
   const rules = [['dash', 'bomb'], ['hit', 'decoy'], ['edge', 'grow'], ['blasted', 'swap']].map(([who, what], id) => ({ id, who, what }));
@@ -72,6 +72,25 @@ test('onay hiç gelmezse akış yavaşlar ama durmaz, uydurma onay sayılmaz', (
   const before = pacer.flight.length;
   pacer.ack(3, 'x');
   assert.equal(pacer.flight.length, before - 3, 'eski kareler de yoldan düşer');
+});
+
+test('ufak duraklamalar akışı kesmez: sunucu ile tarayıcı birbirini beklemez', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let now = 0, seed = 7;
+  t.mock.method(performance, 'now', () => now);
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pacer = new Pacer(), down = [], up = [], tab = receipts((k, w) => up.push({ at: now + 2, k, w }));
+  let n = 0, next = 0, block = 0, last = 0, worst = 0;
+  for (now = 1; now < 180_000; now++) {
+    t.mock.timers.tick(1);
+    if (rnd() < 0.0005) block = now + 15 + rnd() * 45; // tarayıcı bir an takılır
+    while (up.length && up[0].at <= now) { const a = up.shift(); pacer.ack(a.k, a.w); }
+    if (now >= next) { next += 1000 / 60; if (pacer.ready()) { const f = { tour: 1, n: ++n }; pacer.sent(frameId(f)); down.push({ at: now + 2, f }); } }
+    if (now < block) continue;
+    while (down.length && down[0].at <= now) { tab.got(down.shift().f); if (last) worst = Math.max(worst, now - last); last = now; }
+  }
+  assert.ok(worst < 90, `en uzun ${worst} ms kare gelmedi`);
+  assert.ok(n > 180 * 59, `${n} kare`);
 });
 
 test('atlanan karelerin olayları kaybolmaz', () => {
