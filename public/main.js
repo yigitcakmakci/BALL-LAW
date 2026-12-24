@@ -3,6 +3,7 @@ import { Renderer } from './render.js';
 import { setupInput } from './input.js';
 import { decode, frameId, newer } from './wire.js';
 import { directLink } from './direct.js';
+import { SHAPES } from './shapes.js';
 import { isMuted, play, setMuted, unlock } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -609,6 +610,7 @@ function renderBanner() {
     banner.replaceChildren(
       ...(newRule ? [h('div', { class: 'slip' }, h('span', {}, `${newRule.ownerName} Yasası${newRule.bribe ? `, ${newRule.bribe.name} ${newRule.bribe.points} puan ödedi` : ''}`), h('b', {}, lawText(newRule)), h('i', {}, newRule.secret ? 'Gizli madde' : 'Kabul edildi'))] : []),
       ...(room.round === room.rounds ? [h('p', { class: 'finale' }, 'Final turu: bütün etkiler iki kat')] : []),
+      ...(SHAPES[room.arena?.shape]?.name ? [h('p', { class: 'finale' }, SHAPES[room.arena.shape].name)] : []),
       h('div', { id: 'count' }));
   } else if (room.phase === 'roundEnd') {
     banner.replaceChildren(h('div', { class: 'slip result' },

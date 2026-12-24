@@ -1,8 +1,9 @@
 // Tek bir turun simülasyonu. Ağdan ve odadan habersizdir, bu yüzden tek başına test edilebilir.
 import {
-  ARENA_R, BOMB_R, CENTER_ZONE, EDGE_ZONE, FROST_R, MAX_CHAIN, ROUND_LIMIT, arenaRadius,
+  ARENA_R, BOMB_R, FROST_R, MAX_CHAIN, ROUND_LIMIT, arenaRadius,
   F_BOOST, F_DASH, F_HIDE, F_ICE, F_REVERSE, F_SHIELD,
 } from '../public/shared.js';
+import { SHAPES, margin, onBridge, refuge, route, startAt } from '../public/shapes.js';
 
 export const TICK = 1 / 60;
 
@@ -24,18 +25,21 @@ const ROPE_LENGTH = 120; // ip bu boya kadar toplanır
 const ROPE_REEL = 260; // saniyede bu kadar kısalır
 const MAX_FROST = 80;
 const FROST_LIFE = 5;
+const SPIN = 0.55; // dönen arenanın hızı, radyan/saniye
 
 const len = (x, y) => Math.hypot(x, y);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class Arena {
-  constructor({ players, rules = [], power = 1, rng = Math.random }) {
+  constructor({ players, rules = [], power = 1, shape = 'disc', rng = Math.random }) {
     this.rng = rng;
     this.rules = rules;
     this.power = power; // finalde 2
+    this.shape = shape;
+    this.spin = shape === 'spin' ? (rng() < 0.5 ? -SPIN : SPIN) : 0;
     this.t = 0;
     this.tick = 0;
-    this.radius = ARENA_R;
+    this.radius = ARENA_R * SHAPES[shape].size;
     this.over = false;
     this.order = []; // elenme sırası, kazanan en sonda
     this.falls = []; // { id, killer, rule, at }
@@ -50,11 +54,11 @@ export class Arena {
 
     const turn = rng() * Math.PI * 2;
     this.players = players.map((p, i) => {
-      const a = turn + (i / players.length) * Math.PI * 2;
+      const { x, y } = startAt(shape, i, players.length, turn, this.radius);
+      const home = shape === 'ring' ? { x: 0, y: 0 } : refuge(shape, x, y, this.radius), d = len(home.x - x, home.y - y);
       return makeBody({
         id: p.id, bot: !!p.bot, leader: !!p.leader, last: !!p.last,
-        x: Math.cos(a) * 300, y: Math.sin(a) * 300,
-        fx: -Math.cos(a), fy: -Math.sin(a),
+        x, y, fx: (home.x - x) / d, fy: (home.y - y) / d,
       });
     });
     this.byId = new Map(this.players.map((p) => [p.id, p]));
@@ -98,14 +102,16 @@ export class Arena {
   // --- ana döngü --------------------------------------------------------
 
   alive() { return this.players.filter((p) => p.alive); }
+  margin(b) { return margin(this.shape, b.x, b.y, this.radius); } // boşluğa uzaklık
   bodies() { return [...this.alive(), ...this.decoys]; }
 
   step() {
     this.t += TICK;
     this.tick++;
-    if (!this.over) this.radius = arenaRadius(this.t);
+    if (!this.over) this.radius = arenaRadius(this.t) * SHAPES[this.shape].size;
 
     for (const b of this.bodies()) this.move(b);
+    if (this.spin) this.carry();
     this.pullRopes();
     this.collide();
     this.updateFrost();
@@ -118,6 +124,12 @@ export class Arena {
     }
   }
 
+  // Dönen zemin, üstünde duran bombaları ve buz izlerini de götürür
+  carry() {
+    const c = Math.cos(this.spin * TICK), s = Math.sin(this.spin * TICK);
+    for (const q of [...this.bombs, ...this.frost]) [q.x, q.y] = [q.x * c - q.y * s, q.x * s + q.y * c];
+  }
+
   move(b) {
     if (b.bot || b.decoy) this.think(b);
 
@@ -128,7 +140,8 @@ export class Arena {
 
     const speed = b.size ** -0.45 * (b.boost > 0 ? 1.3 : 1);
     const loose = b.slide > 0;
-    const accel = (ice ? 760 : ACCEL) * speed * (loose ? 0.35 : 1);
+    const { grip } = SHAPES[this.shape];
+    const accel = (ice ? 760 : ACCEL * grip) * speed * (loose ? 0.35 : 1);
     b.vx += dx * accel * TICK;
     b.vy += dy * accel * TICK;
 
@@ -142,9 +155,11 @@ export class Arena {
       if (!b.decoy) this.fire('dash', b);
     }
 
-    const k = Math.exp(-(ice ? 1.2 : loose ? 1.6 : DAMP) * TICK);
-    b.vx *= k;
-    b.vy *= k;
+    const k = Math.exp(-(ice ? 1.2 : (loose ? 1.6 : DAMP) * grip) * TICK);
+    // Sürtünme zemine göredir: dönen arena üstündekini sürükler, buzdaki daha az sürüklenir
+    const gx = -this.spin * b.y, gy = this.spin * b.x;
+    b.vx = gx + (b.vx - gx) * k;
+    b.vy = gy + (b.vy - gy) * k;
     const v = len(b.vx, b.vy);
     if (v > MAX_SPEED) { b.vx *= MAX_SPEED / v; b.vy *= MAX_SPEED / v; }
     b.x += b.vx * TICK;
@@ -301,29 +316,30 @@ export class Arena {
 
   updateDecoys() {
     this.decoys = this.decoys.filter((d) => {
-      if (d.until > this.t && len(d.x, d.y) <= this.radius) return true;
+      if (d.until > this.t && this.margin(d) >= 0) return true;
       this.events.push(['v', Math.round(d.x), Math.round(d.y), d.owner]);
       return false;
     });
   }
 
   checkTriggers() {
+    const { edge, center } = SHAPES[this.shape];
     for (const p of this.alive()) {
-      const idle = !p.ix && !p.iy && len(p.vx, p.vy) < 40;
+      const idle = !p.ix && !p.iy && len(p.vx + this.spin * p.y, p.vy - this.spin * p.x) < 40;
       p.stillT = idle ? p.stillT + TICK : 0;
       if (p.stillT >= 2) { p.stillT = 0; this.fire('still', p); }
 
-      const d = len(p.x, p.y);
-      if (!p.nearEdge && d > this.radius * EDGE_ZONE) {
+      const d = len(p.x, p.y), room = this.margin(p);
+      if (!p.nearEdge && room < this.radius * edge) {
         p.nearEdge = true;
         this.fire('edge', p);
-      } else if (p.nearEdge && d < this.radius * (EDGE_ZONE - 0.06)) {
+      } else if (p.nearEdge && room > this.radius * (edge + 0.06)) {
         p.nearEdge = false;
       }
-      if (!p.inCenter && d < this.radius * CENTER_ZONE) {
+      if (!p.inCenter && d < this.radius * center) {
         p.inCenter = true;
         this.fire('center', p);
-      } else if (p.inCenter && d > this.radius * (CENTER_ZONE + 0.05)) {
+      } else if (p.inCenter && d > this.radius * (center + 0.05)) {
         p.inCenter = false;
       }
     }
@@ -338,9 +354,9 @@ export class Arena {
 
   checkFalls() {
     const out = this.alive()
-      .map((p) => ({ p, d: len(p.x, p.y) }))
-      .filter(({ d }) => d > this.radius || this.t >= ROUND_LIMIT)
-      .sort((a, b) => b.d - a.d); // aynı anda düşenlerde merkeze yakın olan kazançlı
+      .map((p) => ({ p, room: this.margin(p) }))
+      .filter(({ room }) => room < 0 || this.t >= ROUND_LIMIT)
+      .sort((a, b) => a.room - b.room); // aynı anda düşenlerde zemine yakın olan kazançlı
     for (const { p } of out) {
       if (this.alive().length <= 1) break;
       this.eliminate(p);
@@ -502,11 +518,15 @@ export class Arena {
     b.thinkAt = this.t + 0.12 + this.rng() * 0.16;
     if (this.over) { b.ix = Math.cos(this.t * 5); b.iy = Math.sin(this.t * 5); return; }
 
-    const d = len(b.x, b.y);
+    const { shape, radius: R } = this;
+    const here = this.margin(b), ahead = b.ice > 0 ? 0.6 : 0.25;
+    const soon = { x: b.x + b.vx * ahead, y: b.y + b.vy * ahead };
+    const care = (SHAPES[shape].edge > 0.2 ? 0.28 : 0.14) * R;
+    const crossing = onBridge(shape, b.x, b.y, R) && onBridge(shape, 0, soon.y, R);
+    const safe = refuge(shape, b.x, b.y, R);
     let tx = 0, ty = 0;
-    const danger = d + Math.max(0, (b.x * b.vx + b.y * b.vy) / (d || 1)) * (b.ice > 0 ? 0.6 : 0.25);
-    if (danger > this.radius * 0.72) {
-      tx = -b.x; ty = -b.y;
+    if (!crossing && Math.min(here, this.margin(soon)) < care) {
+      tx = safe.x - b.x; ty = safe.y - b.y;
     } else {
       let best = null, bd = Infinity;
       for (const o of this.alive()) {
@@ -516,15 +536,16 @@ export class Arena {
         if (od < bd) { bd = od; best = o; }
       }
       if (best) {
-        tx = best.x - b.x; ty = best.y - b.y;
-        const outward = len(best.x, best.y) > d - 30;
-        if (bd < 190 && outward && this.rng() < 0.4) b.dashBuffer = 0.1;
+        const via = route(shape, b, best, R);
+        tx = via.x - b.x; ty = via.y - b.y;
+        const outward = this.margin(best) < here + 30;
+        if (bd < 190 && outward && via === best && this.rng() < 0.4) b.dashBuffer = 0.1;
       }
     }
     // hayattaki bombadan uzaklaş
     for (const m of this.bombs) {
       const md = len(b.x - m.x, b.y - m.y);
-      if (md < BOMB_R && d < this.radius * 0.7) { tx = b.x - m.x; ty = b.y - m.y; }
+      if (md < BOMB_R && here > care) { tx = b.x - m.x; ty = b.y - m.y; }
     }
     const a = Math.atan2(ty, tx) + (this.rng() - 0.5) * 0.9;
     const go = this.rng() < 0.93 ? 1 : 0;

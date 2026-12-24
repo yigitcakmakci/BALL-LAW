@@ -21,6 +21,14 @@ Yasa, bir sarı (kim) ve bir pembe (ne olur) karttan oluşur. 12'şer kart var, 
 - **Rüşvet:** Yasa yazılırken diğerleri bir karta dokunup "olsun" ya da "olmasın" diye en çok 3 puan teklif eder. Yazan yalnızca birini kabul edebilir; puan hemen geçer, yasa anlaşmaya uymak zorunda kalır. Yazan botsa en yüksek teklifi alır.
 - **Hayalet bahsi:** Düşen, turda bir kez sıradaki düşecek kişiye oynar. Bilirse 2 puan, yalnız iki kişi kaldıysa 1 puan alır. Düşüşten önceki son saniyede oynanan bahis sayılmaz, hak geri verilir.
 
+## Arenalar
+
+İlk tur düz arenada oynanır. Kalan turların yarısı kadarında farklı bir arena gelir, geri sayımda adı yazar:
+
+- **Ortası delik:** Dışarıdan da ortadan da düşülür.
+- **İki adalı:** Oyuncular iki adaya bölünür, aradaki köprü dardır. En az 4 kişi gerekir.
+- **Dönen:** Zemin üstündekileri, bombaları ve buz izlerini sürükler, dışa doğru savurur.
+
 ## Ping
 
 Davet linki Cloudflare üzerinden dolaşır ve tek başına yaklaşık 100 ms ping demektir. Bu yüzden link açıldıktan sonra her oyuncu, oyunu açan bilgisayara doğrudan bağlanmayı da dener (WebRTC). Olursa oyun oradan akar, olmazsa ya da koparsa linkten sürer.
@@ -42,6 +50,7 @@ Davet linki Cloudflare üzerinden dolaşır ve tek başına yaklaşık 100 ms pi
 ## Kod
 
 - `public/shared.js`: kartların metinleri ve arena ölçüleri
+- `public/shapes.js`: arena biçimleri; düşme sınırı ve çizim aynı yerden hesaplanır
 - `server/arena.js`: fizik ve kural etkileri. Yeni etki eklemek için `WHAT` içine kartı, `apply()` içine davranışını yaz
 - `server/room.js`: turlar, kart dağıtımı, puan, rüşvet, bahis, gizli madde, mahkeme, ihbar, süreler (`TIMING`)
 - `server/index.js`, `server/tunnel.js`: web sunucusu ve davet linki

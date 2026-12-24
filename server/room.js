@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { APPEAL_COST, BET_POINTS, BRIBE_MAX, COLORS, GUESS_POINTS, MAX_PLAYERS, MAX_RULES, WHAT, WHO, ruleText } from '../public/shared.js';
 import { encode, frameId, withEvents } from '../public/wire.js';
+import { SHAPES } from '../public/shapes.js';
 import { Arena, TICK } from './arena.js';
 
 const BOT_NAMES = ['Bot Nuri', 'Bot Şükran', 'Bot Cemal', 'Bot Perihan', 'Bot Rıza', 'Bot Müjgan', 'Bot Hilmi'];
@@ -26,6 +27,7 @@ const BLANK_CHANCE = 0.2;
 const SECRET_CHANCE = 0.4;
 const MAX_SECRETS = 2; // aynı anda çözülmemiş gizli madde
 const REPORT_WINDOW = 8000;
+const SPECIAL = 0.55; // ilk turdan sonrakilerin bu kadarı farklı arenada
 const BET_LEAD = 1; // saniye: düşmekte olana son anda oynanan bahis sayılmaz
 const BOT_BRIBE_CHANCE = 0.4;
 const BOT_BET_CHANCE = 0.5;
@@ -45,6 +47,7 @@ export class Room {
     this.rules = []; // yürürlükteki yasalar
     this.history = []; // kaldırılanlar dahil hepsi
     this.nextRuleId = 1;
+    this.shapes = []; // her turun arena biçimi
     this.pick = null;
     this.nextOfferId = 1;
     this.bets = new Map(); // hayalet -> { on, at, pays, won }
@@ -188,8 +191,17 @@ export class Room {
     this.last = null;
     this.cases = [];
     this.court = null;
+    this.shapes = this.drawShapes();
     for (const q of this.players) Object.assign(q, { score: 0, wins: 0, ownGoals: 0, appealed: false, guessRound: 0 });
     this.nextRound();
+  }
+
+  // İlk tur düz arenadır. Kalanlara farklı biçimler karışık dağıtılır, hepsinden en az bir tane çıkar.
+  drawShapes() {
+    const shuffle = (l) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(this.rng() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+    const rest = Math.max(0, this.rounds - 1), kinds = shuffle(Object.keys(SHAPES).filter((k) => k !== 'disc'));
+    const special = Math.round(rest * SPECIAL);
+    return ['disc', ...shuffle(Array.from({ length: rest }, (_, i) => (i < special ? kinds[i % kinds.length] : 'disc')))];
   }
 
   backToLobby(notice = null) {
@@ -219,11 +231,13 @@ export class Room {
     if (active.length < 2) return this.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
     const top = Math.max(...active.map((p) => p.score)), low = Math.min(...active.map((p) => p.score));
     this.bets.clear();
+    const shape = this.shapes[this.round - 1] ?? 'disc';
     this.tour = (this.tour + 1) % 256;
     this.arena = new Arena({
       players: active.map((p) => ({ id: p.id, bot: p.bot, leader: top > 0 && p.score === top, last: top > low && p.score === low })),
       rules: this.rules.filter((r) => r.who),
       power: this.round === this.rounds ? 2 : 1,
+      shape: active.length >= (SHAPES[shape].min ?? 0) ? shape : 'disc',
       rng: this.rng,
     });
     this.setPhase('countdown', this.newRule ? this.timing.countdownWithRule : this.timing.countdown, () => this.play());
@@ -686,6 +700,7 @@ export class Room {
         path: p.path?.() ?? null, appealed: p.appealed, guessed: p.guessRound === this.round,
         in: !!this.arena?.byId.has(p.id), alive: !!this.arena?.byId.get(p.id)?.alive, bet: bet(p.id),
       })),
+      arena: this.arena && { shape: this.arena.shape, spin: this.arena.spin },
       rules: this.rules.map(rule),
       newRule: this.newRule && rule(this.newRule),
       history: this.phase === 'final' ? this.history.map(rule) : null,

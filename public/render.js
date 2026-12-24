@@ -1,7 +1,8 @@
 // Arenayı çizer: sunucudan gelen kareleri yumuşatır, mürekkep izlerini ve efektleri ekler.
 import {
-  ARENA_R, BOMB_R, CENTER_ZONE, COLORS, EDGE_ZONE, F_BOOST, F_DASH, F_HIDE, F_ICE, F_REVERSE, F_SHIELD, FROST_R, WHAT,
+  ARENA_R, BOMB_R, COLORS, F_BOOST, F_DASH, F_HIDE, F_ICE, F_REVERSE, F_SHIELD, FROST_R, WHAT,
 } from './shared.js';
+import { SHAPES, edgeRings, outline, seals } from './shapes.js';
 import { newer } from './wire.js';
 
 const PAPER = '#f3f6f5';
@@ -10,6 +11,7 @@ const INK = '#1c2430';
 const GOLD = '#e3b400';
 const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif';
 const TAU = Math.PI * 2;
+const INK_R = 640; // mürekkep tuvali en büyük arenayı kaplar
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 export class Renderer {
@@ -19,9 +21,8 @@ export class Renderer {
     this.ctx = canvas.getContext('2d');
     this.onEvent = onEvent;
     this.ink = document.createElement('canvas');
-    this.ink.width = this.ink.height = ARENA_R * 2;
+    this.ink.width = this.ink.height = INK_R * 2;
     this.inkCtx = this.ink.getContext('2d');
-    this.inkCtx.translate(ARENA_R, ARENA_R);
     this.view = { x: 0, y: 0, s: 1 };
     this.zoom = ARENA_R * 1.1;
     this.tour = null; // çizilen karelerin arenası
@@ -44,7 +45,15 @@ export class Renderer {
     this.rings = [];
     this.bits = [];
     this.frost = []; // yerdeki buz lekeleri: { x, y, until }
-    this.inkCtx.clearRect(-ARENA_R, -ARENA_R, ARENA_R * 2, ARENA_R * 2);
+    this.turn(0);
+    this.inkCtx.clearRect(-INK_R, -INK_R, INK_R * 2, INK_R * 2);
+  }
+
+  // Dönen zeminin açısı. Mürekkep hep zemine göre doğru yere damlar.
+  turn(angle) {
+    this.angle = angle;
+    const c = Math.cos(angle), s = Math.sin(angle);
+    this.inkCtx.setTransform(c, -s, s, c, INK_R, INK_R);
   }
 
   // Bağlantı yolu değişti: gecikmeyi baştan ölç
@@ -128,6 +137,7 @@ export class Renderer {
     };
     return {
       t: next.n / 1000,
+      clock: (prev.n + span * f) / 1000,
       R: prev.R + (next.R - prev.R) * Math.min(f, 1),
       players: next.p.map((q) => { const [x, y, jump] = mix(prev.pm, q[0], q, 1); return { id: q[0], who: q[0], x, y, jump, r: q[3], flags: q[4], cd: q[5] }; }),
       decoys: next.d.map((q) => { const [x, y, jump] = mix(prev.dm, q[0], q, 2); return { id: q[0], who: q[1], x, y, jump, r: q[4], flags: 0, cd: 0, decoy: true }; }),
@@ -164,7 +174,8 @@ export class Renderer {
       const [, who, x, y] = e;
       this.rings.push({ x, y, from: 10, to: 150, color: this.color(who), life: 0.45, t: 0, w: 5 });
     } else if (type === 'z') {
-      this.frost.push({ x: e[1], y: e[2], until: snap.n + e[3] });
+      const a = -(this.spin ?? 0) * snap.n / 1000, c = Math.cos(a), q = Math.sin(a);
+      this.frost.push({ x: e[1] * c - e[2] * q, y: e[1] * q + e[2] * c, until: snap.n + e[3] });
     } else if (type === 'k') {
       this.rings.push({ x: e[2], y: e[3], from: 14, to: 95, color: GOLD, life: 0.35, t: 0, w: 10 });
       this.burst(e[2], e[3], GOLD, 10, 420);
@@ -235,11 +246,14 @@ export class Renderer {
     this.colors = new Map(room?.players.map((p) => [p.id, p.color]));
     const names = new Map(room?.players.map((p) => [p.id, p.name]));
     this.place(!!room);
+    this.shape = room?.arena?.shape ?? 'disc';
+    this.spin = room?.arena?.spin ?? 0;
     const s = room ? this.sample(now) : null;
     const R = s ? s.R : ARENA_R;
+    this.turn(s ? this.spin * s.clock : 0);
 
     // Arena küçüldükçe hafifçe yaklaş
-    const zoom = Math.max(R * 1.1, 330);
+    const zoom = Math.max(R * (this.shape === 'twin' ? 1.03 : 1.1), 330);
     this.zoom += (zoom - this.zoom) * Math.min(1, dt * 2);
     this.view.s = this.fit / this.zoom;
     this.moveCamera(dt);
@@ -249,11 +263,10 @@ export class Renderer {
     ctx.scale(this.view.s, this.view.s);
 
     this.drawFallers(dt);
-    if (R > 1) this.drawArena(R, room);
+    if (R > 1) this.drawArena(R, room, s ? s.t * 1000 : 0);
 
     if (s) {
       const bodies = [...s.decoys, ...s.players].sort((a, b) => a.y - b.y);
-      this.drawFrost(s.t * 1000);
       for (const b of s.bombs) this.drawBomb(b);
       this.drawRopes(s);
       for (const p of bodies) this.track(p, dt);
@@ -265,52 +278,89 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawArena(R, room) {
-    const { ctx } = this;
-    ctx.fillStyle = '#0c3a30';
-    ctx.beginPath(); ctx.arc(0, 26, R, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#b4c4c1';
-    ctx.beginPath(); ctx.arc(0, 14, R, 0, TAU); ctx.fill();
+  drawArena(R, room, t) {
+    const { ctx, shape, angle } = this;
+    const floor = (color, y) => {
+      ctx.save();
+      ctx.translate(0, y);
+      ctx.fillStyle = color;
+      ctx.beginPath(); outline(ctx, shape, R); ctx.fill();
+      ctx.restore();
+    };
+    floor('#0c3a30', 26);
+    floor('#b4c4c1', 14);
+    floor(PAPER, 0);
     ctx.save();
-    ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU);
-    ctx.fillStyle = PAPER;
-    ctx.fill();
-    ctx.clip();
-    ctx.drawImage(this.ink, -ARENA_R, -ARENA_R);
+    ctx.beginPath(); outline(ctx, shape, R); ctx.clip();
+    ctx.rotate(angle); // mürekkep ve buz, dönen zeminle birlikte döner
+    ctx.drawImage(this.ink, -INK_R, -INK_R);
+    this.drawFrost(t);
+    if (shape === 'spin') this.drawSpokes(R, room.arena.spin);
     ctx.restore();
 
     // Mühür çerçevesi
     ctx.strokeStyle = STAMP;
     ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.arc(0, 0, R - 6, 0, TAU); ctx.stroke();
-    if (R > 90) {
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(0, 0, R - 44, 0, TAU); ctx.stroke();
-      const round = room && (room.round === room.rounds ? 'FİNAL TURU ★ ' : `${room.round}. TUR ★ `);
-      const unit = `KAYBEDEN KURAL KOYAR ★ ${round ?? ''}`;
-      const r = R - 25, step = 15.5;
-      const count = Math.max(1, Math.floor((TAU * r) / (step * unit.length)));
-      const text = unit.repeat(count), da = TAU / text.length;
-      ctx.fillStyle = STAMP;
-      ctx.font = `800 25px ${FONT}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      for (let i = 0; i < text.length; i++) {
-        ctx.save();
-        ctx.rotate(i * da);
-        ctx.fillText(text[i], 0, -r);
-        ctx.restore();
-      }
-    }
+    ctx.beginPath(); outline(ctx, shape, R, -6); ctx.stroke();
+    for (const [x, r] of seals(shape, R)) if (r > 90) this.drawSeal(x, r, room);
+
     // Yere bağlı yasaların sınırları
+    ctx.save();
+    ctx.beginPath(); outline(ctx, shape, R); ctx.clip();
     ctx.setLineDash([16, 14]);
     ctx.lineWidth = 3;
     ctx.strokeStyle = '#c92a2a';
-    for (const [who, zone] of [['edge', EDGE_ZONE], ['center', CENTER_ZONE]]) {
+    const rings = { edge: () => edgeRings(shape, R), center: () => [[0, SHAPES[shape].center * R]] };
+    for (const who of Object.keys(rings)) {
       if (!room?.rules.some((r) => r.who === who)) continue;
-      ctx.beginPath(); ctx.arc(0, 0, R * zone, 0, TAU); ctx.stroke();
+      for (const [x, r] of rings[who]()) { ctx.beginPath(); ctx.arc(x, 0, Math.max(0, r), 0, TAU); ctx.stroke(); }
     }
-    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  // İnce iç çizgi ve çevresinde dönen yazı
+  drawSeal(x, R, room) {
+    const { ctx } = this;
+    const round = room && (room.round === room.rounds ? 'FİNAL TURU ★ ' : `${room.round}. TUR ★ `);
+    const unit = `KAYBEDEN KURAL KOYAR ★ ${round ?? ''}`;
+    const r = R - 25, step = 15.5;
+    const count = Math.max(1, Math.floor((TAU * r) / (step * unit.length)));
+    const text = unit.repeat(count), da = TAU / text.length;
+    ctx.save();
+    ctx.translate(x, 0);
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, R - 44, 0, TAU); ctx.stroke();
+    ctx.fillStyle = STAMP;
+    ctx.font = `800 25px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.rotate(this.angle);
+    for (let i = 0; i < text.length; i++) {
+      ctx.fillText(text[i], 0, -r);
+      ctx.rotate(da);
+    }
+    ctx.restore();
+  }
+
+  // Zeminin döndüğünü ve hangi yöne döndüğünü gösteren oklar
+  drawSpokes(R, spin) {
+    const { ctx } = this, dir = Math.sign(spin);
+    ctx.strokeStyle = 'rgba(75,43,160,.22)';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * TAU, end = a + dir * 0.9, r = R * 0.55;
+      const x = Math.cos(end) * r, y = Math.sin(end) * r;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, a, end, dir < 0);
+      for (const side of [-1, 1]) {
+        const b = end - dir * 0.16, q = r + side * R * 0.07;
+        ctx.moveTo(x, y);
+        ctx.lineTo(Math.cos(b) * q, Math.sin(b) * q);
+      }
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
   }
 
   // Lekeler tek şekil olarak boyanır, üst üste binenler koyulaşmaz

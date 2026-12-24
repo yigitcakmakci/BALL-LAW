@@ -46,8 +46,6 @@ export const BRIBE_MAX = 3; // tek teklifte en çok
 export const BET_POINTS = 2; // sıradaki düşeni bilen hayalete; iki kişi kaldıysa 1
 
 export const ARENA_R = 500;
-export const EDGE_ZONE = 0.78; // yarıçapın bu oranından sonrası "kenar"
-export const CENTER_ZONE = 0.22; // yarıçapın bu oranına kadar olan yer "orta"
 export const BOMB_R = 175;
 export const FROST_R = 34; // buz izindeki tek lekenin yarıçapı
 export const ROUND_LIMIT = 45;

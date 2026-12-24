@@ -8,7 +8,7 @@ const snap = (n, x, extra) => ({ t: 's', tour: 1, n, R: 500, p: [[1, x, 0, 27, 0
 
 function renderer() {
   const r = Object.create(Renderer.prototype);
-  Object.assign(r, { tour: null, event() {}, inkCtx: { clearRect() {} } });
+  Object.assign(r, { tour: null, event() {}, inkCtx: { clearRect() {}, setTransform() {} } });
   r.reset();
   return r;
 }
