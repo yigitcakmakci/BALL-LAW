@@ -64,6 +64,8 @@ Tribündeki her seyirci bir oyuncuyu tutar ve onun renginde atkı takar. Çarpı
 
 Müzik ilk tıklamada başlar. Lobide **Ses**, maçta sol üstteki **Müzik** (FERMAN'da **Ayarlar**) düğmesinden müzik ve efektler ayrı ayrı kısılır, müzik seti değiştirilir. İki set var: **Mahalle** (klarnet, darbuka, saz) ve **Voltaj** (elektro gitar, synth, elektronik davul). Seçim yalnızca kendi bilgisayarını etkiler. SUMO müziği tribün coştukça hızlanır ve her yasada bir çalgı daha katılır. PvP Arena'da çatışma başlayınca susar gibi olur, mürekkep daraldıkça gerilir. FERMAN'ın iki sette de kendi parçası vardır.
 
+Menülerde farenin üstüne geldiği düğme ses verir. PvP mağazasındaki her silahın, FERMAN'daki her askerin kendi sesi vardır; çatışma sırasında panolar susar. Efektlerle birlikte kısılır.
+
 ## Resmî Gazete
 
 Maç bitince manşet ve haberler çıkar: yılın rüşvetçisi, en ölümcül yasa, kan davası... Hepsi maçta tutulan sayılardan yazılır. "Görseli kopyala" ile sohbete yapıştırılır, "Görseli indir" ile PNG olarak kaydedilir.
@@ -128,6 +130,7 @@ FERMAN yalnızca fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükte
 - `public/night.js`: PvP haritalarının zemini, duvarları, ışığı ve havası
 - `public/stamps.js`: kamera yaklaşırken yavaşlatmasın diye resim olarak hazır tutulan yazılar
 - `public/instruments.js`, `public/music.js`, `public/voltaj.js`: çalgılar, Mahalle ve Voltaj setlerinin besteleri; hepsi kodla üretilir, ses dosyası yoktur
+- `public/sound.js`: efektler; `public/hover.js`: farenin üstüne geldiği düğmelerin sesi ve hangi düğmenin ne ses vereceği
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik ayarı
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`python -m http.server 3140` ile açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 - `ornekler/ferman.html`: FERMAN'ın bilgisayara karşı tek savaşlık, yasasız denemesi. Oyunun `public/ferman/` kodunu kullanır

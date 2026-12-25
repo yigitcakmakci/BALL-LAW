@@ -61,7 +61,7 @@ export function createFerman(app) {
   $('war').append(h('i', { id: 'fuse' }), bar, news, lot, dock, h('footer', { id: 'tray' }, vetsBox, h('div', { id: 'deck' }, troops, ranksBox)));
 
   const cards = SHOP.map((type) => {
-    const T = TROOPS[type], face = h('canvas'), card = h('button', { type: 'button', class: 'troop', 'aria-pressed': 'false' }, face, h('strong', {}, T.name), h('span', { class: 'price' }, `${T.price}₺, ${T.n} asker`), h('span', { class: 'good' }, T.good), h('span', { class: 'bad' }, T.bad));
+    const T = TROOPS[type], face = h('canvas'), card = h('button', { type: 'button', class: 'troop', key: `asker-${type}`, 'aria-pressed': 'false' }, face, h('strong', {}, T.name), h('span', { class: 'price' }, `${T.price}₺, ${T.n} asker`), h('span', { class: 'good' }, T.good), h('span', { class: 'bad' }, T.bad));
     card.addEventListener('click', () => { unlock(); said = ''; if (money() < T.price) return tell('Paran buna yetmiyor.'); moving = chosen = null; buying = buying === type ? null : type; refresh(); });
     // Karttan haritaya sürükleyip bırakmak da olur
     card.addEventListener('pointerdown', (e) => {

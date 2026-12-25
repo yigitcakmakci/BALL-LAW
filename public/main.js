@@ -4,6 +4,7 @@ import { TEAMS } from './pvp.js';
 import { createPvp } from './pvp-client.js';
 import { createFerman } from './ferman-client.js';
 import { createLobby, soundButton } from './lobby.js';
+import { HOVER, watchHover } from './hover.js';
 import { curtain, enact, iris, part, stamping } from './curtain.js';
 import { scene, secret, strip } from './art/cards.js';
 import { bench, token } from './art/lobby.js';
@@ -14,7 +15,7 @@ import { decode, receipts } from './wire.js';
 import { directLink } from './direct.js';
 import { canCopy, copyImage, saveImage, today } from './gazette.js';
 import { SHAPES } from './shapes.js';
-import { isMuted, play, setMuted, setSoundLevel, soundLevel, unlock } from './sound.js';
+import { addClips, isMuted, play, setMuted, setSoundLevel, soundLevel, unlock } from './sound.js';
 import { follow, isMusicOff, musicLevel, musicSet, setMusicLevel, setMusicOff, setMusicSet } from './soundtrack.js';
 import { LAW_BAND } from './music.js';
 
@@ -305,6 +306,8 @@ $('stage').addEventListener('pointerdown', (e) => {
 
 addEventListener('pointerdown', unlock);
 addEventListener('keydown', unlock);
+addClips(HOVER, { lazy: true });
+watchHover(play);
 $('mute').addEventListener('click', () => { setMuted(!isMuted()); renderAudio(); });
 $('music-on').addEventListener('click', () => { setMusicOff(!isMusicOff()); renderAudio(); });
 $('music-level').addEventListener('input', (e) => setMusicLevel(Number(e.target.value)));

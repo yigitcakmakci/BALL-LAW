@@ -96,15 +96,17 @@ const SOUNDS = {
 
 // Önceden hesaplanıp bellekten çalınan sesler. list: { ad: [saniye, doldur(d, aletler), kaç çeşit, güç, kaba] }
 // kaba: tizi olmayan sesler yarı sıklıkta hesaplanır, yarı sürede hazır olur
+// lazy: kısacık sesler sıraya girmez, ilk çalınışta hesaplanır
 const waiting = [];
-export function addClips(list) {
+export function addClips(list, { lazy = false } = {}) {
   const all = Object.entries(list).map(([name, [seconds, fill, kinds, vol, coarse]]) => {
     const ready = [];
-    SOUNDS[name] = (v = 1) => {
+    SOUNDS[name] = (v = 1, rate = 0.95 + Math.random() * 0.1) => {
+      if (lazy && ready.length < kinds) make();
       if (!ready.length) return;
       const s = ctx.createBufferSource(), g = ctx.createGain();
       s.buffer = ready[Math.floor(Math.random() * ready.length)];
-      s.playbackRate.value = 0.95 + Math.random() * 0.1;
+      s.playbackRate.value = rate;
       g.gain.value = vol * v;
       s.connect(g).connect(out);
       s.start();
@@ -119,7 +121,7 @@ export function addClips(list) {
     };
     return { make, kinds };
   });
-  for (let k = 0; all.some((x) => x.kinds > k); k++) waiting.push(...all.filter((x) => x.kinds > k).map((x) => x.make)); // önce her sesten birer tane
+  if (!lazy) for (let k = 0; all.some((x) => x.kinds > k); k++) waiting.push(...all.filter((x) => x.kinds > k).map((x) => x.make)); // önce her sesten birer tane
 }
 // Sıradakileri hazırlar. Her karede çağrılır, birkaç milisaniyeden uzun sürmez
 export function warmClips(ms = 2) {
@@ -131,10 +133,10 @@ export function warmClips(ms = 2) {
 // Müziğin ineceği düzey (1: hiç inmez)
 const DIP = { shot: () => 0.2, boom: () => 0.2, flash: () => 0.2, stamp: () => 0.5, fall: () => 0.55, hit: (p = 0.5) => 1 - 0.55 * p };
 
-export function play(name, arg) {
+export function play(name, ...args) {
   if (muted || !ctx || ctx.state !== 'running') return;
-  if (DIP[name]) loud(DIP[name](arg));
-  SOUNDS[name]?.(arg);
+  if (DIP[name]) loud(DIP[name](...args));
+  SOUNDS[name]?.(...args);
 }
 
 // Uzaktan ve yandan gelen ses. vol: 0..1, pan: -1 sol, 1 sağ
