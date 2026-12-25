@@ -129,6 +129,7 @@ function receive(m) {
     if (me) enter(m); // kimlik mesajından önce gelen ilk oda bilgisi atlanır; hemen ardından yenisi gelir
   } else if (m.t === 'plan') { if (room) ferman.plan(m); }
   else if (m.t === 'bid') { if (room) ferman.bids(m.bids); }
+  else if (m.t === 'mark') { if (room?.pvp) pvp.mark(m); else if (room?.ferman) ferman.mark(m); }
   else if (m.t === 'ping') { pings = new Map(m.p); renderPings(); }
   else if (m.t === 'toast') { toast(m.text, m.kind); if (m.kind === 'guilty') play('guilty'); if (m.kind === 'solved') play('win'); if (m.kind === 'coin') play('coin'); }
   else if (m.t === 'error') leave(m.text);
@@ -179,11 +180,14 @@ const opening = (m) => (m.evening ? { title: `${m.evening.no}. maç`, note: `${M
 // --- arena ------------------------------------------------------------------------
 
 const renderer = new Renderer($('arena'), $('stage'), { onEvent, onCheer: (p) => play('cheer', p) });
+const bearer = (id) => { const p = room?.players.find((q) => q.id === id); return { name: p?.name ?? '?', color: COLORS[p?.color ?? 7].hex }; };
 const pvp = createPvp({
+  face: bearer,
   room: () => room, me: () => me, send, toast, flashLaw, lawText: (r) => lawText(r), nameOf: (id) => nameOf(id), heading: () => heading,
   teamOf: (id) => room?.players.find((p) => p.id === id)?.team, reportButton: (p) => reportButton(p), pad: stickPad,
 });
 const ferman = createFerman({
+  face: bearer,
   room: () => room, me: () => me, send, toast, flashLaw, lawText: (r) => lawText(r), nameOf: (id) => nameOf(id), reportButton: (p) => reportButton(p),
   left: () => Math.max(0, endsAt - performance.now()), busy: stamping,
 });

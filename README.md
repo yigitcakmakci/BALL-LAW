@@ -22,6 +22,10 @@ Herkes rengini lobide kendi topuna tıklayıp seçer, bir rengi yalnızca bir ki
 
 SUMO ve PvP'de turu bitiren an, tur sonunda herkesin ekranında birkaç saniye yavaş çekimde bir daha oynar. Tur bir düşüşle değil süreyle bittiyse tekrar yoktur.
 
+## Takım işareti
+
+PvP ve FERMAN'da F tuşu ya da tekerleğe basmak, imlecin olduğu yere yalnızca kendi takımının gördüğü bir işaret koyar. İmleç görünen bir düşmanın üstündeyse işaret kırmızı olur; düşman yürürse işaret onu izlemez. Herkesin tek işareti olur, PvP'de 5, FERMAN'da 9 saniye sonra silinir. PvP'de düşen oyuncu işaret koyamaz. Botlar işaretlere bakmaz.
+
 ## Oyun gecesi
 
 Lobinin üstünden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosunda toplanır.
@@ -113,9 +117,10 @@ PvP Arena:
 | Şarjör | R (bitince kendiliğinden) | Bitince kendiliğinden |
 | Silah değiştir | 1, 2, Q ya da tekerlek | Silah tuşu |
 | El bombası, sis, flaş | 3, 4, 5 (sağ tuş eldeki ilkini atar) | Kendi tuşları |
+| Takım işareti | F ya da tekerleğe basmak | Yok |
 | Atıl (çarptığını yaralar) | Boşluk | Atıl tuşu |
 
-FERMAN yalnızca fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükten sürükleyip yol çiz. Bilgisayar ekranı için yapıldı.
+FERMAN fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükten sürükleyip yol çiz. Takım işareti burada da F ya da tekerlektir. Bilgisayar ekranı için yapıldı.
 
 ## Kod
 

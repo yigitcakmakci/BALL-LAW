@@ -1,5 +1,5 @@
 // PvP Arena'nın tarayıcı tarafı: öngörü, kontroller, mağaza, skor ve can göstergesi.
-import { F_HIDE } from './shared.js';
+import { F_HIDE, MARK } from './shared.js';
 import { MAPS, clear, loadMap } from './maps.js';
 import { LOOKS } from './night.js';
 import { dice, ware } from './art/lobby.js';
@@ -9,6 +9,7 @@ import { Pilot, battleInput } from './pilot.js';
 import { dot, h } from './dom.js';
 import { chooserOf } from './evening.js';
 import { play, playAt } from './sound.js';
+import { Marks } from './marks.js';
 
 const $ = (id) => document.getElementById(id);
 const LOW = 35; // can bunun altındayken uyarır
@@ -42,7 +43,22 @@ export function createPvp(app) {
   });
   const view = new BattleView($('arena'), $('stage'), { onEvent });
 
-  addEventListener('pointerdown', (e) => { if (live() && !pilot.me && !e.target.closest?.('button, a, input')) view.watch++; });
+  // --- takım işareti: F ya da orta tuş ---
+  const marks = new Marks(), canMark = () => active() && !!pilot.me && ['countdown', 'playing'].includes(app.room().phase);
+  function place(e) {
+    const at = input.state.pointer;
+    if (!at || !canMark()) return;
+    e.preventDefault();
+    const [x, y] = view.toWorld(at.x, at.y), team = mine()?.team;
+    // İmleç görünen bir düşmanın üstündeyse onu işaretler. Görünmez olan ele verilmez.
+    const foe = view.bodies.filter((b) => app.teamOf(b.who) !== team && !(b.flags & F_HIDE)).map((b) => ({ b, d: Math.hypot(b.x - x, b.y - y) })).sort((p, q) => p.d - q.d)[0];
+    const hit = foe?.d < 64;
+    app.send({ t: 'mark', x: hit ? foe.b.x : x, y: hit ? foe.b.y : y, foe: hit });
+  }
+  addEventListener('keydown', (e) => { if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input, textarea')) place(e); });
+  addEventListener('mousedown', (e) => { if (e.button === 1) place(e); });
+
+  addEventListener('pointerdown', (e) => { if (e.button !== 1 && live() && !pilot.me && !e.target.closest?.('button, a, input')) view.watch++; });
   for (const el of document.querySelectorAll('#touch [data-bit]')) {
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); input.press(Number(el.dataset.bit)); });
   }
@@ -172,7 +188,7 @@ export function createPvp(app) {
   const how = () => [
     ['Hareket', 'WASD', 'Sol altı sürükle'], ['Ateş', 'Fareyle nişan al, sol tuş', 'Sağ altı sürükle, sona itince ateş eder'],
     ['Şarjör', 'R (bitince kendiliğinden)', 'Bitince kendiliğinden'], ['Silah', '1, 2 ya da tekerlek', 'Silah tuşu'],
-    ['Bombalar', '3, 4, 5 ya da sağ tuş', 'Bomba tuşları'], ['Atıl', 'Boşluk; çarptığını yaralar', 'Atıl tuşu; çarptığını yaralar'],
+    ['Bombalar', '3, 4, 5 ya da sağ tuş', 'Bomba tuşları'], ['İşaret', 'F ya da tekerleğe bas; yalnızca takımın görür'], ['Atıl', 'Boşluk; çarptığını yaralar', 'Atıl tuşu; çarptığını yaralar'],
     ['Görüş', 'Yalnızca takımının gördüğü düşman görünür. Silah sesi yerini belli eder.'],
     ['Mürekkep', '50. saniyeden sonra kenarlardan basar, içinde kalan can kaybeder.'],
     ['Yasa', 'Turu kaybeden takımdan ilk düşen yazar, iki takımı da bağlar.'],
@@ -195,10 +211,15 @@ export function createPvp(app) {
       input.state.x = app.heading()[0]; input.state.y = app.heading()[1];
       pilot.update(dt, live(), view.bodies.filter((b) => b.id !== app.me()?.id && app.teamOf(b.who) !== mine()?.team));
       view.draw(now, dt, { room, meId: app.me()?.id, pilot, pointer: input.state.pointer ?? (matchMedia('(pointer: coarse)').matches ? null : { x: innerWidth / 2 + 100, y: innerHeight / 2 }) });
+      if (LIVE.includes(room.phase) || room.phase === 'countdown') {
+        const { x, y, s } = view.view, b = view.box;
+        if (!(pilot.me?.flash > 25)) marks.draw(view.ctx, now, { s, ox: x + view.cam.x, oy: y + view.cam.y, k: view.dpr, box: { left: b.left, top: b.top, right: b.left + b.width, bottom: b.top + b.height - 80 }, life: MARK.pvp, who: app.face });
+      } else marks.clear();
       renderKit();
       alarms(now);
     },
     rehearse: (now) => view.rehearse(now),
-    reset() { view.reset(); view.tour = null; pilot.clear(); pilot.tour = null; input.calm(); },
+    mark(m) { marks.add(m); playAt(m.foe ? 'beacon-foe' : 'beacon', { vol: 1, pan: from(m.x, m.y).pan }); },
+    reset() { marks.clear(); view.reset(); view.tour = null; pilot.clear(); pilot.tour = null; input.calm(); },
   };
 }

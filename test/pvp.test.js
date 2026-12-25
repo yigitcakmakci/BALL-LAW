@@ -10,12 +10,13 @@ function makeRoom(names, bots = 0) {
   room.setPhase = function (phase, ms, next) { this.phase = phase; this.pending = next ?? null; this.phaseEndsAt = null; };
   room.runLoop = () => {};
   const people = names.map((name) => {
-    const seat = { name, frames: [], toasts: [], view: null };
+    const seat = { name, frames: [], toasts: [], marks: [], view: null };
     seat.p = room.addPlayer(name, { send: (d) => {
       if (typeof d !== 'string') return seat.frames.push(decode(d));
       const m = JSON.parse(d);
       if (m.t === 'room') seat.view = m;
       if (m.t === 'toast') seat.toasts.push(m.text);
+      if (m.t === 'mark') seat.marks.push(m);
     } });
     seat.say = (m) => room.handle(seat.p, m);
     return seat;
@@ -149,5 +150,28 @@ test('takımı boşalan maç dengelenir, tek kişi kalınca lobiye döner', () =
   if (g.room.phase === 'playing') lose(g, 1 - a.p.team);
   for (let i = 0; i < 6 && g.room.phase !== 'lobby'; i++) { if (g.room.phase === 'picking') g.room.enactRandom(); else g.next(); }
   assert.equal(g.room.phase, 'lobby');
+  g.room.close();
+});
+
+test('takım işaretini yalnızca takım görür; düşen koyamaz, art arda basılamaz, harita dışına çıkmaz', () => {
+  const g = makeRoom(['Ayşe', 'Barış', 'Can', 'Ece']), [a, b, c, d] = g.people;
+  a.say({ t: 'mode', mode: 'pvp' });
+  g.people.forEach((s, i) => { s.p.team = i % 2; });
+  a.say({ t: 'mark', x: 0, y: 0 });
+  a.say({ t: 'start' });
+  a.say({ t: 'mark', x: 0, y: 0 });
+  assert.equal(a.marks.length, 0, 'lobide ve alışverişte işaret yok');
+  g.next(); g.next();
+  assert.equal(g.room.phase, 'playing');
+  a.say({ t: 'mark', x: 99999, y: -40.4, foe: true });
+  assert.deepEqual(c.marks, [{ t: 'mark', id: a.p.id, x: g.room.arena.map.w / 2, y: -40, foe: true }]);
+  assert.deepEqual([a.marks.length, b.marks.length, d.marks.length], [1, 0, 0]);
+  a.say({ t: 'mark', x: 1, y: 1 });
+  assert.equal(c.marks.length, 1, 'hemen ardından bir daha konmaz');
+  for (const m of [{ x: 'a', y: 1 }, { x: null, y: 2 }, {}]) b.say({ t: 'mark', ...m });
+  assert.equal(d.marks.length, 0);
+  g.room.arena.hurt(g.room.arena.byId.get(b.p.id), 9999, { how: 'zone' });
+  b.say({ t: 'mark', x: 1, y: 1 });
+  assert.equal(d.marks.length, 0, 'düşen işaret koyamaz');
   g.room.close();
 });

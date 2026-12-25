@@ -1,5 +1,6 @@
 // FERMAN'ın tarayıcı tarafı: ihale, ordu kurma, yol çizme, savaşı izleyip ulakla emir ve kese gönderme.
-import { COLORS } from './shared.js';
+import { COLORS, MARK } from './shared.js';
+import { Marks } from './marks.js';
 import { TEAMS } from './pvp.js';
 import { H, MAPS, W, ZONE, detour, inWater } from './ferman/land.js';
 import { HOLD_WIN, LIMIT, RAISE, SHOP, TICK, TROOPS, War, dice } from './ferman/war.js';
@@ -220,6 +221,14 @@ export function createFerman(app) {
   // Parayla alınabilecek düşman bölüğü
   const forSale = (u) => !!u && u.side === 1 && u.home === 1 && u.fee > 0 && u.live > 0 && u.mode !== 'gone';
   const hireling = ([x, y]) => war.units.filter((u) => forSale(u) && hypot(u.cx - x, u.cy - y) < 62).sort((a, b) => hypot(a.cx - x, a.cy - y) - hypot(b.cx - x, b.cy - y))[0];
+  // Takım işareti: F ya da orta tuş. Görünen düşman bölüğünün üstündeyse onu işaretler
+  const marks = new Marks();
+  function place(at) {
+    if (!at || !usable()) return;
+    const foe = planning() ? null : war.units.filter((u) => u.side && u.live && !u.hidden && u.mode !== 'gone' && hypot(u.cx - at[0], u.cy - at[1]) < 62).sort((a, b) => hypot(a.cx - at[0], a.cy - at[1]) - hypot(b.cx - at[0], b.cy - at[1]))[0];
+    app.send({ t: 'mark', x: round(foe?.cx ?? at[0]), y: round(foe?.cy ?? at[1]), foe: !!foe });
+  }
+  canvas.addEventListener('mousedown', (e) => { if (e.button === 1) { e.preventDefault(); place(world(e)); } });
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button || !usable()) return;
     said = '';
@@ -268,6 +277,7 @@ export function createFerman(app) {
   addEventListener('keydown', (e) => {
     if (!active() || e.target.closest?.('input')) return;
     if (e.key === 'Escape') { buying = moving = chosen = null; refresh(); }
+    if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) place(pointer);
     if ((e.key === 'Delete' || e.key === 'Backspace') && planning() && chosen !== null) sell(chosen);
   });
   addEventListener('resize', () => { if (active() || camping()) measure(); });
@@ -543,6 +553,14 @@ export function createFerman(app) {
     const u = planning() && chosen !== null ? war.units[chosen] : null, reach = u && (TROOPS[u.type].range ?? TROOPS[u.type].aura), [ex, ey] = u?.path.at(-1) ?? [u?.x, u?.y];
     if (reach) ranges = [{ x: ex, y: ey, r: reach }]; else if (ghost && TROOPS[kind].range) ranges = [{ x: ghost.men[0].u.x, y: ghost.men[0].u.y, r: TROOPS[kind].range }];
     view.draw({ war, planning: planning() || selling(), quiet: selling(), offers: phase === 'playing' && playing() ? forSale : null, drawing, chosen, ghost, now, dt, reveal: war.open, eta, ranges, generals: generals(!FIGHT.slice(0, 2).includes(phase) && !planning() && !selling()) });
+    drawMarks(now);
+  }
+
+  // İşaretler haritanın üstüne, ekran ölçüsünde çizilir
+  function drawMarks(now) {
+    if (!['plan', 'countdown', 'playing'].includes(room().phase)) return marks.clear();
+    const k = canvas.width / (canvas.getBoundingClientRect().width || canvas.width), b = view.box, at = (v, o) => (v * view.s + o) / k;
+    marks.draw(view.ctx, now, { s: view.s / k, ox: view.ox / k, oy: view.oy / k, k, box: { left: at(b.x0, view.ox), top: at(b.y0, view.oy), right: at(b.x1, view.ox), bottom: at(b.y1, view.oy) }, life: MARK.ferman, who: app.face });
   }
 
   // Lobinin arkasındaki savaş. Zemin hazır olana dek öbür modlardaki sahne durur
@@ -596,6 +614,7 @@ export function createFerman(app) {
     ['Ordu', 'Takımın parası komutanlara bölünür. Aşağıdan asker seç, kendi alanına kur.'],
     ['Yol', 'Bölükten sürükleyip yürüyeceği yolu çiz. Düşman planını göremez.'],
     ['Emir', `Savaş başlayınca emri ulak götürür. Vurulursa emir kaybolur, ${RIDER_EVERY} saniyede yeni ulak gelir.`],
+    ['İşaret', 'F ya da tekerleğe bas; imlecin yerini yalnızca takımına gösterir.'],
     ['Paralı asker', 'Ucuz ve güçlüdür. Savaşta düşmanınkine tıkla, daha çok para gönder, sana geçsin.'],
     ['Zafer', `Ortadaki mührü toplam ${HOLD_WIN} saniye tut ya da düşman ordusunu dağıt.`],
     ['Gaziler', 'En az yarısı sağ dönen bölük, sonraki savaşa yıldızlı ve yarı fiyatına gelir.'],
@@ -614,8 +633,9 @@ export function createFerman(app) {
   return {
     active, draw, camp, ahead, fits: shown, onRoom, plan, bids, mapPicker, scores, result, how, mood, fold, front,
     frame: (snap) => front.push(snap),
+    mark(m) { marks.add(m); playAt(m.foe ? 'beacon-foe' : 'beacon', { vol: 1, pan: max(-0.8, min(0.8, (m.x - W / 2) / (W / 2))) }); },
     resync: () => front.resync(),
-    reset() { front.reset(); front.tour = null; stage = ''; },
+    reset() { marks.clear(); front.reset(); front.tour = null; stage = ''; },
     look: () => choice,
     setLook(id) { choice = id; localStorage.setItem('ferman-gorunum', id); },
     get view() { return view; }, get army() { return army; }, get war() { return war; }, // denemek ve ölçmek için

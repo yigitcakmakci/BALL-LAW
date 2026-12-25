@@ -126,6 +126,13 @@ export class PvpMatch {
     this.send(true);
   }
 
+  // Oyuncu şu an işaret koyabiliyorsa haritanın sınırları, yoksa null
+  marking(p) {
+    const { phase } = this.room, { battle } = this;
+    if (!['countdown', 'playing'].includes(phase) || !battle?.byId.get(p.id)?.alive) return null;
+    return [-battle.map.w / 2, -battle.map.h / 2, battle.map.w / 2, battle.map.h / 2];
+  }
+
   // --- tur ----------------------------------------------------------------------
 
   // Herkese kendi takımının gördüğü kare gider

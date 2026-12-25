@@ -1,6 +1,6 @@
 // Bir oda: oyuncular, turlar, kural seçimi ve puanlar.
 import { randomUUID } from 'node:crypto';
-import { APPEAL_COST, BET_POINTS, BRIBE_MAX, COLORS, EVENING, GUESS_POINTS, MAX_PLAYERS, MAX_RULES } from '../public/shared.js';
+import { APPEAL_COST, BET_POINTS, BRIBE_MAX, COLORS, EVENING, GUESS_POINTS, MARK, MAX_PLAYERS, MAX_RULES } from '../public/shared.js';
 import { MODES, ruleText, worth } from '../public/modes.js';
 import { encode, frameId, withEvents } from '../public/wire.js';
 import { SHAPES } from '../public/shapes.js';
@@ -806,6 +806,16 @@ export class Room {
     }
   }
 
+  // Takım işareti yalnızca takım arkadaşlarına gider
+  mark(p, { x, y, foe }) {
+    const field = this.match?.marking(p), now = Date.now();
+    if (!field || !Number.isFinite(x) || !Number.isFinite(y) || now - (p.markedAt ?? 0) < MARK.cool) return;
+    p.markedAt = now;
+    const [x0, y0, x1, y1] = field, fit = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v)));
+    const data = JSON.stringify({ t: 'mark', id: p.id, x: fit(x, x0, x1), y: fit(y, y0, y1), foe: foe === true });
+    for (const q of this.players) if (q.team === p.team) q.send?.(data);
+  }
+
   // --- gelen mesajlar ------------------------------------------------------------
 
   handle(p, m) {
@@ -841,6 +851,7 @@ export class Room {
       case 'order': this.ferman?.order(p, m.id, m.path); break;
       case 'bid': this.ferman?.bid(p, m.amount); break;
       case 'bribe': this.ferman?.bribe(p, m.id); break;
+      case 'mark': this.mark(p, m); break;
       case 'c': if (this.pvp && (this.phase === 'playing' || this.phase === 'roundEnd')) this.arena.command(p.id, m.k, m.v, m.c); break;
       case 'sel': this.select(p, m); break;
       case 'enact': this.enact(p, m.text); break;

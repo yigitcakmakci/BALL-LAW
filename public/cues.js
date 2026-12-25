@@ -98,6 +98,8 @@ export const CUES = {
   // Geçişler ve törenler
   'curtain-down': [0.55, (d, q) => { sweep(d, q, 0, 0.28, (u) => 1700 - 900 * u, (u) => u ** 1.4 * 1.2, 0.8); q.skin(d, 130, 62, 0.025, 1.3, 0.07, 0.26); q.hiss(d, 0.8, 0.03, ['lp', 700], 0.26); }, 1, 0.6],
   'curtain-up': [0.36, (d, q) => sweep(d, q, 0, 0.34, (u) => 800 + 1500 * u, (u) => hump(min(1, u * 0.8 + 0.2)), 0.8), 1, 0.15],
+  beacon: [0.42, (d, q) => { chime(d, q, 1180, 0.6, 0, 0.06); chime(d, q, 1770, 0.55, 0.085, 0.1); }, 1, 0.2], // takım arkadaşı işaret koydu
+  'beacon-foe': [0.42, (d, q) => { for (const at of [0, 0.1]) { pop(d, q, 640, 0.8, at, 0.03); chime(d, q, 830, 0.4, at, 0.05); } }, 1, 0.22],
   rewind: [0.5, (d, q) => { sweep(d, q, 0, 0.44, (u) => 900 + 3000 * u * u, hump, 3.2); for (let k = 0; k < 7; k++) click(d, q, 900 + k * 260, 0.5, 0.05 + k * 0.052); pop(d, q, 520, 0.7, 0.42); }, 1, 0.2], // tekrar başlıyor
   iris: [0.52, (d, q) => { sweep(d, q, 0, 0.5, (u) => 380 + 2300 * u ** 1.6, hump, 2.2); pop(d, q, 300, 0.5); }, 1, 0.17],
   fly: [0.62, (d, q) => { sweep(d, q, 0, 0.42, (u) => 1500 + 1300 * u + 350 * sin(u * 38), (u) => hump(u) * (0.65 + 0.35 * sin(u * 62)), 1.1); q.hiss(d, 0.9, 0.012, ['lp', 2400], 0.42); knock(d, q, 280, 0.6, 0.42); }, 2, 0.21],

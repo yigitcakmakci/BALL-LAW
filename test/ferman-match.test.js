@@ -15,13 +15,14 @@ function makeRoom(names, bots = 0, { map = 'ada', seed = 5 } = {}) {
   room.setPhase = function (phase, ms, next) { this.phase = phase; this.pending = next ?? null; this.phaseEndsAt = null; };
   room.runLoop = () => {};
   const people = names.map((name) => {
-    const seat = { name, frames: [], toasts: [], plans: [], bids: [], view: null };
+    const seat = { name, frames: [], toasts: [], plans: [], bids: [], marks: [], view: null };
     seat.p = room.addPlayer(name, { send: (d) => {
       if (typeof d !== 'string') return seat.frames.push(decode(d));
       const m = JSON.parse(d);
       if (m.t === 'room') seat.view = m;
       if (m.t === 'toast') seat.toasts.push(m.text);
       if (m.t === 'plan') seat.plans.push(m);
+      if (m.t === 'mark') seat.marks.push(m);
       if (m.t === 'bid') seat.bids.push(m.bids);
     } });
     seat.say = (m) => room.handle(seat.p, m);
@@ -410,4 +411,17 @@ test('gece görünmeyen paralı asker, kese denemesiyle de belli olmaz', () => {
   left.p.money = 0; left.say({ t: 'bribe', id: merc.id });
   assert.deepEqual([left.toasts.length, room.arena.couriers.length], [said, 0]);
   room.close();
+});
+
+test('takım işareti planda ve savaşta takıma gider, karşı komutan görmez, ihalede konmaz', () => {
+  const g = makeRoom(['Ayşe', 'Barış', 'Can', 'Ece']);
+  g.people[0].say({ t: 'start' });
+  assert.equal(g.room.phase, 'tender');
+  g.people[0].say({ t: 'mark', x: 10, y: 10 });
+  toPlan(g);
+  const [a] = g.people, mates = g.people.filter((s) => s.p.team === a.p.team), foes = g.people.filter((s) => s.p.team !== a.p.team);
+  a.say({ t: 'mark', x: W + 500, y: 120.6 });
+  assert.ok(mates.every((s) => s.marks.length === 1 && s.marks[0].x === W && s.marks[0].y === 121 && s.marks[0].foe === false));
+  assert.ok(foes.every((s) => s.marks.length === 0));
+  g.room.close();
 });

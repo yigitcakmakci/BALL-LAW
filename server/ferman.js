@@ -26,6 +26,9 @@ export class FermanMatch {
   pay(p, points) { p.money = Math.max(0, p.money + points * POINT); }
   join(p) { Object.assign(p, { money: 0, vets: [] }); } // parasını sonraki savaşta alır
 
+  // Komutan işaret koyabiliyorsa haritanın sınırları. İki takım da kendini solda gördüğü için yer çevrilmez.
+  marking(p) { return ['plan', 'countdown', 'playing'].includes(this.room.phase) && this.shares.has(p.id) ? [0, 0, W, H] : null; }
+
   // --- savaştan önce ---------------------------------------------------------------------
 
   prepare() {
