@@ -39,21 +39,26 @@ const gecit = [
 ];
 export const PLANS = { ada, gecit };
 
-export function rivalArmy(rng, side = 1, { land = ADA, plan = PLANS[land.id][Math.floor(rng() * PLANS[land.id].length)] } = {}) {
+export function rivalArmy(rng, side = 1, { land = ADA, plan = PLANS[land.id][Math.floor(rng() * PLANS[land.id].length)], budget = BUDGET } = {}) {
   const flip = side ? [W, -1] : [0, 1]; // harita noktaya göre simetriktir, plan da öyle çevrilir
   const at = (x, y, k = 0) => [flip[0] + flip[1] * x + (rng() - 0.5) * k, (side ? H - y : y) + (rng() - 0.5) * k];
-  const army = plan.army.map(([type, x, y, path, wait = 0]) => { const [px, py] = at(x, y, 26); return { type, x: px, y: py, path: detour(land, [px, py], path.map(([a, b]) => at(a, b, 22))), wait: wait ? wait + rng() * 2 : 0 }; });
-  while (priceOf(army) > BUDGET) army.pop();
+  const place = ([type, x, y, path, wait = 0]) => { const [px, py] = at(x, y, 26); return { type, x: px, y: py, path: detour(land, [px, py], path.map(([a, b]) => at(a, b, 22))), wait: wait ? wait + rng() * 2 : 0 }; };
+  const army = plan.army.map(place);
+  while (priceOf(army) > budget) army.pop();
+  // Artan paraya öbür planlardan bölük katılır
+  const spare = budget > BUDGET ? PLANS[land.id].filter((p) => p !== plan).flatMap((p) => p.army).filter(([type]) => type !== 'builder') : [];
+  while (spare.length && budget - priceOf(army) >= 90) { const [q] = spare.splice(Math.floor(rng() * spare.length), 1); if (TROOPS[q[0]].price <= budget - priceOf(army)) army.push(place(q)); }
   return { name: plan.name, army };
 }
 
 export class Rival {
-  constructor(war, side, rng) { Object.assign(this, { war, side, rng, next: 11 + rng() * 5 }); }
+  // owns: hangi bölüklere emir verebilir, left: kalan ulak hakkı
+  constructor(war, side, rng, { owns = () => true, left = () => war.left[side] } = {}) { Object.assign(this, { war, side, rng, owns, left, next: 11 + rng() * 5 }); }
   think() {
     const { war, side } = this;
-    if (war.t < this.next || !war.left[side] || war.over) return;
+    if (war.t < this.next || !this.left() || war.over) return;
     this.next = war.t + 1.2;
-    const alive = (u) => u.live && u.mode !== 'gone', mine = war.units.filter((u) => u.side === side && alive(u)), foes = war.units.filter((u) => u.side !== side && alive(u) && !u.hidden && u.mode !== 'rout');
+    const alive = (u) => u.live && u.mode !== 'gone', mine = war.units.filter((u) => u.side === side && alive(u) && this.owns(u)), foes = war.units.filter((u) => u.side !== side && alive(u) && !u.hidden && u.mode !== 'rout');
     const asked = new Set(war.couriers.filter((c) => c.side === side).map((c) => c.id)), d = (a, x, y) => hypot(a.cx - x, a.cy - y);
     const idle = mine.filter((u) => u.mode === 'hold' && !u.fight && !asked.has(u.id) && !['cannon', 'builder', 'spy'].includes(u.type));
     const send = (u, path) => { if (war.order(side, u.id, path)) this.next = war.t + 7 + this.rng() * 5; };

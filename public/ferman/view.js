@@ -4,13 +4,15 @@ import { TROOPS } from './war.js';
 import { grain, place } from './scenery.js';
 const { PI, cos, sin, hypot, atan2, min, max, floor, ceil, round, abs } = Math;
 const TAU = PI * 2, INK = '#1c2430', FONT = '"Barlow Condensed", "Arial Narrow", sans-serif';
-export const SIDES = [{ name: 'İktidar', body: '#7448e0', deep: '#4b2ba0', pale: '#ddd0fb' }, { name: 'Muhalefet', body: '#e2463b', deep: '#a9231a', pale: '#fbd3cf' }];
+const HUES = [{ name: 'İktidar', body: '#7448e0', deep: '#4b2ba0', pale: '#ddd0fb' }, { name: 'Muhalefet', body: '#e2463b', deep: '#a9231a', pale: '#fbd3cf' }];
+export const SIDES = [...HUES]; // solda hep biz varız
+export function sitAt(team) { SIDES[0] = HUES[team]; SIDES[1] = HUES[1 - team]; } // hangi takımın gözünden
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export const R = 11.5; // çizilen top, çarpışma yarıçapından biraz büyüktür
 
 export class View {
   constructor(canvas) {
-    Object.assign(this, { canvas, ctx: canvas.getContext('2d'), sheets: new Map(), puffs: [], marks: [], scars: [], air: new Set(), jolt: 0, dim: 0, s: 1, ox: 0, oy: 0, land: ADA, night: 'rgba(5,4,18,.68)', wash: ['132,84,240', '214,52,40', 0.36], rim: 0 }); // rim: çerçevenin kalınlığı (ekran pikseli)
+    Object.assign(this, { canvas, ctx: canvas.getContext('2d'), sheets: new Map(), puffs: [], marks: [], cries: [], scars: [], air: new Set(), jolt: 0, dim: 0, s: 1, ox: 0, oy: 0, land: ADA, night: 'rgba(5,4,18,.68)', wash: ['132,84,240', '214,52,40', 0.36], rim: 0 }); // rim: çerçevenin kalınlığı (ekran pikseli)
     this.tone = { shadow: true, gloss: false, line: 1.6, ink: null }; // topların boyanışı
   }
 
@@ -33,7 +35,7 @@ export class View {
   resize(...a) { for (const _ of this.stage(...a)); this.show(); } // hepsini bir seferde
   layer() { const c = Object.assign(document.createElement('canvas'), { width: this.w, height: this.h }); c.getContext('2d').setTransform(this.s, 0, 0, this.s, this.ox, this.oy); return c; }
   restain() { this.stains = this.layer(); for (const scar of this.scars) this.scar(scar); }
-  clear() { this.scars.length = this.puffs.length = this.marks.length = 0; this.jolt = 0; if (this.stains) this.restain(); }
+  clear() { this.scars.length = this.puffs.length = this.marks.length = this.cries.length = 0; this.jolt = 0; if (this.stains) this.restain(); }
   stain(q) { if (this.scars.length < 700) { this.scars.push(q); this.scar(q); } }
 
   scar(q) { // savaşın izi: düşenler, uçan şapkalar, saplanan oklar ve gülle çukurları
@@ -126,8 +128,11 @@ export class View {
     if (!under && sin(m.a) < 0) turned(this.gear(type, side), thrust); // yukarı bakarken silah gövdenin arkasında kalır
     const hop = min(1, hypot(m.vx, m.vy) / 40) * abs(sin(performance.now() / 85 + m.id)) * 2.4;
     if (type === 'cannon') c.translate(-cos(m.a) * 15, -sin(m.a) * 15);
+    if (m.u?.haste) { c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2; c.beginPath(); for (const k of [-6, 1, 8]) { c.moveTo(-sin(m.a) * k - cos(m.a) * 15, cos(m.a) * k - sin(m.a) * 15); c.lineTo(-sin(m.a) * k - cos(m.a) * 25, cos(m.a) * k - sin(m.a) * 25); } c.stroke(); }
+    if (m.u?.rage) { c.fillStyle = 'rgba(255,92,40,.55)'; c.beginPath(); for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU + performance.now() / 500, d = i % 2 ? R * 1.15 : R * 1.75; c.lineTo(cos(a) * d, sin(a) * d); } c.closePath(); c.fill(); }
     c.translate(0, type === 'horse' ? -6 - hop : -hop);
     this.put(c, this.body(type, side, dir), 44);
+    if (m.u?.ice) { c.globalAlpha = 0.72 * alpha; c.fillStyle = '#bfe8ff'; c.strokeStyle = '#5aa9d6'; c.lineWidth = 2; c.beginPath(); c.roundRect(-R - 3, -R - 5, R * 2 + 6, R * 2 + 8, 4); c.fill(); c.stroke(); c.globalAlpha = alpha; }
     if (m.hurt < 0.1) { c.globalAlpha = 0.6 * alpha; c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill(); c.globalAlpha = alpha; }
     if (type === 'horse') turned(this.gear(type, side), thrust);
     if (!under && sin(m.a) >= 0) turned(this.gear(type, side), thrust);
@@ -188,7 +193,26 @@ export class View {
     this.text(routed ? 'kaçıyor' : `${u.live}`, x, top + h * 0.55, routed ? 11 : 15, routed ? hue.deep : '#fff', { weight: 800 });
     c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(x - w / 2 + 4 * k, top + h, w - 8 * k, 3 * k);
     c.fillStyle = u.morale > 60 ? '#7fe08f' : u.morale > 38 ? '#ffd84d' : '#ff8a6b'; c.fillRect(x - w / 2 + 4 * k, top + h, (w - 8 * k) * max(0, min(1, u.morale / 100)), 3 * k);
-    if (chosen) this.text(T.name, x, top - 11 * k, 16, INK, { weight: 800, halo: 'rgba(235,241,222,.92)' });
+    if (u.mark) { c.fillStyle = u.mark; c.strokeStyle = '#fff'; c.lineWidth = 1.5 * k; c.beginPath(); c.arc(x - w / 2, top + 1, 5 * k, 0, TAU); c.fill(); c.stroke(); } // bölüğün komutanı
+    if (u.rank) this.text('★'.repeat(u.rank), x, top - 5 * k, 14, '#ffd84d', { weight: 800, halo: 'rgba(28,20,34,.9)' });
+    if (chosen) this.text(T.name, x, top - (u.rank ? 20 : 11) * k, 16, INK, { weight: 800, halo: 'rgba(235,241,222,.92)' });
+  }
+
+  // Çadırının yanında savaşı izleyen komutanlar: oyuncuların kendi topları
+  general(g, i, n, now) {
+    const { ctx: c } = this, { x: tx, y: ty } = TENTS[g.side], y = ty + 62 + i * 38 - (n > 3 ? 20 : 0), x = tx + (g.side ? 6 : -6), hop = g.sad ? 0 : abs(sin(now / 210 + i * 1.7)) * (g.glad ? 9 : 1.6), r = 13, d = g.side ? -1 : 1;
+    c.save(); c.translate(x, y); c.fillStyle = 'rgba(12,16,24,.3)'; c.beginPath(); c.ellipse(0, r * 0.8, r, r * 0.45, 0, 0, TAU); c.fill(); c.translate(0, -hop);
+    c.fillStyle = g.color; c.strokeStyle = this.tone.ink ?? 'rgba(20,24,32,.7)'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.stroke();
+    for (const e of [-1, 1]) { const ex = e * r * 0.36 + d * r * 0.22; c.fillStyle = '#fff'; c.beginPath(); c.arc(ex, -1, r * 0.3, 0, TAU); c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(ex + d * r * 0.12, g.sad ? 1 : -1, r * 0.16, 0, TAU); c.fill(); }
+    c.restore();
+    this.text(g.name, x + d * 19, y, 15, '#fff', { align: g.side ? 'right' : 'left', weight: 800, halo: 'rgba(24,18,30,.85)' });
+  }
+
+  // Yasanın bölüğe yaptığı, başının üstünde yazar
+  cry(text, x, y, color = '#ffd84d') {
+    y -= 46;
+    for (let i = 0; i < 6 && this.cries.some((q) => q.t < 1.2 && abs(q.x - x) < 130 && abs(q.y - q.t * 15 - y) < 22); i++) y -= 23; // üst üste binmesin
+    this.cries.push({ text, x, y, color, t: 0 }); if (this.cries.length > 14) this.cries.shift();
   }
 
   // --- olaylar --------------------------------------------------------------------------
@@ -225,9 +249,10 @@ export class View {
   }
 
   // scene: { war, plan, drawing, chosen, ghost, now, dt, mix, reveal }
-  draw({ war, planning, drawing, chosen, ghost, now, dt, mix = 1, reveal = false, ranges = [], eta, tags: tagged = true }) {
+  draw({ war, planning, drawing, chosen, ghost, now, dt, mix = 1, reveal = false, ranges = [], eta, tags: tagged = true, generals = [] }) {
     const { ctx: c } = this;
     this.notes = [];
+    if (this.seat !== SIDES[0]) { if (this.seat) { this.sheets.clear(); this.restain(); } this.seat = SIDES[0]; } // takım değişti, topların rengi de
     this.watch(war, dt);
     const q = calm.matches ? 0 : (this.jolt *= Math.exp(-dt * 9)) * this.s, sx = q > 0.4 ? sin(now * 0.09) * q : 0, sy = q > 0.4 ? cos(now * 0.13) * q : 0; // gülle düşünce yer sarsılır
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(this.ground, 0, 0);
@@ -239,6 +264,7 @@ export class View {
     this.seal(planning ? null : war, now);
     for (const w of war.walls) this.fence(w);
     TENTS.forEach((p, s) => this.tent(p, s, now));
+    for (const s of [0, 1]) generals.filter((g) => g.side === s).forEach((g, i, all) => this.general(g, i, all.length, now));
     const dark = this.land.sight && !reveal && !planning ? 1 : 0; // plan yaparken arazi görünür, savaş başlayınca karanlık çöker
     this.dim += (dark - this.dim) * min(1, dt * 2.6);
     if (this.dim > 0.01) this.dusk(war);
@@ -246,7 +272,7 @@ export class View {
 
     const at = (m) => [m.px === undefined ? m.x : m.px + (m.x - m.px) * mix, m.py === undefined ? m.y : m.py + (m.y - m.py) * mix], shown = (u) => u.live && u.mode !== 'gone' && (!u.side || !u.hidden || reveal);
     for (const r of ranges) { c.save(); c.strokeStyle = SIDES[0].deep; c.globalAlpha = 0.5; c.lineWidth = 2 * max(1, this.px); c.setLineDash([12, 9]); c.beginPath(); c.arc(r.x, r.y, r.r, 0, TAU); c.stroke(); c.restore(); }
-    for (const u of war.units) if (shown(u) && u.path.length && (planning || (u.side === 0 && u.mode !== 'rout'))) this.arrow(planning ? u : { x: u.cx, y: u.cy }, u.path, SIDES[u.side].deep, { alpha: planning || chosen === u.id ? 0.78 : 0.3, width: planning ? 7 : 5, note: planning && eta ? eta(u) : '' });
+    for (const u of war.units) if (shown(u) && u.path.length && (planning || (u.side === 0 && u.mode !== 'rout'))) this.arrow(planning ? u : { x: u.cx, y: u.cy }, u.path, SIDES[u.side].deep, { alpha: planning ? (u.tag ? 0.34 : 0.78) : chosen === u.id ? 0.78 : u.tag ? 0.14 : 0.3, width: planning ? 7 : 5, note: planning && eta && !u.tag ? eta(u) : '' });
     if (chosen != null && war.units[chosen] && shown(war.units[chosen])) { const u = war.units[chosen]; c.strokeStyle = '#ffd84d'; c.lineWidth = 4; c.beginPath(); c.ellipse(u.cx, u.cy + 4, 58, 46, 0, 0, TAU); c.stroke(); }
 
     const men = war.men.filter((m) => m.hp > 0 && shown(m.u)).sort((a, b) => a.y - b.y);
@@ -261,6 +287,9 @@ export class View {
       for (let n = 0; n < 3; n++) for (const a of tags) for (const b of tags) { const over = 38 * k - abs(a.x - b.x); if (a.u.id < b.u.id && over > 0 && abs(a.y - b.y) < 24 * k) { const s = (a.x - b.x || a.u.id - b.u.id) < 0 ? -1 : 1; a.x += (s * over) / 2; b.x -= (s * over) / 2; } }
       for (const q of tags) this.badge(q.u, q.x, q.y, chosen === q.u.id);
     }
+    if (planning) for (const u of war.units) { if (u.mark) { c.fillStyle = u.mark; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(u.x, u.y - 40, 8 * max(0.9, this.px * 0.8), 0, TAU); c.fill(); c.stroke(); } if (u.rank) this.text('★'.repeat(u.rank), u.x, u.y + 40, 16, '#ffd84d', { weight: 800, halo: 'rgba(28,20,34,.9)' }); }
+    for (const q of this.cries) { q.t += dt; const k = q.t / 1.7; if (k < 1) { c.globalAlpha = min(1, (1 - k) * 3); this.text(q.text, q.x, q.y - k * 26, 21, q.color, { weight: 800, halo: 'rgba(28,20,34,.92)' }); c.globalAlpha = 1; } }
+    this.cries = this.cries.filter((q) => q.t < 1.7);
     if (planning && chosen != null && war.units[chosen]) this.text(TROOPS[war.units[chosen].type].name, war.units[chosen].x, war.units[chosen].y - 48, 17, INK, { weight: 800, halo: 'rgba(235,241,222,.92)' });
     if (drawing) this.arrow(drawing.from, drawing.points, '#e8a400', { alpha: 0.95, width: 8 });
     if (ghost) { c.globalAlpha = ghost.ok ? 0.75 : 0.35; for (const m of ghost.men) this.man(m, m.x, m.y, ghost.type, 0, ghost.ok ? 0.75 : 0.35); c.globalAlpha = 1; }
@@ -287,10 +316,10 @@ export class View {
   }
 
   zones() { // plan: kendi kurulma alanın ve düşmanınki
-    const { ctx: c, box } = this, rim = this.rim * this.px, [x0, y0, x1, h] = [box.x0 + rim, box.y0 + rim, box.x1 - rim, box.y1 - box.y0 - rim * 2], tint = (x, to, rgb, a, b) => { const g = c.createLinearGradient(x, 0, to, 0); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},${b})`); c.fillStyle = g; c.fillRect(min(x, to), y0, abs(to - x), h); }, [own, foe, deep] = this.wash;
+    const { ctx: c, box } = this, rim = this.rim * this.px, [x0, y0, x1, h] = [box.x0 + rim, box.y0 + rim, box.x1 - rim, box.y1 - box.y0 - rim * 2], tint = (x, to, rgb, a, b) => { const g = c.createLinearGradient(x, 0, to, 0); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},${b})`); c.fillStyle = g; c.fillRect(min(x, to), y0, abs(to - x), h); }, [left, right, deep] = this.wash, first = SIDES[0] === HUES[0], [own, foe] = first ? [left, right] : [right, left], rims = first ? ['#efe6ff', '#ffd9d3'] : ['#ffd9d3', '#efe6ff'];
     tint(ZONE, x0, own, deep, deep * 0.35); tint(W - ZONE, x1, foe, deep * 0.8, deep * 0.2);
     c.save(); c.lineWidth = 3.5 * max(1, this.px * 0.8); c.setLineDash([20, 13]);
-    for (const [x, color] of [[ZONE, '#efe6ff'], [W - ZONE, '#ffd9d3']]) { c.strokeStyle = color; c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y0 + h); c.stroke(); }
+    for (const [x, color] of [[ZONE, rims[0]], [W - ZONE, rims[1]]]) { c.strokeStyle = color; c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y0 + h); c.stroke(); }
     c.restore();
     this.text('Düşman burada kuruluyor', W - ZONE / 2, H / 2 - 122, min(20, 37 / this.px), SIDES[1].deep, { weight: 800, halo: 'rgba(255,246,236,.94)' });
   }
@@ -304,7 +333,7 @@ export class View {
 
   courier(r, war, now, mix) {
     const { ctx: c } = this, u = war.units[r.id], x = r.px === undefined ? r.x : r.px + (r.x - r.px) * mix, y = r.py === undefined ? r.y : r.py + (r.y - r.py) * mix, hue = SIDES[r.side];
-    if (!r.side) { c.save(); c.globalAlpha = 0.6; c.strokeStyle = '#e8a400'; c.lineWidth = 3; c.setLineDash([4, 10]); c.lineDashOffset = -now / 25; c.beginPath(); c.moveTo(x, y); for (const p of detour(this.land, [x, y], [[u.cx, u.cy]])) c.lineTo(...p); c.stroke(); c.restore(); this.arrow({ x: u.cx, y: u.cy }, r.path, '#e8a400', { alpha: 0.55, width: 5, dash: [14, 12] }); }
+    if (!r.side && u) { c.save(); c.globalAlpha = 0.6; c.strokeStyle = '#e8a400'; c.lineWidth = 3; c.setLineDash([4, 10]); c.lineDashOffset = -now / 25; c.beginPath(); c.moveTo(x, y); for (const p of detour(this.land, [x, y], [[u.cx, u.cy]])) c.lineTo(...p); c.stroke(); c.restore(); this.arrow({ x: u.cx, y: u.cy }, r.path, '#e8a400', { alpha: 0.55, width: 5, dash: [14, 12] }); }
     c.save(); c.strokeStyle = r.side ? hue.body : '#ffd84d'; c.lineWidth = 3; c.globalAlpha = 0.6 + sin(now / 110) * 0.3; c.beginPath(); c.arc(x, y - 3, 27, 0, TAU); c.stroke(); c.restore();
     this.man({ a: atan2(r.vy, r.vx), vx: r.vx, vy: r.vy, swing: 9, hurt: 9, id: r.id }, x, y, 'horse', r.side, 1);
     c.save(); c.translate(x, y - 31); c.fillStyle = '#fff7dc'; c.strokeStyle = INK; c.lineWidth = 1.4; c.beginPath(); c.roundRect(-9, -6, 18, 12, 2); c.fill(); c.stroke(); c.fillStyle = hue.body; c.beginPath(); c.arc(4, 2, 3, 0, TAU); c.fill(); c.restore();

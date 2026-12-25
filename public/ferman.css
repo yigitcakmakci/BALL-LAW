@@ -1,0 +1,208 @@
+/* FERMAN'ın ekranı. Panoların rengi görünüme uyar: minyatürde lacivert ve altın, gece masasında ahşap ve pirinç. */
+[data-mode=ferman] {
+  --zemin: #b4d27c; --pano: #1d4a9a; --kenarlik: #e6b53a; --pano-yazi: #fbf1d8; --golge: 0 0 0 2px #241c2b, 0 5px 0 rgb(36 28 43 / .35); --bos: rgb(10 26 66 / .6); --yuva: 4px;
+  --kart: #fbf1d8; --kart-uzeri: #fffbef; --kart-yazi: #241c2b; --ek: #5b4650; --eksi: #a3271b; --sec: #ffcf4a; --bosluk: clamp(8px, 1.8vw, 28px);
+  /* yasa yazma, mahkeme ve lobi kâğıtları */
+  --sumen: #1c3a72; --sumen-koyu: #142c59; --perde: 14 24 58; --kagit: #fbf1d8; --murekkep: #241c2b; --cizgi: #dcc79a; --soluk: #64525a; --sari: #f7d36a; --pembe: #efb0a0; --istampa: #1d4a9a; --kirmizi: #a3271b;
+}
+[data-mode=ferman][data-look=masa] {
+  --zemin: #120b12; --pano: #23140d; --kenarlik: #b98a3a; --pano-yazi: #f3dcae; --golge: 0 6px 22px rgb(0 0 0 / .7), inset 0 0 0 3px #23140d, inset 0 0 0 4px rgb(185 138 58 / .45); --bos: rgb(243 220 174 / .14); --yuva: 3px;
+  --kart: #44291a; --kart-uzeri: #573723; --kart-yazi: #f8e6c0; --ek: #d8bd8f; --eksi: #ffa687; --sec: #e0ab4a;
+  --sumen: #150d14; --sumen-koyu: #2b1a10; --perde: 14 8 14; --kagit: #2b1a10; --murekkep: #f8e6c0; --cizgi: #5a3c24; --soluk: #cdb185; --sari: #7a5518; --pembe: #7b3226; --istampa: #edbd62; --kirmizi: #ff8d6e;
+}
+[data-mode=ferman] { background: var(--sumen); }
+[data-mode=ferman] button:hover:not(:disabled) { background: #f3e2b8; }
+[data-mode=ferman] button.primary, [data-mode=ferman] button.primary:hover:not(:disabled) { background: #1d4a9a; border-color: #1d4a9a; }
+[data-mode=ferman] button.primary:hover:not(:disabled) { filter: brightness(1.15); }
+[data-mode=ferman] :is(input:not([type=range]), .deal) { background: #f1e2bb; }
+[data-mode=ferman] :is(.form, #sheet) { border: 3px solid var(--kenarlik); border-radius: 5px; box-shadow: 0 0 0 3px #241c2b, 0 16px 40px rgb(8 12 30 / .4); }
+[data-mode=ferman] #audio button { color: #fbf1d8; }
+[data-mode=ferman] #audio button:hover { background: none; text-decoration: underline; }
+[data-mode=ferman] .swatch::before { --murekkep: #1c2430; }
+[data-mode=ferman] .swatch, [data-mode=ferman] .swatch:hover:not(:disabled) { background: none; }
+[data-mode=ferman] button.plain:hover:not(:disabled) { background: none; }
+[data-mode=ferman] .teams .t1, [data-mode=ferman] .teams div + div h3 { border-color: #e2463b; }
+[data-mode=ferman] .teams h3 { border-color: #7448e0; }
+[data-mode=ferman][data-look=masa] button { border-color: #8a6630; }
+[data-mode=ferman][data-look=masa] button:hover:not(:disabled) { background: #3d2616; }
+[data-mode=ferman][data-look=masa] button.primary, [data-mode=ferman][data-look=masa] button.primary:hover:not(:disabled) { background: #d9a441; border-color: #d9a441; color: #20160c; }
+[data-mode=ferman][data-look=masa] :is(input:not([type=range]), .deal) { background: #1a0f09; }
+[data-mode=ferman][data-look=masa] .warn { color: #fff3d6; }
+[data-mode=ferman][data-look=masa] :is(.plain, .swatch, #audio button, #tune button) { border-color: transparent; }
+[data-mode=ferman][data-look=masa] .card:is([aria-pressed=true], .aim) { border-color: var(--istampa); }
+[data-mode=ferman] .toast.report { color: #241c2b; background: #efb0a0; }
+[data-mode=ferman] .toast { background: rgb(22 16 26 / .92); color: #fff; }
+[data-mode=ferman] .toast:is(.coin, .solved) { background: #f7d36a; color: #241c2b; }
+[data-mode=ferman] .toast.guilty { background: #a3271b; }
+[data-mode=ferman] .bots { grid-template-columns: 1fr 1fr; }
+[data-mode=ferman] .bots button:last-child { grid-column: 1 / -1; }
+.modes [data-key=mod-ferman] { grid-column: 1 / -1; }
+[data-mode=ferman] #overlay { scrollbar-color: var(--kenarlik) transparent; }
+.modes [data-key=mod-ferman], .modes [data-key=mod-ferman]:hover:not(:disabled) { background: #1d4a9a; color: #fbf1d8; border-color: #e6b53a; }
+.modes [data-key=mod-ferman] span { color: #dbe4f8; }
+.modes [data-key=mod-ferman][aria-pressed=true] { box-shadow: inset 0 0 0 2px #e6b53a; color: #ffcf4a; }
+
+/* --- savaş alanı --- */
+#field { position: fixed; inset: 0; width: 100%; height: 100%; display: none; background: var(--zemin); touch-action: none; }
+:is(.war, .camp) #field { display: block; }
+:is(.war, .camp) #arena { visibility: hidden; }
+#field.placing { cursor: copy; } #field.grab { cursor: pointer; } #field.drawing { cursor: crosshair; }
+#war { display: none; position: fixed; inset: 0; pointer-events: none; color: var(--pano-yazi); user-select: none; -webkit-user-select: none; }
+[data-mode=ferman] #war { display: block; visibility: hidden; } /* lobide görünmez ama ölçülür */
+.war #war { visibility: inherit; }
+.pano { background: var(--pano); border: 3px solid var(--kenarlik); border-radius: var(--yuva); box-shadow: var(--golge); }
+#war button { font-weight: 800; color: var(--kart-yazi); background: var(--kart); border: 0; border-radius: 3px; min-height: 40px; padding: 4px 14px; white-space: nowrap; }
+#war button:hover:not(:disabled) { background: var(--kart-uzeri); }
+#war button.go, #war button.go:hover:not(:disabled) { background: var(--sec); color: #20160c; font-size: 22px; padding: 4px 18px; min-width: 164px; font-variant-numeric: tabular-nums; }
+#war button.go:hover:not(:disabled) { filter: brightness(1.1); }
+#war button.go[aria-pressed=true], #war button.go[aria-pressed=true]:hover:not(:disabled) { background: var(--bos); color: var(--pano-yazi); }
+#war :focus-visible, .war #hud :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#war .seg { display: flex; gap: 3px; padding: 3px; border-radius: 4px; background: var(--bos); }
+#war .seg button { flex: 1; min-height: 36px; padding: 2px 13px; background: transparent; color: var(--pano-yazi); }
+#war .seg button:hover:not(:disabled) { background: var(--bos); }
+#war .seg [aria-pressed=true], #war .seg [aria-pressed=true]:hover:not(:disabled) { background: var(--sec); color: #20160c; }
+
+#war-bar { position: absolute; top: var(--bosluk); left: var(--bosluk); right: var(--bosluk); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: stretch; gap: 8px; }
+#war-bar .pano { pointer-events: auto; display: flex; align-items: center; gap: 12px; padding: 6px 10px; min-height: 58px; }
+#war-side { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+#war-bar button#war-set, #war-bar button#war-set:hover:not(:disabled) { border: 3px solid var(--kenarlik); background: var(--pano); color: var(--pano-yazi); box-shadow: var(--golge); border-radius: var(--yuva); font-size: 19px; pointer-events: auto; }
+#war-bar button#war-set:hover:not(:disabled) { filter: brightness(1.25); }
+#war-head h1 { font-weight: 800; font-size: 27px; line-height: 1; white-space: nowrap; padding: 0 2px; }
+#war-head span { white-space: nowrap; }
+.tally { display: flex; gap: 3px; font-weight: 800; font-size: 23px; line-height: 1; font-variant-numeric: tabular-nums; }
+.tally i { font-style: normal; min-width: 32px; padding: 5px 0; text-align: center; border-radius: 3px; background: #7448e0; color: #fff; }
+.tally .t1 { background: #d63c31; }
+#purse { white-space: nowrap; padding: 0 2px; }
+#purse strong { display: inline-block; min-width: 82px; font-size: 30px; font-weight: 800; line-height: 1; color: var(--sec); font-variant-numeric: tabular-nums; margin-left: 4px; }
+/* Mührün kaç saniye kimde kaldığı: iki çubuk ortadaki saate doğru dolar */
+#war-bar.fight { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 660px) minmax(0, 1fr); }
+#war-bar.fight #war-head { justify-self: start; } #war-bar.fight #war-side { grid-column: 3; }
+#lanes .lane { flex: 1; min-width: 0; height: 26px; border-radius: 3px; background: var(--bos); position: relative; overflow: hidden; }
+#lanes .lane i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--k, 0)); background: var(--biz); }
+#lanes .lane:last-child i { transform-origin: right; background: var(--onlar); }
+#lanes .lane span { position: relative; display: block; padding: 0 9px; line-height: 26px; font-weight: 800; white-space: nowrap; }
+#lanes .lane:last-child span { text-align: right; }
+#clock { font-weight: 800; font-size: 29px; line-height: 1; min-width: 60px; text-align: center; font-variant-numeric: tabular-nums; }
+#war-bar #orders { gap: 6px; font-weight: 800; }
+#orders i { width: 26px; height: 20px; border-radius: 3px; background: #fff7dc; border: 2px solid #241c2b; position: relative; }
+#orders i::after { content: ""; position: absolute; right: 3px; bottom: 2px; width: 7px; height: 7px; border-radius: 50%; background: var(--biz); }
+#orders i.used { opacity: .25; }
+#decree { position: absolute; top: calc(var(--ust, 80px) + 8px); left: 50%; transform: translateX(-50%); max-width: min(760px, 92vw); padding: 5px 16px; background: #fbf1d8; color: #241c2b; border: 2px solid #a3271b; border-radius: 3px; font-size: 19px; text-align: center; text-wrap: balance; }
+#decree b { color: #a3271b; font-weight: 800; }
+#decree .redacted { background: #241c2b; }
+
+#dock { position: absolute; left: 12px; right: 12px; bottom: calc(var(--alt, 150px) + 10px); display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; }
+#dock.top { bottom: auto; top: calc(var(--ust, 80px) + 54px); flex-direction: column; }
+#prompt { padding: 6px 16px; border-radius: var(--yuva); background: rgb(22 16 26 / .9); color: #fff; font-size: 20px; text-align: center; text-wrap: balance; }
+#squad { pointer-events: auto; max-width: 760px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; padding: 7px 10px; }
+#squad .when { display: flex; align-items: center; gap: 8px; }
+#squad strong { font-weight: 800; font-size: 21px; }
+#squad .note { flex-basis: 100%; text-align: center; }
+
+/* Kartlar ile savaştaki bölük listesi üst üste durur: savaş başlayınca harita boy değiştirmesin */
+#tray { position: absolute; left: 50%; bottom: var(--bosluk); transform: translateX(-50%); width: min(1420px, calc(100% - var(--bosluk) * 2)); display: grid; justify-items: center; gap: 8px; }
+#deck { width: 100%; display: grid; align-items: end; }
+#deck > * { grid-area: 1 / 1; min-width: 0; pointer-events: auto; }
+#war .off, #war .off * { visibility: hidden; pointer-events: none !important; }
+#vets { pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px 8px; padding: 5px 10px; }
+#vets button { min-height: 34px; padding: 2px 11px; font-size: 17px; }
+#troops { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 7px; }
+#war .troop { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 0 5px; align-content: start; padding: 5px 7px 6px 4px; text-align: left; line-height: 1.14; white-space: normal; font-weight: 600; touch-action: pan-x; }
+.troop canvas { grid-row: 1 / 3; width: 56px; height: 44px; pointer-events: none; }
+.troop strong { font-weight: 800; font-size: 20px; align-self: end; }
+.troop .price { font-size: 16px; color: var(--ek); white-space: nowrap; }
+.troop .good, .troop .bad { grid-column: 1 / -1; padding-left: 5px; font-size: 16px; }
+.troop .bad { color: var(--eksi); }
+#war .troop[aria-pressed=true], #war .troop[aria-pressed=true]:hover:not(:disabled) { background: var(--sec); color: #20160c; }
+.troop[aria-pressed=true] span { color: #20160c; }
+.troop.dear { opacity: .5; }
+#ranks { justify-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding: 6px; }
+#war .squad { display: grid; grid-template-columns: 46px auto; gap: 0 5px; align-items: center; padding: 2px 11px 2px 3px; text-align: left; line-height: 1.1; min-width: 128px; }
+.squad canvas { width: 46px; height: 36px; grid-row: 1 / 3; pointer-events: none; }
+.squad em { font-style: normal; color: var(--eksi); }
+.squad span { font-size: 16px; font-weight: 600; color: var(--ek); font-variant-numeric: tabular-nums; }
+#war .squad[data-state=rout] { background: #a9231a; color: #fff; } .squad[data-state=rout] :is(span, em) { color: #fff; }
+#war .squad[data-state=gone] { opacity: .4; }
+#war .squad[aria-pressed=true] { outline: 3px solid var(--sec); }
+
+/* --- yan panolar: komutanlar ve anayasa --- */
+.war { --biz: #7448e0; --onlar: #d63c31; }
+.war[data-team="1"] { --biz: #d63c31; --onlar: #7448e0; }
+.war #hud { display: block; pointer-events: none; padding: 0; }
+.war #hud > :is(#bar, #bets, #touch, #kit) { display: none; }
+.war #hud > :is(#scores, #laws) {
+  position: absolute; top: calc(var(--ust, 80px) + 10px); width: var(--yan, 230px); margin: 0; padding: 4px 11px 8px; max-height: calc(100vh - var(--ust, 80px) - var(--alt, 150px) - 24px); overflow: auto; pointer-events: auto;
+  background: var(--pano); color: var(--pano-yazi); border: 3px solid var(--kenarlik); border-radius: var(--yuva); box-shadow: var(--golge);
+}
+.war #scores { left: var(--bosluk); } .war #laws { right: var(--bosluk); }
+.war #hud h2 { border: 0; padding: 0; font-size: 20px; }
+.war #hud button.fold, .war #hud button.fold:hover:not(:disabled) { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font-size: 21px; font-weight: 800; }
+.fold::after { content: ""; margin: 0 3px 4px 8px; width: 8px; height: 8px; border: solid currentColor; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.fold[aria-expanded=true]::after { margin-bottom: -4px; transform: rotate(-135deg); }
+.shut-laws #laws > :not(h2), .shut-scores #scores > :not(h2) { display: none; }
+.shut-laws #laws, .shut-scores #scores { width: auto !important; padding-bottom: 4px !important; }
+.war #scores h3 { margin-top: 5px; font-size: 19px; border-left-color: #a98bf0; }
+.war #scores .t1 { border-left-color: #ff6a5e; }
+.war #scores h3 strong { font-size: 22px !important; }
+.war #scores li { min-height: 29px; font-size: 18px; border-color: rgb(255 255 255 / .2); }
+.war #scores li strong { font-size: 18px; }
+.war #scores .ping { color: inherit; opacity: .8; }
+.war #scores .ping.slow { color: #ffb3a8; opacity: 1; }
+.war #scores em { font-style: normal; font-size: 16px; color: var(--sec); }
+.war #scores button:not(.fold) { background: #efb0a0; color: #241c2b; }
+.war #laws { opacity: 1; }
+.war #laws p { color: inherit; padding: 4px 0; }
+.war #laws li { padding: 7px 0; border-color: rgb(255 255 255 / .25); gap: 7px; flex-wrap: wrap; }
+.war #laws .no { color: var(--sec); }
+.war #laws b { font-size: 15px; }
+.war #laws .by { color: inherit; opacity: .85; font-size: 15px; }
+.war #laws .redacted { background: #0c0a16; }
+.war #laws li button { min-height: 30px; padding: 0 8px; font-size: 15px; color: var(--kart-yazi); background: var(--kart); border-color: transparent; }
+.war #stage { position: absolute; inset: var(--ust, 80px) 0 var(--alt, 150px); pointer-events: none; }
+.war #sheet { inset: calc(var(--ust, 80px) + 10px) var(--bosluk) auto auto; max-height: calc(100dvh - var(--ust, 80px) - 24px); }
+.war[data-phase=picking] #sheet { inset: 0; }
+.war #toasts { left: var(--bosluk); bottom: calc(var(--alt, 150px) + 10px); }
+.war .toast:is(.us, .them) { border: 2px solid var(--biz); border-radius: 3px; }
+.war .toast.them { border-color: var(--onlar); }
+.war #count { color: #fff; -webkit-text-stroke-color: #241c2b; }
+.war .finale { border: 2px solid #241c2b; }
+.war:is([data-phase=picking], [data-phase=court]) :is(#deal, #orders, #lanes, #decree, #dock, #tray, #scores, #laws) { display: none !important; }
+.war:is([data-phase=picking], [data-phase=court]) #war { visibility: visible; }
+.war:is([data-phase=picking], [data-phase=court]) #war :is(#war-bar, #war-set) { pointer-events: auto; }
+/* Savaşın sonucu: çarpışmanın son anları görünsün diye biraz sonra gelir */
+.tablet { width: min(520px, 94vw); max-width: none; padding: 16px 24px 18px; display: grid; gap: 7px; background: #fbf1d8; color: #241c2b; border: 4px solid var(--kenarlik); border-radius: 4px; box-shadow: 0 0 0 3px #241c2b, 0 18px 50px rgb(0 0 0 / .5); animation-delay: 1s; }
+.tablet b { font-size: 38px !important; line-height: 1 !important; color: #241c2b; }
+.tablet > span { color: #241c2b; }
+.tablet dl { display: grid; grid-template-columns: 1fr auto auto; gap: 0 22px; text-align: left; }
+.tablet :is(dt, dd) { padding: 3px 0; border-bottom: 1px solid rgb(36 28 43 / .25); }
+.tablet dd { text-align: right; font-weight: 800; min-width: 74px; }
+.tablet .t0 { color: #4b2ba0; } .tablet .t1 { color: #a9231a; }
+
+/* Ayarlardaki FERMAN'a özel bölüm */
+.war-only { display: none; }
+[data-mode=ferman] #tune { --ground: var(--pano); --glow: var(--sec); --ink: var(--pano-yazi); border: 3px solid var(--kenarlik); border-radius: var(--yuva); box-shadow: var(--golge); width: min(430px, calc(100vw - 16px)); max-height: calc(100vh - 90px); overflow: auto; }
+[data-mode=ferman] .war-only { display: contents; }
+.war-only p { grid-column: 1 / -1; font-size: 16px; line-height: 1.25; margin-top: -4px; }
+.war-only hr { grid-column: 1 / -1; width: 100%; margin: 2px 0; border: 0; border-top: 2px solid var(--glow); opacity: .5; }
+#look button { padding: 2px 8px !important; white-space: nowrap; }
+
+/* Dar pencerede yedi kart da görünsün: iyi ve kötü yanı, kart seçilince haritadaki yazıda çıkar */
+@media (max-width: 1180px) {
+  #troops { gap: 4px; padding: 5px; }
+  #war .troop { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: 3px 2px 5px; }
+  .troop canvas { grid-row: auto; }
+  .troop strong { font-size: 18px; }
+  .troop .good, .troop .bad { display: none; }
+  #war .squad { min-width: 0; grid-template-columns: 36px auto; padding: 1px 7px 1px 2px; }
+  .squad canvas { width: 36px; height: 28px; }
+  .squad span { font-size: 15px; }
+  #war-bar.fight { grid-template-columns: minmax(0, 1fr) auto; }
+  #war-bar.fight #lanes { grid-row: 2; grid-column: 1 / -1; } #war-bar.fight #war-side { grid-column: 2; }
+}
+@media (max-width: 900px) {
+  #war-head h1 { font-size: 21px; } #war-bar .pano { gap: 7px; padding: 4px 7px; min-height: 46px; } #war button { padding: 4px 10px; font-size: 17px; } #war button.go { font-size: 18px; padding: 4px 10px; min-width: 138px; }
+  #prompt { font-size: 17px; } #purse strong { font-size: 23px; min-width: 62px; } #lanes .lane span { font-size: 16px; padding: 0 6px; }
+}
+@media (max-width: 640px) { .troop strong { font-size: 14px; } .troop .price { font-size: 13px; white-space: normal; } .troop canvas { width: 44px; height: 35px; } }
+@media (max-height: 680px) and (min-width: 1181px) { .troop .bad { display: none; } }
+@media (pointer: coarse) { .war #hud #touch { display: none; } }

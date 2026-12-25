@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ADA, FLAT, GECIT, H, MAPS, SEAL, TENTS, W, ZONE, blocked, detour, inWater, inside } from '../ornekler/ferman/land.js';
-import { BUDGET, HOLD_WIN, LIMIT, ORDERS, TICK, TROOPS, War, dice, priceOf } from '../ornekler/ferman/war.js';
-import { PLANS, Rival, rivalArmy } from '../ornekler/ferman/rival.js';
+import { ADA, FLAT, GECIT, H, MAPS, SEAL, TENTS, W, ZONE, blocked, detour, inWater, inside } from '../public/ferman/land.js';
+import { BUDGET, HOLD_WIN, LIMIT, ORDERS, TICK, TROOPS, War, dice, priceOf } from '../public/ferman/war.js';
+import { PLANS, Rival, rivalArmy } from '../public/ferman/rival.js';
 
 const until = (war, stop, limit = LIMIT) => { while (!war.over && war.t < limit && !stop()) war.step(TICK); return !war.over && war.t < limit; };
 const lands = Object.values(MAPS);

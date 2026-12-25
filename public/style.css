@@ -75,16 +75,16 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 #tune[data-set=voltaj] { --glow: #ff8a3d; --ground: #1b1722; }
 #tune :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 #tune input { height: 44px; min-height: 0; padding: 0; border: 0; background: none; accent-color: var(--glow); cursor: pointer; }
-#tune #music-on { position: relative; width: 64px; min-height: 34px; margin: 5px 0; padding: 0; border: 2px solid var(--ink); border-radius: 17px; background: none; }
-#music-on::after { content: ""; position: absolute; top: 4px; left: 5px; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); transition: transform .15s; }
-#tune #music-on[aria-checked=true] { background: var(--glow); border-color: var(--glow); }
-#music-on[aria-checked=true]::after { transform: translateX(28px); background: #1c2430; }
+#tune .switch { position: relative; width: 64px; min-height: 34px; margin: 5px 0; padding: 0; border: 2px solid var(--ink); border-radius: 17px; background: none; }
+#tune .switch::after { content: ""; position: absolute; top: 4px; left: 5px; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); transition: transform .15s; }
+#tune .switch[aria-checked=true] { background: var(--glow); border-color: var(--glow); }
+#tune .switch[aria-checked=true]::after { transform: translateX(28px); background: #1c2430; }
 #music-on[aria-checked=false] ~ * { opacity: .55; }
-#music-set { display: flex; border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; }
-#tune #music-set button { flex: 1; min-height: 40px; border: 0; border-radius: 0; background: none; color: inherit; font-weight: 800; }
-#tune #music-set [aria-pressed=false]:hover { background: rgb(255 255 255 / .12); }
-#tune #music-set [aria-pressed=true], #tune #music-set [aria-pressed=true]:hover { background: var(--glow); color: #1c2430; }
-#music-set button:focus-visible { outline-offset: -6px; }
+#tune .seg { display: flex; border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; }
+#tune .seg button { flex: 1; min-height: 40px; border: 0; border-radius: 0; background: none; color: inherit; font-weight: 800; }
+#tune .seg [aria-pressed=false]:hover { background: rgb(255 255 255 / .12); }
+#tune .seg [aria-pressed=true], #tune .seg [aria-pressed=true]:hover { background: var(--glow); color: #1c2430; }
+#tune .seg button:focus-visible { outline-offset: -6px; }
 
 /* Maç dışında üst satır gizlidir, ses düğmeleri sol üst köşede tek başına durur */
 :is([data-phase=home], [data-phase=lobby], [data-phase=final]) #audio {

@@ -7,7 +7,7 @@ const SANS = '"Barlow Condensed", "Arial Narrow", sans-serif', TYPE = '"Courier 
 
 export const today = () => new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
 
-// data: { code, rounds, gazette, rank: [{ name, color, note, wins, score }] }
+// data: { code, rounds ('12 tur'), gazette, rank: [{ name, color, note, wins, score }] }
 export async function drawGazette(data) {
   await Promise.all([`800 60px ${SANS}`, `600 30px ${SANS}`, `700 30px ${TYPE}`].map((f) => document.fonts.load(f, 'ağşıİçöü')));
   const canvas = document.createElement('canvas');
@@ -54,7 +54,7 @@ function paint(ctx, { code, rounds, gazette, rank }) {
   y += 24;
   write(today(), { font: `600 28px ${SANS}`, size: 28 });
   write(`Oda ${code}`, { font: `600 28px ${SANS}`, size: 28, align: 'center' });
-  y = write(`${rounds} tur`, { font: `600 28px ${SANS}`, size: 28, align: 'right' }) + 8;
+  y = write(rounds, { font: `600 28px ${SANS}`, size: 28, align: 'right' }) + 8;
   rule(y, 2);
   y += 36;
 

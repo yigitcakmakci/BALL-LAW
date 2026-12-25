@@ -1,8 +1,8 @@
 // Canlı maket: güneş altında çimen, gölgeli tepeler, kumsallı dere, ağaçlar ve patikalar.
-import { SEAL } from './land.js';
-import { HOLD_WIN } from './war.js';
-import { SIDES, View } from './view.js';
-import { curve, ease, mixer, outside, raise, scatter } from './scenery.js';
+import { SEAL } from '../../public/ferman/land.js';
+import { HOLD_WIN } from '../../public/ferman/war.js';
+import { SIDES, View } from '../../public/ferman/view.js';
+import { curve, ease, mixer, outside, raise, scatter } from '../../public/ferman/scenery.js';
 const { PI, cos, sin, hypot, min, max, floor, abs, sqrt } = Math, TAU = PI * 2;
 const C = Object.fromEntries(Object.entries({ grass: '#6fae3f', lush: '#4f9138', dry: '#a7bf4d', top: '#c3bd5c', rock: '#9b8660', sand: '#e3cb8d', road: '#cfa870', under: '#3f7a34', shoal: '#7fdbe0', deep: '#1f7fbd' }).map(([k, v]) => [k, mixer(v)]));
 

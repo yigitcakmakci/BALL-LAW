@@ -2,13 +2,13 @@
 import { isMuted, play, playAt, setMuted, setSoundLevel, soundLevel, unlock } from '../../public/sound.js';
 import { follow, isMusicOff, musicLevel, musicSet, setMusicLevel, setMusicOff, setMusicSet } from '../../public/soundtrack.js';
 import { h } from '../../public/dom.js';
-import { H, MAPS, W, ZONE, detour, inWater } from './land.js';
-import { BUDGET, HOLD_WIN, LIMIT, ORDERS, TICK, TROOPS, War, dice, priceOf } from './war.js';
-import { Rival, rivalArmy } from './rival.js';
-import { SIDES } from './view.js';
-import { Miniature } from './look-miniature.js';
-import { Table } from './look-table.js';
-import { warm } from './noise.js';
+import { H, MAPS, W, ZONE, detour, inWater } from '../../public/ferman/land.js';
+import { BUDGET, HOLD_WIN, LIMIT, ORDERS, TICK, TROOPS, War, dice, priceOf } from '../../public/ferman/war.js';
+import { Rival, rivalArmy } from '../../public/ferman/rival.js';
+import { SIDES } from '../../public/ferman/view.js';
+import { Miniature } from '../../public/ferman/look-miniature.js';
+import { Table } from '../../public/ferman/look-table.js';
+import { warm } from '../../public/ferman/noise.js';
 const { hypot, max, min, round, ceil, floor } = Math;
 
 const $ = (id) => document.getElementById(id), field = $('field');

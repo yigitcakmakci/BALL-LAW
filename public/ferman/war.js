@@ -38,17 +38,25 @@ export class War {
     for (const side of [0, 1]) for (const order of armies[side]) this.enlist(side, order);
   }
 
-  enlist(side, { type, x, y, path = [], wait = 0 }) {
+  // owner: bölüğü yöneten oyuncu, rank: önceki savaşlardan kalan yıldızı
+  enlist(side, { type, x, y, path = [], wait = 0, owner = null, rank = 0 }) {
     const T = TROOPS[type], a = side ? PI : 0;
-    const u = { id: this.units.length, side, type, x, y, a, path: path.map((p) => [...p]), wait, post: { x, y }, mode: path.length ? 'wait' : 'hold', morale: 100, n: T.n, free: 0, busy: 0, kit: 2, calm: 9, lit: 0, hidden: false, fight: false, men: [], cx: x, cy: y, live: T.n };
-    for (let i = 0; i < T.n; i++) {
-      const [sx, sy] = this.slot(u, i, T.n), m = { id: this.men.length, u, side, x: sx, y: sy, vx: 0, vy: 0, a, hp: T.hp, cool: this.rng() * 0.6, load: this.rng() * 1.2 + 0.4, look: this.rng() * 0.3, goal: null, rush: 0, hurt: 9, swing: 9 };
-      u.men.push(m);
-      this.men.push(m);
-    }
+    const u = { id: this.units.length, side, home: side, owner, rank, haste: 0, ice: 0, rage: 0, veil: 0, type, x, y, a, path: path.map((p) => [...p]), wait, post: { x, y }, mode: path.length ? 'wait' : 'hold', morale: 100, n: T.n, free: 0, busy: 0, kit: 2, calm: 9, lit: 0, hidden: false, fight: false, men: [], cx: x, cy: y, live: T.n };
+    for (let i = 0; i < T.n; i++) this.recruit(u, ...this.slot(u, i, T.n));
     this.units.push(u);
     return u;
   }
+  recruit(u, x, y) {
+    const m = { id: this.men.length, u, side: u.side, x, y, vx: 0, vy: 0, a: u.a, hp: TROOPS[u.type].hp, cool: this.rng() * 0.6, load: this.rng() * 1.2 + 0.4, look: this.rng() * 0.3, goal: null, rush: 0, hurt: 9, swing: 9 };
+    u.men.push(m);
+    this.men.push(m);
+    return m;
+  }
+
+  // Yasalar (server/field.js) bunlara tutunur
+  fell() {} // (m, from, shot): asker düştü
+  shaken() {} // (u, shot): bölüğün içine gülle düştü
+  stabbed() {} // (u): arkadan vuruldu
 
   slot(u, i, n) {
     const { cols } = TROOPS[u.type], row = floor(i / cols), wide = min(cols, n - row * cols), rows = Math.ceil(n / cols);
@@ -64,7 +72,7 @@ export class War {
     if (this.over || !this.left[side] || !u || u.side !== side || !u.live || u.mode === 'gone' || !path.length) return false;
     this.left[side]--;
     this.tally[side].sent++;
-    this.couriers.push({ side, id, path, x: TENTS[side].x, y: TENTS[side].y, vx: 0, vy: 0, hp: 1 });
+    this.couriers.push({ key: (this.riders = (this.riders ?? 0) + 1), side, id, path, x: TENTS[side].x, y: TENTS[side].y, vx: 0, vy: 0, hp: 1 });
     this.say('sent', { side, id });
     return true;
   }
@@ -88,7 +96,7 @@ export class War {
     const seen = (side, x, y, reach) => watch.some((m) => { const d = hypot(m.x - x, m.y - y), far = reach(m); return m.side !== side && d < far && (!sight || d < this.eyes(m)) && !blocked(this.land, m.x, m.y, x, y); });
     for (const u of this.units) {
       if (!u.live || u.mode === 'gone') continue;
-      const spy = u.type === 'spy', wood = inWood(this.land, u.cx, u.cy);
+      const spy = u.type === 'spy' || u.veil > 0, wood = inWood(this.land, u.cx, u.cy);
       u.hidden = (spy || wood || sight > 0) && u.lit <= 0 && !seen(u.side, u.cx, u.cy, (m) => (spy ? (m.u.type === 'spy' ? 170 : 62) : wood ? 125 : Infinity));
     }
     for (const c of this.couriers) c.hidden = sight > 0 && !seen(c.side, c.x, c.y, () => Infinity);
@@ -131,6 +139,8 @@ export class War {
     u.cx = men.reduce((a, m) => a + m.x, 0) / u.live;
     u.cy = men.reduce((a, m) => a + m.y, 0) / u.live;
     u.free = max(0, u.free - dt); u.lit = max(0, u.lit - dt); u.calm += dt;
+    for (const k of ['haste', 'ice', 'rage', 'veil']) if (u[k] > 0) u[k] -= dt;
+    if (u.ice > 0) { u.fight = false; u.aim = null; return; }
     const top = 40 + 60 * (u.live / u.n);
 
     if (u.mode === 'rout') {
@@ -188,6 +198,9 @@ export class War {
     }
   }
 
+  gait(u) { return (u.dash ?? 1) * (u.haste > 0 ? 1.7 : 1); }
+  force(u) { return (1 + u.rank * 0.12) * (u.rage > 0 ? 2 : 1); } // rütbe ve coşku
+
   face(u, a, k) { const d = turn(a - u.a); u.a = turn(u.a + max(-k, min(k, d))); }
 
   // Bölüğün merkezi hedefe kayar ama askerlerini geride bırakmaz
@@ -195,7 +208,7 @@ export class War {
     if (this.land.cliffs.length && hypot(x - u.x, y - u.y) > stop) [x, y] = around(this.land, u.x, u.y, x, y);
     const dx = x - u.x, dy = y - u.y, d = hypot(dx, dy), lag = hypot(u.x - u.cx, u.y - u.cy);
     if (d <= stop || lag > 46) return;
-    const s = min(d - stop, T.speed * (u.dash ?? 1) * this.pace({ u, side: u.side, x: u.cx, y: u.cy }) * dt);
+    const s = min(d - stop, T.speed * this.gait(u) * this.pace({ u, side: u.side, x: u.cx, y: u.cy }) * dt);
     u.x += (dx / d) * s; u.y += (dy / d) * s;
     clear(this.land, u, 13);
   }
@@ -267,7 +280,8 @@ export class War {
   act(m, dt) {
     const { u } = m, T = TROOPS[u.type], pace = this.pace(m);
     m.cool -= dt; m.load -= dt; m.look -= dt; m.hurt += dt; m.swing += dt;
-    let tx, ty, speed = T.speed * (u.dash ?? 1) * pace, close = false;
+    if (u.ice > 0) { m.vx = m.vy = m.rush = 0; return; }
+    let tx, ty, speed = T.speed * this.gait(u) * pace, close = false;
 
     if (u.mode === 'rout') { tx = u.side ? W + 60 : -60; ty = m.y + sin(m.id * 7) * 60; speed *= 1.2; m.goal = null; }
     else {
@@ -302,24 +316,25 @@ export class War {
   strike(m, foe, T) {
     m.cool = T.every * (0.85 + this.rng() * 0.3); m.swing = 0;
     const side = this.angle(foe, m.x, m.y);
-    let dmg = SOFT * T.hit * (T.foe[foe.u.type] ?? 1) * side * (foe.wet ? 1.35 : 1) * (m.wet ? 0.75 : 1) * (m.high && !foe.high ? 1.15 : 1);
+    let dmg = SOFT * T.hit * this.force(m.u) * (T.foe[foe.u.type] ?? 1) * side * (foe.wet ? 1.35 : 1) * (m.wet ? 0.75 : 1) * (m.high && !foe.high ? 1.15 : 1);
     if (m.u.mode === 'rout') return;
     if (T.rush && m.rush > 75) {
       m.rush = 0;
       if (foe.u.type === 'spear' && side === 1) { this.harm(m, 9, foe, 1); this.say('brace', { x: m.x, y: m.y }); }
       else { dmg *= T.rush; foe.u.morale -= side > 1.3 ? 10 : side > 1 ? 5 : 2; const d = hypot(foe.x - m.x, foe.y - m.y) || 1; foe.vx += ((foe.x - m.x) / d) * 190; foe.vy += ((foe.y - m.y) / d) * 190; this.say('charge', { x: foe.x, y: foe.y }); }
     }
-    this.say('clash', { x: (m.x + foe.x) / 2, y: (m.y + foe.y) / 2 });
+    this.say('clash', { x: (m.x + foe.x) / 2, y: (m.y + foe.y) / 2, by: m.u });
     this.harm(foe, dmg, m, side);
   }
 
-  harm(m, dmg, from, side = 1) {
+  harm(m, dmg, from, side = 1, shot = null) {
     if (m.hp <= 0) return;
     const { u } = m;
     m.hp -= dmg; m.hurt = 0; u.calm = 0; u.lit = 2;
-    if (side > 1) { u.morale -= (dmg / TROOPS[u.type].hp) * (side > 1.3 ? 45 : 14) * (10 / u.n); if (from && side > 1.3) this.tally[from.side].flanked++; }
+    if (side > 1) { u.morale -= (dmg / TROOPS[u.type].hp) * (side > 1.3 ? 45 : 14) * (10 / u.n); if (from && side > 1.3) { this.tally[from.side].flanked++; this.stabbed(u); } }
     if (m.hp > 0) return;
-    u.morale -= (125 / u.n) * (u.type === 'shield' ? 0.85 : 1);
+    this.fell(m, from, shot);
+    u.morale -= (125 / u.n) * (u.type === 'shield' ? 0.85 : 1) * (1 - u.rank * 0.12);
     this.say('death', { x: m.x, y: m.y, side: m.side, kind: u.type });
   }
 
@@ -330,7 +345,7 @@ export class War {
     // Yakından geçen ulağa da ok atılır
     const rider = !T.blast && this.rng() < 0.4 && this.couriers.find((c) => c.side !== m.side && !c.done && !c.hidden && hypot(c.x - m.x, c.y - m.y) < T.range);
     const o = rider || men[floor(this.rng() * men.length)], d = hypot(o.x - m.x, o.y - m.y), time = d / (T.blast ? 330 : 430), off = (T.blast ? 16 : 5) + d * 0.045, a = this.rng() * PI * 2, r = sqrt(this.rng()) * off;
-    this.shots.push({ side: m.side, x0: m.x, y0: m.y, x: o.x + o.vx * time * 0.9 + cos(a) * r, y: o.y + o.vy * time * 0.9 + sin(a) * r, t: 0, time, dmg: (T.blast ? 1 : SOFT) * T.shot * (m.high ? 1.2 : 1), blast: T.blast ?? 0, from: m });
+    this.shots.push({ side: m.side, x0: m.x, y0: m.y, x: o.x + o.vx * time * 0.9 + cos(a) * r, y: o.y + o.vy * time * 0.9 + sin(a) * r, t: 0, time, dmg: (T.blast ? 1 : SOFT) * T.shot * this.force(m.u) * (m.high ? 1.2 : 1), blast: T.blast ?? 0, from: m });
     m.u.lit = 1.5;
     this.say(T.blast ? 'boom' : 'bow', { x: m.x, y: m.y });
   }
@@ -347,10 +362,10 @@ export class War {
           if (m.hp <= 0 || d > s.blast) continue;
           const k = 1 - (d / s.blast) * 0.65;
           m.vx += ((m.x - s.x) / (d || 1)) * 200 * k; m.vy += ((m.y - s.y) / (d || 1)) * 200 * k;
-          this.harm(m, s.dmg * k * (m.wood ? 0.7 : 1), s.from);
+          this.harm(m, s.dmg * k * (m.wood ? 0.7 : 1), s.from, 1, s);
           shaken.add(m.u);
         }
-        for (const u of shaken) u.morale -= 3;
+        for (const u of shaken) { u.morale -= 3; this.shaken(u, s); }
         for (const c of this.couriers) if (hypot(c.x - s.x, c.y - s.y) < s.blast) this.wound(c, 2);
         continue;
       }
@@ -360,7 +375,7 @@ export class War {
       if (rider) this.wound(rider, 1);
       else if (best) {
         const front = abs(turn(atan2(s.y0 - best.y, s.x0 - best.x) - best.u.a)) < 1.05, held = best.u.type === 'shield' && best.u.mode !== 'rout' && front;
-        this.harm(best, s.dmg * (held ? 0.2 : TROOPS[best.u.type].arrow ?? 1) * (best.wood ? 0.5 : 1) * (best.behind ? 0.5 : 1), s.from, held ? 1 : this.angle(best, s.x0, s.y0) > 1.3 ? 1.2 : 1);
+        this.harm(best, s.dmg * (held ? 0.2 : TROOPS[best.u.type].arrow ?? 1) * (best.wood ? 0.5 : 1) * (best.behind ? 0.5 : 1), s.from, held ? 1 : this.angle(best, s.x0, s.y0) > 1.3 ? 1.2 : 1, s);
       }
     }
     this.shots = this.shots.filter((s) => !s.done);
@@ -370,7 +385,7 @@ export class War {
 
   ride(c, dt) {
     const u = this.units[c.id];
-    if (!u.live || u.mode === 'gone') { c.done = true; this.say('noone', { side: c.side, id: c.id }); return; }
+    if (!u.live || u.mode === 'gone' || u.side !== c.side) { c.done = true; this.say('noone', { side: c.side, id: c.id }); return; }
     const [gx, gy] = around(this.land, c.x, c.y, u.cx, u.cy), dx = gx - c.x, dy = gy - c.y, d = hypot(dx, dy), v = 175 * (this.land.courses.length && inWater(this.land, this.bridges, c.x, c.y) ? 0.55 : 1);
     c.vx = (dx / (d || 1)) * v; c.vy = (dy / (d || 1)) * v;
     c.x += c.vx * dt; c.y += c.vy * dt;
@@ -391,7 +406,7 @@ export class War {
     const holder = abs(near[0] - near[1]) < 2 ? -1 : near[0] > near[1] ? 0 : 1;
     if (holder !== this.holder) { this.holder = holder; if (holder >= 0) this.say('seal', { side: holder }); }
     if (holder >= 0) this.hold[holder] += dt;
-    const standing = [0, 1].map((s) => this.units.some((u) => u.side === s && u.live && u.mode !== 'gone' && u.mode !== 'rout'));
+    const standing = [0, 1].map((s) => this.units.some((u) => u.home === s && u.live && u.mode !== 'gone' && u.mode !== 'rout'));
     const end = (winner, why) => { this.over = { winner, why }; this.say('over', this.over); };
     if (!standing[0] || !standing[1]) { if ((this.broken = (this.broken ?? 0) + dt) > 1.5) end(standing[0] === standing[1] ? (this.worth(0) >= this.worth(1) ? 0 : 1) : standing[0] ? 0 : 1, 'rout'); }
     else this.broken = 0;
@@ -401,5 +416,5 @@ export class War {
   }
 
   // Ayakta kalanların para karşılığı
-  worth(side) { return this.units.reduce((a, u) => a + (u.side === side && u.live && u.mode !== 'gone' ? (TROOPS[u.type].price * u.live) / u.n : 0), 0); }
+  worth(side) { return this.units.reduce((a, u) => a + (u.home === side && u.live && u.mode !== 'gone' ? (TROOPS[u.type].price * u.live) / u.n : 0), 0); }
 }

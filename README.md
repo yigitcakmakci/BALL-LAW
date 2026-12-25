@@ -6,6 +6,7 @@ Modu lobide oda sahibi seçer:
 
 - **SUMO:** Rakiplerini mühürden aşağı it. İlk düşen yasa yazar, maç 10 tur sürer.
 - **PvP Arena:** İki takım, silahlar ve para. 6 tur alan takım kazanır.
+- **FERMAN:** Strateji. Herkes bir ordu kurar, yolunu çizer, savaşta emrini ulakla yollar. 4 savaş alan takım kazanır.
 
 ## Arkadaşlarla oynamak
 
@@ -19,7 +20,7 @@ Herkes rengini lobide seçer, bir rengi yalnızca bir kişi alabilir.
 
 ## Yasalar
 
-Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları vardır: SUMO'da 12'şer, PvP Arena'da 12 ve 13. PvP'de aşağıdaki ödül ve cezalar puan yerine parayla ödenir (1 puan = 500₺).
+Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları vardır: SUMO'da 12'şer, PvP Arena'da 12 ve 13, FERMAN'da 14 ve 12. Aşağıdaki ödül ve cezalar PvP ve FERMAN'da puan yerine parayla ödenir (1 puan, PvP'de 500₺, FERMAN'da 50₺).
 
 - **Gizli madde:** Bazı yasaların kimi tetiklediği karalanır, yalnızca yazan bilir. Yasanın yanındaki "Tahmin et" ile her tur bir tahmin yapılır, ilk bilen 2 puan alır.
 - **Anayasa Mahkemesi:** Herkes maçta bir kez, başkasının yasasına "İtiraz et" ile dava açabilir. Oyu taraf olmayanlar verir (tarafsız insan yoksa botlar), 10 saniye sürer. Çoğunluk isterse yasa kalkar; yoksa davayı açan 2 puan kaybeder.
@@ -36,6 +37,17 @@ Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları v
 - **Haritalar:** Adliye, Arşiv, Meydan. Kutuların üstündeki harf ve numara yer tarif etmek içindir ("B3'ün arkasında").
 - 5-5 olursa son tur karar turudur, yasaların etkisi iki katına çıkar.
 
+## FERMAN
+
+- **Takımlar:** 1-1'den 4-4'e kadar. Takımın parası komutanlara bölünür (kişi başı değil, takım başı 1000-1500₺); sayılar eşit değilse de iki takımın parası aynıdır.
+- **Plan:** Alttan asker seçilir, kendi alanına kurulur, bölükten sürükleyerek yolu çizilir. İlk planda 100, sonrakilerde 75 saniye vardır; herkes "Hazırım" derse beklenmez. Takım arkadaşının planı görünür, düşmanınki tarayıcıya hiç yollanmaz.
+- **Savaş:** En çok 90 saniye. Bölükten yeni yol çizince emri ulak götürür, ulak vurulursa emir de kaybolur. Ulak hakkı 1 kişilik takımda 3, 2 ve 3 kişilikte kişi başı 2, 4 kişilikte 1'dir.
+- **Zafer:** Mührü toplam 35 saniye tutan ya da düşman ordusunu dağıtan kazanır. Süre biterse mührü daha uzun tutan, eşitlikte geriye daha değerli ordu bırakan alır.
+- **Gaziler:** En az yarısı sağ kalan bölük, sonraki savaşa yıldızlı ve yarı fiyatına gelir.
+- **Yasa:** Kaybeden takımda en çok kayıp veren yazar, iki orduyu da bağlar. Örnek: "Mühre basan takviye alır".
+- **Haritalar:** Ada (minyatür) ve Geçit (gece masası; dağlar geçilmez, askerlerin görmediği düşman gelmez). Ayarlardaki "Görünüm" yalnızca kendi ekranını değiştirir, fazladan düşman göstermez.
+- Ekranda herkes kendini solda görür.
+
 ## SUMO arenaları
 
 İlk tur düz arenada oynanır. Kalan turların yarısı kadarında farklı bir arena gelir, geri sayımda adı yazar:
@@ -48,7 +60,7 @@ Tribündeki her seyirci bir oyuncuyu tutar ve onun renginde atkı takar. Çarpı
 
 ## Müzik
 
-Müzik ilk tıklamada başlar, sol üstteki **Müzik** düğmesinden kapatılır, sesi ve müzik seti değiştirilir. İki set var: **Mahalle** (klarnet, darbuka, saz) ve **Voltaj** (elektro gitar, synth, elektronik davul). Seçim yalnızca kendi bilgisayarını etkiler. SUMO müziği tribün coştukça hızlanır ve her yasada bir çalgı daha katılır. PvP Arena'da çatışma başlayınca susar gibi olur, mürekkep daraldıkça gerilir.
+Müzik ilk tıklamada başlar, sol üstteki **Müzik** düğmesinden kapatılır, sesi ve müzik seti değiştirilir. İki set var: **Mahalle** (klarnet, darbuka, saz) ve **Voltaj** (elektro gitar, synth, elektronik davul). Seçim yalnızca kendi bilgisayarını etkiler. SUMO müziği tribün coştukça hızlanır ve her yasada bir çalgı daha katılır. PvP Arena'da çatışma başlayınca susar gibi olur, mürekkep daraldıkça gerilir. FERMAN'ın iki sette de kendi parçası vardır.
 
 ## Resmî Gazete
 
@@ -85,6 +97,8 @@ PvP Arena:
 | El bombası, sis, flaş | 3, 4, 5 (sağ tuş eldeki ilkini atar) | Kendi tuşları |
 | Atıl (çarptığını yaralar) | Boşluk | Atıl tuşu |
 
+FERMAN yalnızca fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükten sürükleyip yol çiz. Bilgisayar ekranı için yapıldı.
+
 ## Kod
 
 - `public/modes.js`: modların listesi, kart desteleri ve para birimi. Yeni mod buraya eklenir
@@ -97,6 +111,9 @@ PvP Arena:
 - `server/battle.js`, `server/battle-bots.js`: PvP turunun simülasyonu, görüş, yasa etkileri ve botlar
 - `server/pvp.js`: PvP maçının akışı, alışveriş ve para
 - `public/pvp-client.js`, `public/battle-render.js`, `public/battle-wire.js`: PvP ekranları, çizimi ve ağ biçimi
+- `public/ferman/`: FERMAN'ın savaş kuralları (`war.js`), haritaları (`land.js`), kartları ve parası (`rules.js`), hazır ordular ve bot komutan (`rival.js`), çizimi (`view.js`, `look-*.js`, `scenery.js`), sesleri (`noise.js`), ağ biçimi (`frames.js`, `front.js`)
+- `server/field.js`, `server/ferman.js`: FERMAN savaşına yasaların etkisi ve kimin neyi göreceği; maçın akışı, plan denetimi, para ve gaziler
+- `public/ferman-client.js`, `public/ferman.css`: FERMAN'ın plan ve savaş ekranı
 - `server/gazette.js`, `public/gazette.js`: maç sonu haberleri ve paylaşılan görsel
 - `server/index.js`, `server/tunnel.js`: web sunucusu ve davet linki
 - `server/direct.js`, `public/direct.js`: tünele uğramayan doğrudan bağlantı (`node-datachannel`, isteğe bağlı)
@@ -108,7 +125,7 @@ PvP Arena:
 - `public/instruments.js`, `public/music.js`, `public/voltaj.js`: çalgılar, Mahalle ve Voltaj setlerinin besteleri; hepsi kodla üretilir, ses dosyası yoktur
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik ayarı
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`python -m http.server 3140` ile açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
-- `ornekler/ferman.html`: strateji modu FERMAN'ın bilgisayara karşı oynanan örnek savaşı (aynı sunucuyla açılır). Oyuna bağlı değildir. İki haritası var: Ada (minyatür) ve Geçit (gece masası; dağlar geçilmez, askerlerin görmediği düşman çizilmez). Kuralları `ornekler/ferman/war.js`, düşman planları `rival.js`, haritaları `land.js`, sesleri `noise.js` içindedir. Müzikleri oyunun iki setindedir (`ferman` parçası)
+- `ornekler/ferman.html`: FERMAN'ın bilgisayara karşı tek savaşlık, yasasız denemesi. Oyunun `public/ferman/` kodunu kullanır
 - `ornekler/ferman-tarz.html`: FERMAN için üç görsel tarzı (minyatür, canlı maket, gece masası) aynı savaş üstünde gösteren karşılaştırma sayfası
 
 Testler: `npm test`

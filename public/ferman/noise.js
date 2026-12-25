@@ -1,5 +1,5 @@
 // Savaş alanının sesleri: kılıç, yay, top, nal, ayak sesi, boru ve askerin bağırışı.
-import { addClips, warmClips } from '../../public/sound.js';
+import { addClips, warmClips } from '../sound.js';
 const { sin, tanh, random, min, max, PI } = Math, TAU = PI * 2;
 const any = (a, b) => a + random() * (b - a);
 

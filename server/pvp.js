@@ -26,7 +26,10 @@ export class PvpMatch {
   // Bundan sonra kesinlikle tur kalmıyor mu?
   lastRound() { return this.wins.every((w) => w === WIN_ROUNDS - 1); }
 
-  pay(p, amount) { p.money = Math.max(0, Math.min(MONEY.max, p.money + amount)); }
+  penalty = 'kontroller ters!'; // ihbarla suçlu bulunanın cezası
+  purse(p) { return Math.floor(p.money / POINT); }
+  pay(p, points) { this.earn(p, points * POINT); }
+  earn(p, amount) { p.money = Math.max(0, Math.min(MONEY.max, p.money + amount)); }
 
   // Maç ortasında gelen, takımının ortalama parasıyla başlar
   join(p) {
@@ -38,7 +41,7 @@ export class PvpMatch {
 
   prepare() {
     const { room } = this;
-    this.fill();
+    room.evenTeams();
     if (!this.active(0).length || !this.active(1).length) return room.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
     this.ready.clear();
     this.bought.clear();
@@ -59,15 +62,6 @@ export class PvpMatch {
     this.send(true);
   }
 
-  // Bir takım boşaldıysa öbüründen, varsa bot, geçer
-  fill() {
-    for (const team of [0, 1]) {
-      const crowd = this.active(1 - team);
-      if (this.active(team).length || crowd.length < 2) continue;
-      (crowd.findLast((p) => p.bot) ?? crowd.at(-1)).team = team;
-    }
-  }
-
   // Aynı eşyaya ikinci kez basınca iade edilir. Yeni silah, bu tur alınanın yerine geçer.
   buy(p, item) {
     const { room } = this, cart = this.bought.get(p.id), had = this.before.get(p.id);
@@ -77,11 +71,11 @@ export class PvpMatch {
     if (cart[slot] === item) {
       delete cart[slot];
       kit[slot] = had[slot];
-      this.pay(p, back);
+      this.earn(p, back);
     } else {
       if (slot === 'gun' ? kit.gun === item : slot === 'armor' ? kit.armor >= ARMOR : kit[slot]) return;
       if (p.money + back < price(item)) return p.bot ? undefined : room.tell(p, 'Paran buna yetmiyor.');
-      this.pay(p, back - price(item));
+      this.earn(p, back - price(item));
       cart[slot] = item;
       kit[slot] = slot === 'gun' ? item : slot === 'armor' ? ARMOR : true;
     }
@@ -106,7 +100,7 @@ export class PvpMatch {
   take(p, item) {
     const slot = GUNS[item] ? 'gun' : item;
     if (p.money < price(item) || (slot === 'armor' ? p.kit.armor >= ARMOR : slot !== 'gun' && p.kit[slot])) return;
-    this.pay(p, -price(item));
+    this.earn(p, -price(item));
     p.kit[slot] = slot === 'gun' ? item : slot === 'armor' ? ARMOR : true;
   }
 
@@ -151,7 +145,7 @@ export class PvpMatch {
     if (how === 'frag' && by === id) room.note(id, 'own');
     if (hunter) {
       hunter.score++;
-      this.pay(hunter, MONEY.kill);
+      this.earn(hunter, MONEY.kill);
       room.note(killer, 'pushed');
       room.note(killer, `by_${how}`);
       room.grudge(hunter, id);
@@ -161,7 +155,7 @@ export class PvpMatch {
     const owner = room.find(rule.owner);
     if (!owner) return;
     if (owner === victim) owner.ownGoals++;
-    else if (victim && owner.team !== victim.team) { this.pay(owner, MONEY.law); room.note(owner.id, 'lawMoney', MONEY.law); }
+    else if (victim && owner.team !== victim.team) { this.earn(owner, MONEY.law); room.note(owner.id, 'lawMoney', MONEY.law); }
   }
 
   endRound() {
@@ -177,7 +171,7 @@ export class PvpMatch {
       p.hits += b.hits;
       p.kit = b.alive ? { gun: b.guns[0], armor: Math.ceil(b.armor), ...Object.fromEntries(NADES.map((k, i) => [k, !!(b.nades & (1 << i))])) } : {};
       if (p.team === won) p.wins++;
-      this.pay(p, p.team === won ? MONEY.win : consolation);
+      this.earn(p, p.team === won ? MONEY.win : consolation);
     }
     const team = battle.players.filter((b) => b.team === won), left = team.filter((b) => b.alive);
     if (left.length === 1 && team.length > 1) room.note(left[0].id, 'clutch');

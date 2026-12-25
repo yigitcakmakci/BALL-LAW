@@ -8,9 +8,11 @@
   <meta name="theme-color" content="#17594a">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/ferman.css">
 </head>
 <body data-phase="home">
   <canvas id="arena" aria-hidden="true"></canvas>
+  <canvas id="field" aria-hidden="true"></canvas>
 
   <div id="hud">
     <header id="bar">
@@ -38,13 +40,22 @@
     </div>
   </div>
 
+  <div id="war"></div>
+
   <main id="overlay"></main>
   <aside id="sheet" role="dialog" aria-label="Yasa" hidden></aside>
   <div id="toasts" role="status"></div>
-  <div id="tune" popover role="group" aria-label="Müzik ayarı">
-    <span id="tune-on">Müzik</span><button id="music-on" type="button" role="switch" aria-checked="true" aria-labelledby="tune-on"></button>
+  <div id="tune" popover role="group" aria-label="Ses ve görünüm ayarı">
+    <div class="war-only">
+      <span>Görünüm</span><div id="look" class="seg" role="group" aria-label="Görünüm"><button type="button" value="harita">Haritanınki</button><button type="button" value="minyatur">Minyatür</button><button type="button" value="masa">Gece masası</button></div>
+      <p>Görünüm yalnızca senin ekranını değiştirir.</p>
+      <span id="fx-name">Efektler</span><button id="fx-on" class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="fx-name"></button>
+      <label for="fx-level">Efekt düzeyi</label><input id="fx-level" type="range" min="0" max="100">
+      <hr>
+    </div>
+    <span id="tune-on">Müzik</span><button id="music-on" class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="tune-on"></button>
     <label for="music-level">Ses düzeyi</label><input id="music-level" type="range" min="0" max="100">
-    <span>Müzik seti</span><div id="music-set" role="group" aria-label="Müzik seti"><button type="button" value="mahalle">Mahalle</button><button type="button" value="voltaj">Voltaj</button></div>
+    <span>Müzik seti</span><div id="music-set" class="seg" role="group" aria-label="Müzik seti"><button type="button" value="mahalle">Mahalle</button><button type="button" value="voltaj">Voltaj</button></div>
   </div>
   <script type="module" src="/main.js"></script>
 </body>

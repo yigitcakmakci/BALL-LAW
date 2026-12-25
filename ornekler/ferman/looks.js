@@ -1,10 +1,10 @@
 // Üç görsel tarzı aynı savaş üstünde gösteren karşılaştırma sayfası. İki tarafı da bilgisayar oynar.
-import { HOLD_WIN, LIMIT, TICK, War, dice } from './war.js';
-import { PLANS, Rival, rivalArmy } from './rival.js';
-import { Miniature } from './look-miniature.js';
-import { MAPS } from './land.js';
+import { HOLD_WIN, LIMIT, TICK, War, dice } from '../../public/ferman/war.js';
+import { PLANS, Rival, rivalArmy } from '../../public/ferman/rival.js';
+import { Miniature } from '../../public/ferman/look-miniature.js';
+import { MAPS } from '../../public/ferman/land.js';
 import { Diorama } from './look-diorama.js';
-import { Table } from './look-table.js';
+import { Table } from '../../public/ferman/look-table.js';
 const { min, max, floor, ceil } = Math, $ = (id) => document.getElementById(id), field = $('field');
 
 const KINDS = { minyatur: Miniature, maket: Diorama, masa: Table }, made = {}, scars = [];
