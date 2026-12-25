@@ -42,6 +42,7 @@ export const TIMING = {
 const ROUNDS = 10;
 const BLANK_CHANCE = 0.2;
 const SECRET_CHANCE = 0.4;
+const CHAT = { long: 160, keep: 40, span: 6000, burst: 6 }; // mesaj boyu, saklanan mesaj, 6 saniyede en çok 6 mesaj
 const MAX_SECRETS = 2; // aynı anda çözülmemiş gizli madde
 const REPORT_WINDOW = 8000;
 const SPECIAL = 0.55; // ilk turdan sonrakilerin bu kadarı farklı arenada
@@ -58,6 +59,7 @@ export class Room {
     this.getLink = getLink;
     this.onEmpty = onEmpty;
     this.players = [];
+    this.talk = []; // sohbetin son mesajları
     this.nextPlayerId = 1;
     this.mode = 'klasik';
     this.map = null; // takımlı modların haritası; boşsa PvP'de rastgele, FERMAN'da sırayla
@@ -99,7 +101,7 @@ export class Room {
   host() { return this.humans().find((p) => p.connected) ?? null; }
   find(id) { return this.players.find((p) => p.id === id); }
 
-  addPlayer(name, { bot = false, send = null, frame = null, pace = null, path = null, color = null } = {}) {
+  addPlayer(name, { bot = false, send = null, frame = null, pace = null, path = null, near = false, color = null } = {}) {
     if (this.players.length >= MAX_PLAYERS) return null;
     let unique = name;
     for (let i = 2; this.players.some((p) => p.name === unique); i++) unique = `${name} ${i}`;
@@ -114,6 +116,7 @@ export class Room {
       frame, // kare gönderimi; yoksa send kullanılır
       pace, // bağlantısının kaldırdığı kare sıklığı
       path, // yerel | tunel | dogrudan
+      near, // sunucunun çalıştığı bilgisayardan mı bağlı
       missed: [], // atlanan karelerde kalan olaylar
       connected: true,
       score: 0,
@@ -195,11 +198,11 @@ export class Room {
     if (bot) this.remove(bot);
   }
 
-  reconnect(token, { send, frame = null, pace = null, path = null }) {
+  reconnect(token, { send, frame = null, pace = null, path = null, near = false }) {
     const p = this.players.find((q) => q.token === token);
     if (!p) return null;
     clearTimeout(p.dropTimer);
-    Object.assign(p, { send, frame, pace, path, missed: [] });
+    Object.assign(p, { send, frame, pace, path, near, missed: [] });
     this.arena?.setInput(p.id, 0, 0);
     p.connected = true;
     this.sync();
@@ -861,6 +864,7 @@ export class Room {
       case 'bid': this.ferman?.bid(p, m.amount); break;
       case 'bribe': this.ferman?.bribe(p, m.id); break;
       case 'mark': this.mark(p, m); break;
+      case 'say': this.say(p, m.text); break;
       case 'c': if (this.pvp && (this.phase === 'playing' || this.phase === 'roundEnd')) this.arena.command(p.id, m.k, m.v, m.c); break;
       case 'sel': this.select(p, m); break;
       case 'enact': this.enact(p, m.text); break;
@@ -876,6 +880,22 @@ export class Room {
       case 'vote': this.vote(p, m.cancel); break;
     }
   }
+
+  // --- sohbet --------------------------------------------------------------------
+
+  say(p, text) {
+    const clean = cleanText(text ?? '', CHAT.long), now = Date.now();
+    if (!clean) return;
+    p.said = (p.said ?? []).filter((t) => now - t < CHAT.span);
+    if (p.said.length >= CHAT.burst) return this.whisper(p, 'Çok hızlı yazıyorsun, biraz bekle.');
+    p.said.push(now);
+    const line = { id: p.id, name: p.name, color: p.color, text: clean };
+    this.talk.push(line);
+    if (this.talk.length > CHAT.keep) this.talk.shift();
+    this.broadcast({ t: 'chat', ...line });
+  }
+  whisper(p, text) { p.send?.(JSON.stringify({ t: 'chat', note: true, text })); } // sohbette yalnızca onun gördüğü not
+  recall(p) { p.send?.(JSON.stringify({ t: 'chats', list: this.talk })); } // sonradan gelen, son konuşulanları görür
 
   // --- giden mesajlar --------------------------------------------------------------
 

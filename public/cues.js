@@ -90,6 +90,7 @@ export const CUES = {
 
   // Haber
   join: [0.5, (d, q) => { pop(d, q, 392, 0.9, 0, 0.035); pop(d, q, 587.3, 1, 0.1, 0.035); chime(d, q, 1174.7, 0.3, 0.1, 0.12); }, 1, 0.29],
+  chat: [0.2, (d, q) => { pop(d, q, 660, 0.7, 0, 0.018); pop(d, q, 990, 0.8, 0.055, 0.022); }, 1, 0.17], // sohbette yeni mesaj
   leave: [0.45, (d, q) => { pop(d, q, 523, 0.9, 0, 0.035); pop(d, q, 330, 1, 0.12, 0.05); }, 1, 0.28],
   delivered: [0.95, (d, q) => { for (const [at, a, f] of [[0, 0.35, 470], [0.07, 0.3, 520], [0.15, 0.5, 440], [0.25, 0.6, 480], [0.32, 0.5, 520], [0.4, 0.8, 440]]) knock(d, q, f, a, at); const h = new Float32Array(d.length); brass(h, q, [[0.5, 0.07, 587.3], [0.6, 0.16, 784]], { cut: 2300 }); for (let i = 0; i < d.length; i++) d[i] += h[i] * 0.35; }, 1, 0.16],
   waver: [0.8, (d, q) => { for (let i = 0; i < 8; i++) q.skin(d, 210 - i * 9, 130 - i * 7, 0.014, 0.75 - i * 0.05, 0.035, i * 0.052 + (i % 2) * 0.014); const h = new Float32Array(d.length); brass(h, q, [[0.1, 0.13, 392], [0.26, 0.3, 311.1]], { cut: 1500 }); for (let i = 0; i < d.length; i++) d[i] += h[i] * 0.4; }, 2, 0.34], // bölük sarsıldı

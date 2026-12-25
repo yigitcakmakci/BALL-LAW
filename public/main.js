@@ -3,6 +3,7 @@ import { MODES, worth as worthIn } from './modes.js';
 import { TEAMS } from './pvp.js';
 import { createPvp } from './pvp-client.js';
 import { createFerman } from './ferman-client.js';
+import { createChat } from './chat.js';
 import { createLobby, soundButton } from './lobby.js';
 import { watchButtons, watchHover } from './buttons.js';
 import { CUES } from './cues.js';
@@ -98,6 +99,7 @@ function leave(message = '') {
   openLaw = null;
   $('sheet').hidden = true;
   lobby.reset();
+  chat.reset();
   homeError = message;
   sessionStorage.removeItem('oda');
   document.body.classList.remove('offline');
@@ -126,10 +128,12 @@ function receive(m) {
     direct?.path(m.dogrudan);
     steer(); // kopan yolda kaybolan son yön basılı kalmasın
   } else if (m.t === 'room') {
-    if (me) enter(m); // kimlik mesajından önce gelen ilk oda bilgisi atlanır; hemen ardından yenisi gelir
+    if (me) { enter(m); requestAnimationFrame(chat.dodge); } // kimlik mesajından önce gelen ilk oda bilgisi atlanır; hemen ardından yenisi gelir
   } else if (m.t === 'plan') { if (room) ferman.plan(m); }
   else if (m.t === 'bid') { if (room) ferman.bids(m.bids); }
   else if (m.t === 'mark') { if (room?.pvp) pvp.mark(m); else if (room?.ferman) ferman.mark(m); }
+  else if (m.t === 'chat') chat.add(m);
+  else if (m.t === 'chats') chat.load(m.list);
   else if (m.t === 'ping') { pings = new Map(m.p); renderPings(); }
   else if (m.t === 'toast') { toast(m.text, m.kind); if (m.kind === 'guilty') play('guilty'); if (m.kind === 'solved') play('win'); if (m.kind === 'coin') play('coin'); }
   else if (m.t === 'error') leave(m.text);
@@ -468,6 +472,7 @@ function sealed(rule) {
   enact(view, paper, () => [document.querySelector(`#laws [data-law="${rule.id}"]`), $('laws')].find((el) => el?.checkVisibility()));
 }
 
+const chat = createChat({ send, play, me: () => me?.id, roomy: () => !room || outside(room) });
 const lobby = createLobby({
   room: () => room, me: () => me, send, toast, isLocal, savedName,
   leave: () => iris(() => { send({ t: 'leave' }); history.replaceState(null, '', '/'); leave(); }),

@@ -1,6 +1,6 @@
 // Web sunucusu + WebSocket. Çalıştırma: npm start  (arkadaşlarla: npm run davet)
 import { createServer } from 'node:http';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
@@ -31,6 +31,9 @@ const invitation = (room) => room && {
   players: room.players.filter((p) => p.connected).map((p) => ({ color: p.color, bot: p.bot })),
 };
 
+// Sunucunun çalıştığı bilgisayardaki tarayıcı mı? Tünelden gelenin adresi ve başlıkları farklıdır.
+const isNear = ({ socket, headers }) => /^(::ffff:)?127\.|^::1$/.test(socket.remoteAddress ?? '') && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(headers.host ?? '') && !headers['cf-ray'] && !headers['x-forwarded-for'];
+
 export function createGame({ roomOptions = {} } = {}) {
   // Dosyalar baştan belleğe alınır: oyun açıkken klasörde yapılan değişiklik oynayanları etkilemez.
   const files = new Map(listFiles(PUBLIC).map((f) => ['/' + relative(PUBLIC, f).split(sep).join('/'), { ext: extname(f), body: readFileSync(f) }]));
@@ -58,7 +61,7 @@ export function createGame({ roomOptions = {} } = {}) {
     res.end(req.method === 'HEAD' ? undefined : file.body);
   });
 
-  const wss = new WebSocketServer({ server: http, maxPayload: 8192 });
+  const wss = new WebSocketServer({ server: http, maxPayload: 16384 });
   // ws, sunucunun hatalarını kendi üzerinden de yayar; dinleyen olmazsa süreç çöker.
   // Dolu kapı gibi hataları listen() zaten ele alıyor.
   wss.on('error', () => {});
@@ -98,7 +101,7 @@ export function createGame({ roomOptions = {} } = {}) {
       else direct.fast(body);
     };
     const path = () => (direct.ready ? 'dogrudan' : req.headers['cf-ray'] ? 'tunel' : 'yerel');
-    const link = { send, frame, pace, path };
+    const near = isNear(req), link = { send, frame, pace, path, near };
     const fail = (text) => send(JSON.stringify({ t: 'error', text }));
 
     ws.on('message', (raw) => receive(raw));
@@ -142,6 +145,7 @@ export function createGame({ roomOptions = {} } = {}) {
       const me = player;
       me.takeover = () => { player = null; ws.close(4001, 'baska sekme'); };
       send(JSON.stringify({ t: 'joined', id: me.id, token: me.token, code: room.code }));
+      room.recall(me);
       room.sync();
     }
 
@@ -187,6 +191,9 @@ export function listen(http, port, host, tries = 10) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const game = createGame();
+  // Bu bilgisayara özel ek (varsa); depoda durmaz
+  const extra = new URL('../yerel/ek.js', import.meta.url);
+  if (existsSync(extra)) await import(extra.href).catch((e) => console.log(`\n  Yerel ek yüklenemedi: ${e.message}`));
   // Varsayılan olarak yalnızca bu bilgisayardan erişilir; dışarıya tünel açar.
   // Bir barındırma sitesinde HOST=0.0.0.0 verilmeli.
   const port = await listen(game.http, Number(process.env.PORT) || 3131, process.env.HOST ?? '127.0.0.1');

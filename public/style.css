@@ -403,3 +403,24 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; }
 }
+
+/* --- sohbet: sağ altta, oyunun üstünde --- */
+#chat { position: fixed; right: 20px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 6; width: min(300px, calc(100vw - 40px)); display: grid; gap: 6px; justify-items: end; pointer-events: none; font-size: 18px; line-height: 1.2; }
+[data-phase=home] #chat { display: none; }
+.war #chat { right: var(--bosluk); bottom: calc(var(--alt, 150px) + 10px); }
+#chat ol { width: 100%; display: grid; gap: 3px; justify-items: end; max-height: 34dvh; overflow: hidden; }
+#chat li { max-width: 100%; padding: 4px 10px; border-radius: 8px; background: rgb(16 22 30 / .92); color: #fff; overflow-wrap: anywhere; transition: opacity .6s; animation: slip .18s both; }
+#chat li b { font-weight: 800; color: #ffdc73; }
+#chat li .dot { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: 0; }
+#chat li.note { color: #cfdad7; font-style: italic; }
+#chat:not(.open) li:nth-last-child(n + 7) { display: none; }
+#chat:not(.open) li.old { opacity: 0; }
+#chat.open ol { overflow-y: auto; pointer-events: auto; scrollbar-width: thin; scrollbar-color: #8b98a0 transparent; }
+#chat form { width: 100%; display: flex; gap: 6px; pointer-events: auto; }
+#chat input { flex: 1; min-width: 0; min-height: 40px; padding: 4px 10px; font: 600 19px/1.2 var(--yazi); text-transform: none; letter-spacing: 0; border: 2px solid var(--murekkep); border-radius: 8px; background: #fff; color: #1c2430; }
+#chat form button { min-height: 40px; padding: 2px 12px; }
+#chat .talk { pointer-events: auto; min-height: 32px; padding: 1px 6px 1px 10px; font-size: 16px; border-radius: 8px; background: rgb(16 22 30 / .72); color: #fff; border-color: rgb(255 255 255 / .28); }
+#chat .talk kbd { font-size: 13px; min-width: 0; padding: 2px 6px; margin-left: 3px; color: #1c2430; background: #f3f6f5; border-color: #1c2430; }
+.replay #chat { visibility: hidden; }
+@media (pointer: coarse) { #chat .talk kbd { display: none; } [data-phase=playing] #chat .talk { display: none; } }
+@media (prefers-reduced-motion: reduce) { #chat li { animation: none; transition: none; } }

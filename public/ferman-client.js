@@ -5,7 +5,7 @@ import { TEAMS } from './pvp.js';
 import { H, MAPS, W, ZONE, detour, inWater } from './ferman/land.js';
 import { HOLD_WIN, LIMIT, RAISE, SHOP, TICK, TROOPS, WAVER, War, dice, swears } from './ferman/war.js';
 import { rivalArmy } from './ferman/rival.js';
-import { FERMAN_WHAT, MAX_MERCS, MAX_PATH, MAX_UNITS, RIDER_EVERY, WIN_WARS, costOf, costs, recall } from './ferman/rules.js';
+import { FERMAN_WHAT, MAX_MERCS, MAX_PATH, RIDER_EVERY, WIN_WARS, costOf, costs, recall } from './ferman/rules.js';
 import { sitAt } from './ferman/view.js';
 import { Miniature } from './ferman/look-miniature.js';
 import { Table } from './ferman/look-table.js';
@@ -157,7 +157,7 @@ export function createFerman(app) {
   const route = (from, path) => detour(land(), from, path).slice(0, MAX_PATH); // dağa çizilen yol çevresinden dolaşır
   const crowded = (type) => TROOPS[type].hired && army.filter((u) => TROOPS[u.type].hired).length >= MAX_MERCS;
   function enroll(u) { // yer ve para varsa orduya katar
-    const spot = army.length < MAX_UNITS && !crowded(u.type) && costOf(u) <= money() && settle([u.x, u.y]);
+    const spot = army.length < info().cap && !crowded(u.type) && costOf(u) <= money() && settle([u.x, u.y]);
     if (!spot) return false;
     army.push({ type: u.type, x: spot[0], y: spot[1], path: u.path?.length ? route(spot, u.path) : [], wait: u.wait ?? 0, vet: u.vet ?? null, rank: u.rank ?? 0, prize: !!u.prize });
     return true;
@@ -165,7 +165,7 @@ export function createFerman(app) {
   function buy(type, p, vet = null) {
     if (p[0] > ZONE + 20) return tell('Yalnızca kendi alanına, soldaki renkli bölüme kurabilirsin.');
     if (money() < (vet ? TROOPS[type].price / 2 : TROOPS[type].price)) return tell('Paran buna yetmiyor.');
-    if (army.length >= MAX_UNITS) return tell(`En çok ${MAX_UNITS} bölük kurabilirsin.`);
+    if (army.length >= info().cap) return tell(`En çok ${info().cap} bölük kurabilirsin.`);
     if (crowded(type)) return tell(`En çok ${MAX_MERCS} paralı asker bölüğü tutabilirsin.`);
     if (!enroll({ type, x: p[0], y: p[1], vet: vet?.id ?? null, rank: vet?.rank ?? 0 })) return tell('Burada yer kalmadı.');
     play('stamp');

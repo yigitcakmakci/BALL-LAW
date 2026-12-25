@@ -114,12 +114,15 @@ export class FermanMatch {
     return out;
   }
 
+  cap() { return MAX_UNITS; } // oyuncunun kurabileceği bölük sayısı
+
   // Oyuncudan gelen plan: parası, alanı ve sayısı denetlenir
   check(p, list) {
     const out = [], used = new Set();
     let left = p.money;
+    const cap = this.cap(p);
     for (const q of Array.isArray(list) ? list : []) {
-      if (out.length >= MAX_UNITS || !q || typeof q !== 'object') continue;
+      if (out.length >= cap || !q || typeof q !== 'object') continue;
       const vet = Number.isInteger(q.vet) && !used.has(q.vet) ? p.vets.find((v) => v.id === q.vet) : null, type = vet?.type ?? q.type;
       const x = between(q.x, 40, ZONE - 30), y = between(q.y, 36, H - 36);
       if (!Object.hasOwn(TROOPS, type) || (TROOPS[type].rare && !vet?.prize) || x === null || y === null) continue;
@@ -330,7 +333,7 @@ export class FermanMatch {
     const { room } = this, field = room.arena, { team } = viewer, turn = team === 1 ? ([x, y]) => [W - x, H - y] : (q) => q, tidy = (path) => path.map((q) => turn(q).map(Math.round));
     const plan = room.phase === 'plan';
     return {
-      map: this.map, wins: this.wins, money: viewer.money, spoils: this.spoils(team), point: POINT, total: this.total, final: this.lastRound(),
+      map: this.map, wins: this.wins, money: viewer.money, spoils: this.spoils(team), point: POINT, total: this.total, final: this.lastRound(), cap: this.cap(viewer),
       vets: viewer.vets ?? [], in: this.shares.has(viewer.id), riders: field?.rights.get(viewer.id) ?? this.riders.get(viewer.id) ?? 0,
       stock: this.riders.get(viewer.id) ?? 0, refill: this.refill.get(viewer.id) ?? 0, due: field?.due.get(viewer.id) ?? null, vow: !!field?.sworn(team, viewer.id), // yeni ulağın geleceği savaş saniyesi
       next: this.mapAt(room.round + 1), // tarayıcı zeminini önceden hazırlasın
