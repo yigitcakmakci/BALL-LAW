@@ -11,6 +11,7 @@ import { Table } from './ferman/look-table.js';
 import { Front } from './ferman/front.js';
 import { sketch } from './ferman/scenery.js';
 import { warm } from './ferman/noise.js';
+import { chooserOf } from './evening.js';
 import { dot, h } from './dom.js';
 import { play, playAt, unlock } from './sound.js';
 const { hypot, max, min, round, ceil, floor, abs } = Math;
@@ -604,7 +605,7 @@ export function createFerman(app) {
 
   // Haritayı görerek seçmek için küçük çizimleri
   function mapPicker() {
-    const r = room(), host = r.host === me();
+    const r = room(), host = chooserOf(r) === me();
     return [h('h3', {}, 'Harita'), h('div', { class: 'charts many', role: 'group', 'aria-label': 'Harita' }, [null, ...charts].map((m) => h('button', {
       type: 'button', class: 'chart-pick', key: `harita-${m?.id ?? null}`, disabled: !host, title: m?.note ?? 'Her savaş başka haritada', 'aria-pressed': String(r.map === (m?.id ?? null)), onclick: () => app.send({ t: 'map', map: m?.id ?? null }),
     }, m ? sketch(m) : h('i', {}, ...charts.map(sketch)), m?.name ?? 'Sırayla')))];

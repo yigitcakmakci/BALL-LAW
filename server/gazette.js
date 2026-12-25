@@ -1,7 +1,8 @@
 // Maç sonu gazetesi. Haberler maç boyunca tutulan sayılardan yazılır, uydurma yoktur.
 // Adlara ek getirilmez ("Can'ın" gibi), çünkü ünlü uyumu her adda tutmaz.
-import { ruleText as textOf, worth } from '../public/modes.js';
+import { MODES, ruleText as textOf, worth } from '../public/modes.js';
 import { TEAMS } from '../public/pvp.js';
+import { total } from './evening.js';
 
 const MAX_ITEMS = 5;
 const MAX_PER_PERSON = 2;
@@ -69,6 +70,52 @@ export function writeGazette({ players, history, mode = 'klasik', pvp = null, fe
   add(0, 'Nüfus sayımı', `Maç boyunca ${players.reduce((s, q) => s + deed(q, 'fell'), 0)} düşüş, ${history.length} yasa.`);
 
   return { lead: lead(first, second, deed), items: choose(news) };
+}
+
+// Oyun gecesinin gazetesi: maçların toplamından çıkan haberler
+export function writeEvening(evening, rng = evening.rng) {
+  const { matches } = evening, rows = evening.standing(), [first, second] = rows, end = rows.length - 1, news = [], count = matches.length;
+  const add = (weight, title, text, who) => news.push({ weight: (weight + rng() * 1.5) * (who?.bot ? 0.7 : 1), title, text, who: who?.id ?? null });
+  const line = (key, min, weight, title, text) => { const p = [...rows].sort((a, b) => (b.deeds[key] ?? 0) - (a.deeds[key] ?? 0))[0], n = p?.deeds[key] ?? 0; if (n >= min) add(weight + n * 0.4, title, text(p.name, n), p); };
+
+  const laws = [...rows].sort((a, b) => b.laws - a.laws)[0];
+  if (laws?.laws > 2) add(3 + laws.laws * 0.3, 'Meclis bir kişiye çalıştı', `${laws.name} gece boyunca ${laws.laws} yasa yazdı.`, laws);
+  const picks = [...rows].sort((a, b) => b.picks - a.picks)[0];
+  if (picks?.picks > 1) add(4 + picks.picks, 'Programı o yaptı', `${picks.name} ${picks.picks} kez sonuncu kaldı, sıradaki oyunu hep o seçti.`, picks);
+  const feud = rows.flatMap((a) => Object.entries(a.foes).map(([name, k]) => ({ a, name, k }))).sort((x, y) => y.k - x.k)[0];
+  if (feud?.k > 3) add(3 + feud.k * 0.6, 'Bütün geceye yayılan husumet', `${feud.a.name} gece boyunca ${feud.k} kez aynı kişiyi düşürdü: ${feud.name}.`, feud.a);
+  line('bribeIn', 3, 3, 'Rüşvet çarkı', (who, n) => `${who} gece boyunca ${n} puanlık rüşvet kabul etti.`);
+  line('solved', 2, 3, 'Sır tutulmuyor', (who, n) => `${who} gece boyunca ${n} gizli maddeyi çözdü.`);
+  line('suitLost', 2, 3, 'Mahkeme kapısında bir gece', (who, n) => `${who} açtığı davaların ${n} tanesini kaybetti.`);
+
+  const pairs = new Map(); // aynı takımda birlikte kazananlar
+  for (const m of matches) if (MODES[m.mode].maps) for (const a of m.winners) for (const b of m.winners) if (a < b) pairs.set(`${a} ile ${b}`, (pairs.get(`${a} ile ${b}`) ?? 0) + 1);
+  const pair = [...pairs].sort((a, b) => b[1] - a[1])[0];
+  if (pair?.[1] > 1) add(5, 'Bozulmayan ittifak', `${pair[0]} ${pair[1]} takım maçını birlikte kazandı.`);
+  const all = rows.find((r) => new Set(matches.filter((m) => m.winners.includes(r.name)).map((m) => m.mode)).size === Object.keys(MODES).length);
+  if (all) add(8, 'Üç dalda birden', `${all.name} üç modda da maç kazandı.`, all);
+  if (count > 1) {
+    const before = rows.find((r) => r.places.at(-2) === 0);
+    if (before && before !== first) add(7, 'Son maçta tabela değişti', `${before.name} son maça lider girdi, ${rows.indexOf(before) + 1}. sırada bitirdi.`, before);
+    const climb = rows.slice(1).map((r) => ({ r, n: Math.max(0, ...r.places.filter(Number.isFinite)) - rows.indexOf(r) })).sort((a, b) => b.n - a.n)[0];
+    if (climb?.n > 2) add(3 + climb.n, 'Merdiveni üçer üçer çıktı', `${climb.r.name}, ${rows.indexOf(climb.r) + climb.n + 1}. sıradan ${rows.indexOf(climb.r) + 1}. sıraya yükseldi.`, climb.r);
+  }
+  const deadly = matches.filter((m) => m.deadly).map((m) => ({ ...m, k: m.deadly.kills / (m.mode === 'ferman' ? 8 : 1) })).sort((a, b) => b.k - a.k)[0];
+  if (deadly) add(4, 'Gecenin en ölümcül yasası', `"${deadly.deadly.text}" ${deadly.deadly.kills} ${deadly.mode === 'ferman' ? 'askere mal oldu' : 'kurban aldı'}. Yazan: ${deadly.deadly.by}.`);
+  if (rows[end] && rows[end] !== first) add(1, 'Umut bir sonraki geceye', `${rows[end].name} geceyi ${total(rows[end])} puanla son sırada kapattı.`, rows[end]);
+  add(0, 'Gecenin bilançosu', `${count} maç oynandı, ${matches.reduce((a, m) => a + m.laws, 0)} yasa yazıldı.`);
+  return { lead: first ? eveningLead(first, second, rows) : { name: '?', title: 'Gece erken bitti', text: '' }, items: choose(news) };
+}
+
+function eveningLead(w, second, rows) {
+  const sum = total(w), gap = second ? sum - total(second) : sum, low = rows.length - 1;
+  const base = { name: w.name, title: 'Gecenin iktidarı', text: `${sum} puan, ${w.won} maç galibiyeti.` };
+  if (second && gap === 0) return { ...base, title: 'Eşit puan, tek kazanan', text: `${second.name} ile ${sum} puanda kaldılar.` };
+  if (low > 1 && w.places.slice(0, -1).some((x) => x >= low)) return { ...base, title: 'Küllerinden doğdu', text: `Gecenin ortasında sonuncuydu, ${sum} puanla birinci bitirdi.` };
+  if (gap <= 2) return { ...base, title: 'Kıl payı', text: `${sum} puan. ${second.name} yalnızca ${gap} puan geride.` };
+  if (w.places.length > 2 && w.places.every((x) => x === 0)) return { ...base, title: 'Zirveyi hiç bırakmadı', text: `İlk maçtan son maça lider, ${sum} puan.` };
+  if (gap >= 8) return { ...base, title: 'Ezici çoğunluk', text: `${sum} puan. En yakın rakibi ${gap} puan geride.` };
+  return base;
 }
 
 function choose(news) {

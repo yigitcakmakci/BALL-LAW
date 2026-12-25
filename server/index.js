@@ -27,7 +27,7 @@ function listFiles(dir) {
 
 // Davet linkini açanın, odaya girmeden önce gördükleri
 const invitation = (room) => room && {
-  mode: room.mode, live: room.phase !== 'lobby' && room.phase !== 'final', host: room.host()?.name ?? null,
+  mode: room.mode, live: room.phase !== 'lobby' && room.phase !== 'final', host: room.host()?.name ?? null, evening: room.evening && !room.evening.closed ? room.evening.goal : 0,
   players: room.players.filter((p) => p.connected).map((p) => ({ color: p.color, bot: p.bot })),
 };
 

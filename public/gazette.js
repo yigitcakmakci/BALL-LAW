@@ -7,7 +7,7 @@ const SANS = '"Barlow Condensed", "Arial Narrow", sans-serif', TYPE = '"Courier 
 
 export const today = () => new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
 
-// data: { code, rounds ('12 tur'), gazette, rank: [{ name, color, note, wins, score }] }
+// data: { code, rounds ('12 tur'), edition, gazette, rank: [{ name, color, note, wins, score }] }
 export async function drawGazette(data) {
   await Promise.all([`800 60px ${SANS}`, `600 30px ${SANS}`, `700 30px ${TYPE}`].map((f) => document.fonts.load(f, 'ağşıİçöü')));
   const canvas = document.createElement('canvas');
@@ -25,7 +25,7 @@ export async function drawGazette(data) {
   return canvas;
 }
 
-function paint(ctx, { code, rounds, gazette, rank }) {
+function paint(ctx, { code, rounds, edition, gazette, rank }) {
   let y = PAD;
   const inner = W - PAD * 2;
   const wrap = (text, width) => {
@@ -49,7 +49,7 @@ function paint(ctx, { code, rounds, gazette, rank }) {
 
   // Başlık
   y = write('Resmî Gazete', { font: `800 132px ${SANS}`, size: 132, lead: 128, align: 'center' });
-  y = write('Kaybeden Kural Koyar oyununun yayın organı', { font: `600 30px ${SANS}`, size: 30, color: SOFT, align: 'center' }) + 12;
+  y = write(`Kaybeden Kural Koyar oyununun yayın organı${edition ? `, ${edition.toLocaleLowerCase('tr')}` : ''}`, { font: `600 30px ${SANS}`, size: 30, color: SOFT, align: 'center' }) + 12;
   rule(y, 6); rule(y + 11, 2);
   y += 24;
   write(today(), { font: `600 28px ${SANS}`, size: 28 });

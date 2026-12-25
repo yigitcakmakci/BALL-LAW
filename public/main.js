@@ -15,6 +15,7 @@ import { setupInput, stickPad } from './input.js';
 import { decode, receipts } from './wire.js';
 import { directLink } from './direct.js';
 import { canCopy, copyImage, saveImage, today } from './gazette.js';
+import { eveningPaper, eveningSteps, standings } from './evening.js';
 import { SHAPES } from './shapes.js';
 import { addClips, isMuted, play, plays, prepareNext, setMuted, setSoundLevel, soundLevel, unlock } from './sound.js';
 import { follow, isMusicOff, musicLevel, musicSet, setMusicLevel, setMusicOff, setMusicSet } from './soundtrack.js';
@@ -144,7 +145,7 @@ function setRoom(m) {
 // Ekranı kökten değiştiren bilgi, geçiş hazır olunca işlenir. Sonradan gelenler de sırasını bekler
 function enter(m) {
   if (room && outside(room) && !outside(m)) return hold(m, (go) => curtain({ mode: m.mode, ...opening(m) }, go, () => m.mode !== 'ferman' || ferman.fits()));
-  const swap = room ? outside(m) && (m.phase !== room.phase || m.mode !== room.mode) : overlay.dataset.view === 'home';
+  const swap = room ? outside(m) && (m.phase !== room.phase || m.mode !== room.mode || !!m.evening?.closed !== !!room.evening?.closed) : overlay.dataset.view === 'home';
   if (!swap || document.hidden) return setRoom(m);
   // Daire, basılan mod kartından ya da girişteki düğmeden açılır
   const from = (room ? room.mode !== m.mode && document.querySelector(`[data-key=mod-${m.mode}]`) : overlay.querySelector('.primary'))?.getBoundingClientRect?.(), start = performance.now();
@@ -168,7 +169,7 @@ function hold(m, start) {
     while (waiting.length && !held) { const [x, use] = waiting.shift(); use(x); }
   });
 }
-const opening = (m) => ({
+const opening = (m) => (m.evening ? { title: `${m.evening.no}. maç`, note: `${MODES[m.mode].name}${m.evening.final ? ', puanlar iki kat' : ''}` } : {
   title: m.mode === 'ferman' ? `${m.round}. savaş` : `${m.round}. tur`,
   note: m.mode === 'klasik' ? SHAPES[m.arena?.shape]?.name ?? 'Düz arena' : MODES[m.mode].maps[(m.pvp ?? m.ferman)?.map] ?? '',
 });
@@ -370,7 +371,8 @@ function onRoom(prev) {
   document.body.classList.toggle('ghost', out && !match());
   document.body.classList.toggle('fallen', out && !!room.pvp);
 
-  if (prev?.phase !== phase || prev?.round !== room.round) {
+  const dawn = !!room.evening?.closed && !prev?.evening?.closed; // gecenin gazetesi açıldı
+  if (prev?.phase !== phase || prev?.round !== room.round || dawn) {
     if (phase === 'countdown' && !match()) renderer.reset();
     if (phase === 'playing') {
       play('go');
@@ -385,11 +387,12 @@ function onRoom(prev) {
     if (opens || (room.court.result && !prev.court.result)) setTimeout(() => play('gavel'), 250); // karar, son oyun pusula sesine binmesin
   }
   if (prev?.code === room.code) greet(prev);
+  if (room.evening?.waiting && room.evening.picker === me.id && !(prev?.evening?.waiting && prev.evening.picker === me.id)) play('ready'); // modu seçme sırası sende
   if (phase === 'picking' && room.pick.by === me.id && room.pick.offers.length > (prev?.pick?.offers.length ?? 0)) play('coin');
   if (prev?.phase !== phase && outside(room)) $('toasts').replaceChildren(); // maçtan kalan duyurular panonun üstünde durmasın
   if (room.notice) toast(room.notice, 'report');
 
-  $('round').textContent = phase === 'lobby' ? '' : !match() && room.round === room.rounds ? 'Final turu' : talk().round(room.round);
+  $('round').textContent = phase === 'lobby' ? '' : (room.evening ? `${room.evening.no}. maç, ` : '') + (!match() && room.round === room.rounds ? 'Final turu' : talk().round(room.round));
   ferman.onRoom();
   renderScores();
   renderBets();
@@ -404,7 +407,7 @@ function onRoom(prev) {
   else if (phase === 'buy') show(`shop${room.round}`, pvp.shopView());
   else if (phase === 'picking') show(`pick${room.round}`, pickView());
   else if (phase === 'court') show(`court${room.court.rule.id}`, courtView());
-  else if (phase === 'final') show('final', finalView());
+  else if (phase === 'final') show(room.evening?.closed ? 'dawn' : 'final', room.evening?.closed ? dawnView() : finalView());
   else show('', null);
 }
 
@@ -588,25 +591,17 @@ function courtView() {
 function finalView() {
   const host = room.host === me.id;
   const rank = [...room.players].sort((a, b) => b.score - a.score || b.wins - a.wins);
-  const laws = room.history, { lead, items } = room.gazette;
+  const laws = room.history, e = room.evening;
   const top = Math.max(0, ...laws.map((l) => l.kills));
   const teams = match(), best = teams && Number(teams.wins[1] > teams.wins[0]), rounds = teams ? room.round : room.rounds;
   if (teams) rank.sort((a, b) => (b.team === best) - (a.team === best) || b.score - a.score || a.deaths - b.deaths);
   const note = (p) => (room.ferman ? `${TEAMS[p.team]}, ${p.deaths} asker kaybetti` : room.pvp ? `${TEAMS[p.team]}, ${p.deaths} kez düştü` : `${p.wins} tur`);
+  const earned = (p) => { const n = e?.rows.find((r) => r.id === p.id)?.points.at(-1); return e && h('em', { class: n ? '' : 'nil', title: 'Gece puanı' }, `+${n ?? 0}`); };
   const data = { code: room.code, rounds: talk().count(rounds), gazette: room.gazette, rank: rank.map((p) => ({ ...p, note: note(p) })) };
 
   return h('section', { class: 'form final' },
     h('div', { class: 'col' },
-      h('header', { class: 'front' },
-        h('p', { class: 'masthead' }, 'Resmî Gazete'),
-        h('p', { class: 'dateline' }, h('span', {}, today()), h('span', {}, `Oda ${room.code}`), h('span', {}, talk().count(rounds))),
-        h('p', { class: 'kicker' }, lead.title),
-        h('h1', {}, lead.name),
-        h('p', { class: 'lead' }, lead.text)),
-      h('div', { class: 'news' }, items.map((n) => h('article', {}, h('h3', {}, n.title), h('p', {}, n.text)))),
-      h('div', { class: 'export' },
-        canCopy() && h('button', { type: 'button', key: 'gazete-kopyala', onclick: () => copyImage(data).then(() => { play('copied'); toast('Gazete kopyalandı, sohbete yapıştır'); }, () => toast('Kopyalanamadı, görseli indirip gönder', 'report')) }, 'Görseli kopyala'),
-        h('button', { type: 'button', key: 'gazete-indir', onclick: () => saveImage(data).catch(() => toast('Görsel hazırlanamadı', 'report')) }, 'Görseli indir')),
+      ...frontPage([today(), `Oda ${room.code}`, talk().count(rounds)], data),
       laws.length > 0 && h('div', { class: 'book' }, h('h2', {}, 'Anayasa'),
         h('ol', { class: 'constitution' }, laws.map((l) => h('li', { class: l.dropped ? 'dropped' : '' }, strip(l, room.mode),
           h('div', { class: 'text' }, h('b', {}, l.text), h('span', {}, `${l.ownerName} Yasası${l.cancelled ? ', mahkeme iptal etti' : l.dropped ? ', kaldırıldı' : ''}${l.solvedBy ? `, gizliydi, çözen ${l.solvedBy}` : l.wasSecret ? ', gizliydi, çözen çıkmadı' : ''}${l.bribe ? `, rüşvet: ${l.bribe.name}, ${worth(l.bribe.points)}` : ''}`),
@@ -615,12 +610,41 @@ function finalView() {
     h('div', { class: 'col' },
       h('div', { class: 'top' }, h('h2', {}, teams ? `Maçı ${TEAMS[best]} aldı, ${teams.wins[best]} - ${teams.wins[1 - best]}` : `Kazanan ${rank[0].name}`), h('i', { class: 'gap' }), soundButton()),
       podium(rank, teams ? best : null),
-      h('ol', { class: 'rank' }, rank.map((p) => h('li', {}, face(p), h('b', {}, p.name), h('span', {}, note(p)), h('strong', {}, String(p.score))))),
-      host
+      h('ol', { class: 'rank' }, rank.map((p) => h('li', {}, face(p), h('b', {}, p.name), h('span', {}, note(p)), h('strong', {}, String(p.score)), earned(p)))),
+      e && h('p', { class: 'lead' }, e.over ? 'Gecenin son maçı bitti, puanlar iki kat yazıldı.' : `Gecenin ${e.no}. maçı bitti. Tablonun sonunda ${nameOf(e.picker)} var, sıradaki modu o seçecek.`),
+      e ? host ? h('button', { type: 'button', class: 'primary again', key: 'lobby', onclick: () => send({ t: 'lobby' }) }, e.over ? 'Gecenin gazetesini çıkar' : 'Gece tablosuna geç') : h('p', { class: 'wait again' }, `${e.over ? 'Gecenin gazetesini' : 'Gece tablosunu'} ${nameOf(room.host)} açacak.`) : host
         ? h('div', { class: 'or again' },
           h('button', { type: 'button', class: 'primary', key: 'again', onclick: () => send({ t: 'start' }) }, 'Tekrar oyna'),
           h('button', { type: 'button', key: 'lobby', onclick: () => send({ t: 'lobby' }) }, 'Lobiye dön'))
         : h('p', { class: 'wait again' }, `Yeni maçı ${nameOf(room.host)} başlatabilir.`)));
+}
+
+// Gazetenin ön yüzü: başlık, manşet, haberler ve görsel düğmeleri. data: görsele çevrilecek hâli (gazette.js)
+function frontPage(dates, data) {
+  const { lead, items } = room.gazette;
+  return [
+    h('header', { class: 'front' },
+      h('p', { class: 'masthead' }, 'Resmî Gazete'),
+      h('p', { class: 'dateline' }, dates.map((d) => h('span', {}, d))),
+      h('p', { class: 'kicker' }, lead.title),
+      h('h1', {}, lead.name),
+      h('p', { class: 'lead' }, lead.text)),
+    h('div', { class: 'news' }, items.map((n) => h('article', {}, h('h3', {}, n.title), h('p', {}, n.text)))),
+    h('div', { class: 'export' },
+      canCopy() && h('button', { type: 'button', key: 'gazete-kopyala', onclick: () => copyImage(data).then(() => { play('copied'); toast('Gazete kopyalandı, sohbete yapıştır'); }, () => toast('Kopyalanamadı, görseli indirip gönder', 'report')) }, 'Görseli kopyala'),
+      h('button', { type: 'button', key: 'gazete-indir', onclick: () => saveImage(data).catch(() => toast('Görsel hazırlanamadı', 'report')) }, 'Görseli indir')),
+  ];
+}
+
+// Oyun gecesinin gazetesi
+function dawnView() {
+  const e = room.evening;
+  return h('section', { class: 'form final dawn' },
+    h('div', { class: 'col' }, ...frontPage([today(), 'Oyun gecesi baskısı', `${e.matches.length} maç`], eveningPaper(room))),
+    h('div', { class: 'col' },
+      h('div', { class: 'top' }, h('h2', {}, `Gecenin galibi ${e.rows[0]?.name ?? '?'}`), h('i', { class: 'gap' }), soundButton()),
+      podium(e.rows, null), eveningSteps(e), standings(e, me.id),
+      room.host === me.id ? h('button', { type: 'button', class: 'primary again', key: 'lobby', onclick: () => send({ t: 'lobby' }) }, 'Lobiye dön') : h('p', { class: 'wait again' }, `Lobiye ${nameOf(room.host)} döndürebilir.`)));
 }
 
 // Kürsü: SUMO'da ilk üç, takımlı modlarda kazanan takım

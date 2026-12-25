@@ -6,6 +6,7 @@ import { SHAPES } from './shapes.js';
 import { h } from './dom.js';
 import { poster, ring, token } from './art/lobby.js';
 import { play } from './sound.js';
+import { EVENING_RULE, chooserOf, eveningBar, pointsNote, standings, turnLine, underway } from './evening.js';
 
 const $ = (id) => document.getElementById(id), HINT = { klasik: 'Rakibini mühürden aşağı it', pvp: 'İki takım, silah ve para', ferman: 'Ordunu kur, emri ulakla yolla' };
 const CALL = { klasik: "SUMO'ya", pvp: "PvP Arena'ya", ferman: "FERMAN'a" };
@@ -39,6 +40,7 @@ export function createLobby(app) {
   let mode = MODES[localStorage.getItem('mod')] ? localStorage.getItem('mod') : 'klasik'; // kurulacak odanın modu
   let call = null; // davet linkindeki oda: { code, card }; card yoksa oda kapanmış
   let manual = false; // link kopyalanamadı, elle seçilecek
+  let sure = 0; // "Geceyi bitir" ilk ne zaman basıldı; ikinci basış onaydır
 
   // --- giriş ------------------------------------------------------------------------
 
@@ -72,7 +74,7 @@ export function createLobby(app) {
         h('div', { class: 'top' }, h('h2', {}, dead ? 'Bu oda kapanmış' : code ? 'Davet geldi' : 'Ne oynayalım?'), h('i', { class: 'gap' }), soundButton()),
         dead && h('p', { class: 'warn' }, `${code} kodlu bir oda yok. Linki atan arkadaşın yeni oda açmış olabilir, yeni linki iste ya da kendin kur.`),
         code && !dead
-          ? card && h('div', { class: 'call' }, h('div', { class: 'play', 'data-mode': card.mode }, poster(card.mode), h('span', {}, h('b', {}, card.host ? `${card.host} seni ${CALL[card.mode]} çağırıyor` : MODES[card.mode].name), card.live ? 'Maç başladı, sıradaki turda girersin' : HINT[card.mode])),
+          ? card && h('div', { class: 'call' }, h('div', { class: 'play', 'data-mode': card.mode }, poster(card.mode), h('span', {}, h('b', {}, card.host ? `${card.host} seni ${card.evening ? 'oyun gecesine' : CALL[card.mode]} çağırıyor` : MODES[card.mode].name), card.live ? 'Maç başladı, sıradaki turda girersin' : HINT[card.mode])),
             h('div', { class: 'crew' }, card.players.map((p, i) => token(COLORS[p.color].hex, { bot: p.bot, look: [i % 2 ? -0.6 : 0.6, 0.2] })), h('span', {}, `${card.players.length} / ${MAX_PLAYERS} kişi`)))
           : h('div', { class: 'plays', role: 'group', 'aria-label': 'Oyun modu' }, Object.keys(MODES).map(tile))));
   }
@@ -108,7 +110,7 @@ export function createLobby(app) {
     if (at?.startsWith('renk-')) box.querySelector(`[data-key="${at}"]`)?.focus();
   }
   $('paint').addEventListener('beforetoggle', (e) => {
-    const r = document.querySelector('.seat.mine')?.getBoundingClientRect();
+    const r = document.querySelector('[data-key=renk]')?.getBoundingClientRect();
     if (e.newState !== 'open' || !r) return;
     paint();
     $('paint').style.left = `${Math.max(8, Math.min(r.left, innerWidth - 316))}px`;
@@ -119,7 +121,7 @@ export function createLobby(app) {
   $('guide').addEventListener('beforetoggle', (e) => {
     const room = app.room();
     if (e.newState !== 'open' || !room) return;
-    $('guide').replaceChildren(h('h2', {}, `${MODES[room.mode].name} nasıl oynanır?`), ruleList(app.how[room.mode]?.() ?? RULES), h('button', { type: 'button', popovertarget: 'guide', popovertargetaction: 'hide' }, 'Kapat'));
+    $('guide').replaceChildren(h('h2', {}, `${MODES[room.mode].name} nasıl oynanır?`), ruleList([...(app.how[room.mode]?.() ?? RULES), EVENING_RULE]), h('button', { type: 'button', popovertarget: 'guide', popovertargetaction: 'hide' }, 'Kapat'));
   });
 
   async function copy(url) {
@@ -132,36 +134,59 @@ export function createLobby(app) {
     return [h('h3', {}, 'Arenalar turdan tura değişir'), h('div', { class: 'charts row' }, Object.entries(SHAPES).map(([id, s]) => h('div', { class: 'chart-pick' }, ring(id), s.name?.replace(' arena', '').replace('Ortası delik', 'Delikli') ?? 'Düz')))];
   }
 
+  // Gece tablosunda oyuncu ve takımı; ayrılanın puanı durur
+  function nightSeat(r) {
+    const room = app.room(), p = room.players.find((q) => q.id === r.id), mine = r.id === app.me().id;
+    const face = [token(COLORS[r.color].hex, { bot: r.bot, sad: !p?.on }), h('b', {}, r.name), h('small', {}, !p ? 'ayrıldı' : !p.on ? 'koptu' : mine ? 'rengini seç' : r.id === room.host ? 'oda sahibi' : r.bot ? 'bot' : PATHS[p.path]?.[0])];
+    return mine ? h('button', { type: 'button', class: 'seat', key: 'renk', 'aria-label': `${r.name}, rengini seç`, popovertarget: 'paint' }, face) : h('div', { class: 'seat' }, face);
+  }
+  function nightSide(r) {
+    const room = app.room(), p = room.players.find((q) => q.id === r.id), free = r.id === app.me().id || room.host === app.me().id;
+    if (!p) return null;
+    return h(free ? 'button' : 'span', { class: `team t${p.team}`, ...(free && { type: 'button', key: `takim-${r.id}`, title: 'Karşı takıma geçir', onclick: () => app.send({ t: 'team', id: r.id }) }) }, TEAMS[p.team]);
+  }
+  function endNight() {
+    if (performance.now() - sure < 4000) { sure = 0; return app.send({ t: 'dawn' }); }
+    sure = performance.now();
+    app.redraw();
+    setTimeout(() => { if (app.room()?.phase === 'lobby') app.redraw(); }, 4050);
+  }
+
   function view() {
     const room = app.room(), host = room.host === app.me().id, team = !!MODES[room.mode].maps, self = room.players.find((p) => p.id === app.me().id);
     const base = room.link ?? (app.isLocal ? null : location.origin), url = `${base ?? location.origin}/?oda=${room.code}`, pending = !base && room.linkPending;
     const ready = room.players.filter((p) => p.on).length, boss = room.players.find((p) => p.id === room.host)?.name ?? '?';
     const keys = (matchMedia('(pointer: coarse)').matches && KEYS[room.mode].phone) || KEYS[room.mode].desk;
+    const night = underway(room), e = room.evening, waiting = !!e?.waiting, chooses = chooserOf(room) === app.me().id, picker = night && (room.players.find((p) => p.id === e.picker)?.name ?? '?');
     if ($('paint').matches(':popover-open')) queueMicrotask(paint);
 
-    return h('section', { class: 'form lobby' },
+    return h('section', { class: `form lobby${night ? ' night-lobby' : ''}` },
+      waiting && h('i', { class: 'timer', 'data-timer': e.time }),
       h('div', { class: 'top' }, h('h1', { class: 'code' }, h('small', {}, 'Oda'), room.code),
         act('copy', pending ? 'Link hazırlanıyor' : 'Davet linkini kopyala', 'link', { disabled: pending, onclick: () => copy(url) }), h('i', { class: 'gap' }),
         soundButton(), act('kurallar', 'Bütün kurallar', 'book', { popovertarget: 'guide' }), act('cik', 'Çık', 'door', { onclick: () => app.leave() })),
       manual && h('input', { key: 'link', class: 'link', readonly: true, value: url, 'aria-label': 'Davet linki', onfocus: (e) => e.target.select() }),
       !base && h('p', { class: 'warn' }, pending ? 'Davet linki hazırlanıyor, bir dakika kadar sürebilir.' : 'Bu link yalnızca bu bilgisayarda açılır. Uzaktaki arkadaşların için oyunu baslat.bat ile aç.'),
-      h('div', { class: `plays${host ? '' : ' watch'}`, role: 'group', 'aria-label': host ? 'Oyun modu' : `Oyun modu, ${boss} seçiyor` }, Object.entries(MODES).map(([id, m]) => h('button', {
-        type: 'button', class: 'play', key: `mod-${id}`, 'data-mode': id, disabled: !host, 'aria-pressed': String(room.mode === id), onclick: () => room.mode !== id && app.send({ t: 'mode', mode: id }),
-      }, poster(id), h('span', {}, h('b', {}, m.name), HINT[id])))),
+      eveningBar(room, { host, send: app.send }),
+      night && turnLine(room, app.me().id),
+      h('div', { class: `plays${chooses ? '' : ' watch'}`, role: 'group', 'aria-label': chooses ? 'Oyun modu' : `Oyun modu, ${picker || boss} seçiyor` }, Object.entries(MODES).map(([id, m]) => h('button', {
+        type: 'button', class: `play${id === e?.banned ? ' spent' : ''}`, key: `mod-${id}`, 'data-mode': id, disabled: !chooses || id === e?.banned, 'aria-pressed': String(!waiting && room.mode === id), onclick: () => (waiting || room.mode !== id) && app.send({ t: 'mode', mode: id }),
+      }, poster(id), h('span', {}, h('b', {}, m.name), id === e?.banned ? 'Az önce oynandı' : HINT[id])))),
       h('div', { class: 'half' },
-        h('div', {}, team
+        h('div', {}, night ? standings(e, app.me().id, { seat: nightSeat, side: team && !waiting && nightSide }) : team
           ? TEAMS.map((name, t) => h('div', { class: 'side' }, h('h3', {}, name), seats(room.players.filter((p) => p.team === t), 4, self?.team !== t)))
           : [h('h3', {}, `${room.players.length} / ${MAX_PLAYERS} kişi`), seats(room.players, MAX_PLAYERS)]),
-        h('div', {}, maps())),
-      h('ul', { class: 'keys' }, keys.map(([caps, text]) => h('li', {}, caps.map((k) => h('kbd', {}, k)), text))),
+        h('div', {}, waiting ? pointsNote() : maps())),
+      !night && h('ul', { class: 'keys' }, keys.map(([caps, text]) => h('li', {}, caps.map((k) => h('kbd', {}, k)), text))),
       h('div', { class: 'foot' },
         host && [act('bot+', 'Bot ekle', null, { disabled: room.players.length >= MAX_PLAYERS, onclick: () => app.send({ t: 'bot', add: true }) }),
           act('bot-', 'Bot çıkar', null, { disabled: !room.players.some((p) => p.bot), onclick: () => app.send({ t: 'bot' }) }),
-          team && act('karistir', 'Takımları karıştır', null, { onclick: () => app.send({ t: 'shuffle' }) })],
+          team && !waiting && act('karistir', 'Takımları karıştır', null, { onclick: () => app.send({ t: 'shuffle' }) }),
+          night && act('gece-bitir', performance.now() - sure < 4000 ? 'Emin misin? Yine bas' : 'Geceyi bitir', null, { onclick: endNight })],
         host
-          ? h('button', { type: 'button', class: 'primary', key: 'start', disabled: ready < 2, onclick: () => app.send({ t: 'start' }) }, ready < 2 ? 'En az 2 kişi gerekli' : 'Maçı başlat')
-          : h('p', { class: 'wait' }, `Modu ve haritayı ${boss} seçiyor, maçı o başlatacak.`)));
+          ? h('button', { type: 'button', class: 'primary', key: 'start', disabled: ready < 2 || waiting, onclick: () => app.send({ t: 'start' }) }, waiting ? (chooses ? 'Önce modu seç' : `${picker} seçiyor`) : ready < 2 ? 'En az 2 kişi gerekli' : e ? `${e.final ? 'Son maçı' : `${e.no}. maçı`} başlat` : 'Maçı başlat')
+          : h('p', { class: 'wait' }, night ? (waiting && chooses ? 'Modu seç, maçı oda sahibi başlatacak.' : `Maçı ${boss} başlatacak.`) : `Modu ve haritayı ${boss} seçiyor, maçı o başlatacak.`)));
   }
 
-  return { home, view, reset() { manual = false; } };
+  return { home, view, reset() { manual = false; sure = 0; } };
 }

@@ -77,3 +77,6 @@ export const COLORS = [
   { name: 'fıstık yeşili', hex: '#86c81e' },
   { name: 'açık mavi', hex: '#5db7f2' },
 ];
+
+// Oyun gecesi: maç sayısı seçenekleri ve bir maçın puanları. SUMO'da ilk üç, takımlı modlarda kazanan takım ve her takımın en iyisi
+export const EVENING = { lengths: [3, 5], places: [4, 2, 1], win: 3, star: 1 };

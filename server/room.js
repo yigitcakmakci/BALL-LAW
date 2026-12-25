@@ -1,11 +1,12 @@
 // Bir oda: oyuncular, turlar, kural seçimi ve puanlar.
 import { randomUUID } from 'node:crypto';
-import { APPEAL_COST, BET_POINTS, BRIBE_MAX, COLORS, GUESS_POINTS, MAX_PLAYERS, MAX_RULES } from '../public/shared.js';
+import { APPEAL_COST, BET_POINTS, BRIBE_MAX, COLORS, EVENING, GUESS_POINTS, MAX_PLAYERS, MAX_RULES } from '../public/shared.js';
 import { MODES, ruleText, worth } from '../public/modes.js';
 import { encode, frameId, withEvents } from '../public/wire.js';
 import { SHAPES } from '../public/shapes.js';
 import { Arena, TICK } from './arena.js';
-import { writeGazette } from './gazette.js';
+import { Evening } from './evening.js';
+import { writeEvening, writeGazette } from './gazette.js';
 import { PvpMatch } from './pvp.js';
 import { FermanMatch } from './ferman.js';
 
@@ -32,6 +33,7 @@ export const TIMING = {
   verdict: 4500,
   lobbyGrace: 60_000, // bağlantısı kopan oyuncunun yeri ne kadar tutulur
   matchGrace: 300_000,
+  choose: 30_000, // oyun gecesinde sonuncunun modu seçmesi; seçmezse kura çekilir
 };
 
 const ROUNDS = 10;
@@ -57,6 +59,7 @@ export class Room {
     this.mode = 'klasik';
     this.map = null; // takımlı modların haritası; boşsa PvP'de rastgele, FERMAN'da sırayla
     this.match = null; // takımlı maç sürerken akışı
+    this.evening = null; // oyun gecesi sürüyorsa puan tablosu
     this.phase = 'lobby'; // lobby | buy | tender | plan | countdown | playing | roundEnd | court | picking | final
     this.round = 0;
     this.rules = []; // yürürlükteki yasalar
@@ -86,6 +89,9 @@ export class Room {
   get pvp() { return this.match instanceof PvpMatch ? this.match : null; }
   get ferman() { return this.match instanceof FermanMatch ? this.match : null; }
 
+  // Modu ve haritayı seçen: oda sahibi, gecenin ilk maçından sonra ise tablonun sonuncusu
+  chooser() { return this.evening?.matches.length ? this.find(this.evening.picker(this.players)) : this.host(); }
+
   humans() { return this.players.filter((p) => !p.bot); }
   host() { return this.humans().find((p) => p.connected) ?? null; }
   find(id) { return this.players.find((p) => p.id === id); }
@@ -114,12 +120,14 @@ export class Room {
       money: 0,
       kit: {}, // PvP eşyaları: { gun, armor, frag, smoke, flash }
       deaths: 0,
+      played: 0, // maçta oynadığı tur
       appealed: false, // maçtaki tek dava hakkı
       guessRound: 0, // en son hangi turda tahmin etti
       dropTimer: null,
     };
     this.players.push(player);
     this.match?.join(player);
+    this.evening?.seat(player, this.players);
     if (color !== null) this.takeColor(player, color); // geçen seferki rengi boşsa onu ver
     this.sync();
     return player;
@@ -144,16 +152,24 @@ export class Room {
     this.sync();
   }
 
-  // Oda sahibinin lobideki ayarları: mod, harita, takımları karıştırma
+  // Lobideki ayarlar: mod, harita, takımları karıştırma
   setUp(m) {
-    if (m.t === 'mode' && Object.hasOwn(MODES, m.mode) && m.mode !== this.mode) { this.mode = m.mode; this.map = null; }
-    if (m.t === 'map') this.map = Object.hasOwn(MODES[this.mode].maps ?? {}, m.map) ? m.map : null;
+    if (m.t === 'mode' && Object.hasOwn(MODES, m.mode) && m.mode !== this.mode && m.mode !== this.evening?.banned) this.setMode(m.mode);
+    if (m.t === 'map' && !this.evening?.waiting) this.map = Object.hasOwn(MODES[this.mode].maps ?? {}, m.map) ? m.map : null;
     if (m.t === 'shuffle') {
       const order = this.players.map((p) => ({ p, at: this.rng() })).sort((a, b) => a.p.bot - b.p.bot || a.at - b.at);
       const first = Number(this.rng() < 0.5);
       order.forEach(({ p }, i) => { p.team = (i + first) % 2; });
     }
     this.sync();
+  }
+
+  setMode(mode) {
+    this.mode = mode;
+    this.map = null;
+    if (!this.evening?.waiting) return;
+    this.evening.waiting = false;
+    this.setPhase('lobby'); // seçim süresi biter
   }
 
   // Herkes kendini, oda sahibi herkesi karşı takıma geçirebilir
@@ -243,6 +259,7 @@ export class Room {
 
   start(p) {
     if (p !== this.host() || (this.phase !== 'lobby' && this.phase !== 'final')) return;
+    if (this.evening && (this.phase === 'final' || this.evening.waiting)) return; // gecede her maçtan önce mod seçilir
     if (this.players.filter((q) => q.connected).length < 2) return;
     this.round = 0;
     this.rules = [];
@@ -252,7 +269,7 @@ export class Room {
     this.cases = [];
     this.court = null;
     this.shapes = this.drawShapes();
-    for (const q of this.players) Object.assign(q, { score: 0, wins: 0, ownGoals: 0, deeds: {}, appealed: false, guessRound: 0 });
+    for (const q of this.players) Object.assign(q, { score: 0, wins: 0, ownGoals: 0, deeds: {}, played: 0, appealed: false, guessRound: 0 });
     this.gazette = null;
     this.match = MATCHES[this.mode] ? new MATCHES[this.mode](this) : null;
     this.nextRound();
@@ -278,8 +295,47 @@ export class Room {
     this.cases = [];
     this.court = null;
     this.notice = notice;
+    if (this.evening?.matches.length && !notice) { // yarıda kalan maçın modu yeniden seçilmez
+      this.evening.waiting = true;
+      this.map = null;
+      this.evening.balance(this.players);
+      this.setPhase('lobby', this.timing.choose, () => this.drawMode());
+    }
     this.sync();
     this.notice = null;
+  }
+
+  // --- oyun gecesi ----------------------------------------------------------
+
+  // goal: kaç maç, 0 geceyi kapatır. İlk maçtan sonra değişmez
+  setEvening(goal) {
+    if (this.phase !== 'lobby' || this.evening?.matches.length) return;
+    this.evening = EVENING.lengths.includes(goal) ? new Evening(goal, this.rng) : null;
+    for (const p of this.players) this.evening?.seat(p, this.players);
+    this.sync();
+  }
+
+  // Gazeteden sonra: sıradaki maçın seçimi, gecenin gazetesi ya da boş lobi
+  onward() {
+    if (this.evening?.over && !this.evening.closed) return this.closeEvening();
+    if (this.evening?.closed) this.evening = null;
+    this.backToLobby();
+  }
+
+  // Sonuncu süresinde seçmediyse kura çekilir
+  drawMode() {
+    const free = Object.keys(MODES).filter((id) => id !== this.evening.banned);
+    this.setMode(free[Math.floor(this.rng() * free.length)]);
+    this.sync();
+  }
+
+  closeEvening() {
+    this.evening.closed = true;
+    this.evening.waiting = false;
+    this.match = null;
+    this.gazette = writeEvening(this.evening);
+    this.setPhase('final');
+    this.sync();
   }
 
   nextRound() {
@@ -311,6 +367,7 @@ export class Room {
 
   play() {
     this.newRule = null;
+    for (const p of this.players) if (this.arena.byId.has(p.id)) p.played++;
     this.setPhase('playing');
     this.sync();
     this.runLoop();
@@ -428,6 +485,7 @@ export class Room {
   finish() {
     this.arena = null;
     this.gazette = writeGazette(this);
+    this.evening?.record(this);
     this.setPhase('final');
     this.sync();
   }
@@ -749,7 +807,9 @@ export class Room {
         if (!this.match && this.phase === 'playing' && Number.isFinite(m.x) && Number.isFinite(m.y)) this.arena.ghostPush(p.id, m.x, m.y);
         break;
       case 'start': this.start(p); break;
-      case 'lobby': if (p === this.host() && this.phase === 'final') this.backToLobby(); break;
+      case 'lobby': if (p === this.host() && this.phase === 'final') this.onward(); break;
+      case 'evening': if (p === this.host()) this.setEvening(m.goal); break;
+      case 'dawn': if (p === this.host() && this.phase === 'lobby' && this.evening?.matches.length) this.closeEvening(); break;
       case 'bot':
         if (p !== this.host() || this.phase !== 'lobby') break;
         if (m.add) this.addBot(); else this.removeBot();
@@ -757,9 +817,12 @@ export class Room {
       case 'color': this.chooseColor(p, m.color); break;
       case 'mode':
       case 'map':
-      case 'shuffle':
-        if (p === this.host() && this.phase === 'lobby') this.setUp(m);
+        if (p === this.chooser() && this.phase === 'lobby') {
+          if (m.t === 'mode' && this.evening?.waiting && Object.hasOwn(MODES, m.mode) && m.mode !== this.evening.banned) this.evening.seat(p, this.players).picks++;
+          this.setUp(m);
+        }
         break;
+      case 'shuffle': if (p === this.host() && this.phase === 'lobby') this.setUp(m); break;
       case 'team': this.switchTeam(p, m.id); break;
       case 'buy': this.pvp?.buy(p, m.item); break;
       case 'ready': this.match?.setReady(p); break;
@@ -808,6 +871,7 @@ export class Room {
       map: this.map,
       pvp: this.pvp?.state(viewer) ?? null,
       ferman: this.ferman?.state(viewer) ?? null,
+      evening: this.evening?.state({ phase: this.phase, players: this.players, host: this.host()?.id ?? null, total: this.timing.choose }) ?? null,
       phase: this.phase,
       left: this.phaseEndsAt ? Math.max(0, this.phaseEndsAt - Date.now()) : null,
       round: this.round,

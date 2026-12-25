@@ -122,6 +122,55 @@ kbd { font: 800 16px/1 var(--yazi); min-width: 28px; padding: 6px 7px; text-alig
 .foot { position: sticky; bottom: -16px; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 8px 0; margin-bottom: -8px; background: var(--kagit); }
 .foot .primary { margin-left: auto; width: auto; min-width: 280px; }
 .foot .wait { flex: 1; }
+/* --- oyun gecesi --- */
+.moon { display: block; width: 44px; height: 44px; flex: none; }
+.evening { display: flex; align-items: center; gap: 12px; padding: 6px 12px; background: var(--well); border-radius: var(--round); }
+.evening p { flex: 1; min-width: 0; line-height: 1.12; }
+.evening b { display: block; font-weight: 800; font-size: 21px; }
+.evening span { font-size: 17px; color: var(--soluk); }
+.evening .seg { display: flex; border: 2px solid var(--edge); border-radius: var(--round); overflow: hidden; }
+.evening .seg button { min-height: 40px; padding: 2px 14px; border: 0; border-radius: 0; background: var(--kagit); font-weight: 800; white-space: nowrap; }
+.evening .seg button:hover { background: var(--well); }
+.evening .seg [aria-pressed=true], .evening .seg [aria-pressed=true]:hover { background: var(--istampa); color: var(--kagit); }
+.evening .seg button:focus-visible { outline-offset: -5px; }
+.steps { display: flex; gap: 8px; }
+.steps li { flex: 1; min-width: 0; min-height: 48px; display: grid; align-content: center; padding: 4px 12px; border: 2px dashed var(--cizgi); border-radius: var(--round); line-height: 1.1; color: var(--soluk); }
+.steps li > :is(b, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.steps b { font-weight: 800; font-size: 19px; }
+.steps span { font-size: 16px; }
+.steps .done { position: relative; grid-template-columns: 92px minmax(0, 1fr); column-gap: 10px; padding: 0 8px 0 0; border: 2px solid var(--edge); overflow: hidden; color: inherit; }
+.steps .done .poster { grid-row: 1 / 3; width: 92px; height: 100%; min-height: 48px; }
+.steps .done b { align-self: end; }
+.steps .now { flex: 1.35; border: 3px solid var(--istampa); color: inherit; background: var(--well); }
+.turn { line-height: 1.15; }
+.turn b { font-weight: 800; font-size: 25px; margin-right: 10px; }
+.turn span { color: var(--soluk); }
+.turn.mine b { color: var(--istampa); }
+.play.spent { opacity: .45; }
+.night-lobby .plays .poster { height: 62px; }
+.table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.table th { font-weight: 600; font-size: 16px; line-height: 1; color: var(--soluk); padding: 0 8px 5px; text-align: center; }
+.table th:nth-child(2) { text-align: left; font-weight: 800; font-size: 19px; color: var(--murekkep); padding-left: 0; }
+.table td { height: 38px; padding: 0 8px; border-top: 1px solid var(--cizgi); text-align: center; font-size: 19px; }
+.table .no { width: 46px; padding: 0; text-align: left; font-weight: 800; font-size: 21px; white-space: nowrap; }
+.table .no i { font-style: normal; font-size: 13px; margin-left: 5px; vertical-align: 2px; color: var(--soluk); }
+.table .no .up { color: var(--istampa); }
+.table .who { width: 100%; padding: 0; text-align: left; max-width: 0; }
+.table .seat { grid-template-columns: 34px minmax(0, auto) minmax(0, 1fr); min-height: 36px; padding: 1px 4px 1px 0; gap: 8px; }
+.table .seat .token { width: 34px; height: 34px; }
+.table .sum { font-weight: 800; font-size: 24px; }
+.table .nil { color: var(--soluk); }
+.table .me td { background: var(--well); }
+.table .gone { opacity: .5; }
+.table .team { display: block; min-width: 104px; min-height: 30px; padding: 3px 8px; border: 2px solid var(--t0); border-radius: var(--round); background: none; color: var(--t0); font-weight: 800; font-size: 17px; line-height: 1.15; }
+.table .team.t1 { border-color: var(--t1); color: var(--t1); }
+.table button.team:hover { background: var(--kagit); color: var(--murekkep); }
+.points { padding: 12px 16px; background: var(--well); border-radius: var(--round); display: grid; gap: 8px; }
+.final .rank em { font-style: normal; font-weight: 800; min-width: 2.4em; text-align: center; color: var(--kagit); background: var(--istampa); border-radius: 4px; }
+.final .rank em.nil { background: none; color: var(--soluk); }
+.dawn .steps { flex-wrap: wrap; }
+.dawn .steps li { flex: 1 1 30%; grid-template-columns: 62px minmax(0, 1fr); }
+.dawn .steps .poster { width: 62px; }
 #paint, #guide { margin: 0; inset: auto; border: 2px solid var(--edge); border-radius: calc(var(--round) * 1.4); background: var(--kagit); color: var(--murekkep); box-shadow: 0 8px 30px rgb(0 0 0 / .4); }
 #paint { padding: 10px 12px 12px; }
 #paint:popover-open { display: grid; grid-template-columns: repeat(6, 44px); gap: 4px; }
@@ -364,6 +413,9 @@ svg [class^=m-] { transform-box: fill-box; transform-origin: center; }
   .lobby .poster { height: 70px; }
   .home .poster { height: 74px; }
   .seat { min-height: 48px; }
+  .table td { height: 34px; }
+  .table .seat { min-height: 32px; }
+  .table .seat .token { width: 30px; height: 30px; }
   .card .scene { aspect-ratio: 160 / 72; }
   .card > span { padding: 6px 10px 8px; }
   .card b { font-size: 17px; }
@@ -371,7 +423,7 @@ svg [class^=m-] { transform-box: fill-box; transform-origin: center; }
   .court .bench { width: 320px; }
 }
 @media (max-height: 690px) {
-  .lobby .poster { height: 54px; }
+  .lobby .poster, .night-lobby .plays .poster { height: 50px; }
   .play span { padding: 4px 10px 6px; font-size: 16px; }
   .play b { font-size: 21px; }
   .charts:not(.many, .row) :is(canvas, svg) { aspect-ratio: 16 / 6; }
@@ -389,6 +441,14 @@ svg [class^=m-] { transform-box: fill-box; transform-origin: center; }
   .lobby .play b { font-size: 18px; }
   .lobby .poster { height: 60px; }
   .seats { grid-template-columns: 1fr 1fr; }
+  .night-lobby .half { grid-template-columns: minmax(0, 1fr); }
+  .evening { flex-wrap: wrap; }
+  .evening .seg { width: 100%; }
+  .evening .seg button { flex: 1; }
+  .steps { flex-wrap: wrap; }
+  .steps li { flex: 1 1 40%; }
+  .turn span { display: block; }
+  .table .team { min-width: 0; }
   .charts.many { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .foot { flex-wrap: wrap; bottom: -16px; }
   .foot .act { flex: 1; padding: 4px 8px; font-size: 16px; }

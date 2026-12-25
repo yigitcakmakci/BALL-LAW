@@ -18,6 +18,16 @@ Siyah pencere açık kaldığı sürece oyun çalışır. Link her başlatışta
 
 Herkes rengini lobide kendi topuna tıklayıp seçer, bir rengi yalnızca bir kişi alabilir.
 
+## Oyun gecesi
+
+Lobinin üstünden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosunda toplanır.
+
+- **Puanlar:** SUMO'da ilk üç 4, 2, 1 puan alır. PvP ve FERMAN'da kazanan takımın her oyuncusu 3, her takımın en iyisi 1 puan daha alır. Gecenin son maçı iki kat sayılır.
+- **Sıradaki oyun:** İlk modu oda sahibi, sonrakileri tablonun sonundaki oyuncu seçer; haritayı da o belirler. Az önce oynanan mod seçilemez, 30 saniyede seçilmezse kura çekilir. Maçı yine oda sahibi başlatır.
+- **Takımlar:** Takımlı maçlardan önce puana göre dengelenir, lobide değiştirilebilir.
+- **Ayrılanlar:** Çıkan oyuncunun puanı durur, aynı adla dönerse geri alır. Oda sahibi geceyi erken bitirebilir.
+- Sonunda bütün maçların haberleriyle gecenin gazetesi çıkar.
+
 ## Yasalar
 
 Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları vardır: SUMO'da 12'şer, PvP Arena'da 12 ve 13, FERMAN'da 14 ve 12. Aşağıdaki ödül ve cezalar PvP ve FERMAN'da puan yerine parayla ödenir (1 puan, PvP'de 500₺, FERMAN'da 50₺).
@@ -130,6 +140,7 @@ FERMAN yalnızca fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükte
 - `public/night.js`: PvP haritalarının zemini, duvarları, ışığı ve havası
 - `public/stamps.js`: kamera yaklaşırken yavaşlatmasın diye resim olarak hazır tutulan yazılar
 - `public/instruments.js`, `public/music.js`, `public/voltaj.js`: çalgılar, Mahalle ve Voltaj setlerinin besteleri; hepsi kodla üretilir, ses dosyası yoktur
+- `server/evening.js` ve `public/evening.js`: oyun gecesinin puanları ve ekranları
 - `public/sound.js`: efektler; `public/cues.js`: menü, uyarı ve geçiş seslerinin tarifi; `public/buttons.js`: hangi düğmenin üstüne gelince ve basınca ne ses vereceği
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik ayarı
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`python -m http.server 3140` ile açılır). Oyunun kodunu kullanır, iki seti karşılaştırır

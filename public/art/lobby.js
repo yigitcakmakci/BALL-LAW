@@ -36,6 +36,7 @@ export const RINGS = {
   spin: field('#5b38a3') + disc(48, 27, 20) + line('M38 20A12 12 0 0 1 59 22', '#8f7fd0', 3) + head(60, 25, 70, '#8f7fd0', 5) + line('M58 34A12 12 0 0 1 37 32', '#8f7fd0', 3) + head(36, 29, 250, '#8f7fd0', 5),
 };
 export const ring = (shape) => svg(`ring/${shape}`, '0 0 96 54', 'chart', () => RINGS[shape]);
+export const moon = () => svg('moon', '0 0 44 44', 'moon', () => fill('M27 5a17 17 0 1 0 11 26A14 14 0 0 1 27 5z', SUN, `stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"`) + star(35, 13, 5, SUN, `stroke="${INK}" stroke-width="1.6"`));
 // Harita seçilmemiş: zar
 export const dice = () => svg('dice', '0 0 96 54', 'chart', () => `<rect width="96" height="54" fill="#0a0e14"/><rect x="30" y="10" width="34" height="34" rx="6" fill="#e8edf0" transform="rotate(-10 47 27)"/>${[[38, 21], [47, 27], [56, 33], [39, 34], [55, 20]].map(([x, y]) => spot(x, y, 3.2, INK)).join('')}`);
 

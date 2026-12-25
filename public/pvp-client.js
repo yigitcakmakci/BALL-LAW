@@ -6,6 +6,7 @@ import { ARMOR, GEAR, GUNS, MONEY, NADES, TEAMS, WIN_ROUNDS, ZONE_END, ZONE_STAR
 import { BattleView } from './battle-render.js';
 import { Pilot, battleInput } from './pilot.js';
 import { dot, h } from './dom.js';
+import { chooserOf } from './evening.js';
 import { play, playAt } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -158,7 +159,7 @@ export function createPvp(app) {
   }
 
   function mapPicker() {
-    const room = app.room(), host = room.host === app.me().id;
+    const room = app.room(), host = chooserOf(room) === app.me().id;
     return [h('h3', {}, 'Harita'), h('div', { class: 'charts', role: 'group', 'aria-label': 'Harita' }, [[null, 'Rastgele'], ...Object.entries(MAPS)].map(([id, name]) => h('button', {
       type: 'button', class: 'chart-pick', key: `harita-${id}`, disabled: !host, 'aria-pressed': String(room.map === id), onclick: () => app.send({ t: 'map', map: id }),
     }, id ? sketch(id) : dice(), name)))];
