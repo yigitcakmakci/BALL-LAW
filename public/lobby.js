@@ -5,6 +5,7 @@ import { TEAMS } from './pvp.js';
 import { SHAPES } from './shapes.js';
 import { h } from './dom.js';
 import { poster, ring, token } from './art/lobby.js';
+import { play } from './sound.js';
 
 const $ = (id) => document.getElementById(id), HINT = { klasik: 'Rakibini mühürden aşağı it', pvp: 'İki takım, silah ve para', ferman: 'Ordunu kur, emri ulakla yolla' };
 const CALL = { klasik: "SUMO'ya", pvp: "PvP Arena'ya", ferman: "FERMAN'a" };
@@ -122,7 +123,7 @@ export function createLobby(app) {
   });
 
   async function copy(url) {
-    try { await navigator.clipboard.writeText(url); app.toast('Link kopyalandı', 'ok'); } catch { manual = true; app.redraw(); document.querySelector('.link')?.select(); app.toast('Kopyalanamadı, linki seçip kendin kopyala', 'report'); }
+    try { await navigator.clipboard.writeText(url); play('copied'); app.toast('Link kopyalandı', 'ok'); } catch { manual = true; app.redraw(); document.querySelector('.link')?.select(); app.toast('Kopyalanamadı, linki seçip kendin kopyala', 'report'); }
   }
 
   function maps() {

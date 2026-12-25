@@ -4,7 +4,8 @@ import { TEAMS } from './pvp.js';
 import { createPvp } from './pvp-client.js';
 import { createFerman } from './ferman-client.js';
 import { createLobby, soundButton } from './lobby.js';
-import { HOVER, watchHover } from './hover.js';
+import { watchButtons, watchHover } from './buttons.js';
+import { CUES } from './cues.js';
 import { curtain, enact, iris, part, stamping } from './curtain.js';
 import { scene, secret, strip } from './art/cards.js';
 import { bench, token } from './art/lobby.js';
@@ -15,7 +16,7 @@ import { decode, receipts } from './wire.js';
 import { directLink } from './direct.js';
 import { canCopy, copyImage, saveImage, today } from './gazette.js';
 import { SHAPES } from './shapes.js';
-import { addClips, isMuted, play, setMuted, setSoundLevel, soundLevel, unlock } from './sound.js';
+import { addClips, isMuted, play, plays, prepareNext, setMuted, setSoundLevel, soundLevel, unlock } from './sound.js';
 import { follow, isMusicOff, musicLevel, musicSet, setMusicLevel, setMusicOff, setMusicSet } from './soundtrack.js';
 import { LAW_BAND } from './music.js';
 
@@ -150,7 +151,7 @@ function enter(m) {
   hold(m, (go) => {
     // FERMAN'ın zemini önceden boyanır; gazeteden lobiye dönerken arkada zaten bir savaş vardır
     const ready = () => m.mode !== 'ferman' || !outside(m) || document.body.classList.contains('camp') || ferman.ahead(m.ferman?.map ?? m.map) || performance.now() - start > 1500;
-    const poll = () => { if (ready()) iris(go, from ? { x: from.x + from.width / 2, y: from.y + from.height / 2 } : null); else setTimeout(poll, 12); };
+    const poll = () => { if (ready()) iris(go, from ? { x: from.x + from.width / 2, y: from.y + from.height / 2 } : null, m.phase === 'final'); else setTimeout(poll, 12); };
     poll();
   });
 }
@@ -261,6 +262,12 @@ function score() {
   else follow('sumo', { heat: renderer.crowd.heat, laws: Math.min(LAW_BAND.length, room.rules.length) }, { hush });
 }
 
+// Mağaza, ihale ya da plan benim için sürüyor mu
+function hurry() {
+  const mine = myself();
+  return mine && (room.ferman ? !mine.late : mine.in) && !mine.ready && (['buy', 'plan'].includes(room.phase) || (room.phase === 'tender' && !room.ferman.tender.result));
+}
+
 function tickTimers(now) {
   if (!endsAt) return;
   const left = Math.max(0, endsAt - now);
@@ -274,11 +281,9 @@ function tickTimers(now) {
     const text = n > 3 || n < 1 ? '' : String(n);
     if (count.textContent !== text) { count.textContent = text; if (text) play('tick'); }
   }
-  if (room.phase === 'picking' && room.pick.by === me?.id) {
-    const s = Math.ceil(left / 1000);
-    if (s <= 5 && s > 0 && s !== lastTick) play('tick');
-    lastTick = s;
-  }
+  const writing = room.phase === 'picking' && room.pick.by === me?.id, s = Math.ceil(left / 1000);
+  if (s <= 5 && s > 0 && s !== lastTick) { if (writing) play('tick'); else if (hurry()) play('last', 1.3 - s * 0.1, [1.34, 1.12][s - 1] ?? 1); }
+  lastTick = s;
 }
 
 // --- girdiler ------------------------------------------------------------------------
@@ -306,15 +311,17 @@ $('stage').addEventListener('pointerdown', (e) => {
 
 addEventListener('pointerdown', unlock);
 addEventListener('keydown', unlock);
-addClips(HOVER, { lazy: true });
+addClips(CUES, { lazy: true });
 watchHover(play);
+watchButtons(play, plays);
+setInterval(() => { if (!room || outside(room) || ['buy', 'tender', 'plan', 'picking'].includes(room.phase)) prepareNext(); }, 200);
 $('mute').addEventListener('click', () => { setMuted(!isMuted()); renderAudio(); });
 $('music-on').addEventListener('click', () => { setMusicOff(!isMusicOff()); renderAudio(); });
 $('music-level').addEventListener('input', (e) => setMusicLevel(Number(e.target.value)));
 $('look').addEventListener('click', (e) => { if (e.target.value) { ferman.setLook(e.target.value); renderAudio(); } });
 $('fx-on').addEventListener('click', () => { setMuted(!isMuted()); renderAudio(); play('stamp'); });
 $('fx-level').addEventListener('input', (e) => setSoundLevel(Number(e.target.value)));
-$('fx-level').addEventListener('change', () => play('clang')); // yeni düzeyi duyursun
+$('fx-level').addEventListener('change', () => play(`press-${room?.mode ?? 'klasik'}`)); // yeni düzeyi duyursun
 $('music-set').addEventListener('click', (e) => { if (e.target.value) { setMusicSet(e.target.value); renderAudio(); } });
 // Müzik ayarı, düğmesinin hemen altında açılır
 $('tune').addEventListener('beforetoggle', () => {
@@ -338,6 +345,19 @@ renderAudio();
 
 // --- ekranlar ----------------------------------------------------------------------------
 
+// Turun ve maçın sonu: kaybeden takım zafer sesi duymaz
+function finish(mine) {
+  const teams = match(), over = room.phase === 'final', winner = teams && (over ? Number(teams.wins[1] > teams.wins[0]) : room.last.winner);
+  if (teams && winner !== mine?.team) return play(over ? 'defeat' : room.pvp ? 'lost' : 'guilty');
+  play('win');
+  if (over) setTimeout(() => play('applause'), 380);
+}
+// Arkadaşın gelişi ve gidişi; botlar ses vermez
+function greet(prev) {
+  const here = (r) => r.players.filter((p) => !p.bot && p.on && p.id !== me.id).map((p) => p.id), was = here(prev), now = here(room);
+  if (now.some((id) => !was.includes(id))) play('join'); else if (was.some((id) => !now.includes(id))) play('leave');
+}
+
 const clearView = () => { for (const id of ['tune', 'paint', 'guide']) $(id).hidePopover(); };
 
 function onRoom(prev) {
@@ -352,14 +372,19 @@ function onRoom(prev) {
 
   if (prev?.phase !== phase || prev?.round !== room.round) {
     if (phase === 'countdown' && !match()) renderer.reset();
-    if (phase === (room.ferman ? 'tender' : 'countdown')) { if (room.newRule) setTimeout(() => play('stamp'), 120); }
     if (phase === 'playing') {
       play('go');
       if (matchMedia('(pointer: coarse)').matches) openLaw = null; // telefonda panel tuşların üstünü örter
     }
-    if (phase === 'roundEnd' || phase === 'final') play(phase === 'roundEnd' && room.ferman && room.last.winner !== mine?.team ? 'guilty' : 'win');
+    if (phase === 'roundEnd' || phase === 'final') finish(mine);
   }
-  if (phase === 'court' && (prev?.court?.rule.id !== room.court.rule.id || (room.court.result && !prev.court.result))) play('stamp');
+  if (prev?.phase === 'picking' && phase !== 'picking' && room.newRule) setTimeout(() => play('stamp'), 120);
+  if (phase === 'court') { // toplanırken iki, karar çıkınca bir vuruş
+    const opens = prev?.court?.rule.id !== room.court.rule.id;
+    if (opens) play('gavel');
+    if (opens || (room.court.result && !prev.court.result)) setTimeout(() => play('gavel'), 250); // karar, son oyun pusula sesine binmesin
+  }
+  if (prev?.code === room.code) greet(prev);
   if (phase === 'picking' && room.pick.by === me.id && room.pick.offers.length > (prev?.pick?.offers.length ?? 0)) play('coin');
   if (prev?.phase !== phase && outside(room)) $('toasts').replaceChildren(); // maçtan kalan duyurular panonun üstünde durmasın
   if (room.notice) toast(room.notice, 'report');
@@ -580,7 +605,7 @@ function finalView() {
         h('p', { class: 'lead' }, lead.text)),
       h('div', { class: 'news' }, items.map((n) => h('article', {}, h('h3', {}, n.title), h('p', {}, n.text)))),
       h('div', { class: 'export' },
-        canCopy() && h('button', { type: 'button', key: 'gazete-kopyala', onclick: () => copyImage(data).then(() => toast('Gazete kopyalandı, sohbete yapıştır'), () => toast('Kopyalanamadı, görseli indirip gönder', 'report')) }, 'Görseli kopyala'),
+        canCopy() && h('button', { type: 'button', key: 'gazete-kopyala', onclick: () => copyImage(data).then(() => { play('copied'); toast('Gazete kopyalandı, sohbete yapıştır'); }, () => toast('Kopyalanamadı, görseli indirip gönder', 'report')) }, 'Görseli kopyala'),
         h('button', { type: 'button', key: 'gazete-indir', onclick: () => saveImage(data).catch(() => toast('Görsel hazırlanamadı', 'report')) }, 'Görseli indir')),
       laws.length > 0 && h('div', { class: 'book' }, h('h2', {}, 'Anayasa'),
         h('ol', { class: 'constitution' }, laws.map((l) => h('li', { class: l.dropped ? 'dropped' : '' }, strip(l, room.mode),

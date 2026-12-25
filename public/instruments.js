@@ -67,6 +67,42 @@ export function makeTools(SR) {
   return { SR, ring, skin, biquad, hiss, string, body, crush, fadeBy };
 }
 
+const any = (a, b) => a + random() * (b - a);
+// Pirinç boru. notes: [başlangıç, süre, frekans]
+export function brass(d, { SR, biquad }, notes, { voices = 2, cut = 1500 } = {}) {
+  const top = biquad('lp', cut), bell = biquad('bp', cut * 0.8, 0.9);
+  for (let v = 0; v < voices; v++) {
+    const off = 1 + (v - (voices - 1) / 2) * 0.007;
+    let ph = random();
+    for (const [at, len, f] of notes) {
+      const s = Math.floor(at * SR), n = min(d.length - s, Math.floor((len + 0.12) * SR));
+      for (let i = 0; i < n; i++) {
+        const t = i / SR, env = min(1, t / 0.035) * (t > len ? max(0, 1 - (t - len) / 0.12) : 1) * (0.82 + 0.18 * min(1, t / 0.3));
+        ph += (f * off * (1 - 0.03 * max(0, 1 - t / 0.05)) * (1 + 0.004 * sin(TAU * 5.2 * t) * min(1, t / 0.5))) / SR;
+        const x = sin(TAU * ph);
+        d[s + i] += tanh((x + 0.35 * sin(TAU * 2 * ph + 0.6)) * (0.6 + env * 2.6)) * env;
+      }
+    }
+  }
+  for (let i = 0; i < d.length; i++) d[i] = top(d[i]) + bell(d[i]) * 0.7;
+}
+// Kalabalığın sesi: birkaç kalın ses, ağzın biçimini veren üç süzgeçten geçer
+export function crowd(d, { SR, biquad }, { from, to, len, mouth, n = 7 }) {
+  const raw = new Float32Array(d.length);
+  for (let v = 0; v < n; v++) {
+    const base = any(95, 190), late = any(0, 0.09), hold = len * any(0.75, 1);
+    let ph = random();
+    for (let i = Math.floor(late * SR); i < d.length; i++) {
+      const t = i / SR - late;
+      if (t > hold + 0.25) break;
+      ph = (ph + (base * (from + (to - from) * min(1, t / hold)) * (1 + 0.012 * sin(TAU * 5.5 * t + v))) / SR) % 1;
+      raw[i] += (ph * 2 - 1 + (random() - 0.5) * 0.7) * min(1, t / 0.05) * (t > hold ? max(0, 1 - (t - hold) / 0.25) : 1);
+    }
+  }
+  const [a, b, c] = mouth.map((f, i) => biquad('bp', f, [4, 6, 7][i]));
+  for (let i = 0; i < d.length; i++) d[i] = a(raw[i]) * 1.2 + b(raw[i]) * 0.8 + c(raw[i]) * 0.35;
+}
+
 export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her vuruşun zamanı tutulur (dinleme sayfasındaki ışıklar)
   const SR = ctx.sampleRate, cache = new Map(), half = new Map(); // half: henüz tek kulağı hazır olanlar
   const { ring, skin, biquad, hiss, string, body, crush, fadeBy } = makeTools(SR);

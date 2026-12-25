@@ -96,13 +96,13 @@ const SOUNDS = {
 
 // Önceden hesaplanıp bellekten çalınan sesler. list: { ad: [saniye, doldur(d, aletler), kaç çeşit, güç, kaba] }
 // kaba: tizi olmayan sesler yarı sıklıkta hesaplanır, yarı sürede hazır olur
-// lazy: kısacık sesler sıraya girmez, ilk çalınışta hesaplanır
-const waiting = [];
+// lazy: kısacık sesler bu sıraya girmez. Boş anlarda tek tek hazırlanır, yetişmeyen ilk çalınışta hesaplanır
+const waiting = [], idle = [];
 export function addClips(list, { lazy = false } = {}) {
   const all = Object.entries(list).map(([name, [seconds, fill, kinds, vol, coarse]]) => {
     const ready = [];
     SOUNDS[name] = (v = 1, rate = 0.95 + Math.random() * 0.1) => {
-      if (lazy && ready.length < kinds) make();
+      if (lazy && !ready.length) make();
       if (!ready.length) return;
       const s = ctx.createBufferSource(), g = ctx.createGain();
       s.buffer = ready[Math.floor(Math.random() * ready.length)];
@@ -119,9 +119,9 @@ export function addClips(list, { lazy = false } = {}) {
       for (let i = 0; i < n; i++) d[i] *= Math.min(1, (n - i) / 400) / top;
       ready.push(b);
     };
-    return { make, kinds };
+    return { make, kinds, ready };
   });
-  if (!lazy) for (let k = 0; all.some((x) => x.kinds > k); k++) waiting.push(...all.filter((x) => x.kinds > k).map((x) => x.make)); // önce her sesten birer tane
+  if (lazy) idle.push(...all); else for (let k = 0; all.some((x) => x.kinds > k); k++) waiting.push(...all.filter((x) => x.kinds > k).map((x) => x.make)); // önce her sesten birer tane
 }
 // Sıradakileri hazırlar. Her karede çağrılır, birkaç milisaniyeden uzun sürmez
 export function warmClips(ms = 2) {
@@ -130,11 +130,20 @@ export function warmClips(ms = 2) {
   do waiting.shift()(); while (waiting.length && performance.now() < end);
 }
 
+// Boş bir anda çağrılır, kısa seslerden birini hazırlar
+export function prepareNext() {
+  if (context()) idle.find((c) => c.ready.length < c.kinds)?.make();
+}
+
 // Müziğin ineceği düzey (1: hiç inmez)
-const DIP = { shot: () => 0.2, boom: () => 0.2, flash: () => 0.2, stamp: () => 0.5, fall: () => 0.55, hit: (p = 0.5) => 1 - 0.55 * p };
+const DIP = { shot: () => 0.2, boom: () => 0.2, flash: () => 0.2, stamp: () => 0.5, fall: () => 0.55, hit: (p = 0.5) => 1 - 0.55 * p, lost: () => 0.5, defeat: () => 0.3, gavel: () => 0.5, ink: () => 0.5 };
+
+let count = 0;
+export const plays = () => count; // kaç ses çalındı
 
 export function play(name, ...args) {
   if (muted || !ctx || ctx.state !== 'running') return;
+  count++;
   if (DIP[name]) loud(DIP[name](...args));
   SOUNDS[name]?.(...args);
 }

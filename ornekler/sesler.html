@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Yeni efekt sesleri</title>
+<title>Efekt sesleri</title>
 <link rel="icon" href="../public/icon.svg">
 <style>
   @font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(../public/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
@@ -31,7 +31,7 @@
   .seg button[aria-pressed=true] { background: var(--yellow); color: var(--ink); }
   .seg button:focus-visible { outline-offset: -4px; }
 
-  main { max-width: 1240px; margin: 0 auto; padding: 24px 24px 96px; display: grid; gap: 22px; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 24px 40px; display: grid; gap: 22px; }
   .sheet { background: var(--paper); border-radius: 16px; padding: 20px 22px 22px; box-shadow: 0 8px 0 rgb(10 30 34 / .3); }
   h2 { font-weight: 800; font-size: 28px; line-height: 1.1; }
   .sheet > p { color: var(--dim); margin-top: 2px; max-width: 70ch; }
@@ -45,7 +45,7 @@
   .scene li.on { background: var(--yellow); color: var(--ink); transition-duration: 0s; }
 
   .rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 4px 34px; margin-top: 10px; }
-  .row { display: grid; grid-template-columns: 176px minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+  .row { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 4px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
   .wave { position: relative; height: 64px; padding: 0; border-radius: 12px; overflow: hidden; }
   .wave canvas { position: absolute; inset: 0; width: 172px; height: 60px; }
   .wave :is(span, small) { position: absolute; bottom: 1px; font-size: 16px; }
@@ -56,31 +56,22 @@
   .row p { font-size: 17px; line-height: 1.25; color: var(--dim); }
   .more { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .more button { min-height: 34px; padding: 1px 11px; font-size: 17px; }
-  .no { min-height: 36px; padding: 2px 12px; border-color: var(--line); color: var(--dim); font-size: 17px; }
-  .no[aria-pressed=true] { background: #b92525; border-color: #b92525; color: #fff; }
-  .row.out h3 { text-decoration: line-through; }
-  .row.out :is(.wave, p) { opacity: .5; }
-
-  footer { position: fixed; inset: auto 0 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 8px 20px; padding: 10px 24px; background: var(--deep); color: var(--paper); }
-  footer p { min-width: 0; }
-  footer button { flex: none; color: var(--ink); }
 
   @media (max-width: 620px) {
     header { padding: 10px 14px; gap: 8px 16px; } h1 { font-size: 23px; } .seg button { padding: 2px 8px; }
-    main { padding: 14px 10px 110px; } .sheet { padding: 16px 14px; }
-    .row { grid-template-columns: 120px minmax(0, 1fr); } .no { grid-column: 2; justify-self: start; }
+    main { padding: 14px 10px 30px; } .sheet { padding: 16px 14px; }
+    .row { grid-template-columns: 120px minmax(0, 1fr); }
   }
   @media (prefers-reduced-motion: reduce) { .scene li { transition: none; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Yeni efekt sesleri</h1>
+  <h1>Efekt sesleri</h1>
   <div class="music"><span id="mus">Arkada müzik</span><div class="seg" role="group" aria-labelledby="mus"><button type="button" value="">Yok</button><button type="button" value="menu">Menü</button><button type="button" value="sumo">SUMO</button><button type="button" value="pvp">PvP</button><button type="button" value="ferman">FERMAN</button></div></div>
   <label>Efekt düzeyi <input id="level" type="range" min="0" max="100"></label>
 </header>
 <main></main>
-<footer><p role="status"></p><button type="button" id="copy">Kararımı kopyala</button></footer>
 <script type="module" src="sesler/page.js"></script>
 </body>
 </html>

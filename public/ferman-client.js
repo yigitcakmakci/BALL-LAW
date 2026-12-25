@@ -304,12 +304,12 @@ export function createFerman(app) {
     sent: (e) => { if (e[2] === me()) play('bugle'); },
     rider: (e) => { if (e[1] !== me()) return; noise('hoof', 0, 0.5, { gap: 0 }); if (total && spent) report('Yeni ulağın geldi', 0); },
     sold: ([, id, side, purse, by]) => { const u = war.units[id]; play('coin'); if (u?.live) view?.cry(side ? 'SATILDI' : 'BİZDEN', u.cx, u.cy); report(side ? `Düşman ${purse}₺ verdi, paralı askeriniz ona geçti` : by === me() ? `Paralı askerler ${purse}₺ karşılığı senin oldu` : `${app.nameOf(by)}: paralı askeri ${purse}₺ karşılığı aldı`, side); if (chosen === id && !side) chosen = null; },
-    delivered: (e) => { const u = war.units[e[1]]; if (u?.owner === me()) report(`Ulak vardı: ${name(u)} yeni emri uyguluyor`, 0); },
+    delivered: (e) => { const u = war.units[e[1]]; if (u?.owner !== me()) return; play('delivered'); report(`Ulak vardı: ${name(u)} yeni emri uyguluyor`, 0); },
     noone: (e) => { if (e[2] === me()) report(e[3] ? 'Kese geri döndü, alacak kimse kalmamıştı' : 'Ulak vardı ama emri alacak kimse kalmamıştı', 0); },
     rout: ([, id, side, type, x]) => { noise(type === 'elephant' ? 'trumpet' : 'wail', x ?? W / 2, side ? 0.35 : 0.6, { gap: 0.6 }); const low = TROOPS[type].name.toLocaleLowerCase('tr'), u = war.units[id]; report(side ? `Düşman ${low} bölüğü dağıldı` : u?.owner === me() ? `${TROOPS[type].name} bölüğün dağıldı, kaçıyor` : `${whose(u)}${low} bölüğü dağıldı`, 1 - side); },
-    rally: (e) => { const u = war.units[e[1]]; if (u?.owner === me()) report(`${name(u)} bölüğün toparlandı`, 0); },
-    bridge: (e) => report(e[1] ? 'Düşman dereye köprü kurdu' : 'Köprü hazır', e[1]),
-    wall: (e) => { if (war.units[e[1]]?.owner === me()) report('Barikatın hazır', 0); },
+    rally: (e) => { const u = war.units[e[1]]; if (u?.owner !== me()) return; play('rally'); report(`${name(u)} bölüğün toparlandı`, 0); },
+    bridge: (e) => { if (!e[1]) play('bridge'); report(e[1] ? 'Düşman dereye köprü kurdu' : 'Köprü hazır', e[1]); },
+    wall: (e) => { if (war.units[e[1]]?.owner !== me()) return; play('bridge'); report('Barikatın hazır', 0); },
     seal: (e) => { if (holder === e[1]) return; holder = e[1]; play('stamp'); noise('shout', e[1] ? W : 0, 0.5, { gap: 4 }); report(e[1] ? 'Mühür düşmanın elinde' : 'Mühür sizde', e[1]); },
     law: ([, rule, what, depth, x, y]) => { app.flashLaw(rule); if (depth > 1) play('chain', depth); if (x === undefined) return; view?.cry(FERMAN_WHAT[what].shout, x, y); if (['swap', 'jump', 'defect'].includes(what)) play('swap'); },
   };
@@ -326,7 +326,7 @@ export function createFerman(app) {
 
   // --- yazılar -------------------------------------------------------------------------
 
-  function tell(text) { said = text; hint(); }
+  function tell(text) { said = text; play('denied'); hint(); }
   function hint() {
     const { phase } = room(), u = planning() && chosen !== null ? army[chosen] : null, T = TROOPS[buying], waiting = room().players.filter((p) => !p.ready && p.on && !p.bot && info().in);
     const text = said || (selling() ? '' : !shown() ? 'Harita hazırlanıyor' : !playing() ? (planning() || phase === 'playing' ? 'Sonraki savaşta ordunun başına geçeceksin' : '') : planning()

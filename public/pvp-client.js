@@ -9,6 +9,7 @@ import { dot, h } from './dom.js';
 import { play, playAt } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
+const LOW = 35; // can bunun altındayken uyarır
 const HOW = { frag: 'el bombası', law: 'yasa bombası', dash: 'çarparak', zone: 'mürekkepte kaldı' };
 const LIVE = ['playing', 'roundEnd'];
 // Mağazadaki çubuklar: hasar, hız, menzil. En güçlü silah çubuğu doldurur
@@ -87,6 +88,18 @@ export function createPvp(app) {
     play(id === self ? 'fall' : killer === self ? 'coin' : 'swap');
   }
 
+  // Kendi uyarılarım: tutukluk, azalan can, basan mürekkep
+  let jammed = false, inked = false, beats = 0, nextBeat = 0;
+  function alarms(now) {
+    const { me } = pilot, on = app.room().phase === 'playing', jam = on && me?.jam > 0;
+    if (jam && !jammed) play('jam');
+    jammed = jam;
+    if (!on) inked = false;
+    else if (!inked && view.time > ZONE_START - 1.5) { inked = true; if (view.time < ZONE_START + 2) play('ink'); } // sesin vuruşu daralmanın başına denk gelir
+    if (!on || !(me?.hp > 0 && me.hp <= LOW)) beats = 0;
+    else if (now > nextBeat) { nextBeat = now + 950; play('heart', beats++ < 3 ? 1 : 0.5); }
+  }
+
   // --- can, mermi ve eşyalar ---------------------------------------------------------
 
   let shownKit = '';
@@ -99,7 +112,7 @@ export function createPvp(app) {
     if (key === shownKit) return;
     shownKit = key;
     box.replaceChildren(
-      h('div', { class: `life${me.hp <= 35 ? ' low' : ''}`, style: { '--f': Math.min(1, me.hp / me.maxHp) } }, h('span', {}, 'Can'), h('b', {}, String(me.hp))),
+      h('div', { class: `life${me.hp <= LOW ? ' low' : ''}`, style: { '--f': Math.min(1, me.hp / me.maxHp) } }, h('span', {}, 'Can'), h('b', {}, String(me.hp))),
       h('div', { class: 'life', style: { '--f': me.armor / ARMOR } }, h('span', {}, 'Zırh'), h('b', {}, String(me.armor))),
       h('div', { class: 'gun' }, ware(id), h('span', {}, gun.name), h('b', {}, me.jam > 0 ? 'tutukluk' : me.reload > 0 ? 'doluyor' : `${me.ammo[me.slot]} / ${gun.mag}`)),
       ...NADES.map((k, i) => bits[i] && h('div', { class: 'nade' }, ware(k), h('span', { class: 'desk' }, `Tuş ${i + 3}`), h('b', {}, GEAR[k].name))).filter(Boolean),
@@ -178,6 +191,7 @@ export function createPvp(app) {
       pilot.update(dt, live(), view.bodies.filter((b) => b.id !== app.me()?.id && app.teamOf(b.who) !== mine()?.team));
       view.draw(now, dt, { room, meId: app.me()?.id, pilot, pointer: input.state.pointer ?? (matchMedia('(pointer: coarse)').matches ? null : { x: innerWidth / 2 + 100, y: innerHeight / 2 }) });
       renderKit();
+      alarms(now);
     },
     rehearse: (now) => view.rehearse(now),
     reset() { view.reset(); view.tour = null; pilot.clear(); pilot.tour = null; input.calm(); },
