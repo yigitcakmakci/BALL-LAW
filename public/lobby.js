@@ -1,0 +1,166 @@
+// Giriş ekranı ve lobi. Üç modun düzeni aynıdır, görünümü değişir (screens.css).
+import { COLORS, MAX_PLAYERS } from './shared.js';
+import { MODES } from './modes.js';
+import { TEAMS } from './pvp.js';
+import { SHAPES } from './shapes.js';
+import { h } from './dom.js';
+import { poster, ring, token } from './art/lobby.js';
+
+const $ = (id) => document.getElementById(id), HINT = { klasik: 'Rakibini mühürden aşağı it', pvp: 'İki takım, silah ve para', ferman: 'Ordunu kur, emri ulakla yolla' };
+const CALL = { klasik: "SUMO'ya", pvp: "PvP Arena'ya", ferman: "FERMAN'a" };
+const PATHS = { dogrudan: ['doğrudan', 'Doğrudan bağlı'], tunel: ['tünelden', 'Tünelden bağlı'] };
+// Tek satırlık tarif. [tuşlar, ne yapar]; phone: dokunmatik ekranda
+const KEYS = {
+  klasik: { desk: [[['W', 'A', 'S', 'D'], 'Hareket'], [['Boşluk'], 'Atıl'], [[], 'İlk düşen, oyuna yasa yazar']], phone: [[['Sol altı sürükle'], 'Hareket'], [['Sağ alttaki tuş'], 'Atıl']] },
+  pvp: { desk: [[['W', 'A', 'S', 'D'], 'Hareket'], [['Sol tuş'], 'Ateş'], [['R'], 'Şarjör'], [['3', '4', '5'], 'Bombalar'], [['Boşluk'], 'Atıl']], phone: [[['Sol altı sürükle'], 'Hareket'], [['Sağ altı sürükle'], 'Nişan ve ateş']] },
+  ferman: { desk: [[['Karta tıkla'], 'Asker kur'], [['Sürükle'], 'Yol çiz, emir ver'], [[], 'Ortadaki mührü 35 saniye tutan kazanır']] },
+};
+const RULES = [
+  ['Hareket', 'WASD ya da ok tuşları', 'Sol altı sürükle'], ['Atıl', 'Boşluk tuşu', 'Sağ alttaki tuş'],
+  ['Puan', 'Son kalan 3, ikinci 1. Yasan birini düşürürse 1 puan daha.'],
+  ['Yasalar', 'Karalanmış yasayı ilk çözen puan alır. Beğenmediğin yasaya maçta bir kez dava açabilirsin.'],
+  ['Rüşvet', 'Yasa yazılırken bir karta dokun, yazana puan teklif et.'],
+  ['Düşünce', 'Hayalet olup it ve sıradaki düşecek kişiye bahis oyna.'],
+];
+
+const ICONS = {
+  link: 'M8 12l4-4M6.500 9.500L4 12a3 3 0 0 0 4 4l2.500-2.500M13.500 10.500L16 8a3 3 0 0 0-4-4L9.500 6.500', door: 'M8 3H4v14h4M9 10h8M14 6.500l3.500 3.500-3.500 3.500',
+  note: 'M7 15V4l9-2v11M7 15a2.500 2 0 1 1-5 0 2.500 2 0 0 1 5 0zM16 13a2.500 2 0 1 1-5 0 2.500 2 0 0 1 5 0z', book: 'M10 5C8 3 5 3 3 3.500v12C5 15 8 15 10 17c2-2 5-2 7-1.500v-12C15 3 12 3 10 5zM10 5v12',
+};
+const icon = (id) => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[id]}"/></svg>`; return t.content.firstChild; };
+const act = (key, text, id, props) => h('button', { type: 'button', class: 'act', key, ...props }, id && icon(id), text);
+export const soundButton = () => act('ses', 'Ses', 'note', { popovertarget: 'tune' });
+// [başlık, masaüstü, telefon] satırlarından kural listesi
+export const ruleList = (rows) => h('dl', { class: 'how' }, rows.flatMap(([k, desk, phone]) => [h('dt', {}, k), h('dd', phone ? { class: 'desk' } : {}, desk), phone && h('dd', { class: 'phone' }, phone)]));
+
+// app: { room(), me(), send(m), toast(), leave(), create(mode), join(code), redraw(), isLocal, savedName(), how: { pvp, ferman }, maps: { pvp, ferman } }
+export function createLobby(app) {
+  let mode = MODES[localStorage.getItem('mod')] ? localStorage.getItem('mod') : 'klasik'; // kurulacak odanın modu
+  let call = null; // davet linkindeki oda: { code, card }; card yoksa oda kapanmış
+  let manual = false; // link kopyalanamadı, elle seçilecek
+
+  // --- giriş ------------------------------------------------------------------------
+
+  function invited(code) {
+    if (call?.code === code) return call.card;
+    call = { code, card: undefined };
+    fetch(`/oda/${encodeURIComponent(code)}`).then((r) => (r.ok ? r.json() : null)).catch(() => undefined).then((card) => { if (call?.code === code) { call.card = card; if (!app.room()) app.redraw(); } });
+  }
+
+  function home(error) {
+    const code = (new URLSearchParams(location.search).get('oda') ?? '').toUpperCase().slice(0, 4), card = code ? invited(code) : null, dead = code && card === null;
+    const go = (fn) => { const name = $('name').value.trim(); if (name) fn(name); else { app.redraw('Önce adını yaz.'); $('name').focus(); } };
+    const create = () => go((name) => app.create(name, mode)), join = () => go((name) => app.join(name, code || $('code').value.trim()));
+    const other = () => { history.replaceState(null, '', '/'); call = null; app.redraw(); };
+    const tile = (id) => h('button', { type: 'button', class: 'play', key: `kur-${id}`, 'data-mode': id, 'aria-pressed': String(id === mode), onclick: () => { mode = id; localStorage.setItem('mod', id); app.redraw(); } }, poster(id), h('span', {}, h('b', {}, MODES[id].name), HINT[id]));
+
+    return h('form', { class: 'form home', onsubmit: (e) => { e.preventDefault(); if ((code && !dead) || $('code')?.value.trim()) join(); else create(); } },
+      h('div', { class: 'col' },
+        h('h1', {}, 'Kaybeden', h('br'), 'Kural Koyar'),
+        h('p', { class: 'lead' }, 'Arkadaşlarınla kapış. Kaybeden, oyuna kalıcı bir yasa ekler.'),
+        h('div', { class: 'field' }, h('label', { for: 'name' }, 'Adın'),
+          h('input', { id: 'name', key: 'name', maxlength: 14, autocomplete: 'nickname', value: app.savedName(), required: true })),
+        error && h('p', { class: 'error', role: 'alert' }, error),
+        code && !dead
+          ? [h('button', { type: 'submit', class: 'primary' }, `${code} odasına gir`), h('button', { type: 'button', class: 'plain', onclick: other }, 'Kendi odamı kurayım')]
+          : [h('button', { type: 'button', class: 'primary', onclick: create }, 'Oda kur'),
+            h('div', { class: 'or' },
+              h('input', { id: 'code', key: 'code', maxlength: 4, placeholder: 'Oda kodu', 'aria-label': 'Oda kodu', autocapitalize: 'characters', autocomplete: 'off' }),
+              h('button', { type: 'submit' }, 'Odaya gir'))]),
+      h('div', { class: 'col side' },
+        h('div', { class: 'top' }, h('h2', {}, dead ? 'Bu oda kapanmış' : code ? 'Davet geldi' : 'Ne oynayalım?'), h('i', { class: 'gap' }), soundButton()),
+        dead && h('p', { class: 'warn' }, `${code} kodlu bir oda yok. Linki atan arkadaşın yeni oda açmış olabilir, yeni linki iste ya da kendin kur.`),
+        code && !dead
+          ? card && h('div', { class: 'call' }, h('div', { class: 'play', 'data-mode': card.mode }, poster(card.mode), h('span', {}, h('b', {}, card.host ? `${card.host} seni ${CALL[card.mode]} çağırıyor` : MODES[card.mode].name), card.live ? 'Maç başladı, sıradaki turda girersin' : HINT[card.mode])),
+            h('div', { class: 'crew' }, card.players.map((p, i) => token(COLORS[p.color].hex, { bot: p.bot, look: [i % 2 ? -0.6 : 0.6, 0.2] })), h('span', {}, `${card.players.length} / ${MAX_PLAYERS} kişi`)))
+          : h('div', { class: 'plays', role: 'group', 'aria-label': 'Oyun modu' }, Object.keys(MODES).map(tile))));
+  }
+
+  // --- lobi -------------------------------------------------------------------------
+
+  function seat(p, i) {
+    const room = app.room(), mine = p.id === app.me().id, host = room.host === app.me().id, team = !!MODES[room.mode].maps;
+    const [path, title] = PATHS[p.path] ?? [];
+    const note = !p.on ? 'koptu' : p.bot ? 'bot' : p.id === room.host ? 'oda sahibi' : path ?? 'hazır';
+    const face = [token(COLORS[p.color].hex, { bot: p.bot, sad: !p.on, look: [i % 2 ? -0.6 : 0.6, 0.2] }), h('span', {}, h('b', {}, p.name), h('small', {}, mine ? 'Rengini seç' : note))];
+    if (mine) return h('button', { type: 'button', class: 'seat mine', key: 'renk', title, 'aria-label': `${p.name}, rengini seç`, popovertarget: 'paint' }, face);
+    if (team && host) return h('button', { type: 'button', class: 'seat move', key: `takim-${p.id}`, title: title ? `${title}. Karşı takıma geçir` : 'Karşı takıma geçir', 'aria-label': `${p.name}: karşı takıma geçir`, onclick: () => app.send({ t: 'team', id: p.id }) }, face);
+    return h('div', { class: `seat${p.on ? '' : ' off'}`, title }, face);
+  }
+  const empty = () => h('div', { class: 'seat free' }, h('i'), 'Boş');
+  function seats(list, size, mover) {
+    const free = Math.max(mover ? 1 : 0, size - list.length);
+    return h('div', { class: 'seats' }, list.map(seat), Array.from({ length: free }, (_, i) => (mover && !i ? h('button', { type: 'button', class: 'seat free', key: 'gec', onclick: () => app.send({ t: 'team', id: app.me().id }) }, h('i'), 'Buraya geç') : empty())));
+  }
+
+  // Renkler: başkasının aldığı çizilidir, botunki alınabilir
+  function paint() {
+    const room = app.room(), box = $('paint');
+    if (!room) return;
+    const at = document.activeElement?.dataset?.key;
+    box.replaceChildren(h('h3', {}, 'Rengini seç'), ...COLORS.map((c, i) => {
+      const owner = room.players.find((p) => p.color === i), mine = owner?.id === app.me().id, taken = !!owner && !mine && !owner.bot;
+      const label = c.name + (mine ? ', senin rengin' : taken ? `, ${owner.name} aldı` : '');
+      return h('button', { type: 'button', key: `renk-${i}`, class: taken ? 'taken' : '', disabled: taken, 'aria-pressed': String(mine), 'aria-label': label, title: label,
+        onclick: () => { localStorage.setItem('renk', String(i)); app.send({ t: 'color', color: i }); box.hidePopover(); } }, token(c.hex));
+    }));
+    if (at?.startsWith('renk-')) box.querySelector(`[data-key="${at}"]`)?.focus();
+  }
+  $('paint').addEventListener('beforetoggle', (e) => {
+    const r = document.querySelector('.seat.mine')?.getBoundingClientRect();
+    if (e.newState !== 'open' || !r) return;
+    paint();
+    $('paint').style.left = `${Math.max(8, Math.min(r.left, innerWidth - 316))}px`;
+    $('paint').style.top = `${r.bottom + 6}px`;
+  });
+
+  // Bütün kurallar ayrı bir panoda
+  $('guide').addEventListener('beforetoggle', (e) => {
+    const room = app.room();
+    if (e.newState !== 'open' || !room) return;
+    $('guide').replaceChildren(h('h2', {}, `${MODES[room.mode].name} nasıl oynanır?`), ruleList(app.how[room.mode]?.() ?? RULES), h('button', { type: 'button', popovertarget: 'guide', popovertargetaction: 'hide' }, 'Kapat'));
+  });
+
+  async function copy(url) {
+    try { await navigator.clipboard.writeText(url); app.toast('Link kopyalandı', 'ok'); } catch { manual = true; app.redraw(); document.querySelector('.link')?.select(); app.toast('Kopyalanamadı, linki seçip kendin kopyala', 'report'); }
+  }
+
+  function maps() {
+    const { mode } = app.room();
+    if (app.maps[mode]) return app.maps[mode]();
+    return [h('h3', {}, 'Arenalar turdan tura değişir'), h('div', { class: 'charts row' }, Object.entries(SHAPES).map(([id, s]) => h('div', { class: 'chart-pick' }, ring(id), s.name?.replace(' arena', '').replace('Ortası delik', 'Delikli') ?? 'Düz')))];
+  }
+
+  function view() {
+    const room = app.room(), host = room.host === app.me().id, team = !!MODES[room.mode].maps, self = room.players.find((p) => p.id === app.me().id);
+    const base = room.link ?? (app.isLocal ? null : location.origin), url = `${base ?? location.origin}/?oda=${room.code}`, pending = !base && room.linkPending;
+    const ready = room.players.filter((p) => p.on).length, boss = room.players.find((p) => p.id === room.host)?.name ?? '?';
+    const keys = (matchMedia('(pointer: coarse)').matches && KEYS[room.mode].phone) || KEYS[room.mode].desk;
+    if ($('paint').matches(':popover-open')) queueMicrotask(paint);
+
+    return h('section', { class: 'form lobby' },
+      h('div', { class: 'top' }, h('h1', { class: 'code' }, h('small', {}, 'Oda'), room.code),
+        act('copy', pending ? 'Link hazırlanıyor' : 'Davet linkini kopyala', 'link', { disabled: pending, onclick: () => copy(url) }), h('i', { class: 'gap' }),
+        soundButton(), act('kurallar', 'Bütün kurallar', 'book', { popovertarget: 'guide' }), act('cik', 'Çık', 'door', { onclick: () => app.leave() })),
+      manual && h('input', { key: 'link', class: 'link', readonly: true, value: url, 'aria-label': 'Davet linki', onfocus: (e) => e.target.select() }),
+      !base && h('p', { class: 'warn' }, pending ? 'Davet linki hazırlanıyor, bir dakika kadar sürebilir.' : 'Bu link yalnızca bu bilgisayarda açılır. Uzaktaki arkadaşların için oyunu baslat.bat ile aç.'),
+      h('div', { class: `plays${host ? '' : ' watch'}`, role: 'group', 'aria-label': host ? 'Oyun modu' : `Oyun modu, ${boss} seçiyor` }, Object.entries(MODES).map(([id, m]) => h('button', {
+        type: 'button', class: 'play', key: `mod-${id}`, 'data-mode': id, disabled: !host, 'aria-pressed': String(room.mode === id), onclick: () => room.mode !== id && app.send({ t: 'mode', mode: id }),
+      }, poster(id), h('span', {}, h('b', {}, m.name), HINT[id])))),
+      h('div', { class: 'half' },
+        h('div', {}, team
+          ? TEAMS.map((name, t) => h('div', { class: 'side' }, h('h3', {}, name), seats(room.players.filter((p) => p.team === t), 4, self?.team !== t)))
+          : [h('h3', {}, `${room.players.length} / ${MAX_PLAYERS} kişi`), seats(room.players, MAX_PLAYERS)]),
+        h('div', {}, maps())),
+      h('ul', { class: 'keys' }, keys.map(([caps, text]) => h('li', {}, caps.map((k) => h('kbd', {}, k)), text))),
+      h('div', { class: 'foot' },
+        host && [act('bot+', 'Bot ekle', null, { disabled: room.players.length >= MAX_PLAYERS, onclick: () => app.send({ t: 'bot', add: true }) }),
+          act('bot-', 'Bot çıkar', null, { disabled: !room.players.some((p) => p.bot), onclick: () => app.send({ t: 'bot' }) }),
+          team && act('karistir', 'Takımları karıştır', null, { onclick: () => app.send({ t: 'shuffle' }) })],
+        host
+          ? h('button', { type: 'button', class: 'primary', key: 'start', disabled: ready < 2, onclick: () => app.send({ t: 'start' }) }, ready < 2 ? 'En az 2 kişi gerekli' : 'Maçı başlat')
+          : h('p', { class: 'wait' }, `Modu ve haritayı ${boss} seçiyor, maçı o başlatacak.`)));
+  }
+
+  return { home, view, reset() { manual = false; } };
+}

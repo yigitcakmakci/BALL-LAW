@@ -1,16 +1,27 @@
 // PvP Arena'nın tarayıcı tarafı: öngörü, kontroller, mağaza, skor ve can göstergesi.
 import { F_HIDE } from './shared.js';
-import { MAPS, clear } from './maps.js';
+import { MAPS, clear, loadMap } from './maps.js';
+import { dice, ware } from './art/lobby.js';
 import { ARMOR, GEAR, GUNS, MONEY, NADES, TEAMS, WIN_ROUNDS, ZONE_END, ZONE_START } from './pvp.js';
 import { BattleView } from './battle-render.js';
 import { Pilot, battleInput } from './pilot.js';
-import { MODES } from './modes.js';
 import { dot, h } from './dom.js';
 import { play, playAt } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const HOW = { frag: 'el bombası', law: 'yasa bombası', dash: 'çarparak', zone: 'mürekkepte kaldı' };
 const LIVE = ['playing', 'roundEnd'];
+// Mağazadaki çubuklar: hasar, hız, menzil. En güçlü silah çubuğu doldurur
+const POWER = [['Hasar', (g) => g.damage * g.pellets / 1.1], ['Hız', (g) => 7.5 / g.every], ['Menzil', (g) => g.range / 17]];
+// Haritanın kuşbakışı küçük çizimi
+function sketch(id) {
+  const m = loadMap(id), c = Object.assign(document.createElement('canvas'), { width: 192, height: 108 }), x = c.getContext('2d'), k = Math.min(184 / m.w, 100 / m.h);
+  x.fillStyle = '#0a0e14'; x.fillRect(0, 0, 192, 108); x.translate(96, 54); x.scale(k, k);
+  x.fillStyle = '#262d39'; x.fillRect(-m.w / 2, -m.h / 2, m.w, m.h);
+  m.spawns.forEach((list, t) => { x.fillStyle = ['#a98bf5', '#ff5a4d'][t]; for (const p of list) x.fillRect(p.x - 40, p.y - 40, 80, 80); });
+  x.fillStyle = '#a88a63'; for (const b of m.blocks) x.fillRect(b.x, b.y, b.w, b.h);
+  return c;
+}
 
 // app: { room(), me(), send(m), toast(text, kind), nameOf(id), flashLaw(id), pad(el, fn) }
 export function createPvp(app) {
@@ -90,8 +101,8 @@ export function createPvp(app) {
     box.replaceChildren(
       h('div', { class: `life${me.hp <= 35 ? ' low' : ''}`, style: { '--f': Math.min(1, me.hp / me.maxHp) } }, h('span', {}, 'Can'), h('b', {}, String(me.hp))),
       h('div', { class: 'life', style: { '--f': me.armor / ARMOR } }, h('span', {}, 'Zırh'), h('b', {}, String(me.armor))),
-      h('div', { class: 'gun' }, h('span', {}, gun.name), h('b', {}, me.jam > 0 ? 'tutukluk' : me.reload > 0 ? 'doluyor' : `${me.ammo[me.slot]} / ${gun.mag}`)),
-      ...NADES.map((k, i) => bits[i] && h('div', { class: 'nade' }, h('span', { class: 'desk' }, `Tuş ${i + 3}`), h('b', {}, GEAR[k].name))).filter(Boolean),
+      h('div', { class: 'gun' }, ware(id), h('span', {}, gun.name), h('b', {}, me.jam > 0 ? 'tutukluk' : me.reload > 0 ? 'doluyor' : `${me.ammo[me.slot]} / ${gun.mag}`)),
+      ...NADES.map((k, i) => bits[i] && h('div', { class: 'nade' }, ware(k), h('span', { class: 'desk' }, `Tuş ${i + 3}`), h('b', {}, GEAR[k].name))).filter(Boolean),
       h('div', { class: 'cash' }, h('span', {}, 'Para'), h('b', {}, `${room.pvp.money}₺`)));
     for (const [i, k] of NADES.entries()) document.querySelector(`#touch [data-nade="${k}"]`).hidden = !bits[i];
   }
@@ -115,7 +126,8 @@ export function createPvp(app) {
       const back = slot === 'gun' && cart?.gun ? GUNS[cart.gun].price : 0;
       const poor = !now && !own && money + back < item.price;
       return h('button', { type: 'button', class: `ware${now ? ' now' : ''}`, key: `al-${id}`, disabled: own || poor, 'aria-pressed': String(now || own), onclick: () => app.send({ t: 'buy', item: id }) },
-        h('b', {}, item.name), h('span', {}, item.hint), h('strong', {}, own ? 'Sende var' : now ? 'Aldın, geri ver' : `${item.price}₺`));
+        ware(id), h('b', {}, item.name), h('strong', {}, own ? 'Sende var' : now ? 'Aldın, geri ver' : `${item.price}₺`), h('span', {}, item.hint),
+        slot === 'gun' && h('div', { class: 'power' }, POWER.flatMap(([name, of]) => [name, h('i', { style: { '--v': Math.round(Math.max(6, Math.min(100, of(item)))) } })])));
     };
     const mates = room.players.filter((p) => p.team === me?.team && p.on), waiting = room.players.filter((p) => !p.ready && p.on && p.in);
     return h('section', { class: 'form shop' },
@@ -132,24 +144,11 @@ export function createPvp(app) {
       h('p', { class: 'fine' }, `Tabanca bedava ve hep yanında. Hayatta kalan, eşyalarını sonraki tura taşır. ${WIN_ROUNDS} tur alan takım kazanır.`));
   }
 
-  // Lobideki takım listeleri. row(p): ortak oyuncu satırının içi
-  function teamsView(row) {
-    const room = app.room(), host = room.host === app.me().id;
-    return h('div', { class: 'teams' }, TEAMS.map((name, t) => {
-      const list = room.players.filter((p) => p.team === t);
-      return h('div', {}, h('h3', {}, name), h('ul', { class: 'people' }, list.map((p) => h('li', { class: p.on ? '' : 'off' }, ...row(p),
-        (p.id === app.me().id || host) && h('button', { type: 'button', key: `takim-${p.id}`, 'aria-label': `${p.name}: karşı takıma geçir`, onclick: () => app.send({ t: 'team', id: p.id }) }, 'Değiştir'))),
-      !list.length && h('li', { class: 'empty' }, 'Bu takımda kimse yok')));
-    }));
-  }
-
-  // FERMAN da kullanır; onda seçilmezse haritalar sırayla oynanır
   function mapPicker() {
-    const room = app.room(), host = room.host === app.me().id, { maps } = MODES[room.mode], any = 'Rastgele';
-    if (!host) return h('p', { class: 'fine' }, `Harita: ${room.map ? maps[room.map] : any.toLocaleLowerCase('tr')}`);
-    return h('div', { class: 'maps', role: 'group', 'aria-label': 'Harita' }, [[null, any], ...Object.entries(maps)].map(([id, name]) => h('button', {
-      type: 'button', key: `harita-${id}`, 'aria-pressed': String(room.map === id), onclick: () => app.send({ t: 'map', map: id }),
-    }, name)));
+    const room = app.room(), host = room.host === app.me().id;
+    return [h('h3', {}, 'Harita'), h('div', { class: 'charts', role: 'group', 'aria-label': 'Harita' }, [[null, 'Rastgele'], ...Object.entries(MAPS)].map(([id, name]) => h('button', {
+      type: 'button', class: 'chart-pick', key: `harita-${id}`, disabled: !host, 'aria-pressed': String(room.map === id), onclick: () => app.send({ t: 'map', map: id }),
+    }, id ? sketch(id) : dice(), name)))];
   }
 
   const how = () => [
@@ -159,10 +158,10 @@ export function createPvp(app) {
     ['Görüş', 'Yalnızca takımının gördüğü düşman görünür. Silah sesi yerini belli eder.'],
     ['Mürekkep', '50. saniyeden sonra kenarlardan basar, içinde kalan can kaybeder.'],
     ['Yasa', 'Turu kaybeden takımdan ilk düşen yazar, iki takımı da bağlar.'],
-  ].flatMap(([k, desk, phone]) => [h('dt', {}, k), phone ? h('dd', { class: 'desk' }, desk) : h('dd', {}, desk), phone && h('dd', { class: 'phone' }, phone)]);
+  ];
 
   return {
-    goal: WIN_ROUNDS, active, input, view, pilot, scores, shopView, teamsView, mapPicker, how, live,
+    goal: WIN_ROUNDS, active, input, view, pilot, scores, shopView, mapPicker, how, live,
     mapName: () => MAPS[app.room()?.pvp?.map],
     frame(snap) { view.push(snap); pilot.frame(snap); },
     // Müziğin havası: alışverişte gergin, çatışmada sessiz, mürekkep daraldıkça sıkışır

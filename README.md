@@ -12,11 +12,11 @@ Modu lobide oda sahibi seçer:
 
 1. Bir kez cloudflared kur (hesap gerekmez): `winget install --id Cloudflare.cloudflared`
 2. `baslat.bat` dosyasına çift tıkla. Oyun tarayıcında açılır.
-3. Oda kur. Davet linki bir dakika kadar içinde hazır olur; lobide görününce arkadaşlarına at.
+3. Modu seçip oda kur. Davet linki bir dakika kadar içinde hazır olur; "Davet linkini kopyala" açılınca arkadaşlarına at. Linki açan, kimin hangi oyuna çağırdığını görür.
 
 Siyah pencere açık kaldığı sürece oyun çalışır. Link her başlatışta değişir. Tek başına denemek için lobiden bot ekleyebilirsin.
 
-Herkes rengini lobide seçer, bir rengi yalnızca bir kişi alabilir.
+Herkes rengini lobide kendi topuna tıklayıp seçer, bir rengi yalnızca bir kişi alabilir.
 
 ## Yasalar
 
@@ -62,7 +62,7 @@ Tribündeki her seyirci bir oyuncuyu tutar ve onun renginde atkı takar. Çarpı
 
 ## Müzik
 
-Müzik ilk tıklamada başlar, sol üstteki **Müzik** düğmesinden kapatılır, sesi ve müzik seti değiştirilir. İki set var: **Mahalle** (klarnet, darbuka, saz) ve **Voltaj** (elektro gitar, synth, elektronik davul). Seçim yalnızca kendi bilgisayarını etkiler. SUMO müziği tribün coştukça hızlanır ve her yasada bir çalgı daha katılır. PvP Arena'da çatışma başlayınca susar gibi olur, mürekkep daraldıkça gerilir. FERMAN'ın iki sette de kendi parçası vardır.
+Müzik ilk tıklamada başlar. Lobide **Ses**, maçta sol üstteki **Müzik** (FERMAN'da **Ayarlar**) düğmesinden müzik ve efektler ayrı ayrı kısılır, müzik seti değiştirilir. İki set var: **Mahalle** (klarnet, darbuka, saz) ve **Voltaj** (elektro gitar, synth, elektronik davul). Seçim yalnızca kendi bilgisayarını etkiler. SUMO müziği tribün coştukça hızlanır ve her yasada bir çalgı daha katılır. PvP Arena'da çatışma başlayınca susar gibi olur, mürekkep daraldıkça gerilir. FERMAN'ın iki sette de kendi parçası vardır.
 
 ## Resmî Gazete
 
@@ -72,7 +72,7 @@ Maç bitince manşet ve haberler çıkar: yılın rüşvetçisi, en ölümcül y
 
 Davet linki Cloudflare üzerinden dolaşır ve tek başına yaklaşık 100 ms ping demektir. Bu yüzden link açıldıktan sonra her oyuncu, oyunu açan bilgisayara doğrudan bağlanmayı da dener (WebRTC). Olursa oyun oradan akar, olmazsa ya da koparsa linkten sürer.
 
-- Lobide adların yanında "doğrudan bağlı" ya da "tünelden bağlı" yazar.
+- Lobide adların altında "doğrudan" ya da "tünelden" yazar.
 - Tur sırasında herkesin pingi puan tablosundadır (telefonda yalnızca seninki).
 - Hattı yetişmeyen oyuncuya kareler seyreltilir, ping birikmez.
 - Doğrudan bağlanan oyuncu ile oyunu açan kişi birbirinin IP adresini öğrenebilir. Adresler Cloudflare ve Google'ın STUN sunucularına sorularak bulunur.
@@ -121,6 +121,9 @@ FERMAN yalnızca fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükte
 - `server/direct.js`, `public/direct.js`: tünele uğramayan doğrudan bağlantı (`node-datachannel`, isteğe bağlı)
 - `public/wire.js`, `server/pace.js`: karelerin sıkışık ağ biçimi ve oyuncunun hattına göre kare sıklığı
 - `public/main.js`, `public/render.js`: ekranlar ve çizim
+- `public/lobby.js`, `public/curtain.js`: giriş ve lobi; ekranlar arası geçişler, perde ve damga
+- `public/screens.css`: bütün panoların görünümü. Düzen üç modda aynıdır, renk ve çerçeve moda göre değişir
+- `public/art/`: kart, mod, silah ve oyuncu resimleri; hepsi kodla çizilir. Yeni kart eklenince `cards.js` içine sahnesi de yazılır (`test/art.test.js` eksik olanı söyler)
 - `public/crowd.js`, `public/scenery.js`: SUMO'nun seyircileri ve arenaların çevresi
 - `public/night.js`: PvP haritalarının zemini, duvarları, ışığı ve havası
 - `public/stamps.js`: kamera yaklaşırken yavaşlatmasın diye resim olarak hazır tutulan yazılar

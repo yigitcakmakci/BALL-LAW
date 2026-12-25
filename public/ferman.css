@@ -4,43 +4,26 @@
   --kart: #fbf1d8; --kart-uzeri: #fffbef; --kart-yazi: #241c2b; --ek: #5b4650; --eksi: #a3271b; --sec: #ffcf4a; --bosluk: clamp(8px, 1.8vw, 28px);
   /* yasa yazma, mahkeme ve lobi kâğıtları */
   --sumen: #1c3a72; --sumen-koyu: #142c59; --perde: 14 24 58; --kagit: #fbf1d8; --murekkep: #241c2b; --cizgi: #dcc79a; --soluk: #64525a; --sari: #f7d36a; --pembe: #efb0a0; --istampa: #1d4a9a; --kirmizi: #a3271b;
+  --well: #f1e2bb; --edge: #241c2b; --accent: #1d4a9a; --press: #12316c; --round: 4px;
 }
 [data-mode=ferman][data-look=masa] {
   --zemin: #120b12; --pano: #23140d; --kenarlik: #b98a3a; --pano-yazi: #f3dcae; --golge: 0 6px 22px rgb(0 0 0 / .7), inset 0 0 0 3px #23140d, inset 0 0 0 4px rgb(185 138 58 / .45); --bos: rgb(243 220 174 / .14); --yuva: 3px;
   --kart: #44291a; --kart-uzeri: #573723; --kart-yazi: #f8e6c0; --ek: #d8bd8f; --eksi: #ffa687; --sec: #e0ab4a;
   --sumen: #150d14; --sumen-koyu: #2b1a10; --perde: 14 8 14; --kagit: #2b1a10; --murekkep: #f8e6c0; --cizgi: #5a3c24; --soluk: #cdb185; --sari: #7a5518; --pembe: #7b3226; --istampa: #edbd62; --kirmizi: #ff8d6e;
+  --well: #1a0f09; --edge: #8a6630; --accent: #d9a441; --press: #7a5518; --on: #20160c;
 }
 [data-mode=ferman] { background: var(--sumen); }
-[data-mode=ferman] button:hover:not(:disabled) { background: #f3e2b8; }
-[data-mode=ferman] button.primary, [data-mode=ferman] button.primary:hover:not(:disabled) { background: #1d4a9a; border-color: #1d4a9a; }
-[data-mode=ferman] button.primary:hover:not(:disabled) { filter: brightness(1.15); }
-[data-mode=ferman] :is(input:not([type=range]), .deal) { background: #f1e2bb; }
-[data-mode=ferman] :is(.form, #sheet) { border: 3px solid var(--kenarlik); border-radius: 5px; box-shadow: 0 0 0 3px #241c2b, 0 16px 40px rgb(8 12 30 / .4); }
 [data-mode=ferman] #audio button { color: #fbf1d8; }
 [data-mode=ferman] #audio button:hover { background: none; text-decoration: underline; }
-[data-mode=ferman] .swatch::before { --murekkep: #1c2430; }
-[data-mode=ferman] .swatch, [data-mode=ferman] .swatch:hover:not(:disabled) { background: none; }
 [data-mode=ferman] button.plain:hover:not(:disabled) { background: none; }
-[data-mode=ferman] .teams .t1, [data-mode=ferman] .teams div + div h3 { border-color: #e2463b; }
-[data-mode=ferman] .teams h3 { border-color: #7448e0; }
-[data-mode=ferman][data-look=masa] button { border-color: #8a6630; }
-[data-mode=ferman][data-look=masa] button:hover:not(:disabled) { background: #3d2616; }
-[data-mode=ferman][data-look=masa] button.primary, [data-mode=ferman][data-look=masa] button.primary:hover:not(:disabled) { background: #d9a441; border-color: #d9a441; color: #20160c; }
-[data-mode=ferman][data-look=masa] :is(input:not([type=range]), .deal) { background: #1a0f09; }
 [data-mode=ferman][data-look=masa] .warn { color: #fff3d6; }
-[data-mode=ferman][data-look=masa] :is(.plain, .swatch, #audio button, #tune button) { border-color: transparent; }
-[data-mode=ferman][data-look=masa] .card:is([aria-pressed=true], .aim) { border-color: var(--istampa); }
+[data-mode=ferman][data-look=masa] :is(.plain, #audio button, #tune button) { border-color: transparent; }
 [data-mode=ferman] .toast.report { color: #241c2b; background: #efb0a0; }
 [data-mode=ferman] .toast { background: rgb(22 16 26 / .92); color: #fff; }
 [data-mode=ferman] .toast:is(.coin, .solved) { background: #f7d36a; color: #241c2b; }
 [data-mode=ferman] .toast.guilty { background: #a3271b; }
-[data-mode=ferman] .bots { grid-template-columns: 1fr 1fr; }
-[data-mode=ferman] .bots button:last-child { grid-column: 1 / -1; }
-.modes [data-key=mod-ferman] { grid-column: 1 / -1; }
-[data-mode=ferman] #overlay { scrollbar-color: var(--kenarlik) transparent; }
-.modes [data-key=mod-ferman], .modes [data-key=mod-ferman]:hover:not(:disabled) { background: #1d4a9a; color: #fbf1d8; border-color: #e6b53a; }
-.modes [data-key=mod-ferman] span { color: #dbe4f8; }
-.modes [data-key=mod-ferman][aria-pressed=true] { box-shadow: inset 0 0 0 2px #e6b53a; color: #ffcf4a; }
+[data-mode=ferman] #sheet { border: 3px solid var(--kenarlik); border-radius: 5px; box-shadow: 0 0 0 3px #241c2b, 0 16px 40px rgb(8 12 30 / .4); }
+:is(.war #laws, [data-mode=ferman] #overlay) { scrollbar-color: var(--kenarlik) transparent; }
 
 /* --- savaş alanı --- */
 #field { position: fixed; inset: 0; width: 100%; height: 100%; display: none; background: var(--zemin); touch-action: none; }
@@ -48,7 +31,7 @@
 :is(.war, .camp) #arena { visibility: hidden; }
 #field.placing { cursor: copy; } #field.grab { cursor: pointer; } #field.drawing { cursor: crosshair; }
 #war { display: none; position: fixed; inset: 0; pointer-events: none; color: var(--pano-yazi); user-select: none; -webkit-user-select: none; }
-[data-mode=ferman] #war { display: block; visibility: hidden; } /* lobide görünmez ama ölçülür */
+[data-mode=ferman] #war { display: block; visibility: hidden; }
 .war #war { visibility: inherit; }
 .pano { background: var(--pano); border: 3px solid var(--kenarlik); border-radius: var(--yuva); box-shadow: var(--golge); }
 #war button { font-weight: 800; color: var(--kart-yazi); background: var(--kart); border: 0; border-radius: 3px; min-height: 40px; padding: 4px 14px; white-space: nowrap; }
@@ -126,13 +109,6 @@
 .zarf:not(.won) { opacity: .72; } .zarf.won { outline: 4px solid var(--sec); outline-offset: 2px; }
 @keyframes zarf { from { transform: translateY(26px) rotate(-2deg); opacity: 0; } }
 
-/* Lobideki küçük haritalar */
-.modes > .maps.charts { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-.maps.charts button:first-child { grid-column: span 2; }
-.modes .maps.charts button { display: grid; gap: 3px; justify-items: stretch; align-content: space-between; padding: 3px 3px 5px; font-size: 16px; line-height: 1.05; }
-.charts canvas { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 2px; }
-.charts i { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; }
-
 /* Kartlar ile savaştaki bölük listesi üst üste durur: savaş başlayınca harita boy değiştirmesin */
 #tray { position: absolute; left: 50%; bottom: var(--bosluk); transform: translateX(-50%); width: min(1420px, calc(100% - var(--bosluk) * 2)); display: grid; justify-items: center; gap: 8px; }
 #deck { width: 100%; display: grid; align-items: end; }
@@ -169,7 +145,7 @@
   background: var(--pano); color: var(--pano-yazi); border: 3px solid var(--kenarlik); border-radius: var(--yuva); box-shadow: var(--golge);
 }
 .war #scores { left: var(--bosluk); } .war #laws { right: var(--bosluk); }
-.war #hud h2 { border: 0; padding: 0; font-size: 20px; }
+.war #hud h2 { display: block; border: 0; padding: 0; font-size: 20px; }
 .war #hud button.fold, .war #hud button.fold:hover:not(:disabled) { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font-size: 21px; font-weight: 800; }
 .fold::after { content: ""; margin: 0 3px 4px 8px; width: 8px; height: 8px; border: solid currentColor; border-width: 0 3px 3px 0; transform: rotate(45deg); }
 .fold[aria-expanded=true]::after { margin-bottom: -4px; transform: rotate(-135deg); }
@@ -186,14 +162,16 @@
 .war #scores button:not(.fold) { background: #efb0a0; color: #241c2b; }
 .war #laws { opacity: 1; }
 .war #laws p { color: inherit; padding: 4px 0; }
-.war #laws li { padding: 7px 0; border-color: rgb(255 255 255 / .25); gap: 7px; flex-wrap: wrap; }
+.war #laws li { grid-template-columns: auto minmax(0, 1fr); gap: 5px 7px; padding: 8px 0; border-color: rgb(255 255 255 / .25); }
+.war #laws .strip { width: 104px; }
+.war #laws :is(.text, li button) { grid-column: 1 / -1; }
 .war #laws .no { color: var(--sec); }
-.war #laws b { font-size: 15px; }
+.war #laws b { font: 600 18px/1.14 var(--yazi); }
 .war #laws .by { color: inherit; opacity: .85; font-size: 15px; }
 .war #laws .redacted { background: #0c0a16; }
 .war #laws li button { min-height: 30px; padding: 0 8px; font-size: 15px; color: var(--kart-yazi); background: var(--kart); border-color: transparent; }
 .war #stage { position: absolute; inset: var(--ust, 80px) 0 var(--alt, 150px); pointer-events: none; }
-.war #sheet { inset: calc(var(--ust, 80px) + 10px) var(--bosluk) auto auto; max-height: calc(100dvh - var(--ust, 80px) - 24px); }
+.war #sheet { max-height: calc(100dvh - 24px); }
 .war[data-phase=picking] #sheet { inset: 0; }
 .war #toasts { left: var(--bosluk); bottom: calc(var(--alt, 150px) + 10px); }
 .war .toast:is(.us, .them) { border: 2px solid var(--biz); border-radius: 3px; }

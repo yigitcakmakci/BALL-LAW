@@ -5,7 +5,7 @@ import { H, MAPS, W, ZONE, detour, inWater } from './ferman/land.js';
 import { HOLD_WIN, LIMIT, RAISE, SHOP, TICK, TROOPS, War, dice } from './ferman/war.js';
 import { rivalArmy } from './ferman/rival.js';
 import { FERMAN_WHAT, MAX_MERCS, MAX_PATH, MAX_UNITS, RIDER_EVERY, WIN_WARS, costOf, costs, recall } from './ferman/rules.js';
-import { SIDES, sitAt } from './ferman/view.js';
+import { sitAt } from './ferman/view.js';
 import { Miniature } from './ferman/look-miniature.js';
 import { Table } from './ferman/look-table.js';
 import { Front } from './ferman/front.js';
@@ -30,11 +30,12 @@ export function createFerman(app) {
   const canvas = $('field'), room = () => app.room(), me = () => app.me()?.id, info = () => room()?.ferman, self = () => room()?.players.find((p) => p.id === me());
   const active = () => !!info() && FIELD.includes(room().phase);
   const planning = () => active() && room().phase === 'plan', selling = () => active() && room().phase === 'tender';
-  const camping = () => room()?.mode === 'ferman' && ['lobby', 'final'].includes(room().phase); // lobinin ve gazetenin arkasında iki bot ordusu çarpışır
+  let expected = null; // geçişten önce zemini hazırlanan lobi: { map }
+  const camping = () => !!expected || (room()?.mode === 'ferman' && ['lobby', 'final'].includes(room().phase)); // lobinin ve gazetenin arkasında iki bot ordusu çarpışır
   const charts = Object.values(MAPS);
   let sight = floor(Math.random() * charts.length); // lobide sırayla gösterilen harita
-  const land = () => MAPS[info()?.map ?? room()?.map] ?? charts[sight];
-  const later = () => (camping() ? (room().map ? null : charts[(sight + 1) % charts.length]) : planning() || selling() ? MAPS[info().next] : null); // zemini önceden hazırlanacak harita
+  const land = () => MAPS[expected ? expected.map : info()?.map ?? room()?.map] ?? charts[sight];
+  const later = () => (camping() ? ((expected ?? room()).map ? null : charts[(sight + 1) % charts.length]) : planning() || selling() ? MAPS[info().next] : null); // zemini önceden hazırlanacak harita
   const front = new Front();
 
   let choice = LOOKS[localStorage.getItem('ferman-gorunum')] ? localStorage.getItem('ferman-gorunum') : 'harita'; // kişisel görünüm
@@ -77,7 +78,7 @@ export function createFerman(app) {
   const made = new Map(), runs = new Map(), scars = [];
   let view = null, frame = null;
   function viewOf(map) {
-    const look = choice === 'harita' ? map.look : choice, key = `${look}/${map.id}`;
+    const look = choice !== 'harita' ? choice : camping() ? 'minyatur' : map.look, key = `${look}/${map.id}`;
     if (!made.has(key)) made.set(key, Object.assign(new LOOKS[look](canvas), { land: map, look, scars }));
     return made.get(key);
   }
@@ -85,8 +86,9 @@ export function createFerman(app) {
 
   // Pencereye ve panolara göre savaş alanının yeri. Savaşta panolar değişse de harita yerinde kalır
   function measure() {
-    const top = bar.getBoundingClientRect().bottom, deck = troops.getBoundingClientRect().top, tray = (planning() && !vetsBox.hidden ? vetsBox : planning() || selling() || camping() ? troops : ranksBox).getBoundingClientRect(), snug = (v) => ceil(v / 4) * 4, edge = innerWidth < 900 ? 8 : 24, css = document.body.style;
-    if (planning() || selling() || camping() || !frame || frame.w !== innerWidth || frame.h !== innerHeight) {
+    if (camping()) return;
+    const top = bar.getBoundingClientRect().bottom, deck = troops.getBoundingClientRect().top, tray = (planning() && !vetsBox.hidden ? vetsBox : planning() || selling() ? troops : ranksBox).getBoundingClientRect(), snug = (v) => ceil(v / 4) * 4, edge = innerWidth < 900 ? 8 : 24, css = document.body.style;
+    if (planning() || selling() || !frame || frame.w !== innerWidth || frame.h !== innerHeight) {
       const now = { w: innerWidth, h: innerHeight, pad: { l: edge, r: edge, t: snug(top + 6), b: snug(innerHeight - deck + 6) } };
       if (JSON.stringify(now) !== JSON.stringify(frame)) frame = now;
     }
@@ -97,19 +99,29 @@ export function createFerman(app) {
   // Her karede birkaç milisaniye: önce ekranda görünecek zemin, sonra sıradaki haritanınki. Ötekiler bellekte tutulmaz
   function prepare() {
     if (!frame) measure();
-    const want = viewOf(land()), next = later() && viewOf(later()), key = `${frame.w}x${frame.h}/${JSON.stringify(frame.pad)}`;
+    const yard = camping() ? { w: innerWidth, h: innerHeight, pad: { l: 24, r: 24, t: 24, b: 24 } } : frame; // lobide pano yoktur, harita bütün ekranı kullanır
+    const want = viewOf(land()), next = !expected && later() && viewOf(later()), key = `${yard.w}x${yard.h}/${JSON.stringify(yard.pad)}`;
     if (next) for (const [k, v] of made) if (![want, next, view].includes(v)) { made.delete(k); runs.delete(v); }
     for (const v of next ? [want, next] : [want]) {
       let run = runs.get(v);
-      if (run?.key !== key) runs.set(v, (run = { key, steps: v.stage(frame.w, frame.h, frame.pad), done: false }));
+      if (run?.key !== key) runs.set(v, (run = { key, steps: v.stage(yard.w, yard.h, yard.pad), done: false }));
       if (!run.done) {
-        const end = performance.now() + (v !== want || camping() ? 4 : view === v ? 12 : 26);
+        const end = performance.now() + (expected ? 14 : v !== want ? 4 : camping() || view === v ? 12 : 26);
         do run.done = run.steps.next().done; while (!run.done && performance.now() < end);
-        if (run.done && v === want) wear(v);
-        return;
+        if (run.done && v === want && !expected && !app.busy()) wear(v);
+        return run.done;
       }
-      if (v === want && view !== v) wear(v);
+      if (v === want && view !== v && !expected && !app.busy()) wear(v); // damga basılırken panonun rengi değişmesin
     }
+    return true;
+  }
+  // Lobiye geçmeden önce zeminini boyar; hazırsa true
+  function ahead(map) {
+    expected = { map };
+    warm();
+    const done = prepare();
+    expected = null;
+    return done;
   }
   function wear(v) {
     const other = view !== v;
@@ -588,19 +600,18 @@ export function createFerman(app) {
     ['Gaziler', 'En az yarısı sağ dönen bölük, sonraki savaşa yıldızlı ve yarı fiyatına gelir.'],
     ['Yasa', 'Kaybeden takımda en çok kayıp veren yazar, iki orduyu da bağlar.'],
     ['Maç', `${WIN_WARS} savaş kazanan takım alır.`],
-  ].flatMap(([k, text]) => [h('dt', {}, k), h('dd', {}, text)]);
+  ];
 
   // Haritayı görerek seçmek için küçük çizimleri
   function mapPicker() {
     const r = room(), host = r.host === me();
-    if (!host) return h('p', { class: 'fine' }, `Harita: ${r.map ? MAPS[r.map].name : 'sırayla hepsi'}`);
-    return h('div', { class: 'maps charts', role: 'group', 'aria-label': 'Harita' }, ...[null, ...charts].map((m) => h('button', {
-      type: 'button', key: `harita-${m?.id ?? null}`, title: m?.note ?? 'Her savaş başka haritada', 'aria-pressed': String(r.map === (m?.id ?? null)), onclick: () => app.send({ t: 'map', map: m?.id ?? null }),
-    }, m ? sketch(m) : h('i', {}, ...charts.map(sketch)), m?.name ?? 'Sırayla')));
+    return [h('h3', {}, 'Harita'), h('div', { class: 'charts many', role: 'group', 'aria-label': 'Harita' }, [null, ...charts].map((m) => h('button', {
+      type: 'button', class: 'chart-pick', key: `harita-${m?.id ?? null}`, disabled: !host, title: m?.note ?? 'Her savaş başka haritada', 'aria-pressed': String(r.map === (m?.id ?? null)), onclick: () => app.send({ t: 'map', map: m?.id ?? null }),
+    }, m ? sketch(m) : h('i', {}, ...charts.map(sketch)), m?.name ?? 'Sırayla')))];
   }
 
   return {
-    active, draw, camp, onRoom, plan, bids, mapPicker, scores, result, how, mood, fold, front,
+    active, draw, camp, ahead, fits: shown, onRoom, plan, bids, mapPicker, scores, result, how, mood, fold, front,
     frame: (snap) => front.push(snap),
     resync: () => front.resync(),
     reset() { front.reset(); front.tour = null; stage = ''; },

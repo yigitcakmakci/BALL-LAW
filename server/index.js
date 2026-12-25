@@ -25,6 +25,12 @@ function listFiles(dir) {
     e.isDirectory() ? listFiles(join(dir, e.name)) : [join(dir, e.name)]);
 }
 
+// Davet linkini açanın, odaya girmeden önce gördükleri
+const invitation = (room) => room && {
+  mode: room.mode, live: room.phase !== 'lobby' && room.phase !== 'final', host: room.host()?.name ?? null,
+  players: room.players.filter((p) => p.connected).map((p) => ({ color: p.color, bot: p.bot })),
+};
+
 export function createGame({ roomOptions = {} } = {}) {
   // Dosyalar baştan belleğe alınır: oyun açıkken klasörde yapılan değişiklik oynayanları etkilemez.
   const files = new Map(listFiles(PUBLIC).map((f) => ['/' + relative(PUBLIC, f).split(sep).join('/'), { ext: extname(f), body: readFileSync(f) }]));
@@ -33,6 +39,11 @@ export function createGame({ roomOptions = {} } = {}) {
 
   const http = createServer((req, res) => {
     const path = new URL(req.url, 'http://x').pathname;
+    const card = path.startsWith('/oda/') && invitation(rooms.get(path.slice(5).toUpperCase()));
+    if (card) {
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }).end(JSON.stringify(card));
+      return;
+    }
     const file = files.get(path === '/' ? '/index.html' : path);
     if (!file || (req.method !== 'GET' && req.method !== 'HEAD')) {
       res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Bulunamadı');
@@ -127,6 +138,7 @@ export function createGame({ roomOptions = {} } = {}) {
         player = room.addPlayer(name, { ...link, color: Number.isInteger(m.color) ? m.color : null });
         if (!player) { room = null; return fail('Oda dolu (en fazla 8 kişi).'); }
       }
+      if (m.t === 'create' && m.mode) room.setUp({ t: 'mode', mode: m.mode });
       const me = player;
       me.takeover = () => { player = null; ws.close(4001, 'baska sekme'); };
       send(JSON.stringify({ t: 'joined', id: me.id, token: me.token, code: room.code }));

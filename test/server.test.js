@@ -152,6 +152,26 @@ test('sadece public klasörü sunulur', () => withGame({}, async ({ port }) => {
   assert.equal(await get('/%2e%2e/server/index.js'), 404);
 }));
 
+test('oda seçilen modda kurulur, davet linki kimin neye çağırdığını söyler', () => withGame({ timing: FAST }, async ({ port, client: c }) => {
+  const a = await c({ t: 'create', name: 'Deniz', mode: 'ferman' });
+  await a.until((x) => x.room?.mode === 'ferman');
+  a.send({ t: 'bot', add: true });
+  await a.until((x) => x.room.players.length === 2);
+  const ask = (code) => fetch(`http://127.0.0.1:${port}/oda/${code}`), info = async () => (await ask(a.me.code.toLowerCase())).json();
+  const card = await info();
+  assert.equal(card.host, 'Deniz');
+  assert.equal(card.mode, 'ferman');
+  assert.equal(card.live, false);
+  assert.deepEqual(card.players.map((p) => p.bot), [false, true]);
+  assert.equal((await ask('YOK1')).status, 404);
+  a.send({ t: 'start' });
+  await a.until((x) => x.room.phase !== 'lobby');
+  assert.equal((await info()).live, true);
+
+  const b = await c({ t: 'create', name: 'Can', mode: 'uydurma' });
+  await b.until((x) => x.room?.mode === 'klasik', 'bilinmeyen mod yok sayılır');
+}));
+
 test('bozuk mesajlar sunucuyu düşürmez', () => withGame({}, async ({ client: c }) => {
   const a = await c({ t: 'create', name: 'Ayşe' });
   await a.until((x) => x.room);

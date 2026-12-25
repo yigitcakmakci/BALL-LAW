@@ -13,6 +13,7 @@ const MATCHES = { pvp: PvpMatch, ferman: FermanMatch }; // takımlı modların m
 const BOT_NAMES = ['Bot Nuri', 'Bot Şükran', 'Bot Cemal', 'Bot Perihan', 'Bot Rıza', 'Bot Müjgan', 'Bot Hilmi'];
 
 export const TIMING = {
+  curtain: 900, // maç başında inen perde kadar ek süre
   countdown: 3000,
   countdownWithRule: 5500,
   roundEnd: 3800,
@@ -195,6 +196,7 @@ export class Room {
   }
 
   disconnect(p) {
+    if (this.closed) return;
     p.connected = false;
     p.send = null;
     this.arena?.setInput(p.id, 0, 0);
@@ -223,6 +225,7 @@ export class Room {
   }
 
   close() {
+    this.closed = true; // sonradan kopan bağlantılar yeni evre başlatmasın
     clearTimeout(this.timer);
     clearInterval(this.loop);
     for (const p of this.players) clearTimeout(p.dropTimer);
@@ -301,7 +304,7 @@ export class Room {
       shape: active.length >= (SHAPES[shape].min ?? 0) ? shape : 'disc',
       rng: this.rng,
     });
-    this.setPhase('countdown', this.newRule ? this.timing.countdownWithRule : this.timing.countdown, () => this.play());
+    this.setPhase('countdown', (this.newRule ? this.timing.countdownWithRule : this.timing.countdown) + (this.round === 1 ? this.timing.curtain : 0), () => this.play());
     this.sync();
     this.sendFrame({ ...this.arena.snapshot(), still: true });
   }
