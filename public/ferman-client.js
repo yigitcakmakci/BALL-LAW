@@ -28,6 +28,28 @@ const WHY = {
   rout: ['Düşman ordusunda savaşacak bölük kalmadı.', 'Savaşacak bölüğünüz kalmadı.'],
 };
 
+// Haritayı görerek seçmek için küçük çizimleri
+export function mapPicker(app) {
+  const r = app.room(), host = chooserOf(r) === app.me().id, charts = Object.values(MAPS);
+  return [h('h3', {}, 'Harita'), h('div', { class: 'charts many', role: 'group', 'aria-label': 'Harita' }, [null, ...charts].map((m) => h('button', {
+    type: 'button', class: 'chart-pick', key: `harita-${m?.id ?? null}`, disabled: !host, title: m?.note ?? 'Her savaş başka haritada', 'aria-pressed': String(r.map === (m?.id ?? null)), onclick: () => app.send({ t: 'map', map: m?.id ?? null }),
+  }, m ? sketch(m) : h('i', {}, ...charts.map(sketch)), m?.name ?? 'Sırayla')))];
+}
+export const how = () => [
+  ['İhale', 'Her savaştan önce tek bir özel birlik satılır. Zarfına çok koyan takım alır.'],
+  ['Ordu', 'Takımın parası komutanlara bölünür. Aşağıdan asker seç, kendi alanına kur.'],
+  ['Yol', 'Bölükten sürükleyip yürüyeceği yolu çiz. Düşman planını göremez.'],
+  ['Emir', `Savaş başlayınca emri ulak götürür. Vurulursa emir kaybolur, ${RIDER_EVERY} saniyede yeni ulak gelir.`],
+  ['İşaret', 'F ya da tekerleğe bas; imlecin yerini yalnızca takımına gösterir.'],
+  ['Sarsılma', `Çok kayıp veren bölük kaçmadan önce ${WAVER} saniye sarsılır. O arada ulak ya da mehter yetişirse, ya da düşman çekilirse kalır.`],
+  ['Ölümüne diren', 'Savaşta bölüğüne tıkla, bir ulakla bu emri yolla: son askerine kadar kaçmaz. Savaşta tek bölüğe verilir, o bölük gazi olmaz.'],
+  ['Paralı asker', 'Ucuz ve güçlüdür. Savaşta düşmanınkine tıkla, daha çok para gönder, sana geçsin.'],
+  ['Zafer', `Ortadaki mührü toplam ${HOLD_WIN} saniye tut ya da düşman ordusunu dağıt.`],
+  ['Gaziler', 'En az yarısı sağ dönen bölük, sonraki savaşa yıldızlı ve yarı fiyatına gelir.'],
+  ['Yasa', 'Kaybeden takımda en çok kayıp veren yazar, iki orduyu da bağlar.'],
+  ['Maç', `${WIN_WARS} savaş kazanan takım alır.`],
+];
+
 // app: { room(), me(), send(m), toast(text, kind), nameOf(id), flashLaw(id), lawText(r), left(), reportButton(p) }
 export function createFerman(app) {
   const canvas = $('field'), room = () => app.room(), me = () => app.me()?.id, info = () => room()?.ferman, self = () => room()?.players.find((p) => p.id === me());
@@ -629,31 +651,8 @@ export function createFerman(app) {
       h('span', {}, done ? `Maçı ${TEAMS[last.winner]} aldı.` : `${trial ? 'Önce mahkeme toplanıyor. ' : ''}Yasayı yazacak: ${players.find((p) => p.id === last.loser)?.name ?? '?'}.`));
   }
 
-  const how = () => [
-    ['İhale', 'Her savaştan önce tek bir özel birlik satılır. Zarfına çok koyan takım alır.'],
-    ['Ordu', 'Takımın parası komutanlara bölünür. Aşağıdan asker seç, kendi alanına kur.'],
-    ['Yol', 'Bölükten sürükleyip yürüyeceği yolu çiz. Düşman planını göremez.'],
-    ['Emir', `Savaş başlayınca emri ulak götürür. Vurulursa emir kaybolur, ${RIDER_EVERY} saniyede yeni ulak gelir.`],
-    ['İşaret', 'F ya da tekerleğe bas; imlecin yerini yalnızca takımına gösterir.'],
-    ['Sarsılma', `Çok kayıp veren bölük kaçmadan önce ${WAVER} saniye sarsılır. O arada ulak ya da mehter yetişirse, ya da düşman çekilirse kalır.`],
-    ['Ölümüne diren', 'Savaşta bölüğüne tıkla, bir ulakla bu emri yolla: son askerine kadar kaçmaz. Savaşta tek bölüğe verilir, o bölük gazi olmaz.'],
-    ['Paralı asker', 'Ucuz ve güçlüdür. Savaşta düşmanınkine tıkla, daha çok para gönder, sana geçsin.'],
-    ['Zafer', `Ortadaki mührü toplam ${HOLD_WIN} saniye tut ya da düşman ordusunu dağıt.`],
-    ['Gaziler', 'En az yarısı sağ dönen bölük, sonraki savaşa yıldızlı ve yarı fiyatına gelir.'],
-    ['Yasa', 'Kaybeden takımda en çok kayıp veren yazar, iki orduyu da bağlar.'],
-    ['Maç', `${WIN_WARS} savaş kazanan takım alır.`],
-  ];
-
-  // Haritayı görerek seçmek için küçük çizimleri
-  function mapPicker() {
-    const r = room(), host = chooserOf(r) === me();
-    return [h('h3', {}, 'Harita'), h('div', { class: 'charts many', role: 'group', 'aria-label': 'Harita' }, [null, ...charts].map((m) => h('button', {
-      type: 'button', class: 'chart-pick', key: `harita-${m?.id ?? null}`, disabled: !host, title: m?.note ?? 'Her savaş başka haritada', 'aria-pressed': String(r.map === (m?.id ?? null)), onclick: () => app.send({ t: 'map', map: m?.id ?? null }),
-    }, m ? sketch(m) : h('i', {}, ...charts.map(sketch)), m?.name ?? 'Sırayla')))];
-  }
-
   return {
-    active, draw, camp, ahead, fits: shown, onRoom, plan, bids, mapPicker, scores, result, how, mood, fold, front,
+    active, draw, camp, ahead, fits: shown, onRoom, plan, bids, mapPicker: () => mapPicker(app), scores, result, how, mood, fold, front,
     frame: (snap) => front.push(snap),
     mark(m) { marks.add(m); playAt(m.foe ? 'beacon-foe' : 'beacon', { vol: 1, pan: max(-0.8, min(0.8, (m.x - W / 2) / (W / 2))) }); },
     resync: () => front.resync(),

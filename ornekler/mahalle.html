@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mahalle örneği</title>
+<link rel="icon" href="../public/icon.svg">
+<link rel="stylesheet" href="../public/style.css">
+<link rel="stylesheet" href="../public/ferman.css">
+<link rel="stylesheet" href="../public/screens.css">
+<style>
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(../public/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url(../public/fonts/barlow-condensed-latin-800-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(../public/fonts/barlow-condensed-latin-ext-600-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url(../public/fonts/barlow-condensed-latin-ext-800-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+  @font-face { font-family: "Courier Prime"; font-weight: 700; src: url(../public/fonts/courier-prime-latin-700-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Courier Prime"; font-weight: 700; src: url(../public/fonts/courier-prime-latin-ext-700-normal.woff2) format("woff2"); unicode-range: U+0100-0130, U+0132-02BA, U+1E00-1E9F, U+20A0-20C0; }
+
+  body { background: #0d0a10; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #town { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .chip { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 16px; border: 0; border-radius: 12px; background: rgb(28 36 48 / .9); color: #f3f6f5; font-size: 20px; white-space: nowrap; }
+  kbd { font: inherit; font-weight: 800; padding: 0 8px; border-radius: 6px; background: #f3f6f5; color: #1c2430; }
+  header { position: fixed; inset: 14px 16px auto; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 12px; pointer-events: none; }
+  header > * > * { pointer-events: auto; }
+  header > div { display: flex; gap: 10px; } header > div:last-child { justify-content: end; grid-column: 3; }
+  header strong { font-weight: 800; font-size: 26px; letter-spacing: .05em; }
+  #place { color: #f8dc6b; font-weight: 800; }
+  #hint { max-width: 46vw; white-space: normal; text-align: center; justify-content: center; font-size: 22px; line-height: 1.15; text-wrap: balance; }
+  button.chip:hover:not(:disabled) { background: #2c3849; }
+  #hour { width: 130px; min-height: 0; height: 30px; padding: 0; border: 0; background: none; accent-color: #f8dc6b; cursor: pointer; }
+  body > :not(#desk) :focus-visible { outline-color: #f8dc6b; }
+
+  #talk { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); }
+  #talk input { width: min(460px, calc(100vw - 32px)); border: 3px solid #1c2430; border-radius: 12px; background: #fff; color: #1c2430; font-size: 20px; user-select: text; -webkit-user-select: text; }
+  #songs { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; padding: 16px 20px 20px; border-radius: 16px; background: #2a1710; color: #f8ecd2; border: 3px solid #f2c230; }
+  #songs h2 { grid-column: 1 / -1; font-weight: 800; font-size: 28px; } #songs h3 { font-weight: 600; font-size: 18px; color: #e0bd85; margin-bottom: 6px; }
+  #songs button { display: flex; gap: 12px; align-items: center; width: 230px; margin-top: 6px; border-color: #6b4630; background: #4a2a18; color: #f8ecd2; font-weight: 800; font-size: 21px; } #songs button:hover { background: #6b3f26; } #songs small { margin-left: auto; font-size: 17px; font-weight: 600; color: #ffc65c; }
+  #notes { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; gap: 6px; } #notes button { width: 54px; min-height: 62px; padding: 0; font-weight: 800; font-size: 26px; border: 3px solid #1c2430; background: #fdf6e3; } #notes button:active { background: #f2c230; }
+
+  #desk { --perde: 14 20 26; position: fixed; inset: 0; background: rgb(14 20 26 / .62); }
+  #overlay { align-content: safe center; gap: 12px; } #overlay > .chip { background: #1c2430; border: 2px solid rgb(255 255 255 / .35); }
+  #tune { inset: 0; margin: auto; } #tune input[type=checkbox] { width: 26px; height: 26px; justify-self: start; }
+
+  #gone { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; background: #4b2ba0; color: #fff; animation: iris .5s cubic-bezier(.5, 0, .2, 1); }
+  #gone[data-mode=pvp] { background: #0a0e14; } #gone[data-mode=ferman] { background: #1d4a9a; }
+  #gone b { font-weight: 800; font-size: clamp(80px, 15vw, 190px); line-height: .9; } #gone p { font-size: 26px; } #gone button { font-size: 22px; padding: 8px 22px; }
+  @keyframes iris { from { clip-path: circle(0 at 80% 55%); } to { clip-path: circle(150vmax at 80% 55%); } }
+
+  #stick, #dash, #use { display: none; }
+  @media (pointer: coarse) {
+    #stick { display: block; position: fixed; left: 0; bottom: 0; width: 45%; height: 60%; } #stick i { position: absolute; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: rgb(28 36 48 / .5); transform: translate(var(--x, 0), var(--y, 0)); visibility: hidden; } #stick.on i { visibility: visible; }
+    #dash, #use { display: block; position: fixed; right: 18px; bottom: 40px; width: 92px; height: 92px; border-radius: 50%; } #use { right: 122px; bottom: 20px; width: 76px; height: 76px; }
+    header kbd { display: none; }
+  }
+  @media (max-width: 1240px) { header { grid-template-columns: 1fr 1fr; inset: 8px 8px auto; } header > div:last-child { grid-column: 2; } #hint { grid-column: 1 / -1; grid-row: 2; justify-self: center; max-width: none; font-size: 18px; min-height: 40px; } #hour { width: 80px; } .chip { min-height: 44px; padding: 4px 12px; font-size: 18px; } header strong { font-size: 21px; } #songs button { width: auto; min-width: 150px; } #notes button { width: 40px; } }
+  @media (max-width: 760px) { .hour { display: none; } }
+  @media (prefers-reduced-motion: reduce) { #gone { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="town" role="img" aria-label="Mahalle: meydan, han, çay bahçesi, boyacı, muhtarlık, top sahası ve bostan"></canvas>
+<header>
+  <div><div class="chip"><strong>KRL7</strong><span id="place">Meydan</span></div></div>
+  <p id="hint" class="chip" role="status" hidden></p>
+  <div><label class="chip hour">Günün saati <input type="range" id="hour" min="0" max="99" value="52"></label><button type="button" id="open" class="chip" aria-expanded="false" aria-controls="desk">Lobi <kbd>Tab</kbd></button></div>
+</header>
+<form id="talk" hidden><input id="line" maxlength="60" autocomplete="off" aria-label="Mesajın" placeholder="Yaz, Enter'a bas"></form>
+<section id="songs" aria-label="Şarkı isteği" hidden></section>
+<div id="notes" aria-label="Çalgı tuşları" hidden></div>
+<div id="stick"><i></i></div>
+<button type="button" id="use">Kullan</button>
+<button type="button" id="dash">Atıl</button>
+<div id="desk" hidden>
+  <main id="overlay"></main>
+  <div id="paint" popover role="group" aria-label="Rengini seç"></div>
+  <div id="guide" popover role="dialog" aria-label="Kurallar"></div>
+  <div id="tune" popover role="group" aria-label="Ses ayarı">
+    <label for="fx-on">Efektler</label><input id="fx-on" type="checkbox"><label for="fx-level">Efekt düzeyi</label><input id="fx-level" type="range" min="0" max="100">
+    <label for="music-on">Müzik</label><input id="music-on" type="checkbox"><label for="music-level">Müzik düzeyi</label><input id="music-level" type="range" min="0" max="100">
+  </div>
+</div>
+<section id="gone" hidden><b></b><p>Maç burada başlar. Bitince herkes mahalleye döner.</p><button type="button" id="back">Mahalleye dön</button></section>
+<script type="module" src="mahalle/main.js"></script>
+</body>
+</html>

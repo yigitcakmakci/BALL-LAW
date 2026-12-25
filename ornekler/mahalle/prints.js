@@ -1,7 +1,7 @@
-// public/stamps.js ile aynı iş, daha çok yazıya yer var: salonda adlar, tabelalar, fişler ve balonlar bir arada durur
+// public/stamps.js ile aynı iş, daha çok yazıya yer var: mahallede ağaçlar, tabelalar, adlar ve balonlar bir arada durur
 import { onWipe, store } from '../../public/vault.js';
 
-const LIMIT = 90, ready = new Map();
+const LIMIT = 150, ready = new Map();
 onWipe(() => ready.clear());
 globalThis.document?.fonts?.addEventListener?.('loadingdone', () => ready.clear());
 

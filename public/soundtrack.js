@@ -14,7 +14,7 @@ let off = (localStorage.getItem('muziksiz') ?? localStorage.getItem('sessiz')) =
 let set = localStorage.getItem('muzik-seti'), level = Number(localStorage.getItem('muzik-sesi') ?? 70);
 if (!Object.hasOwn(SETS, set)) set = 'mahalle';
 if (!(level >= 0 && level <= 100)) level = 70;
-let kit = null, master = null, now = null, hushed = false;
+let kit = null, master = null, now = null, hushed = false, share = 1;
 const asked = new Set(), ready = new Set(), queue = [];
 
 export const isMusicOff = () => off;
@@ -24,7 +24,13 @@ export function setMusicOff(v) {
   if (v) stop();
 }
 
-const loudness = () => LEVEL * (level / 70) ** 2; // kulak farkı eşit duysun
+const loudness = () => LEVEL * (level / 70) ** 2 * share; // kulak farkı eşit duysun
+// Yakında başka bir çalgı takımı varsa müzik geri çekilir. k: kalan pay (0-1)
+export function yieldTo(k) {
+  if (Math.abs(k - share) < 0.01) return;
+  share = k;
+  master?.gain.gain.setTargetAtTime(loudness(), kit.ctx.currentTime, 0.25);
+}
 export const musicLevel = () => level;
 export function setMusicLevel(v) {
   level = v;

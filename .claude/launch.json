@@ -2,6 +2,6 @@
   "version": "0.0.1",
   "configurations": [
     { "name": "oyun", "runtimeExecutable": "node", "runtimeArgs": ["server/index.js"], "port": 3131 },
-    { "name": "muzik", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "3140", "--bind", "127.0.0.1"], "port": 3140 }
+    { "name": "muzik", "runtimeExecutable": "node", "runtimeArgs": ["ornekler/sun.js"], "port": 3140 }
   ]
 }

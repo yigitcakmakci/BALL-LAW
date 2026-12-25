@@ -162,12 +162,12 @@ FERMAN fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükten sürükl
 - `server/evening.js` ve `public/evening.js`: oyun gecesinin puanları ve ekranları
 - `public/sound.js`: efektler; `public/cues.js`: menü, uyarı ve geçiş seslerinin tarifi; `public/buttons.js`: hangi düğmenin üstüne gelince ve basınca ne ses vereceği
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik ayarı
-- `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`python -m http.server 3140` ile açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
+- `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/muzik.html adresinde açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 - `ornekler/sesler.html`: efekt sesleri; tek tek ya da oyundaki sırasıyla dinlenir, aynı adresten açılır
 - `ornekler/han-muzik.html`: lobideki han için altı taslak parça, iki ayrı ekip; seçim yapmak için, oyuna bağlı değildir
 - `ornekler/ferman.html`: FERMAN'ın bilgisayara karşı tek savaşlık, yasasız denemesi. Oyunun `public/ferman/` kodunu kullanır
 - `ornekler/ferman-tarz.html`: FERMAN için üç görsel tarzı (minyatür, canlı maket, gece masası) aynı savaş üstünde gösteren karşılaştırma sayfası
-- `ornekler/salon.html`: lobinin yerine düşünülen gezilebilir Bekleme Salonu'nun botlarla denemesi; oyuna henüz bağlı değildir. Kuralları `ornekler/salon/hall.js` içinde, hareketi SUMO'nunkidir
+- `ornekler/mahalle.html`: lobinin yerine düşünülen gezilebilir mahallenin botlarla denemesi; oyuna henüz bağlı değildir. Planı `ornekler/mahalle/plan.js`, kuralları `hall.js` içinde, hareketi SUMO'nunkidir. Tab'da açılan ekran oyunun kendi lobisidir
 
 Testler: `npm test`
 

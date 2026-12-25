@@ -27,6 +27,22 @@ function sketch(id) {
   return c;
 }
 
+// Lobideki harita seçimi ve kurallar panosu
+export function mapPicker(app) {
+  const room = app.room(), host = chooserOf(room) === app.me().id;
+  return [h('h3', {}, 'Harita'), h('div', { class: 'charts seven', role: 'group', 'aria-label': 'Harita' }, [[null, 'Rastgele'], ...Object.entries(MAPS)].map(([id, name]) => h('button', {
+    type: 'button', class: 'chart-pick', key: `harita-${id}`, disabled: !host, 'aria-pressed': String(room.map === id), onclick: () => app.send({ t: 'map', map: id }),
+  }, id ? sketch(id) : dice(), name)))];
+}
+export const how = () => [
+  ['Hareket', 'WASD', 'Sol altı sürükle'], ['Ateş', 'Fareyle nişan al, sol tuş', 'Sağ altı sürükle, sona itince ateş eder'],
+  ['Şarjör', 'R (bitince kendiliğinden)', 'Bitince kendiliğinden'], ['Silah', '1, 2 ya da tekerlek', 'Silah tuşu'],
+  ['Bombalar', '3, 4, 5 ya da sağ tuş', 'Bomba tuşları'], ['İşaret', 'F ya da tekerleğe bas; yalnızca takımın görür'], ['Atıl', 'Boşluk; çarptığını yaralar', 'Atıl tuşu; çarptığını yaralar'],
+  ['Görüş', 'Yalnızca takımının gördüğü düşman görünür. Silah sesi yerini belli eder.'],
+  ['Mürekkep', '50. saniyeden sonra kenarlardan basar, içinde kalan can kaybeder.'],
+  ['Yasa', 'Turu kaybeden takımdan ilk düşen yazar, iki takımı da bağlar.'],
+];
+
 // app: { room(), me(), send(m), toast(text, kind), nameOf(id), flashLaw(id), pad(el, fn) }
 export function createPvp(app) {
   const active = () => app.room()?.mode === 'pvp' && !['lobby', 'final'].includes(app.room().phase);
@@ -168,24 +184,8 @@ export function createPvp(app) {
       h('p', { class: 'fine' }, `Tabanca bedava ve hep yanında. Hayatta kalan, eşyalarını sonraki tura taşır. ${WIN_ROUNDS} tur alan takım kazanır.`));
   }
 
-  function mapPicker() {
-    const room = app.room(), host = chooserOf(room) === app.me().id;
-    return [h('h3', {}, 'Harita'), h('div', { class: 'charts seven', role: 'group', 'aria-label': 'Harita' }, [[null, 'Rastgele'], ...Object.entries(MAPS)].map(([id, name]) => h('button', {
-      type: 'button', class: 'chart-pick', key: `harita-${id}`, disabled: !host, 'aria-pressed': String(room.map === id), onclick: () => app.send({ t: 'map', map: id }),
-    }, id ? sketch(id) : dice(), name)))];
-  }
-
-  const how = () => [
-    ['Hareket', 'WASD', 'Sol altı sürükle'], ['Ateş', 'Fareyle nişan al, sol tuş', 'Sağ altı sürükle, sona itince ateş eder'],
-    ['Şarjör', 'R (bitince kendiliğinden)', 'Bitince kendiliğinden'], ['Silah', '1, 2 ya da tekerlek', 'Silah tuşu'],
-    ['Bombalar', '3, 4, 5 ya da sağ tuş', 'Bomba tuşları'], ['İşaret', 'F ya da tekerleğe bas; yalnızca takımın görür'], ['Atıl', 'Boşluk; çarptığını yaralar', 'Atıl tuşu; çarptığını yaralar'],
-    ['Görüş', 'Yalnızca takımının gördüğü düşman görünür. Silah sesi yerini belli eder.'],
-    ['Mürekkep', '50. saniyeden sonra kenarlardan basar, içinde kalan can kaybeder.'],
-    ['Yasa', 'Turu kaybeden takımdan ilk düşen yazar, iki takımı da bağlar.'],
-  ];
-
   return {
-    caption, goal: WIN_ROUNDS, active, input, view, pilot, scores, shopView, mapPicker, how, live,
+    caption, goal: WIN_ROUNDS, active, input, view, pilot, scores, shopView, mapPicker: () => mapPicker(app), how, live,
     mapName: () => MAPS[app.room()?.pvp?.map],
     frame(snap) { view.push(snap); pilot.frame(snap); },
     // Müziğin havası: alışverişte gergin, çatışmada sessiz, mürekkep daraldıkça sıkışır
