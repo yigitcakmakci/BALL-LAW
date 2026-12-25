@@ -1,6 +1,6 @@
-// Handaki müzisyenler için taslak parçalar: iki ekip, her birinden bir ağır, bir oynak, bir halka havası.
+// Handaki müzisyenler için parçalar: iki ekip, her birinden bir ağır, bir oynak, bir halka havası.
 // Ezgiler özgündür. p.joy (0..1): halaydaki zincir uzadıkça artar; hız, süs ve kalabalık onunla çoğalır.
-import { line, placed } from '../public/music.js';
+import { line, placed } from '../music.js';
 
 const note = (n) => line(n)[0].m, chance = (p) => Math.random() < p;
 const chords = new Map();

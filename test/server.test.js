@@ -10,7 +10,7 @@ import { decode } from '../public/wire.js';
 const FAST = { countdown: 20, countdownWithRule: 20, roundEnd: 20, pick: 5000, pickBlank: 5000, botPick: 20, botBribe: 20 };
 
 async function withGame(options, fn) {
-  const game = createGame({ roomOptions: options });
+  const game = createGame({ roomOptions: { town: false, ...options } }); // dolmuşu beklemeden başlasın
   await new Promise((r) => game.http.listen(0, '127.0.0.1', r));
   const port = game.http.address().port;
   try { await fn({ game, port, client: (first) => client(port, first) }); } finally { game.close(); }

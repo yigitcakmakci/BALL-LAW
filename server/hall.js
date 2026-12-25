@@ -1,20 +1,16 @@
-// Mahallenin kuralları. Çizimden, sesten ve tarayıcıdan habersizdir: oyuna bağlanınca aynı dosya sunucuda çalışacak.
+// Mahallenin kuralları: maç dışında oyuncuların gezdiği yer. Ağdan ve odadan habersizdir, onları room.js bağlar.
 // Hareket, atılma ve çarpışma SUMO'nun kendisidir, bu yüzden his birebir aynıdır.
-import { Arena, TICK } from '../../server/arena.js';
-import { ARM, BALL_R, BOARD, CANS, CELLAR, DOORS, FLOOR, FOUNTAIN, GOAL, HAN, HIDES, MUHTAR, PITCH, ROAD, SEATS, TEA, TIPS, TOOLS, TOWN, WELL, below, cellAt, heading, inside, near, roomAt, settle } from './plan.js';
+import { ARM, BALL_R, BOARD, CANS, DOORS, FLOOR, FOUNTAIN, GOAL, HAN, HIDES, MUHTAR, PITCH, SEATS, TEA, WELL, below, cellAt, heading, inside, near, roomAt, settle } from '../public/town/plan.js';
+import { BOARDING, BUS, SEALS, SIP, SONGS, doorOf, offerFor, tailFor } from '../public/town/rules.js';
+import { Arena, TICK } from './arena.js';
 
-const { hypot, max, min, sin, cos, exp, abs, floor, PI } = Math;
+const { hypot, max, min, sin, cos, exp, abs, floor, round, PI } = Math;
 const BODY = 27;
-export const SIP = 9; // bir bardak çay kaç saniye sürer
-export const SEALS = 5, BOARDING = 15; // saklı mühür sayısı, dolmuşun beklediği süre
-export const DAY = 600; // günün uzunluğu (sn)
-// Handa çalanlar: band 0 Han takımı, 1 Orta Çağ hanı. dance: halay kurulunca başlayanlar
-export const SONGS = [['koz', 'Köz', 0], ['kasik', 'Kaşık', 0], ['omuz', 'Omuz Omuza', 0, true], ['ocak', 'Ocak Başı', 1], ['fici', 'Fıçı', 1], ['halka', 'Halka', 1, true]].map(([id, name, band, dance = false]) => ({ id, name, band, dance }));
+const DAY = 600; // günün uzunluğu (sn)
 const LAP = 75; // istek gelmezse bir parça kaç saniye çalar
-export const BUS = { w: 356, h: 104, y: 1040, stop: 1722, door: 214 }; // y: arkadaki tekerin hizası, door: kapının burundan uzaklığı
+const NEWS = new Set(['goal', 'seal', 'hidden', 'song']); // bunlardan sonra herkese yeni durum gider
 const GOSSIP = ['Çay iyi demlenmiş', 'Bu mahallede bir şey dönüyor', 'Handaki dolap niye aralık?', 'Kuyudan ses geliyordu', 'Mühür gören var mı?', 'Dolmuş gelir şimdi', 'Bugün hava güzel', 'Sahada maç varmış', 'Bana mı dedin?', 'Muhtar yerinde yok'];
 const QUIPS = ['Evrak Kayıt ne tarafta?', 'Üç gündür çıkışı arıyorum', 'Şu imzayı atar mısınız?', 'Beni buraya siz mi yolladınız?', 'Öğle arasındayım', 'Aslı gibi çarptınız', 'Bunun bir de fotokopisi lazım', 'Tutanak tutarım bak'];
-export const TICKET = ['İyi yolculuklar', 'Arkaya ilerleyelim', 'Bozuk var mı?'];
 
 const makeBody = (p) => new Arena({ players: [p] }).players[0];
 
@@ -30,17 +26,17 @@ export class Hall extends Arena {
     this.chain = []; // halaydakiler, baştaki mendili sallar
     this.arm = { seats: [null, null], phase: 'wait', t: 0, pos: 0 };
     this.cats = [[1500, 960], [3500, 860], [560, 1700]].map(([x, y], i) => ({ i, x, y, vx: 0, vy: 0, mood: 'sit', t: 3 + i * 2, fx: 1, by: null }));
-    this.birds = Array.from({ length: 13 }, (_, i) => ({ i, x: 1900 + cos(i * 2.4) * (150 + i * 12), y: 890 + sin(i * 2.4) * 40, up: 0, t: rng() * 3, fx: 1 }));
     this.clerks = [[1700, 480], [3000, 1100]].map(([x, y], i) => ({ i, x, y, vx: 0, vy: 0, goal: null, rest: 2, said: 0 }));
     this.seals = [];
     this.found = []; // son bulunan mühürler: { name, color }
     this.hide();
     this.bus = null; // { mode, x, phase: come | wait | suck | go, left }
+    this.spots = new Map(); // ayrılanların yeri: sayfayı yenileyen kaldığı yere döner
     for (const p of players) this.add(p);
   }
 
   add({ id, name, color, team = 0, bot = false }) {
-    const b = Object.assign(makeBody({ id, bot }), { name, color, team, job: null, ...this.fresh() });
+    const b = Object.assign(makeBody({ id, bot }), { name, color, team, job: null, ...this.fresh(), ...this.spots.get(id) });
     this.players.push(b);
     this.byId.set(id, b);
     return b;
@@ -53,8 +49,15 @@ export class Hall extends Arena {
     const p = this.byId.get(id);
     if (!p) return;
     this.leaveAll(p);
+    if (p.alive && !p.fly) this.spots.set(id, { x: p.x, y: p.y });
     this.players = this.players.filter((q) => q !== p);
     this.byId.delete(id);
+  }
+  // Odadakilerle eşitler: gelen havuzun yanında belirir, giden kalkar. taken: bağlantısı kopanların renkleri, kazandan alınamaz
+  meet(list, taken = []) {
+    this.taken = taken;
+    for (const p of [...this.players]) if (!list.some((q) => q.id === p.id)) this.remove(p.id);
+    for (const q of list) Object.assign(this.byId.get(q.id) ?? this.add(q), { name: q.name, color: q.color, team: q.team });
   }
 
   say(id, text) { this.events.push(['say', id, text]); }
@@ -70,25 +73,7 @@ export class Hall extends Arena {
     super.pressDash(id);
   }
 
-  // E ile yapılabilecek en yakın şey: { kind, n, text, x, y }
-  offer(p) {
-    if (!p?.alive || p.fly || p.aboard || this.bus?.phase === 'suck') return null;
-    if (p.seat !== null) return { kind: 'stand', text: 'Masadan kalk', x: p.x, y: p.y };
-    if (p.tool !== null) return { kind: 'drop', text: 'Çalgıyı bırak', x: p.x, y: p.y };
-    if (this.chain.includes(p.id)) return { kind: 'unlink', text: 'Halaydan çık', x: p.x, y: p.y };
-    const list = [];
-    if (near(TIPS, p.x, p.y, 62)) list.push({ kind: 'tips', text: 'Şarkı iste', x: TIPS.x, y: TIPS.y });
-    TOOLS.forEach((q, n) => { if (hypot(q.x - p.x, q.y - p.y) < 44 && !this.players.some((o) => o.tool === n)) list.push({ kind: 'tool', n, text: `${q.name} çal`, x: q.x, y: q.y }); });
-    ARM.seats.forEach((q, n) => { if (hypot(q.x - p.x, q.y - p.y) < 58 && this.arm.seats[n] === null) list.push({ kind: 'arm', n, text: 'Bilek güreşine otur', x: q.x, y: q.y }); });
-    DOORS.forEach((q, n) => { if (!q.auto && hypot(q.x - p.x, q.y - p.y) < q.r) list.push({ kind: 'door', n, text: q.text, x: q.x, y: q.y }); });
-    for (const c of this.cats) if (c.mood !== 'run' && hypot(c.x - p.x, c.y - p.y) < 74) list.push({ kind: 'cat', n: c.i, text: 'Kediyi sev', x: c.x, y: c.y });
-    list.sort((a, b) => hypot(a.x - p.x, a.y - p.y) - hypot(b.x - p.x, b.y - p.y));
-    if (list.length) return list[0];
-    if (this.tail(p)) return { kind: 'link', text: 'Halaya katıl', x: p.x, y: p.y };
-    if (inside(FLOOR, p.x, p.y) && !this.chain.length) return { kind: 'link', text: 'Halay başı ol', x: p.x, y: p.y };
-    return null;
-  }
-
+  offer(p) { return offerFor(this, p); }
   act(id) {
     const p = this.byId.get(id), o = this.offer(p);
     if (!o) return null;
@@ -115,9 +100,11 @@ export class Hall extends Arena {
 
   // --- şarkı isteği ve çalgılar -----------------------------------------------------------
 
+  // İstek kutusunun başında olan ister. Çok sık isterse false
   request(id, song) {
     const p = this.byId.get(id);
-    if (!p || !SONGS.some((s) => s.id === song) || (p.asked ?? -9) > this.t - 6) return false;
+    if (!p || !SONGS.some((s) => s.id === song) || this.offer(p)?.kind !== 'tips') return null;
+    if ((p.asked ?? -9) > this.t - 6) return false;
     p.asked = this.t;
     this.wish = { id: song, by: p.name };
     this.events.push(['wish', id, song]);
@@ -140,10 +127,6 @@ export class Hall extends Arena {
 
   // --- halay: baştaki gezdirir, gerisi el ele peşinden gelir --------------------------------
 
-  tail(p) {
-    const last = this.byId.get(this.chain.at(-1));
-    return last && this.chain.length < 8 && this.chain.some((id) => { const q = this.byId.get(id); return hypot(q.x - p.x, q.y - p.y) < 120; }) ? last : null;
-  }
   unlink(id) { this.chain = this.chain.filter((q) => q !== id); this.events.push(['unlink', id]); }
 
   dance() {
@@ -277,7 +260,7 @@ export class Hall extends Arena {
   dip(b, color) {
     if (b.color === color) return true;
     const owner = this.players.find((p) => p.color === color);
-    if (owner && !(owner.bot && !b.bot)) { this.events.push(['deny', b.id]); return false; }
+    if (this.taken?.includes(color) || (owner && !(owner.bot && !b.bot))) { this.events.push(['deny', b.id]); return false; }
     if (owner) owner.color = b.color;
     b.color = color;
     b.wet = 3.5;
@@ -320,7 +303,7 @@ export class Hall extends Arena {
     wall(q.x < PITCH.x + mouth, 'x', PITCH.x + mouth); wall(q.x > x1 - mouth, 'x', x1 - mouth); wall(q.y < PITCH.y + BALL_R, 'y', PITCH.y + BALL_R); wall(q.y > y1 - BALL_R, 'y', y1 - BALL_R);
   }
 
-  // --- kediler, güvercinler, yolunu kaybetmiş memurlar -------------------------------------------
+  // --- kediler ve yolunu kaybetmiş memurlar -------------------------------------------
 
   animals() {
     const r = this.rng, folk = this.bodies();
@@ -338,16 +321,6 @@ export class Hall extends Arena {
       c.x += c.vx * TICK; c.y += c.vy * TICK;
       settle(c, 16, (nx, ny) => { if (c.dir) c.dir = [nx + (r() - 0.5), ny + (r() - 0.5)]; });
       if (abs(c.vx) > 12) c.fx = Math.sign(c.vx);
-    }
-    // Yanına koşulan güvercinler havalanır, başka yere konar
-    for (const b of this.birds) {
-      if (b.up > 0) { b.up -= TICK / 2.6; const k = 1 - max(0, b.up); b.x = b.from[0] + (b.to[0] - b.from[0]) * k; b.y = b.from[1] + (b.to[1] - b.from[1]) * k; if (b.up <= 0) b.up = 0; continue; }
-      if ((b.t -= TICK) < 0) { b.t = 0.6 + r() * 3; b.fx = r() < 0.5 ? -1 : 1; b.x += b.fx * 9; }
-      if (!folk.some((p) => hypot(p.x - b.x, p.y - b.y) < 92 && hypot(p.vx, p.vy) > 90)) continue;
-      const a = r() * 6.28;
-      this.events.push(['flap', round(b.x), round(b.y)]);
-      Object.assign(b, { up: 1, from: [b.x, b.y], to: [1900 + cos(a) * (170 + r() * 380), 800 + sin(a) * 130 - (r() < 0.3 ? 340 : 0)] });
-      b.fx = Math.sign(b.to[0] - b.from[0]);
     }
     for (const m of this.clerks) {
       if ((m.rest -= TICK) < 0 && !m.goal) m.goal = [[1700, 480], [2250, 960], [3230, 960], [1660, 1230], [2850, 1100], [560, 1140], [2000, 220], [1040, 1690]][floor(r() * 8)];
@@ -373,7 +346,7 @@ export class Hall extends Arena {
     this.bus = { mode, x: -BUS.w - 60, v: 760, phase: 'come', left: BOARDING };
     this.events.push(['launch', mode]);
   }
-  doorway() { return [this.bus.x + BUS.w - BUS.door + 24, BUS.y + BUS.h + 26]; }
+  doorway() { return doorOf(this.bus); }
 
   drive() {
     const q = this.bus, [dx, dy] = this.doorway(), out = this.alive();
@@ -389,10 +362,10 @@ export class Hall extends Arena {
       if (!this.alive().length) q.left = min(q.left, 0.7);
       if (q.left <= 0) {
         q.phase = 'suck'; q.t = 0;
-        for (const b of this.alive()) { this.leaveAll(b); if (below(b.y)) Object.assign(b, { x: WELL.x, y: WELL.y }); const d = hypot(b.x - dx, b.y - dy); b.fly = { x: b.x, y: b.y, t: 0, life: 0.9 + d / 2600, turn: this.rng() < 0.5 ? -1 : 1 }; }
         if (this.alive().length) this.events.push(['suck']);
       }
     } else if (q.phase === 'suck') {
+      for (const b of out) if (!b.fly) this.fetch(b, dx, dy); // tam o sırada odaya giren de çekilir
       if (!this.alive().length && (q.t += TICK) > 0.5) { q.phase = 'go'; q.v = 40; this.events.push(['leave']); }
     } else {
       q.v = min(900, q.v + 620 * TICK); q.x += q.v * TICK;
@@ -407,6 +380,11 @@ export class Hall extends Arena {
       if (q.phase !== 'wait') { b.vy += up * 260 * TICK * 20; b.y += up * 3; if ((q.horn ?? -9) < this.t - 1.2) { q.horn = this.t; this.events.push(['horn']); } }
     }
   }
+  fetch(b, dx, dy) {
+    this.leaveAll(b);
+    if (below(b.y)) Object.assign(b, { x: WELL.x, y: WELL.y }); // mahzendeki kuyudan çıkar
+    b.fly = { x: b.x, y: b.y, t: 0, life: 0.9 + hypot(b.x - dx, b.y - dy) / 2600, turn: this.rng() < 0.5 ? -1 : 1 };
+  }
   board(b) {
     this.leaveAll(b);
     Object.assign(b, { alive: false, aboard: true, fly: null, vx: 0, vy: 0, job: null, tea: 0 });
@@ -419,6 +397,7 @@ export class Hall extends Arena {
   }
   reopen() {
     this.bus = null;
+    this.spots.clear();
     this.chain = [];
     Object.assign(this.arm, { seats: [null, null], phase: 'wait', t: 0, pos: 0 });
     for (const b of this.players) Object.assign(b, this.fresh(), { job: null });
@@ -478,7 +457,17 @@ export class Hall extends Arena {
     if (kind === 'chat') { const q = [[1450, 420], [1900, 480], [2300, 700], [1650, 960], [2900, 480], [3200, 640], [1500, 690], [700, 780], [1340, 1560], [3300, 1500], [2300, 1290], [BOARD.x + 100, 370], [SEATS[0].x + 70, 660], [MUHTAR.x + 240, 1580]][floor(r() * 14)]; return { kind, until, x: q[0] + dx, y: q[1] + dx * 0.4, line: GOSSIP[floor(r() * GOSSIP.length)] }; }
     return { kind, until, dx };
   }
+
+  // --- giden bilgi --------------------------------------------------------------------------------
+
+  // Saniyede 30 kez giden kare; ağ biçimi public/town/frames.js'tedir
+  snapshot() {
+    return {
+      n: round(this.t * 1000), clock: this.clock, bus: this.bus, ball: this.ball, arm: this.arm, chain: this.chain,
+      p: this.players, cats: this.cats, clerks: this.clerks, e: this.events.splice(0),
+    };
+  }
+  isNews(events) { return events.some((e) => NEWS.has(e[0])); }
+  // Seyrek değişenler: katılana ve her değişiklikte
+  news() { return { t: 'town', goals: this.goals, seals: this.seals, found: this.found, song: { id: this.song.id, by: this.song.by } }; }
 }
-const round = Math.round;
-export const zoneOf = (y) => (below(y) ? CELLAR : TOWN);
-export { ROAD };

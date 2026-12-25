@@ -1,12 +1,12 @@
 // Mahalleyi çizer: oyuncuyu izleyen kamera, saklanan zemin kareleri, çatılar, günün ışığı ve bütün hareketliler.
-import { COLORS } from '../../public/shared.js';
-import { Crowd } from '../../public/crowd.js';
-import { drop, guard, onWipe, store } from '../../public/vault.js';
-import { stamp } from './prints.js';
+import { COLORS } from '../shared.js';
+import { Crowd } from '../crowd.js';
+import { drop, guard, onWipe, store } from '../vault.js';
+import { clear, stamp } from './prints.js';
 import { ARM, BALL_R, BOARD, CANS, CART, CELLAR, DEEP, FLOOR, FOUNTAIN, HAN, KEGS, KIOSK, LAMPS, MUHTAR, PAINTER, PITCH, PLANE, ROOMS, SCARE, SEATS, STAGE, STAND, TABLES, TEA_TABLES, TIPS, TOOLS, TOWER, TOWN, TREES, W, WELL, below, cellAt, roomAt } from './plan.js';
-import { BOARDING, BUS, SEALS, SIP, SONGS } from './hall.js';
-import { CANOPY, FONT, SKYLINE, GLOW, INK, PAPER, ROOFS, ROOF_GLOW, SIDES, SPRITES, STAMP, TAU, TRUNK, TYPE, glass, oval, paintTile, panel, shape, write } from './town-art.js';
-import { tool } from './tools-art.js';
+import { BOARDING, BUS, SEALS, SIP, SONGS } from './rules.js';
+import { CANOPY, FONT, SKYLINE, GLOW, INK, PAPER, ROOFS, ROOF_GLOW, SIDES, SPRITES, STAMP, TAU, TRUNK, TYPE, glass, oval, paintTile, panel, shape, write } from './art.js';
+import { tool } from './tools.js';
 
 const BODY = 27, SEE_W = 2000, SEE_H = 1040; // ekrana sığan en geniş alan
 const TW = 1000, TH = 680, KEEP = 14; // zemin karesinin ölçüsü, bellekte tutulan kare sayısı
@@ -55,12 +55,25 @@ export class View {
     onWipe(() => this.wipe());
     document.fonts?.addEventListener('loadingdone', () => this.wipe());
   }
+  // Maçta mahalle görünmez: resimleri bellekte yer tutmasın
+  rest() {
+    this.wipe(); clear();
+    this.canvas.width = this.canvas.height = this.light.width = this.light.height = 8;
+    this.cam = null; this.bits = []; this.notes = []; this.bubbles = []; this.inks = []; this.eyes.clear(); this.quake = this.shut = 0; this.open = { han: 0, muhtar: 0 };
+  }
+  // Mahalleye girmeden önce havuzun çevresini boyar, her çağrıda bir kare. Hazırsa true
+  ahead() {
+    if (!this.cam) this.fit({ x: FOUNTAIN.x, y: 820 }, 0);
+    const [a, b, c, d] = this.span();
+    for (let r = b; r <= d; r++) for (let q = a; q <= c; q++) if (q >= 0 && r >= 0 && q < W / TW && r < (DEEP + SKYLINE) / TH && !this.tiles.has(`${q},${r}`)) { this.tile(q, r); return false; }
+    return true;
+  }
   wipe() { for (const t of this.tiles.values()) drop(t.canvas); for (const r of Object.values(this.roofs)) drop(r); this.tiles.clear(); this.roofs = {}; this.glow = null; }
 
   // --- kamera ------------------------------------------------------------------------
 
   fit(at, dt) {
-    const dpr = min(devicePixelRatio || 1, 2), w = round(this.canvas.clientWidth * dpr), h = round(this.canvas.clientHeight * dpr);
+    const dpr = min(devicePixelRatio || 1, 2), w = round(innerWidth * dpr), h = round(innerHeight * dpr);
     if (!w || !h) return false;
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
     // 40'ın katları tam piksele otursun ki kareler arasında çizgi görünmesin
@@ -77,25 +90,28 @@ export class View {
   }
   sees(x, y, w, h) { const [a, b, c, d] = this.seen; return x < c && x + w > a && y < d && y + h > b; }
 
+  // Görünen zemin kareleri: [ilk sütun, ilk satır, son sütun, son satır]
+  span() { const [x0, y0, x1, y1] = this.seen; return [floor(x0 / TW), floor((y0 + SKYLINE) / TH), floor((x1 - 0.01) / TW), floor((y1 + SKYLINE - 0.01) / TH)]; }
+  tile(c, r) {
+    const s = this.size, t = { canvas: store(TW * s, TH * s) }, g = t.canvas.getContext('2d');
+    g.scale(s, s); g.translate(-c * TW, SKYLINE - r * TH);
+    g.fillStyle = '#0d0a10'; g.fillRect(c * TW, r * TH - SKYLINE, TW, TH);
+    paintTile(g, c * TW, r * TH - SKYLINE, TW, TH);
+    this.tiles.set(`${c},${r}`, t);
+    return t;
+  }
+
   ground() {
-    const { ctx, size: s, seen: [x0, y0, x1, y1] } = this, cols = W / TW, rows = (DEEP + SKYLINE) / TH;
+    const { ctx, seen: [x0, y0, x1, y1] } = this, cols = W / TW, rows = (DEEP + SKYLINE) / TH;
     let spare = 1; // görünmeyen komşulardan her karede en çok biri hazırlanır
     const want = (c, r, now) => {
       if (c < 0 || r < 0 || c >= cols || r >= rows) return null;
-      const key = `${c},${r}`;
-      let t = this.tiles.get(key);
-      if (!t) {
-        if (!now && spare-- <= 0) return null;
-        t = { canvas: store(TW * s, TH * s) };
-        const g = t.canvas.getContext('2d');
-        g.scale(s, s); g.translate(-c * TW, SKYLINE - r * TH);
-        g.fillStyle = '#0d0a10'; g.fillRect(c * TW, r * TH - SKYLINE, TW, TH);
-        paintTile(g, c * TW, r * TH - SKYLINE, TW, TH);
-      }
+      const key = `${c},${r}`, t = this.tiles.get(key);
+      if (!t) return now || spare-- > 0 ? this.tile(c, r) : null;
       this.tiles.delete(key); this.tiles.set(key, t); // en son kullanılan en sonda durur
       return t;
     };
-    const [a, b, c, d] = [floor(x0 / TW), floor((y0 + SKYLINE) / TH), floor((x1 - 0.01) / TW), floor((y1 + SKYLINE - 0.01) / TH)];
+    const [a, b, c, d] = this.span();
     for (let r = b; r <= d; r++) for (let q = a; q <= c; q++) { const t = want(q, r, true); if (t) { ctx.drawImage(t.canvas, q * TW, r * TH - SKYLINE, TW, TH); this.last = t.canvas; } }
     const cx = (x0 + x1) / 2 - a * TW > ((c - a + 1) * TW) / 2 ? c + 1 : a - 1, cy = (y0 + y1) / 2 + SKYLINE - b * TH > ((d - b + 1) * TH) / 2 ? d + 1 : b - 1;
     for (let r = b; r <= d; r++) want(cx, r); for (let q = a; q <= c; q++) want(q, cy);
@@ -107,7 +123,18 @@ export class View {
 
   pop(text, x, y, color = INK, px = 30, life = 1.3) { this.notes.push({ text, x, y, color, px, t: 0, life }); }
   burst(x, y, n, colors, v = 320, up = 0) { if (!calm.matches) for (let i = 0; i < n; i++) { const a = any(0, TAU), k = any(0.3, 1) * v; this.bits.push({ x, y, vx: cos(a) * k, vy: sin(a) * k - up, r: any(3, 7), color: colors[i % colors.length], t: 0, life: any(0.4, 0.9), spin: any(-9, 9), square: up > 0 }); } }
-  bubble(who, text, life = 3.6) { this.bubbles = this.bubbles.filter((b) => b.who !== who); this.bubbles.push({ who, text, t: 0, life }); }
+  bubble(who, text) { this.bubbles = this.bubbles.filter((b) => b.who !== who); this.bubbles.push({ who, text, t: 0, life: 3.4 + min(4, text.length * 0.04) }); }
+  // Balonun satırları: en çok üç, sığmayanın sonu kesilir
+  rows(text) {
+    const { ctx } = this, wide = (s) => ctx.measureText(s).width, rows = [''];
+    for (let word of text.split(' ')) {
+      while (wide(word) > 400) { let n = word.length; while (wide(word.slice(0, n)) > 400) n--; rows.push(word.slice(0, n)); word = word.slice(n); }
+      const line = rows.at(-1) ? `${rows.at(-1)} ${word}` : word;
+      if (wide(line) <= 400) rows[rows.length - 1] = line; else rows.push(word);
+    }
+    const all = rows.filter(Boolean);
+    return all.length > 3 ? [...all.slice(0, 2), `${all[2].slice(0, -2)}...`] : all;
+  }
   hush(x, y) { const r = roomAt(x, y); return r && this.open[r.id] < 0.4; } // kapalı çatının altında olan görünmez
 
   event(e, hall, meId) {
@@ -576,13 +603,14 @@ export class View {
       const p = spot(b.who), px = 22;
       if (this.hush(p.x, p.y) || below(p.y) !== below(at.y) || !this.sees(p.x - 200, p.y - 120, 400, 160)) continue;
       ctx.font = `700 ${px}px ${TYPE}`;
-      const w = min(440, ctx.measureText(b.text).width + 30), k = min(1, b.t / 0.12, (b.life - b.t) / 0.2);
-      ctx.save(); ctx.translate(max(this.seen[0] + w / 2, min(this.seen[2] - w / 2, p.x)), max(this.seen[1] + 30, p.y - 88)); ctx.scale(k, k);
-      ctx.drawImage(stamp(ctx, `balon|${b.text}`, w, 56, (c) => {
-        c.beginPath(); c.roundRect(2, 2, w - 4, 38, 12); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
-        const m = w / 2; c.beginPath(); c.moveTo(m - 9, 38); c.lineTo(m, 53); c.lineTo(m + 9, 38); c.fill(); c.stroke(); c.fillRect(m - 8, 34, 16, 5);
-        write(c, b.text, m, 22, px, INK, { weight: 700, font: TYPE });
-      }), -w / 2, -28, w, 56);
+      b.rows ??= this.rows(b.text);
+      const w = max(...b.rows.map((q) => ctx.measureText(q).width)) + 30, more = (b.rows.length - 1) * 24, hh = 56 + more, k = min(1, b.t / 0.12, (b.life - b.t) / 0.2);
+      ctx.save(); ctx.translate(max(this.seen[0] + w / 2, min(this.seen[2] - w / 2, p.x)), max(this.seen[1] + 30 + more, p.y - 88)); ctx.scale(k, k);
+      ctx.drawImage(stamp(ctx, `balon|${b.text}`, w, hh, (c) => {
+        c.beginPath(); c.roundRect(2, 2, w - 4, 38 + more, 12); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
+        const m = w / 2, foot = 38 + more; c.beginPath(); c.moveTo(m - 9, foot); c.lineTo(m, foot + 15); c.lineTo(m + 9, foot); c.fill(); c.stroke(); c.fillRect(m - 8, foot - 4, 16, 5);
+        b.rows.forEach((q, i) => write(c, q, m, 22 + i * 24, px, INK, { weight: 700, font: TYPE }));
+      }), -w / 2, 28 - hh, w, hh);
       ctx.restore();
     }
   }

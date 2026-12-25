@@ -3,6 +3,7 @@ import { MODES, worth as worthIn } from './modes.js';
 import { TEAMS } from './pvp.js';
 import { createPvp } from './pvp-client.js';
 import { createFerman } from './ferman-client.js';
+import { createTown } from './town-client.js';
 import { createChat } from './chat.js';
 import { createLobby, soundButton } from './lobby.js';
 import { watchButtons, watchHover } from './buttons.js';
@@ -77,13 +78,13 @@ function incoming(data) {
   if (m.t === 'room') m.at = performance.now();
   if (['room', 'plan', 'bid'].includes(m.t)) pass(m, receive); else receive(m);
 }
-const watch = (snap) => (snap.battle ? pvp : snap.war ? ferman : renderer)[snap.battle || snap.war ? 'frame' : 'push'](snap);
+const watch = (snap) => (snap.battle ? pvp : snap.war ? ferman : snap.town ? town : renderer)[snap.battle || snap.war ? 'frame' : 'push'](snap);
 const pass = (x, use) => { if (held) waiting.push([x, use]); else use(x); };
 
 const viaTunnel = (m) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
 const send = (m) => { if (!direct?.send(JSON.stringify(m))) viaTunnel(m); };
 const acks = receipts((k, w) => send({ t: 'a', k, w }));
-const steer = () => pvp.active() || room?.mode === 'ferman' || send({ t: 'in', x: heading[0], y: heading[1], s: ++moves });
+const steer = () => pvp.active() || (room?.mode === 'ferman' && room.phase !== 'lobby') || send({ t: 'in', x: heading[0], y: heading[1], s: ++moves });
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 const savedName = () => localStorage.getItem('ad') ?? '';
 
@@ -101,6 +102,7 @@ function leave(message = '') {
   $('sheet').hidden = true;
   lobby.reset();
   chat.reset();
+  town.reset();
   homeError = message;
   sessionStorage.removeItem('oda');
   document.body.classList.remove('offline');
@@ -118,6 +120,7 @@ function receive(m) {
     acks.reset();
     pvp.reset();
     ferman.reset();
+    town.reset();
     direct?.close();
     direct = isLocal ? null : directLink({ signal: (s) => viaTunnel({ t: 'rtc', ...s }), message: incoming });
     direct?.start();
@@ -126,6 +129,7 @@ function receive(m) {
     renderer.resync(); // iki yolun gecikmesi farklı
     pvp.view.resync();
     ferman.resync();
+    town.resync();
     direct?.path(m.dogrudan);
     steer(); // kopan yolda kaybolan son yön basılı kalmasın
   } else if (m.t === 'room') {
@@ -133,8 +137,9 @@ function receive(m) {
   } else if (m.t === 'plan') { if (room) ferman.plan(m); }
   else if (m.t === 'bid') { if (room) ferman.bids(m.bids); }
   else if (m.t === 'mark') { if (room?.pvp) pvp.mark(m); else if (room?.ferman) ferman.mark(m); }
-  else if (m.t === 'chat') chat.add(m);
+  else if (m.t === 'chat') { chat.add(m); if (!m.note) town.said(m); }
   else if (m.t === 'chats') chat.load(m.list);
+  else if (m.t === 'town') town.news(m);
   else if (m.t === 'ping') { pings = new Map(m.p); renderPings(); }
   else if (m.t === 'toast') { toast(m.text, m.kind); if (m.kind === 'guilty') play('guilty'); if (m.kind === 'solved') play('win'); if (m.kind === 'coin') play('coin'); }
   else if (m.t === 'error') leave(m.text);
@@ -153,13 +158,13 @@ function setRoom(m) {
 // Ekranı kökten değiştiren bilgi, geçiş hazır olunca işlenir. Sonradan gelenler de sırasını bekler
 function enter(m) {
   if (room && outside(room) && !outside(m)) return hold(m, (go) => curtain({ mode: m.mode, ...opening(m) }, go, () => m.mode !== 'ferman' || ferman.fits()));
-  const swap = room ? outside(m) && (m.phase !== room.phase || m.mode !== room.mode || !!m.evening?.closed !== !!room.evening?.closed) : overlay.dataset.view === 'home';
+  const swap = room ? outside(m) && (m.phase !== room.phase || (m.mode !== room.mode && (m.phase !== 'lobby' || town.shown)) || !!m.evening?.closed !== !!room.evening?.closed) : overlay.dataset.view === 'home';
   if (!swap || document.hidden) return setRoom(m);
   // Daire, basılan mod kartından ya da girişteki düğmeden açılır
   const from = (room ? room.mode !== m.mode && document.querySelector(`[data-key=mod-${m.mode}]`) : overlay.querySelector('.primary'))?.getBoundingClientRect?.(), start = performance.now();
   hold(m, (go) => {
-    // FERMAN'ın zemini önceden boyanır; gazeteden lobiye dönerken arkada zaten bir savaş vardır
-    const ready = () => m.mode !== 'ferman' || !outside(m) || document.body.classList.contains('camp') || ferman.ahead(m.ferman?.map ?? m.map) || performance.now() - start > 1500;
+    // Mahallenin ve FERMAN'ın zemini önceden boyanır
+    const ready = () => (m.phase === 'lobby' ? town.ahead() : m.mode !== 'ferman' || !outside(m)) || document.body.classList.contains('camp') || ferman.ahead(m.ferman?.map ?? m.map) || performance.now() - start > 1500;
     const poll = () => { if (ready()) iris(go, from ? { x: from.x + from.width / 2, y: from.y + from.height / 2 } : null, m.phase === 'final'); else setTimeout(poll, 12); };
     poll();
   });
@@ -264,7 +269,12 @@ function frame(now) {
 }
 function paint(now, dt) {
   if (rerun(now, dt)) return tickTimers(now);
-  const camp = ferman.camp(now, dt); // FERMAN lobisinin kendi sahnesi var
+  if (room?.phase === 'lobby') {
+    town.draw(now, dt);
+    if (room.mode === 'pvp') pvp.rehearse(now); else if (room.mode === 'klasik') renderer.rehearse(now); // maçın efektleri arkada hazırlanır
+    return tickTimers(now);
+  }
+  const camp = ferman.camp(now, dt); // FERMAN gazetesinin kendi sahnesi var
   if (pvp.active()) {
     pvp.draw(now, dt);
     tickTimers(now);
@@ -276,14 +286,14 @@ function paint(now, dt) {
     renderer.draw(now, dt, { room, meId: me?.id });
     tickTimers(now);
   } else renderer.draw(now, dt, { room: null, meId: null, guests: room?.players ?? [], party: room?.phase === 'final', dark: room?.mode === 'pvp' });
-  if ((!room || room.phase === 'lobby') && room?.mode !== 'ferman') { if (room?.mode === 'pvp') pvp.rehearse(now); else renderer.rehearse(now); }
+  if (!room) renderer.rehearse(now);
 }
 requestAnimationFrame(frame);
 
 // Sahnenin müziği. Yasa yazılırken ve mahkemede boğuklaşır; lobide seçili modun müziği hazırlanır.
 function score() {
   const phase = room?.phase, hush = phase === 'picking' || phase === 'court' || replay.on;
-  if (!room || phase === 'lobby' || phase === 'final') follow('menu', {}, { soon: room && (MODES[room.mode].maps ? room.mode : 'sumo') });
+  if (!room || phase === 'lobby' || phase === 'final') follow('menu', {}, { soon: room && (MODES[room.mode].maps ? room.mode : 'sumo'), hush: phase === 'lobby' && town.deep() });
   else if (room.pvp) follow('pvp', pvp.mood(), { hush });
   else if (room.ferman) follow('ferman', ferman.mood(), { hush: hush || phase === 'roundEnd' });
   else follow('sumo', { heat: renderer.crowd.heat, laws: Math.min(LAW_BAND.length, room.rules.length) }, { hush });
@@ -318,10 +328,11 @@ function tickTimers(now) {
 const myself = () => room?.players.find((p) => p.id === me?.id);
 const nameOf = (id) => room?.players.find((p) => p.id === id)?.name ?? '?';
 
-setupInput({
-  enabled: () => room?.mode !== 'ferman' && ['playing', 'countdown', 'roundEnd'].includes(room?.phase),
-  onMove: (x, y) => { heading = [x, y]; steer(); },
+const walk = setupInput({
+  enabled: () => (room?.phase === 'lobby' ? town.roaming() : room?.mode !== 'ferman' && ['playing', 'countdown', 'roundEnd'].includes(room?.phase)),
+  onMove: (x, y) => { heading = [x, y]; steer(); if (room?.phase === 'lobby' && (x || y)) town.moved(); },
   onDash: () => {
+    if (room?.phase === 'lobby') return town.dash();
     if (pvp.active()) return pvp.input.press(4);
     send({ t: 'dash' });
     const now = performance.now();
@@ -397,8 +408,14 @@ function onRoom(prev) {
   document.body.classList.toggle('ghost', out && !match());
   document.body.classList.toggle('fallen', out && !!room.pvp);
 
+  if (phase === 'lobby') document.body.classList.remove('camp');
+  town.onRoom(prev);
+  if (phase === 'lobby' && town.shown) walk.release();
+  if (room.leaving && !prev?.leaving) clearView(); // dolmuş görünsün
+  if (prev?.phase === 'lobby' && phase === 'lobby' && prev.mode !== room.mode && !town.shown && !room.leaving) toast(`Sıradaki mod: ${MODES[room.mode].name}`);
   const dawn = !!room.evening?.closed && !prev?.evening?.closed; // gecenin gazetesi açıldı
   if (prev?.phase !== phase || prev?.round !== room.round || dawn) {
+    if (phase === 'countdown' || phase === 'lobby') steer(); // tuşu basılı tutan yeni yerde de yürüsün
     if (phase === 'countdown' && !match()) renderer.reset();
     if (phase === 'playing') {
       play('go');
@@ -432,13 +449,20 @@ function onRoom(prev) {
   score(); // sekme arkadayken kare çizilmez, müzik yine de sahneyi izlesin
 
   if (prev?.phase === 'picking' && phase !== 'picking' && room.newRule && !quiet) sealed(room.newRule);
-  if (phase === 'lobby') show('lobby', lobby.view());
+  if (phase === 'lobby') desk();
   else if (phase === 'buy') show(`shop${room.round}`, pvp.shopView());
   else if (phase === 'picking') show(`pick${room.round}`, pickView());
   else if (phase === 'court') show(`court${room.court.rule.id}`, courtView());
   else if (phase === 'final') show(room.evening?.closed ? 'dawn' : 'final', room.evening?.closed ? dawnView() : finalView());
   else show('', null);
 }
+
+// Mahallede Tab ile açılan lobi
+function desk() {
+  show(town.shown ? 'lobby' : '', town.shown ? lobby.view() : null);
+  if (town.shown) overlay.append(h('button', { type: 'button', class: 'chip', key: 'don', onclick: () => town.toggle(false) }, 'Mahalleye dön ', h('kbd', {}, 'Tab')));
+}
+overlay.addEventListener('pointerdown', (e) => { if (e.target === overlay && room?.phase === 'lobby') town.toggle(false); });
 
 // Ekranı yeniden kurarken yazılan metni ve odağı korur
 function show(name, view) {
@@ -473,11 +497,22 @@ function sealed(rule) {
   enact(view, paper, () => [document.querySelector(`#laws [data-law="${rule.id}"]`), $('laws')].find((el) => el?.checkVisibility()));
 }
 
-const chat = createChat({ send, play, me: () => me?.id, roomy: () => !room || outside(room) });
+const chat = createChat({ send, play, me: () => me?.id, roomy: () => !room || (outside(room) && !town.roaming()) });
+const town = createTown({
+  room: () => room, me: () => me, send, invite: () => lobby.invite(),
+  change(open) {
+    walk.release();
+    clearView();
+    desk();
+    if (open) overlay.querySelector('.play[aria-pressed=true]:not(:disabled)')?.focus({ preventScroll: true }); else document.activeElement?.blur?.();
+    chat.dodge();
+  },
+});
 const lobby = createLobby({
   room: () => room, me: () => me, send, toast, isLocal, savedName,
   leave: () => iris(() => { send({ t: 'leave' }); history.replaceState(null, '', '/'); leave(); }),
-  redraw: (error = '') => { if (room) show('lobby', lobby.view()); else { homeError = error; renderHome(); } },
+  open: () => town.toggle(true),
+  redraw: (error = '') => { if (room) { if (town.shown) desk(); } else { homeError = error; renderHome(); } },
   create: (name, mode) => join(name, { t: 'create', mode }), join: (name, code) => join(name, { t: 'join', code }),
   how: { pvp: () => pvp.how(), ferman: () => ferman.how() }, maps: { pvp: () => pvp.mapPicker(), ferman: () => ferman.mapPicker() },
 });
@@ -830,7 +865,7 @@ function renderBanner() {
 }
 
 onWipe(() => { if (room && !held) setRoom(room); }); // ekrandaki küçük çizimler de yenilenir
-if (['localhost', '127.0.0.1'].includes(location.hostname)) window.ferman = ferman; // denemek ve ölçmek için
+if (['localhost', '127.0.0.1'].includes(location.hostname)) Object.assign(window, { ferman, town }); // denemek ve ölçmek için
 
 function toast(text, kind = 'ok') {
   const el = h('p', { class: `toast ${kind}` }, text);

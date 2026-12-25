@@ -1,7 +1,8 @@
 // public/stamps.js ile aynı iş, daha çok yazıya yer var: mahallede ağaçlar, tabelalar, adlar ve balonlar bir arada durur
-import { onWipe, store } from '../../public/vault.js';
+import { drop, onWipe, store } from '../vault.js';
 
 const LIMIT = 150, ready = new Map();
+export const clear = () => { for (const sheet of ready.values()) drop(sheet); ready.clear(); }; // maç başlarken yer boşalır
 onWipe(() => ready.clear());
 globalThis.document?.fonts?.addEventListener?.('loadingdone', () => ready.clear());
 

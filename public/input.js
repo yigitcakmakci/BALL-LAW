@@ -37,6 +37,7 @@ export function setupInput({ onMove, onDash, enabled }) {
 
   stickPad(document.getElementById('stick'), (x, y) => { const l = Math.hypot(x, y); emit(l < 0.18 ? 0 : x, l < 0.18 ? 0 : y); });
   document.getElementById('dash').addEventListener('pointerdown', (e) => { e.preventDefault(); if (enabled()) onDash(); });
+  return { release() { held.clear(); emit(0, 0); } }; // basılı tuşlar bırakılmış sayılır
 }
 
 // Dokunmatik çubuk: parmağın değdiği yer merkez olur, onMove(x, y) boyu en çok 1 olan yönü alır

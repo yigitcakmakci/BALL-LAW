@@ -1,10 +1,10 @@
 // Hanın sesi: sahnedeki takım ve oyuncuların çaldığı çalgılar. Kapıya yaklaştıkça boğuk, içeride açık duyulur.
-import { context } from '../../public/sound.js';
-import { makeKit, makeMaster } from '../../public/instruments.js';
-import { isMusicOff, musicLevel, yieldTo } from '../../public/soundtrack.js';
-import { PIECES, needsOf } from '../han-parcalar.js';
+import { context } from '../sound.js';
+import { makeKit, makeMaster } from '../instruments.js';
+import { isMusicOff, musicLevel, yieldTo } from '../soundtrack.js';
+import { PIECES, needsOf } from './pieces.js';
 import { DOORS, HAN, TOOLS, below, roomAt } from './plan.js';
-import { SONGS } from './hall.js';
+import { SONGS } from './rules.js';
 
 // Oyuncunun sekiz tuşu, çalan parçanın dizisine oturur: ne basarsa bassın yanlış ses çıkmaz
 const SCALE = { koz: [62, 64, 65, 67, 69, 71, 72, 74], kasik: [62, 64, 65, 67, 69, 71, 72, 74], omuz: [62, 63, 65, 67, 69, 70, 72, 74], ocak: [64, 67, 69, 71, 72, 74, 76, 79], fici: [62, 64, 65, 67, 69, 71, 72, 74], halka: [64, 66, 67, 69, 71, 73, 74, 76] };
@@ -56,6 +56,15 @@ export function playHan(hall, me) {
   now.piece.p.joy = dance ? Math.min(1, Math.max(0, hall.chain.length - 1) / 6) : Math.min(1, 0.15 + folk * 0.08);
   if (now.next < ctx.currentTime) now.next = ctx.currentTime + 0.05;
   while (now.next < ctx.currentTime + (document.hidden ? 1.8 : 0.22)) now.next += now.piece.step(now.next);
+}
+
+// Mahalleden çıkıldı: takım susar, menü müziği yerine döner
+export function leaveHan() {
+  if (!kit) return;
+  stop();
+  level = 0;
+  master.gain.gain.setTargetAtTime(0, kit.ctx.currentTime, 0.18);
+  yieldTo(1);
 }
 
 export function strike(tool, n, loud = 1) {

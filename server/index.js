@@ -71,7 +71,7 @@ export function createGame({ roomOptions = {} } = {}) {
     let code;
     do code = Array.from({ length: 4 }, () => CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)]).join('');
     while (rooms.has(code));
-    const room = new Room(code, { ...roomOptions, getLink: () => link, onEmpty: () => rooms.delete(code) });
+    const room = new Room(code, { town: true, ...roomOptions, getLink: () => link, onEmpty: () => rooms.delete(code) });
     rooms.set(code, room);
     return room;
   }

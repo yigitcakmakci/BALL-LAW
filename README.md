@@ -2,7 +2,7 @@
 
 Tarayıcıda oynanan, 2-8 kişilik parti oyunu. Her turun kaybedeni, maçın sonuna kadar geçerli bir yasa ekler. Sonunda ortada kimsenin anlamadığı bir Anayasa kalır.
 
-Modu lobide oda sahibi seçer:
+Maç beklerken mahallede gezilir. Modu, Tab'da açılan lobide oda sahibi seçer:
 
 - **SUMO:** Rakiplerini mühürden aşağı it. İlk düşen yasa yazar, maç 10 tur sürer.
 - **PvP Arena:** İki takım, silahlar ve para. 6 tur alan takım kazanır.
@@ -12,11 +12,23 @@ Modu lobide oda sahibi seçer:
 
 1. Bir kez cloudflared kur (hesap gerekmez): `winget install --id Cloudflare.cloudflared`
 2. `baslat.bat` dosyasına çift tıkla. Oyun tarayıcında açılır.
-3. Modu seçip oda kur. Davet linki bir dakika kadar içinde hazır olur; "Davet linkini kopyala" açılınca arkadaşlarına at. Linki açan, kimin hangi oyuna çağırdığını görür.
+3. Modu seçip oda kur. Davet linki bir dakika kadar içinde hazır olur; sol üstteki "Davet et" ile kopyalayıp arkadaşlarına at. Linki açan, kimin hangi oyuna çağırdığını görür.
 
 Siyah pencere açık kaldığı sürece oyun çalışır. Link her başlatışta değişir. Tek başına denemek için lobiden bot ekleyebilirsin.
 
-Herkes rengini lobide kendi topuna tıklayıp seçer, bir rengi yalnızca bir kişi alabilir.
+Herkes rengini lobide kendi topuna tıklayıp ya da boyacının kazanına girip seçer, bir rengi yalnızca bir kişi alabilir.
+
+## Mahalle
+
+Oda kurulunca herkes havuzun başında belirir. Hareket ve atılma SUMO'dakiyle aynıdır, **E** yakındaki şeyi kullanır, **Tab** lobiyi açar.
+
+- **Dolmuş:** Oda sahibi maçı başlatınca gelir, 15 saniye bekler, herkes binerse hemen kalkar. Binmeyeni kapısından içeri çeker. Yola çıktıktan sonra mod ve takımlar değişmez. Gazeteden "Tekrar oyna" denirse dolmuş beklenmez.
+- **Kırık Mühür Hanı:** İki müzisyen takımı altı parça çalar. İstek kutusundan şarkı seçilir, duvardaki çalgılar 1-8 tuşlarıyla çalınır, pistte halay kurulur, masada bilek güreşi yapılır.
+- **Kova Sahası:** Evrak topunu karşı kovaya sokan takımına sayı yazdırır.
+- **Çınaraltı:** Çayını dökmeden 9 saniyede içen kısa süre hızlanır.
+- **Kayıp mühürler:** Mahallede beş mühür saklıdır, biri mutlaka mahzendedir. Hepsi bulununca yenileri saklanır.
+
+Gün yavaşça döner, akşam olunca lambalar yanar. Hanın müziği uzaktan boğuk, içeride açık duyulur.
 
 ## Son vuruş tekrarı
 
@@ -32,7 +44,7 @@ Enter'a basınca sağ altta sohbet kutusu açılır, yine Enter gönderir, Esc k
 
 ## Oyun gecesi
 
-Lobinin üstünden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosunda toplanır.
+Tab'daki lobiden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosunda toplanır.
 
 - **Puanlar:** SUMO'da ilk üç 4, 2, 1 puan alır. PvP ve FERMAN'da kazanan takımın her oyuncusu 3, her takımın en iyisi 1 puan daha alır. Gecenin son maçı iki kat sayılır.
 - **Sıradaki oyun:** İlk modu oda sahibi seçer. Sonrakiler oylanır: herkesin bir oyu var, en çok oy alan mod oynanır, az önce oynanan mod da seçilebilir. Eşitlikte önde olanlar arasında kura çekilir. Oylama 30 saniye sürer, herkes oy verince beklemeden biter; botlar oy kullanmaz. Haritayı tablonun sonundaki oyuncu seçer, maçı yine oda sahibi başlatır.
@@ -106,6 +118,15 @@ Davet linki Cloudflare üzerinden dolaşır ve tek başına yaklaşık 100 ms pi
 
 ## Kontroller
 
+Mahalle:
+
+| | Bilgisayar | Telefon |
+|---|---|---|
+| Hareket | WASD / ok tuşları | Sol altı sürükle |
+| Atıl | Boşluk | Atıl tuşu |
+| Kullan | E | Kullan tuşu |
+| Lobi | Tab | Sağ üstteki düğme |
+
 SUMO:
 
 | | Bilgisayar | Telefon |
@@ -152,6 +173,9 @@ FERMAN fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükten sürükl
 - `public/wire.js`, `server/pace.js`: karelerin sıkışık ağ biçimi ve oyuncunun hattına göre kare sıklığı
 - `public/main.js`, `public/render.js`: ekranlar ve çizim
 - `public/lobby.js`, `public/curtain.js`: giriş ve lobi; ekranlar arası geçişler, perde ve damga
+- `server/hall.js`: mahallenin kuralları; dolmuş, halay, bilek güreşi, evrak topu, mühürler, kediler ve botlar
+- `public/town-client.js`, `public/town.css`: mahallenin ekranı, tuşları ve sesleri
+- `public/town/`: mahallenin planı ve gizli geçitleri (`plan.js`), sunucuyla ortak kuralları (`rules.js`), ağ biçimi (`frames.js`, `mirror.js`), çizimi (`view.js`, `art.js`, `tools.js`, `prints.js`), hanın sesi ve parçaları (`band.js`, `pieces.js`)
 - `public/screens.css`: bütün panoların görünümü. Düzen üç modda aynıdır, renk ve çerçeve moda göre değişir
 - `public/art/`: kart, mod, silah ve oyuncu resimleri; hepsi kodla çizilir. Yeni kart eklenince `cards.js` içine sahnesi de yazılır (`test/art.test.js` eksik olanı söyler)
 - `public/crowd.js`, `public/scenery.js`: SUMO'nun seyircileri ve arenaların çevresi
@@ -164,10 +188,9 @@ FERMAN fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükten sürükl
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik ayarı
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/muzik.html adresinde açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 - `ornekler/sesler.html`: efekt sesleri; tek tek ya da oyundaki sırasıyla dinlenir, aynı adresten açılır
-- `ornekler/han-muzik.html`: lobideki han için altı taslak parça, iki ayrı ekip; seçim yapmak için, oyuna bağlı değildir
+- `ornekler/han-muzik.html`: lobideki han için altı parça, iki ayrı ekip; tek tek dinlemek için
 - `ornekler/ferman.html`: FERMAN'ın bilgisayara karşı tek savaşlık, yasasız denemesi. Oyunun `public/ferman/` kodunu kullanır
 - `ornekler/ferman-tarz.html`: FERMAN için üç görsel tarzı (minyatür, canlı maket, gece masası) aynı savaş üstünde gösteren karşılaştırma sayfası
-- `ornekler/mahalle.html`: lobinin yerine düşünülen gezilebilir mahallenin botlarla denemesi; oyuna henüz bağlı değildir. Planı `ornekler/mahalle/plan.js`, kuralları `hall.js` içinde, hareketi SUMO'nunkidir. Tab'da açılan ekran oyunun kendi lobisidir
 
 Testler: `npm test`
 

@@ -1,6 +1,6 @@
 // Mahallenin değişmeyen çizimi: zeminler, evler, binaların içi, mahzen. Kare kare çizilip saklanır (view.js).
 // Yüksek duran şeyler (ağaç, kule, direk, çatı) ayrı resimlerdir, oyuncularla sıraya girer.
-import { COLORS } from '../../public/shared.js';
+import { COLORS } from '../shared.js';
 import { ARM, BARRELS, BEDS, BOARD, CANS, CELLAR, DEEP, FENCE, FLOOR, FOUNTAIN, GOAL, H, HAN, HATCH, HOUSES, KIOSK, MAZE, MUHTAR, PAINTER, PITCH, ROAD, SEATS, SHED, STAGE, STAND, TABLES, TEA, TEA_TABLES, W, cellAt } from './plan.js';
 
 export const INK = '#1c2430', PAPER = '#f3f6f5', STAMP = '#4b2ba0', TAU = Math.PI * 2;

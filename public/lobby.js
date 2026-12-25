@@ -35,7 +35,7 @@ export const soundButton = () => act('ses', 'Ses', 'note', { popovertarget: 'tun
 // [başlık, masaüstü, telefon] satırlarından kural listesi
 export const ruleList = (rows) => h('dl', { class: 'how' }, rows.flatMap(([k, desk, phone]) => [h('dt', {}, k), h('dd', phone ? { class: 'desk' } : {}, desk), phone && h('dd', { class: 'phone' }, phone)]));
 
-// app: { room(), me(), send(m), toast(), leave(), create(mode), join(code), redraw(), isLocal, savedName(), how: { pvp, ferman }, maps: { pvp, ferman } }
+// app: { room(), me(), send(m), toast(), leave(), create(mode), join(code), redraw(), open(), isLocal, savedName(), how: { pvp, ferman }, maps: { pvp, ferman } }
 export function createLobby(app) {
   let mode = MODES[localStorage.getItem('mod')] ? localStorage.getItem('mod') : 'klasik'; // kurulacak odanın modu
   let call = null; // davet linkindeki oda: { code, card }; card yoksa oda kapanmış
@@ -125,7 +125,18 @@ export function createLobby(app) {
   });
 
   async function copy(url) {
-    try { await navigator.clipboard.writeText(url); play('copied'); app.toast('Link kopyalandı', 'ok'); } catch { manual = true; app.redraw(); document.querySelector('.link')?.select(); app.toast('Kopyalanamadı, linki seçip kendin kopyala', 'report'); }
+    try { await navigator.clipboard.writeText(url); play('copied'); app.toast('Link kopyalandı', 'ok'); } catch { manual = true; app.open(); app.redraw(); document.querySelector('.link')?.select(); app.toast('Kopyalanamadı, linki seçip kendin kopyala', 'report'); }
+  }
+  // Davet linki; base boşsa link yalnızca bu bilgisayarda açılır
+  function address() {
+    const room = app.room(), base = room.link ?? (app.isLocal ? null : location.origin);
+    return { base, url: `${base ?? location.origin}/?oda=${room.code}`, pending: !base && room.linkPending };
+  }
+  function invite() {
+    const { base, url, pending } = address();
+    if (pending) return app.toast('Davet linki hazırlanıyor, birazdan yeniden dene', 'report');
+    if (!base) app.toast('Bu link yalnızca bu bilgisayarda açılır. Uzaktakiler için oyunu baslat.bat ile aç', 'report');
+    return copy(url);
   }
 
   function maps() {
@@ -154,7 +165,7 @@ export function createLobby(app) {
 
   function view() {
     const room = app.room(), host = room.host === app.me().id, team = !!MODES[room.mode].maps, self = room.players.find((p) => p.id === app.me().id);
-    const base = room.link ?? (app.isLocal ? null : location.origin), url = `${base ?? location.origin}/?oda=${room.code}`, pending = !base && room.linkPending;
+    const { base, url, pending } = address();
     const ready = room.players.filter((p) => p.on).length, boss = room.players.find((p) => p.id === room.host)?.name ?? '?';
     const keys = (matchMedia('(pointer: coarse)').matches && KEYS[room.mode].phone) || KEYS[room.mode].desk;
     const night = underway(room), e = room.evening, waiting = !!e?.waiting, chooses = waiting || (host && !night);
@@ -185,9 +196,9 @@ export function createLobby(app) {
           team && !waiting && act('karistir', 'Takımları karıştır', null, { onclick: () => app.send({ t: 'shuffle' }) }),
           night && act('gece-bitir', performance.now() - sure < 4000 ? 'Emin misin? Yine bas' : 'Geceyi bitir', null, { onclick: endNight })],
         host
-          ? h('button', { type: 'button', class: 'primary', key: 'start', disabled: ready < 2 || waiting, onclick: () => app.send({ t: 'start' }) }, waiting ? `Oylama sürüyor, ${e.votes.length} / ${votersOf(room).length}` : ready < 2 ? 'En az 2 kişi gerekli' : e ? `${e.final ? 'Son maçı' : `${e.no}. maçı`} başlat` : 'Maçı başlat')
+          ? h('button', { type: 'button', class: 'primary', key: 'start', disabled: ready < 2 || waiting || room.leaving, onclick: () => app.send({ t: 'start' }) }, room.leaving ? 'Dolmuş yolda' : waiting ? `Oylama sürüyor, ${e.votes.length} / ${votersOf(room).length}` : ready < 2 ? 'En az 2 kişi gerekli' : e ? `${e.final ? 'Son maçı' : `${e.no}. maçı`} başlat` : 'Maçı başlat')
           : h('p', { class: 'wait' }, night ? (waiting && !pressed ? 'Oynamak istediğin moda tıkla.' : `Maçı ${boss} başlatacak.`) : `Modu ve haritayı ${boss} seçiyor, maçı o başlatacak.`)));
   }
 
-  return { home, view, reset() { manual = false; sure = 0; } };
+  return { home, view, invite, reset() { manual = false; sure = 0; } };
 }
