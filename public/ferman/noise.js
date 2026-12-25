@@ -4,7 +4,7 @@ const { sin, tanh, random, min, max, PI } = Math, TAU = PI * 2;
 const any = (a, b) => a + random() * (b - a);
 
 // Pirinç boru. notes: [başlangıç, süre, frekans]
-function brass(d, { SR, biquad }, notes, { voices = 2, cut = 1500 } = {}) {
+export function brass(d, { SR, biquad }, notes, { voices = 2, cut = 1500 } = {}) {
   const top = biquad('lp', cut), bell = biquad('bp', cut * 0.8, 0.9);
   for (let v = 0; v < voices; v++) {
     const off = 1 + (v - (voices - 1) / 2) * 0.007;
@@ -22,7 +22,7 @@ function brass(d, { SR, biquad }, notes, { voices = 2, cut = 1500 } = {}) {
   for (let i = 0; i < d.length; i++) d[i] = top(d[i]) + bell(d[i]) * 0.7;
 }
 // Kalabalığın sesi: birkaç kalın ses, ağzın biçimini veren üç süzgeçten geçer
-function crowd(d, { SR, biquad }, { from, to, len, mouth, n = 7 }) {
+export function crowd(d, { SR, biquad }, { from, to, len, mouth, n = 7 }) {
   const raw = new Float32Array(d.length);
   for (let v = 0; v < n; v++) {
     const base = any(95, 190), late = any(0, 0.09), hold = len * any(0.75, 1);
