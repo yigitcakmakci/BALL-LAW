@@ -3,7 +3,7 @@
 import { MAPS } from '../public/maps.js';
 import { ARMOR, GEAR, GUNS, MONEY, NADES, POINT, WIN_ROUNDS } from '../public/pvp.js';
 import { encodeBattle } from '../public/battle-wire.js';
-import { frameId } from '../public/wire.js';
+import { frameId, withEvents } from '../public/wire.js';
 import { Battle } from './battle.js';
 
 const price = (item) => (GUNS[item] ?? GEAR[item]).price;
@@ -131,6 +131,7 @@ export class PvpMatch {
   // Herkese kendi takımının gördüğü kare gider
   send(still = false) {
     const { room } = this, viewers = room.players.filter((p) => p.send);
+    if (!still && room.tape) { const all = this.battle.whole(); room.tape.add(all.n, withEvents(encodeBattle({ ...all, tour: room.tour }), all.e)); }
     this.battle.views(viewers).forEach((view, i) => {
       Object.assign(view, { tour: room.tour, still });
       room.deliver(viewers[i], encodeBattle(view), frameId(view), view.e, still);
@@ -180,7 +181,7 @@ export class PvpMatch {
     const order = [...inLost, ...battle.order.filter((id) => !inLost.includes(id)), ...left.map((b) => b.id)];
     room.note(order[0], 'first');
     room.last = { winner: won, loser: order[0] };
-    room.setPhase('roundEnd', room.timing.roundEnd, () => {
+    room.setPhase('roundEnd', room.epilogue(), () => {
       clearInterval(room.loop);
       if (this.wins[won] >= WIN_ROUNDS) room.finish();
       else room.hearCases(() => room.startPick(order));

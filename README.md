@@ -18,6 +18,10 @@ Siyah pencere açık kaldığı sürece oyun çalışır. Link her başlatışta
 
 Herkes rengini lobide kendi topuna tıklayıp seçer, bir rengi yalnızca bir kişi alabilir.
 
+## Son vuruş tekrarı
+
+SUMO ve PvP'de turu bitiren an, tur sonunda herkesin ekranında birkaç saniye yavaş çekimde bir daha oynar. Tur bir düşüşle değil süreyle bittiyse tekrar yoktur.
+
 ## Oyun gecesi
 
 Lobinin üstünden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosunda toplanır.
@@ -140,6 +144,7 @@ FERMAN yalnızca fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükte
 - `public/night.js`: PvP haritalarının zemini, duvarları, ışığı ve havası
 - `public/stamps.js`: kamera yaklaşırken yavaşlatmasın diye resim olarak hazır tutulan yazılar
 - `public/instruments.js`, `public/music.js`, `public/voltaj.js`: çalgılar, Mahalle ve Voltaj setlerinin besteleri; hepsi kodla üretilir, ses dosyası yoktur
+- `server/tape.js` ve `public/replay.js`: son vuruş tekrarı. Sunucu turun son saniyelerini saklar, tur bitince herkese yollar
 - `server/evening.js` ve `public/evening.js`: oyun gecesinin puanları ve ekranları
 - `public/sound.js`: efektler; `public/cues.js`: menü, uyarı ve geçiş seslerinin tarifi; `public/buttons.js`: hangi düğmenin üstüne gelince ve basınca ne ses vereceği
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik ayarı

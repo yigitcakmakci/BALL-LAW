@@ -154,7 +154,7 @@ export class BattleView extends Renderer {
   draw(now, dt, { room, meId, pilot, pointer }) {
     const { ctx, view } = this;
     this.meId = meId;
-    const mine = room.players.find((p) => p.id === meId), myTeam = mine?.team ?? 0;
+    const mine = room.players.find((p) => p.id === meId), myTeam = mine?.team ?? 0, rerun = !!this.shot;
     this.colors = new Map(room.players.map((p) => [p.id, p.color]));
     const names = new Map(room.players.map((p) => [p.id, p.name])), team = new Map(room.players.map((p) => [p.id, p.team]));
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -162,7 +162,7 @@ export class BattleView extends Renderer {
     ctx.fillRect(0, 0, this.w, this.h);
     const s = this.sample(now);
     this.time = s?.t ?? 0; // turun saati, müzik de buna bakar
-    const own = pilot.pose();
+    const own = rerun ? null : pilot.pose();
     if (own && s) {
       const seen = s.players.find((p) => p.id === meId);
       s.players = [...s.players.filter((p) => p.id !== meId), {
@@ -170,7 +170,7 @@ export class BattleView extends Renderer {
       }];
     }
     const mates = s ? s.players.filter((p) => team.get(p.id) === myTeam) : [];
-    this.look(dt, own, mates, pointer);
+    if (rerun) this.aimShot(s); else this.look(dt, own, mates, pointer);
     this.moveCamera(dt);
 
     ctx.save();
@@ -194,8 +194,8 @@ export class BattleView extends Renderer {
       for (const g of s.nades) this.drawNade(g, now);
       for (const p of this.bodies) { this.track(p, dt); p.fx = cos(p.a); p.fy = sin(p.a); } // gözler nişana bakar
       for (const p of this.bodies) this.drawFighter(p, now, dt, p.id === meId, team.get(p.who) === myTeam);
-      for (const q of s.bullets) if (q.who !== meId) this.drawBullet(q.x, q.y, q.a, this.color(q.who));
-      for (const q of pilot.shots) this.drawBullet(q.x, q.y, atan2(q.dy, q.dx), this.color(meId));
+      for (const q of s.bullets) if (rerun || q.who !== meId) this.drawBullet(q.x, q.y, q.a, this.color(q.who));
+      if (!rerun) for (const q of pilot.shots) this.drawBullet(q.x, q.y, atan2(q.dy, q.dx), this.color(meId));
       this.drawSmokes(s.smokes, own);
       this.drawFx(dt);
       for (const p of this.bodies) {
@@ -216,6 +216,15 @@ export class BattleView extends Renderer {
       ctx.fillRect(0, 0, this.w, this.h);
       ctx.globalAlpha = 1;
     }
+  }
+
+  // Tekrarda kamera düşene yaklaşır
+  aimShot(s) {
+    const { at, near } = this.chase(s), b = this.box, k = max(0.4, Math.sqrt((this.w * this.h) / VIEW_AREA)) * (1 + 0.3 * near);
+    this.focus = { ...at };
+    this.view.s = k;
+    this.view.x = b.left + b.width / 2 - at.x * k;
+    this.view.y = b.top + b.height / 2 - at.y * k;
   }
 
   // Kamera kendi topumuzu, öldüysek bir takım arkadaşını izler ve nişan yönüne hafifçe kayar

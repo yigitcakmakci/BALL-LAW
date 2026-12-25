@@ -80,6 +80,40 @@ export class Renderer {
     return s;
   }
 
+  // Tekrar için ikinci göz: aynı tuvale çizer ama kareleri, mürekkebi, efektleri ve kamerası kendinindir
+  twin(onEvent) {
+    const ink = this.spare ??= document.createElement('canvas');
+    if (ink.width !== this.ink.width || ink.height !== this.ink.height) { ink.width = this.ink.width; ink.height = this.ink.height; }
+    const s = Object.assign(Object.create(this), {
+      ink, inkCtx: ink.getContext('2d'), crowd: null, onEvent, view: { ...this.view }, cam: { x: 0, y: 0, vx: 0, vy: 0 }, zoom: this.zoom, playhead: 0,
+    });
+    s.reset();
+    s.crowd = this.crowd;
+    s.inkCtx.save();
+    s.inkCtx.setTransform(1, 0, 0, 1, 0, 0);
+    s.inkCtx.drawImage(this.ink, 0, 0);
+    s.inkCtx.restore();
+    return s;
+  }
+
+  // Tekrarın kamerası düşeni, yakınsa itenle birlikte izler
+  chase(s) {
+    const { shot } = this, [who, by] = shot.ids.map((id) => s?.players.find((p) => p.id === id));
+    if (who) {
+      const k = by && Math.hypot(by.x - who.x, by.y - who.y) < 700 ? 0.42 : 0;
+      shot.to = { x: who.x + ((by?.x ?? 0) - who.x) * k, y: who.y + ((by?.y ?? 0) - who.y) * k };
+    }
+    shot.to ??= { x: 0, y: 0 };
+    shot.at ??= { ...shot.to };
+    const f = Math.min(1, shot.dt * 5);
+    shot.at.x += (shot.to.x - shot.at.x) * f;
+    shot.at.y += (shot.to.y - shot.at.y) * f;
+    return shot;
+  }
+
+  // Bekleyen olaylar işlenmeden geçilir
+  skip() { for (const q of this.snaps) q.done = true; }
+
   // Provanın adımları: her arena, bütün işaretler ve çarpışma, patlama, düşme gibi olaylarla
   rehearsal() {
     const s = this.stunt({ crowd: new Crowd(6, 2) });
@@ -171,7 +205,7 @@ export class Renderer {
   moment(now) {
     const s = this.snaps;
     if (!s.length) return null;
-    const t = this.late.length ? now - this.offset - this.delay : s.at(-1).n;
+    const t = this.playhead ?? (this.late.length ? now - this.offset - this.delay : s.at(-1).n);
     let i = s.length - 1;
     while (i > 0 && s[i].n > t) i--;
     const a = s[i], b = s[i + 1];
@@ -322,6 +356,11 @@ export class Renderer {
     const zoom = Math.max(R * (this.shape === 'twin' ? 1.12 : 1.2), 380);
     this.zoom += (zoom - this.zoom) * Math.min(1, dt * 2);
     this.view.s = this.fit / this.zoom;
+    if (this.shot) {
+      const { at, near } = this.chase(s), close = calm.matches ? 0 : near;
+      this.view.s *= 1 + 0.65 * close;
+      this.view.x -= at.x * this.view.s * close; this.view.y -= at.y * this.view.s * close;
+    }
     this.moveCamera(dt);
 
     ctx.save();

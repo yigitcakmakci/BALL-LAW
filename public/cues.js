@@ -98,6 +98,7 @@ export const CUES = {
   // Geçişler ve törenler
   'curtain-down': [0.55, (d, q) => { sweep(d, q, 0, 0.28, (u) => 1700 - 900 * u, (u) => u ** 1.4 * 1.2, 0.8); q.skin(d, 130, 62, 0.025, 1.3, 0.07, 0.26); q.hiss(d, 0.8, 0.03, ['lp', 700], 0.26); }, 1, 0.6],
   'curtain-up': [0.36, (d, q) => sweep(d, q, 0, 0.34, (u) => 800 + 1500 * u, (u) => hump(min(1, u * 0.8 + 0.2)), 0.8), 1, 0.15],
+  rewind: [0.5, (d, q) => { sweep(d, q, 0, 0.44, (u) => 900 + 3000 * u * u, hump, 3.2); for (let k = 0; k < 7; k++) click(d, q, 900 + k * 260, 0.5, 0.05 + k * 0.052); pop(d, q, 520, 0.7, 0.42); }, 1, 0.2], // tekrar başlıyor
   iris: [0.52, (d, q) => { sweep(d, q, 0, 0.5, (u) => 380 + 2300 * u ** 1.6, hump, 2.2); pop(d, q, 300, 0.5); }, 1, 0.17],
   fly: [0.62, (d, q) => { sweep(d, q, 0, 0.42, (u) => 1500 + 1300 * u + 350 * sin(u * 38), (u) => hump(u) * (0.65 + 0.35 * sin(u * 62)), 1.1); q.hiss(d, 0.9, 0.012, ['lp', 2400], 0.42); knock(d, q, 280, 0.6, 0.42); }, 2, 0.21],
   gavel: [0.7, (d, q) => { q.skin(d, 420, 235, 0.012, 1, 0.05); knock(d, q, 410, 1); q.ring(d, [[655, 0.35, 0.035], [1120, 0.2, 0.02]]); const far = floor(0.055 * q.SR); for (let i = d.length - 1; i >= far; i--) d[i] += d[i - far] * 0.22; }, 2, 0.87],

@@ -81,9 +81,12 @@ export function createPvp(app) {
     }
   }
 
+  // Kim kimi neyle eledi: [başlık, silah]
+  const caption = ({ id, by, how }) => [by ? `${app.nameOf(by)} → ${app.nameOf(id)}` : `${app.nameOf(id)} düştü`, GUNS[how]?.name ?? HOW[how]];
+
   function fallen([, id, , , killer, ruleId, how], self) {
     const law = app.room()?.rules.find((r) => r.id === ruleId);
-    const parts = [killer ? `${app.nameOf(killer)} → ${app.nameOf(id)}` : `${app.nameOf(id)} düştü`, GUNS[how]?.name ?? HOW[how]];
+    const [who, by] = caption({ id, by: killer, how }), parts = [who, by];
     if (law) parts.push(`${law.ownerName} Yasası`);
     if (killer === self) parts.push(`+${MONEY.kill}₺`);
     app.toast(parts.join(' · '), killer === self ? 'coin' : 'fall');
@@ -176,7 +179,7 @@ export function createPvp(app) {
   ];
 
   return {
-    goal: WIN_ROUNDS, active, input, view, pilot, scores, shopView, mapPicker, how, live,
+    caption, goal: WIN_ROUNDS, active, input, view, pilot, scores, shopView, mapPicker, how, live,
     mapName: () => MAPS[app.room()?.pvp?.map],
     frame(snap) { view.push(snap); pilot.frame(snap); },
     // Müziğin havası: alışverişte gergin, çatışmada sessiz, mürekkep daraldıkça sıkışır

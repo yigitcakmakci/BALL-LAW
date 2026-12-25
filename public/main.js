@@ -12,7 +12,8 @@ import { bench, token } from './art/lobby.js';
 import { dot, h } from './dom.js';
 import { Renderer } from './render.js';
 import { setupInput, stickPad } from './input.js';
-import { decode, receipts } from './wire.js';
+import { decode, decodeTape, isTape, receipts } from './wire.js';
+import { createReplay } from './replay.js';
 import { directLink } from './direct.js';
 import { canCopy, copyImage, saveImage, today } from './gazette.js';
 import { eveningPaper, eveningSteps, standings } from './evening.js';
@@ -65,6 +66,7 @@ function connect(first) {
 // Hem tünelden hem doğrudan yoldan gelen mesajlar buraya düşer
 function incoming(data) {
   if (typeof data !== 'string') {
+    if (isTape(data)) return pass(decodeTape(data), (tape) => { if (room?.phase === 'roundEnd') replay.load(tape, room.pvp ? pvp.view : renderer); });
     const snap = decode(data);
     acks.got(snap);
     return pass(snap, watch);
@@ -229,6 +231,20 @@ function onEvent(e) {
   }
 }
 
+// Son vuruş tekrarı
+const replay = createReplay({
+  caption: (clip) => {
+    if (room.pvp) return pvp.caption(clip);
+    const law = room.rules.find((r) => r.id === clip.law);
+    return [`${nameOf(clip.id)} düştü`, [clip.by && `İten: ${nameOf(clip.by)}`, law && `${law.ownerName} Yasası`].filter(Boolean).join(', ')];
+  },
+});
+let endedAt = 0; // tur ne zaman bitti
+function rerun(now, dt) {
+  if (room?.phase !== 'roundEnd') { replay.stop(); return false; }
+  return replay.draw(now, dt, { since: now - endedAt, left: endsAt - now, room, meId: me?.id });
+}
+
 let prevFrame = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - prevFrame) / 1000);
@@ -238,6 +254,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 function paint(now, dt) {
+  if (rerun(now, dt)) return tickTimers(now);
   const camp = ferman.camp(now, dt); // FERMAN lobisinin kendi sahnesi var
   if (pvp.active()) {
     pvp.draw(now, dt);
@@ -256,7 +273,7 @@ requestAnimationFrame(frame);
 
 // Sahnenin müziği. Yasa yazılırken ve mahkemede boğuklaşır; lobide seçili modun müziği hazırlanır.
 function score() {
-  const phase = room?.phase, hush = phase === 'picking' || phase === 'court';
+  const phase = room?.phase, hush = phase === 'picking' || phase === 'court' || replay.on;
   if (!room || phase === 'lobby' || phase === 'final') follow('menu', {}, { soon: room && (MODES[room.mode].maps ? room.mode : 'sumo') });
   else if (room.pvp) follow('pvp', pvp.mood(), { hush });
   else if (room.ferman) follow('ferman', ferman.mood(), { hush: hush || phase === 'roundEnd' });
@@ -378,6 +395,7 @@ function onRoom(prev) {
       play('go');
       if (matchMedia('(pointer: coarse)').matches) openLaw = null; // telefonda panel tuşların üstünü örter
     }
+    if (phase === 'roundEnd') endedAt = performance.now();
     if (phase === 'roundEnd' || phase === 'final') finish(mine);
   }
   if (prev?.phase === 'picking' && phase !== 'picking' && room.newRule) setTimeout(() => play('stamp'), 120);

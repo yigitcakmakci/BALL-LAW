@@ -497,22 +497,27 @@ export class Battle {
     });
   }
 
+  // Bir takımın gördüğü kadarı. t null ise her şey: yalnızca tur bitince gösterilen tekrar için saklanır.
+  scene(t) {
+    const r = Math.round, all = this.bodies(), whole = t === null;
+    const visible = (b) => whole || this.over || b.team === t || this.seen[t].has(b), spot = (q) => whole || q.team === t || this.sees(t, q.x, q.y);
+    return {
+      n: r(this.t * 1000), R: r(this.zone),
+      p: all.filter((b) => !b.decoy && visible(b)).map((b) => [b.id, b.x, b.y, radiusOf(b), flagsOf(b), b.aim, b.guns[b.slot], whole || b.team === t ? Math.ceil((b.hp / b.maxHp) * 100) : 0]),
+      d: all.filter((b) => b.decoy && visible(b)).map((b) => [b.id, b.owner, b.x, b.y, radiusOf(b), b.aim, b.guns[b.slot]]),
+      b: this.bombs.filter((b) => whole || this.sees(t, b.x, b.y)).map((b) => [b.id, b.x, b.y, (b.at - this.t) * 1000]),
+      q: this.bullets.filter(spot).slice(0, 80).map((q) => [q.id, q.mirrored ? 0 : q.owner, q.x, q.y, aimOf(atan2(q.dy, q.dx))]),
+      g: this.nades.filter(spot).map((g) => [g.id, g.kind, g.x, g.y]),
+      m: this.smokes.map((s) => [r(s.x), r(s.y), s.r * Math.min(1, (this.t - s.born) * 4 + 0.1), s.until - this.t]),
+    };
+  }
+
+  // Tekrar için bu karenin tamamı; views'tan önce çağrılır
+  whole() { return { ...this.scene(null), me: null, e: this.said.map((s) => s.e) }; }
+
   // Bütün oyuncular için bu karenin görünümü. Çağrılınca olaylar boşalır.
   views(viewers) {
-    const r = Math.round, all = this.bodies();
-    const team = [0, 1].map((t) => {
-      const visible = (b) => this.over || b.team === t || this.seen[t].has(b);
-      return {
-        n: r(this.t * 1000), R: r(this.zone),
-        p: all.filter((b) => !b.decoy && visible(b)).map((b) => [b.id, b.x, b.y, radiusOf(b), flagsOf(b), b.aim, b.guns[b.slot], b.team === t ? Math.ceil((b.hp / b.maxHp) * 100) : 0]),
-        d: all.filter((b) => b.decoy && visible(b)).map((b) => [b.id, b.owner, b.x, b.y, radiusOf(b), b.aim, b.guns[b.slot]]),
-        b: this.bombs.filter((b) => this.sees(t, b.x, b.y)).map((b) => [b.id, b.x, b.y, (b.at - this.t) * 1000]),
-        q: this.bullets.filter((q) => q.team === t || this.sees(t, q.x, q.y)).slice(0, 80).map((q) => [q.id, q.mirrored ? 0 : q.owner, q.x, q.y, aimOf(atan2(q.dy, q.dx))]),
-        g: this.nades.filter((g) => g.team === t || this.sees(t, g.x, g.y)).map((g) => [g.id, g.kind, g.x, g.y]),
-        m: this.smokes.map((s) => [r(s.x), r(s.y), s.r * Math.min(1, (this.t - s.born) * 4 + 0.1), s.until - this.t]),
-        said: this.heard(t),
-      };
-    });
+    const team = [0, 1].map((t) => ({ ...this.scene(t), said: this.heard(t) }));
     this.said = [];
     return viewers.map(({ id, team: t }) => {
       const p = this.byId.get(id), { said, ...view } = team[t];

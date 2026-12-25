@@ -222,6 +222,23 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 /* --- arena üstü duyurular --- */
 #banner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; pointer-events: none; text-align: center; }
 #banner:has(#count) { justify-content: flex-start; }
+/* Son vuruş tekrarı: vizör köşeleri, üstte etiket, altta kimin ne yaptığı */
+#replay { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: space-between; padding: 14px; pointer-events: none; text-align: center; }
+.replay #replay { display: flex; }
+/* Köşeler gradyanla değil kenarlıkla: gradyan ilk göründüğünde bir kare donduruyordu */
+#replay i { position: absolute; width: 44px; height: 44px; border: 0 solid var(--murekkep); }
+.night #replay i { border-color: #e8edf0; }
+#replay i:nth-of-type(1) { left: 0; top: 0; border-width: 5px 0 0 5px; }
+#replay i:nth-of-type(2) { right: 0; top: 0; border-width: 5px 5px 0 0; }
+#replay i:nth-of-type(3) { left: 0; bottom: 0; border-width: 0 0 5px 5px; }
+#replay i:nth-of-type(4) { right: 0; bottom: 0; border-width: 0 5px 5px 0; }
+#replay .tag { display: flex; align-items: center; gap: 9px; padding: 4px 16px 5px; font-weight: 800; font-size: 24px; background: var(--kirmizi); color: #fff; border-radius: 4px; }
+#replay .tag::before { content: ""; width: 13px; height: 13px; border-radius: 50%; background: #fff; animation: rec 1s steps(2, jump-none) infinite; }
+#replay p { padding: 7px 22px 9px; background: #10161f; color: #fff; border-radius: 4px; line-height: 1.12; }
+#replay p b { display: block; font-weight: 800; font-size: 30px; }
+#replay p span { font-size: 20px; opacity: .82; }
+.replay :is(#banner, #kit, #toasts) { visibility: hidden; }
+@keyframes rec { to { opacity: .15; } }
 .slip { position: relative; background: var(--kagit); color: var(--murekkep); border: 2px solid var(--murekkep); padding: 18px 26px 20px; max-width: min(460px, 94%); animation: slip .3s cubic-bezier(.2, .9, .3, 1.2) both; }
 .slip b { display: block; font: 700 23px/1.25 var(--daktilo); text-wrap: balance; }
 .slip span { color: var(--soluk); font-size: 19px; }

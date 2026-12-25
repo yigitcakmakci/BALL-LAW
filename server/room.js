@@ -6,6 +6,7 @@ import { encode, frameId, withEvents } from '../public/wire.js';
 import { SHAPES } from '../public/shapes.js';
 import { Arena, TICK } from './arena.js';
 import { Evening } from './evening.js';
+import { Tape } from './tape.js';
 import { writeEvening, writeGazette } from './gazette.js';
 import { PvpMatch } from './pvp.js';
 import { FermanMatch } from './ferman.js';
@@ -17,7 +18,8 @@ export const TIMING = {
   curtain: 900, // maç başında inen perde kadar ek süre
   countdown: 3000,
   countdownWithRule: 5500,
-  roundEnd: 3800,
+  roundEnd: 6800, // turun sonu ve son vuruşun tekrarı
+  roundEndPlain: 3800, // tekrarlanacak bir vuruş yoksa
   buy: 25_000, // PvP alışverişi; herkes hazırsa beklenmez
   plan: 100_000, // FERMAN'da ilk ordunun kurulması
   planNext: 75_000,
@@ -376,6 +378,7 @@ export class Room {
   runLoop() {
     clearInterval(this.loop);
     const arena = this.arena, every = arena.every ?? TICK; // FERMAN'ın savaşı saniyede 30 adımdır
+    this.tape = this.ferman ? null : new Tape();
     let prev = performance.now(), acc = 0, sent = arena.tick, falls = 0, pingAt = prev + 1000;
     this.loop = setInterval(() => {
       const now = performance.now();
@@ -383,6 +386,8 @@ export class Room {
       prev = now;
       while (acc >= every) { acc -= every; arena.step(); }
       if (arena.tick > sent) { sent = arena.tick; if (this.match) this.match.send(); else this.sendFrame(arena.snapshot()); }
+      const clip = this.tape?.cut();
+      if (clip) for (const p of this.players) p.send?.(clip);
       if (now > pingAt) { pingAt = now + 2000; this.sharePings(); }
       if (arena.falls.length > falls) {
         for (const f of arena.falls.slice(falls)) { if (this.match) this.match.fall(f); else { this.scoreFall(f); this.settleBets(f); } }
@@ -392,6 +397,12 @@ export class Room {
       }
       if (arena.over && this.phase === 'playing') this.endRound();
     }, 8); // Windows zamanlayıcısı 16 ms'yi 31'e yuvarlar; kısa aralık her adımda bir kare demek
+  }
+
+  // Tur bitti: son vuruş tekrarlanacaksa ekran daha uzun kalır
+  epilogue() {
+    this.tape?.mark(this.arena);
+    return this.tape?.cue ? this.timing.roundEnd : Math.min(this.timing.roundEnd, this.timing.roundEndPlain);
   }
 
   // Gazeteye malzeme: oyuncunun maç boyunca yaptıkları
@@ -474,7 +485,7 @@ export class Room {
     this.note(order[0], 'first');
     this.last = { winner: order.at(-1), second: order.length > 2 ? order.at(-2) : null, loser: order[0] };
     // kazanan bu sırada arenada zafer turu atar
-    this.setPhase('roundEnd', this.timing.roundEnd, () => {
+    this.setPhase('roundEnd', this.epilogue(), () => {
       clearInterval(this.loop);
       if (this.round >= this.rounds) this.finish();
       else this.hearCases(() => this.startPick(order));
@@ -913,6 +924,7 @@ export class Room {
   sendFrame(snap) {
     snap.tour = this.tour;
     const body = encode(snap), id = frameId(snap);
+    if (!snap.still) this.tape?.add(snap.n, withEvents(body, snap.e));
     for (const p of this.players) if (p.send) this.deliver(p, body, id, snap.e, !!snap.still);
   }
 

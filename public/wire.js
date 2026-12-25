@@ -77,6 +77,24 @@ export function decode(data) {
   return s;
 }
 
+// Son vuruş tekrarı: [8][başlık boyu][başlık JSON][kare boyu][kare]... Kareler oyundakilerle aynı biçimdedir.
+const TAPE = 8;
+export const isTape = (data) => new Uint8Array(ArrayBuffer.isView(data) ? data.buffer : data, ArrayBuffer.isView(data) ? data.byteOffset : 0, 1)[0] === TAPE;
+export function encodeTape(head, frames) {
+  const parts = [text.in.encode(JSON.stringify(head)), ...frames];
+  const out = new Uint8Array(1 + parts.reduce((n, p) => n + 2 + p.length, 0)), v = new DataView(out.buffer);
+  out[0] = TAPE;
+  let o = 1;
+  for (const p of parts) { v.setUint16(o, p.length); out.set(p, o + 2); o += 2 + p.length; }
+  return out;
+}
+export function decodeTape(data) {
+  const all = ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array(data);
+  const v = new DataView(all.buffer, all.byteOffset, all.byteLength), parts = [];
+  for (let o = 1; o < all.length; o += 2 + v.getUint16(o)) parts.push(all.subarray(o + 2, o + 2 + v.getUint16(o)));
+  return { ...JSON.parse(text.out.decode(parts[0])), frames: parts.slice(1).map(decode) };
+}
+
 const eventsAt = (v, o) => (o < v.byteLength ? JSON.parse(text.out.decode(new Uint8Array(v.buffer, v.byteOffset + o, v.byteLength - o))) : []);
 
 // Sunucuya alınan en yeni kareyi bildirir; sunucu buna bakıp hattı yetişmeyene kareleri seyreltir.
