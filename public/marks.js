@@ -23,7 +23,7 @@ export class Marks {
     ctx.lineJoin = 'round';
     for (const m of this.list) {
       const t = (now - m.at) / 1000, x = m.x * s + ox, y = m.y * s + oy, { name, color } = who(m.id);
-      const px = max(box.left + 34, min(box.right - 34, x)), py = max(box.top + 70, min(box.bottom - 34, y));
+      const px = max(box.left + 34, min(box.right - 34, x)), py = max(box.top + 70, min((box.floor?.(px) ?? box.bottom) - 34, y));
       ctx.globalAlpha = min(1, (life - t) / 0.6);
       if (abs(px - x) + abs(py - y) > 1) arrow(ctx, px, py, atan2(y - py, x - px), hypot(x - px, y - py) / s, m, color);
       else pin(ctx, x, y, t, m, color, name);

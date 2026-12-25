@@ -156,22 +156,65 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 
 /* --- PvP Arena --- */
 #kit { display: none; }
-[data-mode=pvp] #kit:not([hidden]) {
-  position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 2; display: flex; pointer-events: none;
-  background: var(--kagit); color: var(--murekkep); border: 2px solid var(--murekkep);
+body { --ke: clamp(14px, 1.9vh, 21px); } /* göstergelerin ölçüsü: ekran büyüdükçe büyür */
+[data-mode=pvp] #kit:not([hidden]) { display: block; pointer-events: none; font-size: var(--ke); line-height: 1; white-space: nowrap; color: #e8edf0; }
+/* Mağazayla aynı kesik köşeli pano; dış kenarı skor tablosunda kendi takımının rengidir */
+#kit .slab { position: fixed; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 2; isolation: isolate; display: grid; clip-path: var(--cut); background: #3b4657; opacity: .95; }
+#kit .slab::before { content: ""; position: absolute; z-index: -1; inset: 2px; clip-path: var(--cut); background: #121822; }
+#kit .slab::after { content: ""; position: absolute; inset-block: 0; width: .4em; background: var(--t0); }
+#kit .vitals { left: 20px; width: 18.5em; gap: .5em; padding: .75em 1.1em .85em 1.35em; --cut: polygon(0 0, calc(100% - 1.4em) 0, 100% 1.4em, 100% 100%, 0 100%); }
+#kit .vitals::after { left: 0; }
+#kit .arms { right: 20px; width: 22em; gap: .55em; padding: .75em 1.35em .85em 1.1em; --cut: polygon(1.4em 0, 100% 0, 100% 100%, 0 100%, 0 1.4em); }
+#kit .arms::after { right: 0; }
+#kit :is(span, em) { font-style: normal; font-size: 1.1em; color: #a3b0bb; }
+#kit b { font-weight: 800; font-size: 3.1em; line-height: .82; font-variant-numeric: tabular-nums; display: inline-block; }
+#kit kbd { font: 800 .85em/1 var(--yazi); min-width: 0; padding: .22em .42em; background: #2a3442; color: #dfe6ea; border: 0; border-radius: 0; }
+#kit .life { display: flex; align-items: baseline; gap: .4em; }
+#kit .cash { margin-left: auto; font-weight: 800; font-size: 1.35em; color: #ffc65c; font-variant-numeric: tabular-nums; transform-origin: right; }
+#kit .gauge { position: relative; height: .42em; background: #2a3442; overflow: hidden; }
+#kit .gauge i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--f, 1)); background: #a3b0bb; }
+#kit .gauge .lag { display: none; }
+#kit .hp { height: 1em; mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent calc(10% - 3px) 10%); -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent calc(10% - 3px) 10%); }
+#kit .hp .full { background: #e8edf0; }
+#kit .hp .lag { display: block; background: #ff5a4d; transition: transform .45s .3s ease-out; } /* az önce giden can bir an kırmızı kalır */
+#kit .row { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) 3.1em; align-items: center; gap: .55em; }
+#kit .row > :last-child { justify-self: end; font-weight: 800; font-variant-numeric: tabular-nums; }
+#kit .row em { color: #e8edf0; }
+#kit .bare .row:not(.dash) { opacity: .45; }
+#kit .rush .full { background: #a98bf5; }
+#kit .rush.filling .full { background: #5d5287; }
+#kit .low b { color: #ff5a4d; animation: nabiz .95s infinite; }
+#kit .low .hp .full { background: #ff5a4d; }
+#kit .low::before { background: repeating-linear-gradient(-45deg, #ffc65c 0 10px, #12171f 10px 20px) top / 100% 5px no-repeat, #121822; }
+@keyframes nabiz { 0%, 60%, 100% { opacity: 1; } 20% { opacity: .5; } }
+#kit .gun { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 3em; align-items: end; gap: .1em .8em; }
+#kit .gun .name { padding-left: 1em; font-size: 1.2em; color: #e8edf0; }
+#kit .art { height: 3em; }
+#kit .art .silhouette { display: block; height: 100%; width: 7.9em; }
+#kit .count { grid-column: 2; grid-row: 1 / 3; display: flex; align-items: baseline; gap: .3em; }
+#kit .count b { font-size: 3.7em; min-width: 1.05em; text-align: right; transform-origin: right bottom; }
+#kit .count span { font-size: 1.35em; }
+#kit .mag { display: flex; gap: 2px; height: .85em; }
+#kit .mag i { flex: 1; background: #2a3442; }
+#kit .mag .on { background: #ffc65c; }
+#kit .few .count b { color: #ffc65c; }
+#kit .loading .count b { opacity: .4; color: inherit; }
+#kit .loading .mag .on { background: #a98bf5; }
+#kit .loading .gun .name { color: #c8b6ff; }
+#kit .jam .gun :is(.name, b) { color: #ff5a4d; }
+#kit .jam .mag .on { background: #ff5a4d; }
+#kit .slots { display: grid; grid-template-columns: 1.35fr 1.1fr repeat(3, 1fr); gap: 4px; }
+#kit .slot { position: relative; height: 2.5em; background: #1d2531; display: grid; place-items: center; overflow: hidden; }
+#kit .slot kbd { position: absolute; left: 0; top: 0; }
+#kit .slot .silhouette { width: calc(100% - 1.5em); height: 1.75em; margin-left: 1.2em; }
+#kit .slot.now { background: #46366f; box-shadow: inset 0 -3px #a98bf5; }
+#kit .slot.now kbd { background: #a98bf5; color: #12171f; }
+#kit .slot.none { background: #161c26; }
+#kit .slot.none > * { opacity: .28; }
+/* Duyurular ve sohbet göstergelerin üstünde durur */
+@media (pointer: fine) {
+  [data-mode=pvp]:is([data-phase=countdown], [data-phase=playing], [data-phase=roundEnd]) :is(#toasts, #chat) { bottom: calc(var(--ke) * 11 + 26px); }
 }
-#kit > div { display: grid; align-content: center; padding: 5px 14px 6px; border-left: 1px solid var(--cizgi); white-space: nowrap; }
-#kit > div:first-child { border: 0; }
-#kit span { font-size: 15px; line-height: 1.1; color: var(--soluk); }
-#kit b { font-weight: 800; font-size: 25px; line-height: 1.05; font-variant-numeric: tabular-nums; }
-#kit .life { min-width: 84px; position: relative; }
-#kit .life::after { content: ''; position: absolute; left: 0; bottom: 0; width: calc(var(--f) * 100%); height: 5px; background: var(--istampa); }
-#kit .low { background-color: var(--pembe); }
-#kit .silhouette { width: 74px; height: 34px; grid-row: 1 / 3; margin-right: 8px; }
-#kit :is(.gun, .nade) { grid-template-columns: auto auto; }
-#kit .gun { min-width: 206px; justify-content: start; }
-#kit .nade .silhouette { width: 40px; margin: 0; }
-#kit .nade b { font-size: 19px; line-height: 1.38; }
 [data-mode=pvp]:is([data-phase=playing], [data-phase=roundEnd]) { cursor: none; user-select: none; -webkit-user-select: none; }
 [data-mode=pvp][data-phase].fallen { cursor: pointer; }
 [data-mode=pvp] #scores li { min-height: 30px; font-size: 18px; }
@@ -205,7 +248,7 @@ input::placeholder { color: #6d7b79; opacity: 1; }
   --well: #0e131b; --edge: #46536a; --accent: #6e49d6; --press: #3e2690; --round: 0px;
   color: var(--murekkep);
 }
-.night :is(.slip, #sheet, #kit:not([hidden])) { border-color: #3b4657; }
+.night :is(.slip, #sheet) { border-color: #3b4657; }
 .night #audio button { color: var(--murekkep); border-color: transparent; }
 .night #scores .ping { color: #a3b0bb; }
 .night #scores .ping.slow { color: #ff9087; }
@@ -288,7 +331,18 @@ input::placeholder { color: #6d7b79; opacity: 1; }
   #aim i { display: none; position: absolute; width: 104px; height: 104px; margin: -52px; border: 3px solid var(--sari); border-radius: 50%; }
   #aim.on i { display: block; }
   #aim i::after { content: ""; position: absolute; inset: 24px; border-radius: 50%; background: var(--sari); transform: translate(var(--x, 0), var(--y, 0)); }
-  #kit .desk { display: none; }
+  /* Alt köşeler parmakların: iki pano küçülüp üst ortaya geçer. Eşyaların ve atılmanın tuşu zaten ekranda */
+  body { --ke: 12px; }
+  [data-mode=pvp] #kit:not([hidden]) { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 2; display: flex; gap: 6px; }
+  #kit .slab { position: relative; inset: auto; align-content: center; gap: .45em; padding: .5em .8em .55em 1.1em; --cut: none; }
+  #kit .vitals { width: 11em; }
+  #kit .arms { width: 13em; padding: .5em 1.1em .55em .8em; }
+  #kit :is(.slots, .dash, .art, .life span) { display: none; }
+  #kit .gun { grid-template-rows: auto; align-items: center; }
+  #kit .gun .name { padding: 0; white-space: normal; }
+  #kit :is(b, .count b) { font-size: 2em; }
+  #kit .row { grid-template-columns: 2.2em minmax(0, 1fr) 1.6em; }
+  #kit .hp { height: .7em; }
 }
 @media (pointer: fine) { #tools, #aim { display: none; } }
 @media (pointer: coarse) and (orientation: landscape) {
@@ -299,6 +353,7 @@ input::placeholder { color: #6d7b79; opacity: 1; }
   [data-mode=pvp] #aim { flex: 0 0 30%; pointer-events: auto; }
   [data-mode=pvp] #tools { pointer-events: auto; }
   #toasts { bottom: auto; top: 10px; left: 158px; right: 198px; max-width: none; justify-items: center; }
+  [data-mode=pvp] #toasts { top: 72px; }
   .toast:not(:last-child) { display: none; }
 }
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
@@ -366,13 +421,6 @@ input::placeholder { color: #6d7b79; opacity: 1; }
   .toast:not(:last-child) { display: none; }
   [data-mode=pvp] #kit:not([hidden]) { position: static; transform: none; grid-area: kit; justify-self: center; max-width: 100%; }
   [data-mode=pvp] #hud { grid: "bar" auto "scores" auto "stage" minmax(0, 1fr) "laws" auto "kit" auto "touch" auto / minmax(0, 1fr); }
-  #kit > div { padding: 2px 9px 4px; }
-  #kit span { font-size: 13px; }
-  #kit b { font-size: 19px; }
-  #kit .life { min-width: 52px; }
-  #kit .gun { min-width: 92px; }
-  #kit .silhouette { display: none; }
-  #kit .nade { display: none; } /* tuşları zaten görünür */
   #bar { margin: 0 -12px; }
   #scores, #bets { margin: 0 -12px; padding-inline: 12px !important; }
   [data-mode=pvp] #scores { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; margin: 0 -12px; padding: 0 12px 4px; }
@@ -387,13 +435,6 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 
 /* Yan tutulan telefon: alt kenar parmaklara kalır */
 @media (pointer: coarse) and (max-height: 500px) {
-  [data-mode=pvp] #kit:not([hidden]) { top: 8px; bottom: auto; }
-  #kit > div { padding: 1px 9px 4px; }
-  #kit span { font-size: 13px; }
-  #kit b { font-size: 18px; }
-  #kit .life { min-width: 50px; }
-  #kit .gun { min-width: 88px; }
-  #kit .nade { display: none; }
   [data-mode=pvp] #scores h3 { font-size: 17px; margin-top: 2px; }
   [data-mode=pvp] #scores h3 strong { font-size: 19px !important; }
   [data-mode=pvp] #scores li { min-height: 21px; font-size: 15px; }

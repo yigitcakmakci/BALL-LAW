@@ -5,6 +5,7 @@ import { LOOKS } from './night.js';
 import { dice, ware } from './art/lobby.js';
 import { ARMOR, GEAR, GUNS, MONEY, NADES, TEAMS, WIN_ROUNDS, ZONE_END, ZONE_START } from './pvp.js';
 import { BattleView } from './battle-render.js';
+import { LOW, createKit } from './kit.js';
 import { Pilot, battleInput } from './pilot.js';
 import { dot, h } from './dom.js';
 import { chooserOf } from './evening.js';
@@ -12,7 +13,6 @@ import { play, playAt } from './sound.js';
 import { Marks } from './marks.js';
 
 const $ = (id) => document.getElementById(id);
-const LOW = 35; // can bunun altındayken uyarır
 const HOW = { frag: 'el bombası', law: 'yasa bombası', dash: 'çarparak', zone: 'mürekkepte kaldı' };
 const LIVE = ['playing', 'roundEnd'];
 // Mağazadaki çubuklar: hasar, hız, menzil. En güçlü silah çubuğu doldurur
@@ -123,22 +123,12 @@ export function createPvp(app) {
 
   // --- can, mermi ve eşyalar ---------------------------------------------------------
 
-  let shownKit = '';
+  const kit = createKit($('kit'), $('laws')), nadeKeys = NADES.map((k) => document.querySelector(`#touch [data-nade="${k}"]`));
   function renderKit() {
-    const { me } = pilot, box = $('kit'), room = app.room();
-    box.hidden = !me || !['playing', 'countdown', 'roundEnd'].includes(room.phase);
-    if (box.hidden) { shownKit = ''; return; }
-    const id = me.guns[me.slot], gun = GUNS[id], bits = NADES.map((k, i) => !!(me.nades & (1 << i)));
-    const key = [me.hp, me.armor, id, me.ammo[me.slot], me.reload > 0, me.jam > 0, bits, room.pvp.money].join();
-    if (key === shownKit) return;
-    shownKit = key;
-    box.replaceChildren(
-      h('div', { class: `life${me.hp <= LOW ? ' low' : ''}`, style: { '--f': Math.min(1, me.hp / me.maxHp) } }, h('span', {}, 'Can'), h('b', {}, String(me.hp))),
-      h('div', { class: 'life', style: { '--f': me.armor / ARMOR } }, h('span', {}, 'Zırh'), h('b', {}, String(me.armor))),
-      h('div', { class: 'gun' }, ware(id), h('span', {}, gun.name), h('b', {}, me.jam > 0 ? 'tutukluk' : me.reload > 0 ? 'doluyor' : `${me.ammo[me.slot]} / ${gun.mag}`)),
-      ...NADES.map((k, i) => bits[i] && h('div', { class: 'nade' }, ware(k), h('span', { class: 'desk' }, `Tuş ${i + 3}`), h('b', {}, GEAR[k].name))).filter(Boolean),
-      h('div', { class: 'cash' }, h('span', {}, 'Para'), h('b', {}, `${room.pvp.money}₺`)));
-    for (const [i, k] of NADES.entries()) document.querySelector(`#touch [data-nade="${k}"]`).hidden = !bits[i];
+    const { me } = pilot, room = app.room();
+    if (!me || !['playing', 'countdown', 'roundEnd'].includes(room.phase)) return kit.hide();
+    kit.show(me, room.pvp.money);
+    nadeKeys.forEach((el, i) => { el.hidden = !(me.nades & (1 << i)); });
   }
 
   // --- ekranlar --------------------------------------------------------------------------
@@ -213,7 +203,7 @@ export function createPvp(app) {
       view.draw(now, dt, { room, meId: app.me()?.id, pilot, pointer: input.state.pointer ?? (matchMedia('(pointer: coarse)').matches ? null : { x: innerWidth / 2 + 100, y: innerHeight / 2 }) });
       if (LIVE.includes(room.phase) || room.phase === 'countdown') {
         const { x, y, s } = view.view, b = view.box;
-        if (!(pilot.me?.flash > 25)) marks.draw(view.ctx, now, { s, ox: x + view.cam.x, oy: y + view.cam.y, k: view.dpr, box: { left: b.left, top: b.top, right: b.left + b.width, bottom: b.top + b.height - 80 }, life: MARK.pvp, who: app.face });
+        if (!(pilot.me?.flash > 25)) marks.draw(view.ctx, now, { s, ox: x + view.cam.x, oy: y + view.cam.y, k: view.dpr, box: { left: b.left, top: b.top, right: b.left + b.width, bottom: b.top + b.height, floor: (px) => kit.floor(px, b.top + b.height) }, life: MARK.pvp, who: app.face });
       } else marks.clear();
       renderKit();
       alarms(now);
