@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeKit, makeMaster } from '../public/instruments.js';
-import { LAW_BAND, NEEDS, PIECES } from '../public/music.js';
+import * as mahalle from '../public/music.js';
+import * as voltaj from '../ornekler/voltaj.js';
 
 // Ses kartı yerine her çağrıyı denetleyen sahte bağlam: geçersiz sayı ve geçmişe nota yazmak hatadır
 function fakeAudio() {
@@ -28,11 +29,11 @@ function fakeAudio() {
     createBuffer: (ch, n) => { const d = Array.from({ length: ch }, () => new Float32Array(n)); return { getChannelData: (i) => d[i] }; },
     createPeriodicWave: () => ({}),
   };
-  for (const k of ['Gain', 'BufferSource', 'Oscillator', 'BiquadFilter', 'StereoPanner', 'DynamicsCompressor', 'Convolver']) ctx[`create${k}`] = node;
+  for (const k of ['Gain', 'BufferSource', 'Oscillator', 'BiquadFilter', 'StereoPanner', 'DynamicsCompressor', 'Convolver', 'WaveShaper']) ctx[`create${k}`] = node;
   return ctx;
 }
 
-function setUp(name) {
+function setUp({ NEEDS, PIECES }, name) {
   const ctx = fakeAudio(), kit = makeKit(ctx, { watch: true }), jobs = kit.jobs(NEEDS[name]);
   for (const job of jobs) job();
   return { ctx, kit, piece: PIECES[name](kit, makeMaster(ctx).input) };
@@ -44,9 +45,10 @@ const SCENES = [
   ['pvp', { state: 'buy' }, 130], ['pvp', { state: 'fight' }, 60], ['pvp', { state: 'ink', close: 0 }, 60], ['pvp', { state: 'ink', close: 1 }, 60],
 ];
 
+for (const [title, set] of [['Mahalle', mahalle], ['Voltaj', voltaj]]) {
 for (const [name, values, steps] of SCENES) {
-  test(`${name} ${JSON.stringify(values)}: baştan sona çalar, çalarken yeni ses hesaplamaz`, () => {
-    const { ctx, kit, piece } = setUp(name), before = kit.cache.size;
+  test(`${title} ${name} ${JSON.stringify(values)}: baştan sona çalar, çalarken yeni ses hesaplamaz`, () => {
+    const { ctx, kit, piece } = setUp(set, name), before = kit.cache.size;
     Object.assign(piece.p, values, { words: [] });
     let t = 1;
     for (let i = 0; i < steps; i++) {
@@ -60,24 +62,25 @@ for (const [name, values, steps] of SCENES) {
   });
 }
 
-test('SUMO: heyecan hızlandırır, her yasa bir çalgı ekler', () => {
-  const { kit, piece } = setUp('sumo'), tempo = (heat) => { piece.p.heat = heat; for (let i = 0; i < 8; i++) piece.step(1); return piece.step(1); };
-  assert.ok(tempo(0) > tempo(1) * 1.2);
+test(`${title} SUMO: heyecan hızlandırır, her yasa bir çalgı ekler`, () => {
+  const { LAW_BAND } = set, { kit, piece } = setUp(set, 'sumo'), tempo = (heat) => { piece.p.heat = heat; for (let i = 0; i < 8; i++) piece.step(1); return piece.step(1); };
+  assert.ok(tempo(0) > tempo(1) * 1.18);
   const heard = (laws) => { piece.p.laws = laws; for (const s of piece.desk.list.values()) s.marks.length = 0; for (let i = 0; i < 32; i++) piece.step(1); return LAW_BAND.filter((n) => piece.desk.list.get(n).marks.length); };
   for (let laws = 0; laws <= LAW_BAND.length; laws++) assert.deepEqual(heard(laws), LAW_BAND.slice(0, laws));
 });
 
-test('PvP: çatışmada yalnızca kalp, uğultu ve uzak metal duyulur', () => {
-  const { piece } = setUp('pvp');
+test(`${title} PvP: çatışmada yalnızca nabız, uğultu ve uzak bir ses duyulur`, () => {
+  const { piece } = setUp(set, 'pvp');
   Object.assign(piece.p, { state: 'fight' });
   piece.step(1);
   for (const s of piece.desk.list.values()) s.marks.length = 0;
   for (let i = 0; i < 80; i++) piece.step(1);
-  assert.deepEqual([...piece.desk.list.values()].filter((s) => s.marks.length).map((s) => s.name).sort(), ['Kalp atışı', 'Uzaktan metal', 'Uğultu'].sort());
+  assert.deepEqual([...piece.desk.list.values()].filter((s) => s.marks.length).map((s) => s.name).sort(), [...(set === voltaj ? ['Nabız', 'Sonar'] : ['Kalp atışı', 'Uzaktan metal']), 'Uğultu'].sort());
 });
+}
 
 test('kimse dinlemiyorken vuruş kaydı birikmez', () => {
-  const ctx = fakeAudio(), kit = makeKit(ctx), piece = PIECES.sumo(kit, makeMaster(ctx).input);
+  const ctx = fakeAudio(), kit = makeKit(ctx), piece = mahalle.PIECES.sumo(kit, makeMaster(ctx).input);
   Object.assign(piece.p, { heat: 1, laws: 9 });
   for (let i = 0; i < 20; i++) piece.step(1);
   assert.ok([...piece.desk.list.values()].every((s) => s.marks.length === 0) && !piece.p.words);

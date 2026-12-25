@@ -27,8 +27,29 @@
   #words { display: flex; gap: .24em; font-weight: 800; font-size: clamp(30px, 5.2vw, 64px); line-height: .95; }
   #words span { display: inline-block; transition: transform .28s cubic-bezier(.3, 0, .4, 1), color .28s; }
   #words .gap { margin-right: .22em; }
-  #words .now { transform: translateY(calc(var(--up) * -1px)); color: #f8dc6b; transition-duration: .05s; }
-  #volume { justify-self: end; display: grid; grid-template-columns: auto 150px; gap: 10px; align-items: center; --hot: #f8dc6b; }
+  #words .now { transform: translateY(calc(var(--up) * -1px)); color: var(--glow); transition-duration: .05s; }
+  .volume { display: grid; grid-template-columns: auto 150px; gap: 10px; align-items: center; --hot: var(--glow); }
+  header .volume { justify-self: end; }
+  header { --glow: #f8dc6b; transition: background .3s; }
+  [data-set=voltaj] header, [data-set=voltaj] .panel { --glow: #ff8a3d; background: #1b1722; }
+  header > div:first-child { display: grid; gap: 6px; justify-items: start; }
+  .sets { display: inline-flex; border: 2px solid currentColor; border-radius: 10px; overflow: hidden; }
+  .sets button { min-height: 40px; border: 0; border-radius: 0; background: none; color: inherit; font-weight: 800; }
+  .sets button:hover { background: rgb(255 255 255 / .12); }
+  .sets [aria-pressed=true], .sets [aria-pressed=true]:hover { background: var(--glow); color: #1c2430; }
+  .sets button:focus-visible { outline-offset: -5px; }
+
+  /* Oyunun ana menüsüne gelecek müzik ayarı: buradaki de çalışır */
+  .panel { --glow: #f8dc6b; display: grid; grid-template-columns: auto auto; gap: 12px 28px; align-items: center; justify-content: start; justify-self: start; padding: 16px 20px; border-radius: 10px; background: #0f4135; color: #f3f6f5; transition: background .3s; }
+  .panel > .volume { display: contents; }
+  .panel .sets button { flex: 1; }
+  .panel input[type=range] { width: 210px; accent-color: var(--glow); }
+  .switch { position: relative; width: 64px; min-height: 34px; padding: 0; border: 2px solid currentColor; border-radius: 17px; background: none; }
+  .switch::after { content: ""; position: absolute; top: 4px; left: 5px; width: 22px; height: 22px; border-radius: 50%; background: currentColor; transition: transform .15s; }
+  .switch[aria-checked=true] { background: var(--glow); border-color: var(--glow); }
+  .switch[aria-checked=true]::after { transform: translateX(28px); background: #1c2430; }
+  .panel[data-off] > .volume, .panel[data-off] > .dim { opacity: .5; }
+  .note { margin-bottom: 7px; }
 
   section { padding: 34px 28px 38px; color: var(--text); }
   .inner { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 290px 1fr; gap: 14px 44px; align-items: start; }
@@ -60,7 +81,9 @@
   @media (max-width: 860px) {
     header { grid-template-columns: 1fr auto; padding: 40px 16px 10px; gap: 8px 16px; }
     #words { grid-column: 1 / -1; grid-row: 1; }
-    #volume { grid-template-columns: auto 100px; }
+    .volume { grid-template-columns: auto 90px; }
+    .panel { gap: 10px 16px; }
+    .panel input[type=range] { width: 170px; }
     section { padding: 26px 16px 30px; }
     .inner { grid-template-columns: minmax(0, 1fr); }
     .dial { grid-template-columns: 1fr auto; gap: 2px 12px; }
@@ -71,14 +94,20 @@
 </head>
 <body>
 <header>
-  <h1>Müzik örnekleri</h1>
+  <div><h1>Müzik örnekleri</h1><div class="sets" role="group" aria-label="Müzik seti"><button value="mahalle">Mahalle</button><button value="voltaj">Voltaj</button></div></div>
   <div id="words" aria-hidden="true"><span>KAY</span><span>BE</span><span class="gap">DEN</span><span>KU</span><span class="gap">RAL</span><span>KO</span><span>YAR</span></div>
-  <label id="volume">Ses <input type="range" min="0" max="100" value="70"></label>
+  <label class="volume">Ses <input type="range" min="0" max="100" value="70"></label>
 </header>
 
 <section id="menu"><div class="inner">
   <div class="left"><h2>Ana menü</h2><button class="play">Çal</button></div>
   <div class="right">
+    <div><p class="note">Oyunun menüsündeki müzik ayarı böyle olacak, deneyebilirsin</p>
+    <div class="panel" role="group" aria-label="Müzik ayarı">
+      <span id="onLabel">Müzik</span><button class="switch" role="switch" aria-checked="true" aria-labelledby="onLabel"></button>
+      <label class="volume"><span>Ses düzeyi</span><input type="range" min="0" max="100" value="70"></label>
+      <span class="dim">Müzik seti</span><div class="sets dim" role="group" aria-label="Müzik seti"><button value="mahalle">Mahalle</button><button value="voltaj">Voltaj</button></div>
+    </div></div>
     <div class="band"><p>Çalgılar: istemediğine dokun, sussun</p><ul></ul></div>
   </div>
 </div></section>

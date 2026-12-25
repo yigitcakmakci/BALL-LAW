@@ -107,7 +107,7 @@ PvP Arena:
 - `public/stamps.js`: kamera yaklaşırken yavaşlatmasın diye resim olarak hazır tutulan yazılar
 - `public/instruments.js`, `public/music.js`: çalgılar ve besteler; hepsi kodla üretilir, ses dosyası yoktur
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik düğmesi
-- `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`python -m http.server 3140` ile açılır, oyunun kodunu kullanır)
+- `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`python -m http.server 3140` ile açılır). Oyundaki Mahalle seti ile henüz oyuna eklenmemiş Voltaj seti (`ornekler/voltaj.js`) burada karşılaştırılır
 
 Testler: `npm test`
 

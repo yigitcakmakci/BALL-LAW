@@ -1,12 +1,15 @@
 // Dinleme sayfası: parçayı çalar, düğmeleri bağlar, çalan çalgıyı ve heceyi ışıklandırır.
-// Oyunun kendi müzik kodunu kullanır; burada duyulan her değişiklik oyunda da geçerlidir.
+// Mahalle seti oyunun kendi müzik kodudur, Voltaj seti henüz yalnızca burada çalar.
 import { context, onLoud, play as effect, playAt, unlock } from '../public/sound.js';
 import { makeKit, makeMaster } from '../public/instruments.js';
-import { LAW_BAND, NEEDS, PIECES } from '../public/music.js';
+import * as mahalle from '../public/music.js';
+import * as voltaj from './voltaj.js';
 
 const $ = (id) => document.getElementById(id);
 const state = { menu: {}, sumo: { heat: 0.2, laws: 0 }, pvp: { state: 'buy', close: 0.5 } };
+const SETS = { mahalle, voltaj }, volumes = [...document.querySelectorAll('.volume input')], toggle = document.querySelector('.switch');
 const muted = new Set();
+let pick = 'voltaj', silent = false; // silent: menü panelinden kapatıldı
 let ctx = null, kit = null, master = null, now = null; // now: { name, piece, next }
 
 async function open() {
@@ -19,7 +22,7 @@ async function open() {
   onLoud(master.duck);
   setVolume();
 }
-const setVolume = () => { if (master) master.gain.gain.setTargetAtTime((document.querySelector('#volume input').value / 70) ** 2 * 0.8, ctx.currentTime, 0.03); };
+const setVolume = () => { if (master) master.gain.gain.setTargetAtTime((volumes[0].value / 70) ** 2 * 0.8, ctx.currentTime, 0.03); };
 
 function stop() {
   if (!now) return;
@@ -34,11 +37,13 @@ function stop() {
 async function start(name) {
   await open();
   stop();
+  silent = false;
+  const { NEEDS, PIECES } = SETS[pick];
   for (const job of kit.jobs(NEEDS[name])) job();
   const piece = PIECES[name](kit, master.input);
   Object.assign(piece.p, state[name], { words: [] });
   now = { name, piece, next: ctx.currentTime + 0.12 };
-  for (const s of piece.desk.list.values()) if (muted.has(`${name}/${s.name}`)) s.mute(true);
+  for (const s of piece.desk.list.values()) if (muted.has(`${pick}/${name}/${s.name}`)) s.mute(true);
   pump();
   paint();
 }
@@ -63,9 +68,21 @@ for (const s of document.querySelectorAll('section')) {
   s.querySelector('.play').onclick = () => (now?.name === s.id ? stop() : start(s.id));
   for (const group of s.querySelectorAll('[data-param]')) group.onclick = (e) => { if (e.target.value) { set(s.id, group.dataset.param, e.target.value); if (now?.name !== s.id) start(s.id); } };
 }
-document.querySelector('#volume input').oninput = setVolume;
-$('heat').oninput = () => { simulate(false); set('sumo', 'heat', $('heat').value / 100); };
-$('laws').oninput = () => { simulate(false); set('sumo', 'laws', Number($('laws').value)); };
+for (const v of volumes) v.oninput = () => { for (const x of volumes) x.value = v.value; setVolume(); };
+toggle.onclick = () => { silent = !silent; if (silent) { stop(); paint(); } else start('menu'); };
+// Set değişince çalan bölüm yeni setle baştan başlar, heyecan ve yasalar aynı kalır
+for (const group of document.querySelectorAll('.sets')) group.onclick = async (e) => {
+  if (!e.target.value || e.target.value === pick) return;
+  pick = e.target.value;
+  const name = now?.name, playing = match;
+  if (!name) return paint();
+  match = null; // yarıda kalan maç yeni sette sürsün
+  await start(name);
+  match = playing;
+  paint();
+};
+// Elle ayar yapılınca maç denemesi durur
+for (const [key, by] of [['heat', 100], ['laws', 1]]) $(key).oninput = (e) => { const v = e.target.value / by; simulate(false); set('sumo', key, v); };
 $('close').oninput = () => set('pvp', 'close', $('close').value / 100);
 
 // Maç gibi: çarpışmalar ve yasalar oyunda ölçülen sıklıkta gelir
@@ -75,8 +92,7 @@ async function simulate(on) {
   if (on && now?.name !== 'sumo') await start('sumo');
   match = on ? { left: 19 } : null;
   if (on) { set('sumo', 'heat', 0.1); set('sumo', 'laws', 0); }
-  $('match').setAttribute('aria-pressed', String(!!match));
-  $('match').textContent = match ? 'Maçı durdur' : 'Maç gibi oynat';
+  paint();
 }
 $('match').onclick = () => simulate(!match);
 function advance(dt) {
@@ -99,24 +115,30 @@ function dials() {
   const { heat, laws } = state.sumo;
   $('heat').value = Math.round(heat * 100); $('laws').value = laws;
   $('heatText').textContent = heat > 0.85 ? 'çılgınca' : heat > 0.55 ? 'coşkulu' : heat > 0.25 ? 'ısınıyor' : 'sakin';
-  $('lawsText').textContent = laws ? `${laws}, son katılan: ${LAW_BAND[laws - 1]}` : 'yasa yok';
+  $('lawsText').textContent = laws ? `${laws}, son katılan: ${SETS[pick].LAW_BAND[laws - 1]}` : 'yasa yok';
   $('closeText').textContent = `%${Math.round(state.pvp.close * 100)}`;
 }
 
 const shown = {}; // her bölümün masası; çalmıyorken adları göstermek için
 function paint() {
   dials();
+  document.body.dataset.set = pick;
+  for (const b of document.querySelectorAll('.sets button')) b.setAttribute('aria-pressed', String(b.value === pick));
+  toggle.setAttribute('aria-checked', String(!silent));
+  document.querySelector('.panel').toggleAttribute('data-off', silent);
+  $('match').setAttribute('aria-pressed', String(!!match));
+  $('match').textContent = match ? 'Maçı durdur' : 'Maç gibi oynat';
   for (const s of document.querySelectorAll('section')) {
     const on = now?.name === s.id;
     s.querySelector('.play').textContent = on ? 'Durdur' : 'Çal';
     for (const group of s.querySelectorAll('[data-param]')) for (const b of group.children) b.setAttribute('aria-pressed', String(state[s.id][group.dataset.param] === b.value));
-    const names = on ? now.piece.strips().map((x) => x.name) : [], key = names.join();
+    const names = on ? now.piece.strips().map((x) => x.name) : [], key = on ? pick + names.join() : '';
     const list = s.querySelector('.band ul');
     s.querySelector('.band').style.visibility = on ? '' : 'hidden';
     if (shown[s.id] === key) continue;
     shown[s.id] = key;
     list.replaceChildren(...names.map((name) => {
-      const li = document.createElement('li'), b = document.createElement('button'), id = `${s.id}/${name}`;
+      const li = document.createElement('li'), b = document.createElement('button'), id = `${pick}/${s.id}/${name}`;
       b.textContent = name; b.dataset.name = name;
       b.setAttribute('aria-pressed', String(muted.has(id)));
       b.onclick = () => { const off = !muted.has(id); muted[off ? 'add' : 'delete'](id); b.setAttribute('aria-pressed', String(off)); now?.piece.desk.list.get(name).mute(off); };

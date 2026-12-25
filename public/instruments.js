@@ -11,16 +11,19 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
   // --- örnek üretimi ---------------------------------------------------------------
 
   // Bir kez hesaplanır, sonra bellekten çalınır. En yüksek noktası 1'e eşitlenir.
-  function sample(key, seconds, fill) {
+  // sides 2 ise iki kulak ayrı ayrı üretilir: aynı yeri iki kez çalmış gibi geniş duyulur.
+  function sample(key, seconds, fill, sides = 1) {
     let b = cache.get(key);
     if (b) return b;
-    b = ctx.createBuffer(1, floor(seconds * SR), SR);
-    const d = b.getChannelData(0), end = min(d.length, floor(SR * 0.006));
-    fill(d);
-    let top = 1e-9;
-    for (let i = 0; i < d.length; i++) top = max(top, abs(d[i]));
-    for (let i = 0; i < d.length; i++) d[i] /= top;
-    for (let i = 0; i < end; i++) d[d.length - 1 - i] *= i / end; // sonu çıtlamasın
+    b = ctx.createBuffer(sides, floor(seconds * SR), SR);
+    for (let ch = 0; ch < sides; ch++) {
+      const d = b.getChannelData(ch), end = min(d.length, floor(SR * 0.006));
+      fill(d);
+      let top = 1e-9;
+      for (let i = 0; i < d.length; i++) top = max(top, abs(d[i]));
+      for (let i = 0; i < d.length; i++) d[i] /= top;
+      for (let i = 0; i < end; i++) d[d.length - 1 - i] *= i / end; // sonu çıtlamasın
+    }
     cache.set(key, b);
     return b;
   }
@@ -80,6 +83,7 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
     const f = list.map(([hzs, q, a]) => [biquad('bp', hzs, q), a]);
     for (let i = 0; i < d.length; i++) { let y = d[i]; for (const [b, a] of f) y += b(d[i]) * a; d[i] = y; }
   }
+  const crush = (d, k) => { for (let i = 0; i < d.length; i++) d[i] = tanh(d[i] * k); };
   const fadeBy = (d, tau) => { for (let i = 0; i < d.length; i++) d[i] *= exp(-i / (tau * SR)); };
 
   // --- vurmalılar ------------------------------------------------------------------
@@ -123,18 +127,41 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
       for (let i = 0; i < d.length; i++) d[i] = f1(raw[i]) * 1.2 + f2(raw[i]) * 0.8 + f3(raw[i]) * 0.4;
     }],
   };
+  // Voltaj seti: elektronik davullar ve metal
+  Object.assign(HITS, {
+    kick: [0.5, (d) => { skin(d, 210, 47, 0.02, 1, 0.13); hiss(d, 0.7, 0.003, ['hp', 2200]); crush(d, 2.4); }],
+    snare: [0.4, (d) => { ring(d, [[186, 1, 0.055], [331, 0.6, 0.035]]); hiss(d, 1.5, 0.055, ['hp', 1700]); hiss(d, 1.1, 0.012, ['bp', 2600, 0.7]); crush(d, 1.9); }],
+    ghost: [0.2, (d) => { ring(d, [[196, 0.6, 0.03]]); hiss(d, 1, 0.022, ['bp', 2300, 0.6]); }],
+    hat: [0.12, (d) => { ring(d, [[6120, 0.3, 0.012], [7830, 0.35, 0.012], [9410, 0.3, 0.01], [11080, 0.25, 0.009]]); hiss(d, 1, 0.014, ['hp', 7600]); }],
+    hatOpen: [0.5, (d) => { ring(d, [[6120, 0.22, 0.09], [7830, 0.25, 0.08], [9410, 0.2, 0.08]]); hiss(d, 1, 0.085, ['hp', 7000]); }, 2],
+    crash: [2.2, (d) => { ring(d, [[3170, 0.16, 0.4], [4390, 0.16, 0.36], [5710, 0.15, 0.3], [7290, 0.14, 0.26]]); hiss(d, 1, 0.42, ['hp', 3600]); hiss(d, 0.8, 0.04, ['bp', 2600, 0.5]); }, 2],
+    tom: [0.7, (d) => { skin(d, 190, 88, 0.035, 1, 0.16); ring(d, [[141, 0.35, 0.09]]); hiss(d, 0.5, 0.008, ['lp', 2600]); crush(d, 1.7); }],
+    anvil: [0.9, (d) => { ring(d, [[523, 0.8, 0.13], [1187, 0.8, 0.16], [1811, 0.6, 0.12], [2743, 0.5, 0.09], [4379, 0.35, 0.05]]); hiss(d, 1.1, 0.01, ['hp', 1500]); crush(d, 1.6); }],
+    drop: [1.8, (d) => { skin(d, 120, 33, 0.22, 1, 0.42); hiss(d, 0.5, 0.03, ['lp', 700]); crush(d, 2); }],
+    thump: [0.5, (d) => { skin(d, 96, 44, 0.035, 1, 0.09); crush(d, 1.8); const soft = biquad('lp', 240); for (let i = 0; i < d.length; i++) d[i] = soft(d[i]); }],
+    sonar: [1.8, (d) => { ring(d, [[1174, 1, 0.3], [1181, 0.7, 0.26], [2352, 0.15, 0.1]]); for (let i = 0; i < d.length; i++) d[i] *= min(1, i / (SR * 0.01)); }],
+  });
   // Daktilo tuşu: altı ayrı vuruş, makineli tüfek gibi duyulmasın
   for (let k = 0; k < 6; k++) HITS[`key${k}`] = [0.1, (d) => { const j = 0.93 + k * 0.028; ring(d, [[1780 * j, 0.6, 0.009], [3260 * j, 0.6, 0.007], [5400 * j, 0.35, 0.004], [235, 0.8, 0.012]], 0.004); hiss(d, 0.4, 0.0015, ['hp', 3500]); hiss(d, 1.2, 0.005, ['bp', 3000 * j, 0.9], 0.004); }];
   const hitBuffer = (name) => sample(name, ...HITS[name]);
 
+  function amp(d, drive, top) {
+    let peak = 1e-9;
+    const low = biquad('hp', 95), cab = [biquad('lp', top, 0.9), biquad('lp', top * 1.15), biquad('bp', 1500, 0.7)];
+    for (let i = 0; i < d.length; i++) peak = max(peak, abs(d[i]));
+    for (let i = 0; i < d.length; i++) { const x = tanh((low(d[i]) / peak) * drive), y = cab[1](cab[0](x)); d[i] = y + cab[2](y) * 0.6; }
+  }
   const PLUCKS = {
     pizz: [0.7, (d, f) => { string(d, f, { ring: 0.7, bright: 0.5, pick: 0.17 }); body(d, [[290, 2, 0.9], [470, 2, 0.6]]); fadeBy(d, 0.16); }],
     bas: [1.1, (d, f) => { string(d, f, { ring: 1.4, bright: 0.45, pick: 0.2 }); body(d, [[110, 1.4, 0.8], [210, 2, 0.5]]); fadeBy(d, 0.32); }],
     saz: [1.5, (d, f) => { string(d, f * 1.0012, { ring: 1.5, bright: 0.86, pick: 0.09 }); string(d, f * 0.9988, { ring: 1.5, bright: 0.86, pick: 0.09, at: 0.004, a: 0.8 }); string(d, f / 2, { ring: 1.2, bright: 0.8, pick: 0.09, at: 0.007, a: 0.3 }); body(d, [[380, 2, 0.6], [920, 2, 0.4]]); hiss(d, 0.25, 0.003, ['hp', 2500]); fadeBy(d, 0.55); }],
     kanun: [1.7, (d, f) => { for (const [k, at] of [[1.0008, 0], [0.9992, 0.002], [1.0002, 0.004]]) string(d, f * k, { ring: 1.7, bright: 0.93, pick: 0.21, at }); fadeBy(d, 0.6); }],
+    // Elektro gitar: kök, beşli ve sekizli birlikte bozulur, sonra hoparlör kabini süzer. chug: avuçla susturulmuş
+    chug: [0.32, (d, f) => { for (const [k, a] of [[1, 1], [1.4983, 0.8]]) string(d, f * k * (0.998 + random() * 0.004), { ring: 0.5, bright: 0.55, pick: 0.12, a }); fadeBy(d, 0.07); amp(d, 9, 3400); fadeBy(d, 0.12); }, 2],
+    power: [1.7, (d, f) => { for (const [k, a] of [[1, 1], [1.4983, 0.85], [2, 0.6]]) string(d, f * k * (0.998 + random() * 0.004), { ring: 3.2, bright: 0.82, pick: 0.14, a, at: random() * 0.008 }); amp(d, 14, 4300); fadeBy(d, 0.9); }, 2],
     metal: [1.3, (d, f) => { ring(d, [[f, 1, 0.42], [f * 2.76, 0.4, 0.13], [f * 5.4, 0.18, 0.05]]); hiss(d, 0.12, 0.002, ['hp', 3000]); }],
   };
-  const pluckBuffer = (name, m) => sample(`${name}${m}`, PLUCKS[name][0], (d) => PLUCKS[name][1](d, hz(m)));
+  const pluckBuffer = (name, m) => sample(`${name}${m}`, PLUCKS[name][0], (d) => PLUCKS[name][1](d, hz(m)), PLUCKS[name][2]);
 
   // --- kanallar --------------------------------------------------------------------
 
@@ -157,14 +184,23 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
   // Bir parçanın çalgı masası: her çalgının sesi, yönü, yankısı ve susturma düğmesi ayrı
   function desk(target, room) {
     // trim: parçanın genel düzeyi, out: durdururken kısılan uç
-    const trim = gain(1), out = gain(1), echo = ctx.createConvolver(), back = gain(room.wet), list = new Map();
+    const trim = gain(1), out = gain(1), dive = gain(1), echo = ctx.createConvolver(), back = gain(room.wet), list = new Map();
     echo.buffer = roomBuffer(room);
     echo.connect(back).connect(trim);
     trim.connect(out).connect(target);
-    const strip = (name, vol, { pan = 0, send = 0.2 } = {}) => {
+    dive.connect(trim);
+    // drive: çalgıyı bozar (distortion). pump: davulun her vuruşunda bir an çekilir
+    const strip = (name, vol, { pan = 0, send = 0.2, drive = 0, tone = 5200, pump = false } = {}) => {
       const input = gain(1), side = ctx.createStereoPanner(), level = gain(vol), aux = gain(send);
       side.pan.value = pan;
-      input.connect(level).connect(side).connect(trim);
+      let from = input;
+      if (drive) {
+        const shaper = ctx.createWaveShaper(), lp = ctx.createBiquadFilter();
+        shaper.curve = Float32Array.from({ length: 1025 }, (_, i) => tanh((i / 512 - 1) * drive) / tanh(drive));
+        shaper.oversample = '2x'; lp.type = 'lowpass'; lp.frequency.value = tone;
+        from = input.connect(shaper).connect(lp);
+      }
+      from.connect(level).connect(side).connect(pump ? dive : trim);
       level.connect(aux).connect(echo);
       const s = { name, input, level, vol, on: true, marks: [], mark: (t) => { if (watch) s.marks.push(t); } };
       s.mute = (off) => { s.on = !off; input.gain.setTargetAtTime(off ? 0 : 1, ctx.currentTime, 0.02); };
@@ -173,7 +209,8 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
     };
     let set = false;
     const level = (v, t, tau) => { set ? trim.gain.setTargetAtTime(v, t, tau) : trim.gain.setValueAtTime(v, 0); set = true; }; // ilk notada gür başlamasın
-    return { out, level, strip, list };
+    const pump = (t, to = 0.35) => { dive.gain.setTargetAtTime(to, max(0, t), 0.004); dive.gain.setTargetAtTime(1, max(0, t) + 0.05, 0.07); };
+    return { out, level, strip, list, pump };
   }
 
   // --- çalma -----------------------------------------------------------------------
@@ -236,6 +273,36 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
     return total;
   }
 
+  // Elektronik ezgi; bir ölçünün bütün notaları tek sesle çalınır, işlemciyi yormaz. waves: [dalga, akort farkı (sent), oktav, güç]. Süzgeç her notada açılıp kapanır.
+  const SYNTHS = {
+    lead: { waves: [['sawtooth', -9, 0, 0.5], ['sawtooth', 9, 0, 0.5], ['square', 0, -1, 0.3]], cut: 1500, open: 4200, q: 1.1, decay: 0.2, vib: 13, glide: 0.01, attack: 0.004 },
+    bas: { waves: [['sawtooth', -6, 0, 0.5], ['sawtooth', 6, 0, 0.5], ['sine', 0, 0, 0.6]], cut: 260, open: 1500, q: 2.2, decay: 0.09, vib: 0, glide: 0.006, attack: 0.003 },
+    arp: { waves: [['square', -7, 0, 0.5], ['square', 7, 0, 0.5]], cut: 700, open: 2600, q: 0.8, decay: 0.05, vib: 0, glide: 0.002, attack: 0.002 },
+    asit: { waves: [['sawtooth', 0, 0, 0.8]], cut: 320, open: 2900, q: 11, decay: 0.1, vib: 0, glide: 0.028, attack: 0.003 },
+    motor: { waves: [['sawtooth', -11, 0, 0.5], ['sawtooth', 11, 0, 0.5], ['square', 0, -1, 0.35]], cut: 190, open: 700, q: 1.6, decay: 0.22, vib: 0, glide: 0.02, attack: 0.008 },
+  };
+  function synth(s, name, t, notes) {
+    const { waves, cut, open, q, decay, vib, glide, attack } = SYNTHS[name], env = gain(0), lp = ctx.createBiquadFilter(), start = max(0, t);
+    lp.type = 'lowpass'; lp.Q.value = q; lp.frequency.value = cut;
+    lp.connect(env).connect(s.input);
+    const oscs = waves.map(([type, cents, oct, a]) => { const o = ctx.createOscillator(), g = gain(a); o.type = type; o.detune.value = cents; o.connect(g).connect(lp); return [o, oct * 12]; });
+    let at = start, first = true;
+    for (const n of notes) {
+      if (n.m === null || n.m === undefined) { at += n.d; first = true; continue; }
+      const v = loose(n.v ?? 0.8), len = n.d * (n.cut ?? 0.9);
+      for (const [o, up] of oscs) { const f = hz(n.m + up); if (first) o.frequency.setValueAtTime(n.from ? hz(n.from + up) : f, at); o.frequency.setTargetAtTime(f, at, n.from ? 0.04 : glide); }
+      lp.frequency.setTargetAtTime(cut + open * v, at, 0.004);
+      lp.frequency.setTargetAtTime(cut + open * v * 0.25, at + 0.02, decay);
+      env.gain.setTargetAtTime(v, at, attack);
+      env.gain.setTargetAtTime(0, at + len - 0.01, 0.012);
+      if (vib && len > 0.3) for (let k = 0; k * 0.09 < len - 0.2; k++) for (const [i, [o]] of oscs.entries()) o.detune.setTargetAtTime(waves[i][1] + (k % 2 ? -vib : vib), at + 0.18 + k * 0.09, 0.03);
+      s.mark(at);
+      at += n.d;
+      first = (n.cut ?? 0.9) < 0.6;
+    }
+    for (const [o] of oscs) { o.start(start); o.stop(at + 0.12); }
+  }
+
   // Testere dişli sesler: akordeon, yaylı, korna, uğultu
   function saws(s, type, midis, t, d, v, { cut, to = cut, spread = 7, attack = 0.01, release = 0.05, q = 0.7 }) {
     const env = gain(0), lp = ctx.createBiquadFilter(), at = max(0, t);
@@ -274,7 +341,7 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
     ...plucks.flatMap(([name, list]) => list.map((m) => () => pluckBuffer(name, m))),
   ];
 
-  return { ctx, cache, desk, hit, pluck, reed, saws, swell, jobs };
+  return { ctx, cache, desk, hit, pluck, reed, synth, saws, swell, jobs };
 }
 
 // Çıkış: ani tepeleri yumuşatan sınırlayıcı

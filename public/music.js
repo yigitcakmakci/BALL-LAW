@@ -3,7 +3,7 @@
 const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const midi = (n) => { const [, l, a, o] = /^([A-G])(#|b)?(\d)$/.exec(n); return STEP[l] + (a === '#') - (a === 'b') + 12 * (Number(o) + 1); };
 // "A4 D5:2 -:4" -> sekizlik cinsinden notalar
-const line = (text) => text.split(' ').map((x) => { const [n, d = 1] = x.split(':'); return { m: n === '-' ? null : midi(n), d: Number(d) }; });
+export const line = (text) => text.split(' ').map((x) => { const [n, d = 1] = x.split(':'); return { m: n === '-' ? null : midi(n), d: Number(d) }; });
 
 // r: kök, f: beşli (bas için), t: akorun üç sesi
 const CHORDS = {
@@ -57,10 +57,10 @@ const nine = (notes) => notes.map((n, i) => (i === notes.length - 1 ? { ...n, d:
 const chance = (p) => Math.random() < p;
 
 // Dinleme sayfası p.words verirse, çalınan heceler oraya yazılır
-function sing7(p, notes, at) { p.words?.push(...notes.filter((n) => n.m !== null).map((n, k) => ({ t: at(n.at), k, m: n.m }))); }
+export function sing7(p, notes, at) { p.words?.push(...notes.filter((n) => n.m !== null).map((n, k) => ({ t: at(n.at), k, m: n.m }))); }
 
 // Notaların ölçü içindeki yerini de ekler
-function placed(notes) { let at = 0; return notes.map((n) => { const x = { ...n, at }; at += n.d; return x; }); }
+export function placed(notes) { let at = 0; return notes.map((n) => { const x = { ...n, at }; at += n.d; return x; }); }
 
 // Parçanın mekânı ve çalmadan önce hazırlanması gereken sesleri
 export const NEEDS = {
