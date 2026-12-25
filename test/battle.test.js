@@ -33,6 +33,15 @@ test('haritalar iki takım için eşittir ve doğuş yerleri birbirini görmez',
       assert.ok(isWall(map, c, r), `${id}: karşı köşede duvar yok`);
     }
     for (const a of map.spawns[0]) for (const b of map.spawns[1]) assert.ok(!clear(map, a.x, a.y, b.x, b.y), id);
+    // Kapalı kalan boşluk yok: botlar ve bombalar her hücreye ulaşabilir
+    const seen = new Set(), walk = [cellOf(map, map.spawns[0][0].x, map.spawns[0][0].y)];
+    while (walk.length) {
+      const [c, r] = walk.pop(), key = r * map.cols + c;
+      if (isWall(map, c, r) || seen.has(key)) continue;
+      seen.add(key); walk.push([c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]);
+    }
+    assert.equal(seen.size, map.wall.filter((w) => !w).length, `${id}: ulaşılamayan yer var`);
+    assert.equal(map.wall.length, map.cols * map.rows, `${id}: satırlar aynı uzunlukta değil`);
   }
 });
 

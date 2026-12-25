@@ -112,7 +112,10 @@ button.seat.free i { border-color: var(--istampa); }
 .chart-pick > * { width: 100%; }
 .chart-pick :is(canvas, svg) { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: calc(var(--round) * .6); }
 .many .chart-pick canvas { border-radius: 2px; }
-.charts:not(.many, .row) :is(canvas, svg) { aspect-ratio: 16 / 7; object-fit: contain; background: #0a0e14; }
+.charts.seven { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.charts.seven > :first-child { grid-column: span 2; }
+.seven :is(canvas, svg) { background: #0a0e14; }
+.seven svg { aspect-ratio: 33 / 9; }
 .chart-pick i { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; }
 .chart-pick[aria-pressed=true] { border-color: var(--istampa); box-shadow: inset 0 0 0 1px var(--istampa); font-weight: 800; }
 div.chart-pick { border-color: transparent; }
@@ -285,6 +288,8 @@ kbd { font: 800 16px/1 var(--yazi); min-width: 28px; padding: 6px 7px; text-alig
 /* --- maç sonu --- */
 .final { width: min(1120px, 100%); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 38px; }
 .final .col { gap: 16px; }
+.final .again { position: sticky; bottom: -6px; z-index: 1; } /* kısa pencerede de elin altında */
+.final .again:not(button) { background: var(--kagit); padding-block: 6px; }
 .final h1 { font-size: 56px; color: var(--istampa); overflow-wrap: break-word; }
 .front { display: grid; gap: 8px; text-align: center; }
 .masthead { font-weight: 800; font-size: 60px; line-height: .95; }
@@ -426,7 +431,6 @@ svg [class^=m-] { transform-box: fill-box; transform-origin: center; }
   .lobby .poster, .night-lobby .plays .poster { height: 50px; }
   .play span { padding: 4px 10px 6px; font-size: 16px; }
   .play b { font-size: 21px; }
-  .charts:not(.many, .row) :is(canvas, svg) { aspect-ratio: 16 / 6; }
 }
 /* Telefon */
 @media (max-width: 760px) {

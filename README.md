@@ -44,7 +44,7 @@ Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları v
 - **Görüş:** Yalnızca takımının gördüğü düşman ekrana gelir. Görülmeyenin yeri tarayıcıya hiç yollanmaz, yani hileyle de açılmaz. Silah sesi yerini kabaca belli eder. Sis görüşü keser, flaş ona bakanı kör eder.
 - **Mürekkep:** 50. saniyeden sonra harita kenarlardan daralır, dışarıda kalan can kaybeder.
 - **Yasa:** Turu kaybeden takımdan ilk düşen yazar, iki takımı da bağlar. Örnek: "Şarjör değiştiren bomba bırakır".
-- **Haritalar:** Adliye, Arşiv, Meydan. Kutuların üstündeki harf ve numara yer tarif etmek içindir ("B3'ün arkasında").
+- **Haritalar:** Altı tane: Adliye, Arşiv, Meydan, Metro (uzun koridorlar, uzaktan nişan), Matbaa (dar odalar, yakın dövüş), Liman (ortası açık, konteynerlerin arkasından dolanılır). Kutuların üstündeki harf ve numara yer tarif etmek içindir ("B3'ün arkasında").
 - 5-5 olursa son tur karar turudur, yasaların etkisi iki katına çıkar.
 
 ## FERMAN

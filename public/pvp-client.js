@@ -1,6 +1,7 @@
 // PvP Arena'nın tarayıcı tarafı: öngörü, kontroller, mağaza, skor ve can göstergesi.
 import { F_HIDE } from './shared.js';
 import { MAPS, clear, loadMap } from './maps.js';
+import { LOOKS } from './night.js';
 import { dice, ware } from './art/lobby.js';
 import { ARMOR, GEAR, GUNS, MONEY, NADES, TEAMS, WIN_ROUNDS, ZONE_END, ZONE_START } from './pvp.js';
 import { BattleView } from './battle-render.js';
@@ -19,9 +20,9 @@ const POWER = [['Hasar', (g) => g.damage * g.pellets / 1.1], ['Hız', (g) => 7.5
 function sketch(id) {
   const m = loadMap(id), c = Object.assign(document.createElement('canvas'), { width: 192, height: 108 }), x = c.getContext('2d'), k = Math.min(184 / m.w, 100 / m.h);
   x.fillStyle = '#0a0e14'; x.fillRect(0, 0, 192, 108); x.translate(96, 54); x.scale(k, k);
-  x.fillStyle = '#262d39'; x.fillRect(-m.w / 2, -m.h / 2, m.w, m.h);
+  x.fillStyle = LOOKS[id].floor; x.fillRect(-m.w / 2, -m.h / 2, m.w, m.h);
   m.spawns.forEach((list, t) => { x.fillStyle = ['#a98bf5', '#ff5a4d'][t]; for (const p of list) x.fillRect(p.x - 40, p.y - 40, 80, 80); });
-  x.fillStyle = '#a88a63'; for (const b of m.blocks) x.fillRect(b.x, b.y, b.w, b.h);
+  x.fillStyle = LOOKS[id].lip; for (const b of m.blocks) x.fillRect(b.x, b.y, b.w, b.h);
   return c;
 }
 
@@ -160,7 +161,7 @@ export function createPvp(app) {
 
   function mapPicker() {
     const room = app.room(), host = chooserOf(room) === app.me().id;
-    return [h('h3', {}, 'Harita'), h('div', { class: 'charts', role: 'group', 'aria-label': 'Harita' }, [[null, 'Rastgele'], ...Object.entries(MAPS)].map(([id, name]) => h('button', {
+    return [h('h3', {}, 'Harita'), h('div', { class: 'charts seven', role: 'group', 'aria-label': 'Harita' }, [[null, 'Rastgele'], ...Object.entries(MAPS)].map(([id, name]) => h('button', {
       type: 'button', class: 'chart-pick', key: `harita-${id}`, disabled: !host, 'aria-pressed': String(room.map === id), onclick: () => app.send({ t: 'map', map: id }),
     }, id ? sketch(id) : dice(), name)))];
   }
