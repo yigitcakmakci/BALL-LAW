@@ -164,6 +164,7 @@ FERMAN fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükten sürükl
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik ayarı
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`python -m http.server 3140` ile açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 - `ornekler/sesler.html`: efekt sesleri; tek tek ya da oyundaki sırasıyla dinlenir, aynı adresten açılır
+- `ornekler/han-muzik.html`: lobideki han için altı taslak parça, iki ayrı ekip; seçim yapmak için, oyuna bağlı değildir
 - `ornekler/ferman.html`: FERMAN'ın bilgisayara karşı tek savaşlık, yasasız denemesi. Oyunun `public/ferman/` kodunu kullanır
 - `ornekler/ferman-tarz.html`: FERMAN için üç görsel tarzı (minyatür, canlı maket, gece masası) aynı savaş üstünde gösteren karşılaştırma sayfası
 - `ornekler/salon.html`: lobinin yerine düşünülen gezilebilir Bekleme Salonu'nun botlarla denemesi; oyuna henüz bağlı değildir. Kuralları `ornekler/salon/hall.js` içinde, hareketi SUMO'nunkidir

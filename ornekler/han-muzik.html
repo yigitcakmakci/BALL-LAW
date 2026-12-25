@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Han müzikleri</title>
+<link rel="icon" href="../public/icon.svg">
+<style>
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(../public/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url(../public/fonts/barlow-condensed-latin-800-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(../public/fonts/barlow-condensed-latin-ext-600-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url(../public/fonts/barlow-condensed-latin-ext-800-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #2a1a12; color: #f8ecd2; font: 600 19px/1.3 "Barlow Condensed", "Arial Narrow", sans-serif; }
+  h1, h2, h3, p, ul { margin: 0; padding: 0; list-style: none; } h1 { font-weight: 800; font-size: 44px; line-height: 1; } h2 { font-weight: 800; font-size: 32px; } h3 { font-weight: 800; font-size: 27px; line-height: 1.05; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 2px solid #f8ecd2; border-radius: 10px; background: none; min-height: 46px; padding: 6px 16px; }
+  :focus-visible { outline: 3px solid #ffc65c; outline-offset: 2px; }
+  header { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 14px 40px; align-items: end; padding: 22px 28px 16px; background: #1d110b; border-bottom: 3px solid #a5683a; }
+  header h1 { margin-right: auto; } label { display: grid; gap: 2px; } input { width: 230px; height: 26px; margin: 0; accent-color: #ffb648; cursor: pointer; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; max-width: 1280px; margin: 0 auto; padding: 26px 28px 110px; } section { display: grid; align-content: start; gap: 14px; } section > p { color: #d9bd94; margin-top: -8px; }
+  article { display: grid; grid-template-columns: 112px 1fr auto; gap: 6px 18px; align-items: center; padding: 16px 18px; background: #3b2417; border: 2px solid #6b4630; border-radius: 12px; }
+  article > div p { color: #d9bd94; } article.on { background: #54301b; border-color: #ffb648; }
+  .play { min-height: 62px; font-weight: 800; font-size: 24px; background: #ffb648; border-color: #ffb648; color: #2a1a12; } .play:hover { background: #ffc873; }
+  .pick[aria-pressed=true] { background: #f8ecd2; color: #2a1a12; }
+  .band { grid-column: 1 / -1; display: none; flex-wrap: wrap; gap: 6px 16px; padding-top: 8px; } .on .band { display: flex; } .band li { display: flex; align-items: center; gap: 7px; } .band li::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: #ffb648; opacity: .22; transition: opacity .25s, transform .25s; } .band .beat::before { opacity: 1; transform: scale(1.5); transition-duration: .02s; }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 18px; align-items: center; justify-content: center; padding: 12px 28px; background: #1d110b; border-top: 3px solid #a5683a; font-size: 22px; min-height: 72px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding-inline: 14px; } article { grid-template-columns: 96px 1fr auto; padding: 12px; } header { padding: 14px; gap: 10px 22px; } input { width: 150px; } }
+</style>
+</head>
+<body>
+<header><h1>Han müzikleri</h1>
+  <label><span id="joyText"></span><input type="range" id="joy" min="0" max="8" value="2"></label>
+  <label>Ses<input type="range" id="vol" min="0" max="100" value="70"></label></header>
+<main></main>
+<footer><span id="chosen"></span></footer>
+<script type="module">
+import { h } from '../public/dom.js';
+import { context, unlock } from '../public/sound.js';
+import { makeKit, makeMaster } from '../public/instruments.js';
+import { PIECES, needsOf } from './han-parcalar.js';
+const $ = (id) => document.getElementById(id);
+const BANDS = [
+  ['Han takımı', 'Bağlama, klarnet, kanun, darbuka, davul zurna', [['koz', 'Köz', 'Ağır. Çay içip sohbet ederken'], ['kasik', 'Kaşık', 'Oynak. Kaşıklı, neşeli'], ['omuz', 'Omuz Omuza', 'Halay. Davul zurna, zincir uzadıkça hızlanır']]],
+  ['Orta Çağ hanı', 'Lavta, flüt, keman, bendir', [['ocak', 'Ocak Başı', 'Ağır. Yağmurlu gecede şömine yanı'], ['fici', 'Fıçı', 'Oynak. Masaya vurdurur'], ['halka', 'Halka', 'Halay. El ele dönülür, zincir uzadıkça hızlanır']]],
+];
+let ctx, kit, master, now = null;
+const picks = new Set();
+document.querySelector('main').append(...BANDS.map(([band, tools, list]) => h('section', {}, h('h2', {}, band), h('p', {}, tools), list.map(([id, name, note]) => h('article', { id }, h('button', { class: 'play', type: 'button', onclick: () => (now?.id === id ? stop() : start(id)) }, 'Çal'),
+  h('div', {}, h('h3', {}, name), h('p', {}, note)), h('button', { class: 'pick', type: 'button', 'aria-pressed': 'false', onclick: (e) => { picks.has(name) ? picks.delete(name) : picks.add(name); e.target.setAttribute('aria-pressed', String(picks.has(name))); paint(); } }, 'Bu olsun'), h('ul', { class: 'band' }))))));
+const joy = () => $('joy').value / 8, volume = () => master?.gain.gain.setTargetAtTime(($('vol').value / 70) ** 2 * 0.8, ctx.currentTime, 0.03);
+function paint() {
+  $('joyText').textContent = `Halaydaki kişi: ${$('joy').value}`;
+  $('chosen').textContent = picks.size ? `Seçtiklerin: ${[...picks].join(', ')}. Bunu sohbete yazman yeter.` : 'Beğendiklerini "Bu olsun" ile işaretle. İki ekipten karışık da seçebilirsin.';
+  for (const a of document.querySelectorAll('article')) { const on = now?.id === a.id; a.classList.toggle('on', on); a.querySelector('.play').textContent = on ? 'Durdur' : 'Çal'; }
+}
+function stop() { if (!now) return; const { out } = now.piece.desk; out.gain.setTargetAtTime(0, ctx.currentTime, 0.12); setTimeout(() => out.disconnect(), 900); now = null; paint(); }
+async function start(id) {
+  unlock();
+  while (!context()) await new Promise((r) => setTimeout(r, 20));
+  if (!ctx) { ctx = context(); kit = makeKit(ctx, { watch: true }); master = makeMaster(ctx); volume(); }
+  stop();
+  for (const job of kit.jobs(needsOf(id))) job();
+  const piece = PIECES[id](kit, master.input);
+  piece.p.joy = joy();
+  now = { id, piece, next: ctx.currentTime + 0.12 };
+  document.querySelector(`#${id} .band`).replaceChildren(...piece.strips().map((s) => h('li', { 'data-name': s.name }, s.name)));
+  pump(); paint();
+}
+function pump() { if (!now) return; if (now.next < ctx.currentTime) now.next = ctx.currentTime + 0.05; while (now.next < ctx.currentTime + (document.hidden ? 1.8 : 0.2)) now.next += now.piece.step(now.next); }
+setInterval(pump, 40);
+$('joy').oninput = () => { if (now) now.piece.p.joy = joy(); paint(); };
+$('vol').oninput = volume;
+const off = new Map();
+(function frame() {
+  requestAnimationFrame(frame);
+  if (!now) return;
+  const t = ctx.currentTime - (ctx.outputLatency || 0);
+  for (const li of document.querySelectorAll('.on .band li')) { const s = now.piece.desk.list.get(li.dataset.name); let beat = false; while (s?.marks.length && s.marks[0] <= t) beat = s.marks.shift() > t - 0.15 || beat; if (beat) { li.classList.add('beat'); off.set(li, t + 0.08); } }
+  for (const [li, until] of off) if (t > until) { li.classList.remove('beat'); off.delete(li); }
+})();
+paint();
+</script>
+</body>
+</html>

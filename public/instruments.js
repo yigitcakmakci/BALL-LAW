@@ -190,6 +190,13 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
     cevgan: [0.6, (d) => { for (const [at, a] of [[0, 1], [0.017, 0.7], [0.041, 0.6], [0.07, 0.4], [0.11, 0.25]]) jingle(d, at, a); }, 2],
     taiko: [1.4, (d) => { skin(d, 158, 66, 0.04, 1, 0.26); ring(d, [[124, 0.5, 0.12], [214, 0.35, 0.06], [342, 0.18, 0.03]]); hiss(d, 1.2, 0.014, ['lp', 1900]); crush(d, 2.4); }, 2],
   });
+  // Han: tokmaksız çalınan kasnaklı davul, tahta kaşık ve döşemeye vuran ayaklar
+  Object.assign(HITS, {
+    bendir: [0.8, (d) => { skin(d, 142, 88, 0.02, 1, 0.17); ring(d, [[131, 0.3, 0.12], [203, 0.25, 0.07], [318, 0.12, 0.03]]); hiss(d, 0.45, 0.006, ['lp', 1700]); hiss(d, 0.16, 0.12, ['bp', 1250, 1.2], 0.006); crush(d, 1.3); }],
+    bendirTek: [0.3, (d) => { ring(d, [[388, 0.8, 0.035], [617, 0.6, 0.028], [951, 0.35, 0.018]]); hiss(d, 0.8, 0.008, ['bp', 1900, 0.7]); hiss(d, 0.12, 0.06, ['bp', 1400, 1.2]); }],
+    kasik: [0.14, (d) => { ring(d, [[1130, 1, 0.014], [1720, 0.6, 0.01], [2890, 0.35, 0.006]]); hiss(d, 0.5, 0.002, ['bp', 2600, 0.8]); }],
+    ayak: [0.4, (d) => { skin(d, 118, 62, 0.012, 1, 0.055); ring(d, [[176, 0.4, 0.03], [264, 0.25, 0.02]]); hiss(d, 0.7, 0.01, ['lp', 900]); }],
+  });
   // Daktilo tuşu: altı ayrı vuruş, makineli tüfek gibi duyulmasın
   for (let k = 0; k < 6; k++) HITS[`key${k}`] = [0.1, (d) => { const j = 0.93 + k * 0.028; ring(d, [[1780 * j, 0.6, 0.009], [3260 * j, 0.6, 0.007], [5400 * j, 0.35, 0.004], [235, 0.8, 0.012]], 0.004); hiss(d, 0.4, 0.0015, ['hp', 3500]); hiss(d, 1.2, 0.005, ['bp', 3000 * j, 0.9], 0.004); }];
   const hitBuffer = (name) => sample(name, ...HITS[name]);
@@ -205,6 +212,8 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
     bas: [1.1, (d, f) => { string(d, f, { ring: 1.4, bright: 0.45, pick: 0.2 }); body(d, [[110, 1.4, 0.8], [210, 2, 0.5]]); fadeBy(d, 0.32); }],
     saz: [1.5, (d, f) => { string(d, f * 1.0012, { ring: 1.5, bright: 0.86, pick: 0.09 }); string(d, f * 0.9988, { ring: 1.5, bright: 0.86, pick: 0.09, at: 0.004, a: 0.8 }); string(d, f / 2, { ring: 1.2, bright: 0.8, pick: 0.09, at: 0.007, a: 0.3 }); body(d, [[380, 2, 0.6], [920, 2, 0.4]]); hiss(d, 0.25, 0.003, ['hp', 2500]); fadeBy(d, 0.55); }],
     kanun: [1.7, (d, f) => { for (const [k, at] of [[1.0008, 0], [0.9992, 0.002], [1.0002, 0.004]]) string(d, f * k, { ring: 1.7, bright: 0.93, pick: 0.21, at }); fadeBy(d, 0.6); }],
+    // Lavta: bağırsak telli, tok ve yumuşak
+    lavta: [1.5, (d, f) => { string(d, f, { ring: 1.5, bright: 0.58, pick: 0.24 }); string(d, f * 1.0015, { ring: 1.3, bright: 0.5, pick: 0.2, a: 0.6, at: 0.003 }); body(d, [[170, 1.6, 0.8], [330, 2, 0.6], [620, 2.4, 0.35]]); fadeBy(d, 0.45); }],
     // Elektro gitar: kök, beşli ve sekizli birlikte bozulur, sonra hoparlör kabini süzer. chug: avuçla susturulmuş
     chug: [0.32, (d, f) => { for (const [k, a] of [[1, 1], [1.4983, 0.8]]) string(d, f * k * (0.998 + random() * 0.004), { ring: 0.5, bright: 0.55, pick: 0.12, a }); fadeBy(d, 0.07); amp(d, 9, 3400); fadeBy(d, 0.12); }, 2],
     power: [1.7, (d, f) => { for (const [k, a] of [[1, 1], [1.4983, 0.85], [2, 0.6]]) string(d, f * k * (0.998 + random() * 0.004), { ring: 3.2, bright: 0.82, pick: 0.14, a, at: random() * 0.008 }); amp(d, 14, 4300); fadeBy(d, 0.9); }, 2],
@@ -297,6 +306,11 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
     zurna: { wave: wave([0.5, 0.85, 1, 0.92, 0.6, 0.5, 0.42, 0.3, 0.24, 0.18, 0.14, 0.1, 0.07, 0.05]), cut: 1700, open: 3600, air: 0.03, vib: 24, attack: 0.009 },
     boru: { wave: wave([0.9, 1, 0.85, 0.66, 0.5, 0.36, 0.25, 0.17, 0.11, 0.07]), cut: 600, open: 2500, air: 0.012, vib: 0, attack: 0.024 },
     ney: { wave: wave([1, 0.26, 0.12, 0.05, 0.02]), cut: 900, open: 1300, air: 0.34, vib: 15, attack: 0.045 },
+  });
+  // Han: tahta flüt ve yayla çalınan keman (yay da nefes gibi sesi kesintisiz sürer)
+  Object.assign(REEDS, {
+    flut: { wave: wave([1, 0.34, 0.16, 0.06, 0.03]), cut: 1500, open: 2200, air: 0.15, vib: 13, attack: 0.026 },
+    keman: { wave: wave([1, 0.62, 0.55, 0.5, 0.34, 0.3, 0.2, 0.22, 0.15, 0.1, 0.1, 0.07, 0.05, 0.04]), cut: 1500, open: 2700, air: 0.025, vib: 19, attack: 0.03 },
   });
   REEDS.zurna2 = { ...REEDS.zurna, cents: 11, vib: 19 };
   const breath = () => sample('breath', 2, (d) => { for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1; });
