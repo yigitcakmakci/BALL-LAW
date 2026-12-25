@@ -22,6 +22,7 @@ export class Miniature extends View {
   constructor(canvas) { super(canvas); this.tone = { shadow: false, gloss: false, line: 2.1, ink: INK }; Object.assign(this, { night: 'rgba(24,26,92,.66)', rim: 23, wash: ['206,176,255', '255,186,158', 0.72] }); }
 
   get tint() { return TINTS[this.land.tint]; }
+  get bare() { return this.tint.ground; } // zemin hazır değilken düz renk
 
   *paintGround(c) {
     const { box, land, tint } = this, { open, toWater, streams } = this.place;

@@ -1,5 +1,6 @@
 // Tarzların ortak arazi aletleri: ekran dışına uzayan dere, yollar, serpme ve kabartma.
 import { H, SEAL, TENTS, W, inside, onHill } from './land.js';
+import { onWipe, store } from '../vault.js';
 const { PI, cos, sin, hypot, atan2, min, max, floor, ceil, sqrt, abs } = Math;
 
 // Aynı yerde hep aynı çıkan rastgelelik: ağaçlar ve eğriler her çizimde yerinde kalsın
@@ -66,9 +67,10 @@ export function bastion(c, { x, y, rx, ry }, q) {
 // Harita seçerken görünen küçük çizim
 const SKETCH = { '': ['#b4d27c', '#4f9a4e'], guz: ['#e3c877', '#c9672c'], kis: ['#eaf1f6', '#4f8583'], kale: ['#9d977c', '#5e6b45'], col: ['#eec987', '#8d8a3c'], orman: ['#6f8f52', '#2b4a2c'], gece: ['#7c6b47', '#38452a'] };
 const drawn = new Map();
+onWipe(() => drawn.clear());
 export function sketch(land) {
   if (!drawn.has(land.id)) {
-    const q = Object.assign(document.createElement('canvas'), { width: 192, height: 108 }), c = q.getContext('2d'), k = 192 / W, [ground, leaf] = SKETCH[land.sight ? 'gece' : land.tint], blob = (s, fill, z = 1) => { c.fillStyle = fill; c.beginPath(); c.ellipse(s.x, s.y, s.rx * z, s.ry * z, 0, 0, PI * 2); c.fill(); };
+    const q = store(192, 108), c = q.getContext('2d'), k = 192 / W, [ground, leaf] = SKETCH[land.sight ? 'gece' : land.tint], blob = (s, fill, z = 1) => { c.fillStyle = fill; c.beginPath(); c.ellipse(s.x, s.y, s.rx * z, s.ry * z, 0, 0, PI * 2); c.fill(); };
     c.scale(k, k); c.fillStyle = ground; c.fillRect(0, 0, W, H);
     for (const s of land.hills) { blob(s, '#a8642f'); blob({ ...s, y: s.y - 10 }, '#d99a55', 0.82); }
     const water = land.frozen ? '#9fcbe4' : '#1d4a9a';

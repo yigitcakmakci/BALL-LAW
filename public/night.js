@@ -1,5 +1,6 @@
 // PvP Arena'nın görünümü: gece, loş ışık, sert gölgeler. Her haritanın kendi zemini ve duvarı var.
 import { CELL, isWall } from './maps.js';
+import { onWipe, store } from './vault.js';
 
 const TAU = Math.PI * 2;
 const { cos, sin, min, max, floor } = Math;
@@ -36,8 +37,7 @@ export function lampsOf(map) {
 
 // Zemin bir kez, ayrı bir tuvale çizilir
 export function paintFloor(map, lamps) {
-  const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d'), look = LOOKS[map.id];
-  canvas.width = map.w; canvas.height = map.h;
+  const canvas = store(map.w, map.h), ctx = canvas.getContext('2d'), look = LOOKS[map.id];
   ctx.translate(map.w / 2, map.h / 2);
   ctx.fillStyle = look.floor;
   ctx.fillRect(-map.w / 2, -map.h / 2, map.w, map.h);
@@ -253,10 +253,11 @@ function containers(ctx, list, look, map) {
 
 // Işık lekesi: bir kez üretilir, toplamalı karışımla basılır
 const sprites = new Map();
+onWipe(() => sprites.clear());
 export function glow(ctx, x, y, r, rgb, a) {
   let s = sprites.get(rgb);
   if (!s) {
-    s = document.createElement('canvas'); s.width = s.height = 128;
+    s = store(128, 128);
     const c = s.getContext('2d'), g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
     g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(0.3, `rgba(${rgb},.45)`); g.addColorStop(1, `rgba(${rgb},0)`);
     c.fillStyle = g; c.fillRect(0, 0, 128, 128);

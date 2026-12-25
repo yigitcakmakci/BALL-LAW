@@ -3,6 +3,7 @@ import { F_HIDE } from './shared.js';
 import { MAPS, loadMap, ray } from './maps.js';
 import { DASH_COOL, F_BOUNCE, F_JAM, F_RELOAD, F_REVEAL, GUNS, PVP_WHAT, TEAMS, VISION, ZONE_START, angleOf, spreadOf } from './pvp.js';
 import { Renderer } from './render.js';
+import { guard } from './vault.js';
 import { BRASS, FOE, FRIEND, NIGHT, PALE, drawAir, drawBlocks, drawLamps, glow, lampsOf, paintFloor } from './night.js';
 
 const INK = '#0a0e14', STEEL = '#b9c6d2', FIRE = '255,190,90';
@@ -71,6 +72,7 @@ export class BattleView extends Renderer {
     if (this.map) this.inkCtx.clearRect(-this.map.w / 2, -this.map.h / 2, this.map.w, this.map.h);
   }
 
+  repaint() { super.repaint(); if (this.map) this.ground = paintFloor(this.map, this.lamps); }
   turn() { this.angle = 0; this.inkCtx.setTransform(1, 0, 0, 1, this.ink.width / 2, this.ink.height / 2); }
 
   index(snap) {
@@ -251,6 +253,7 @@ export class BattleView extends Renderer {
 
   drawFloor(room, myTeam) {
     const { ctx, map } = this, { w, h } = map;
+    guard(this.ground);
     ctx.drawImage(this.ground, -w / 2, -h / 2);
     ctx.globalAlpha = 0.2;
     ctx.strokeStyle = PALE;

@@ -142,6 +142,7 @@ FERMAN fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükten sürükl
 - `server/pvp.js`: PvP maçının akışı, alışveriş ve para
 - `public/pvp-client.js`, `public/battle-render.js`, `public/battle-wire.js`: PvP ekranları, çizimi ve ağ biçimi
 - `public/kit.js`: PvP göstergeleri; solda can, zırh ve atılma, sağda silah, şarjör ve eşya tuşları
+- `public/vault.js`: bellekte saklanan zemin ve asker resimleri; ekran kartı sıfırlanıp silinirlerse fark eder ve yeniden çizdirir
 - `public/ferman/`: FERMAN'ın savaş kuralları (`war.js`), haritaları (`land.js`), kartları ve parası (`rules.js`), hazır ordular ve bot komutan (`rival.js`), çizimi (`view.js`, `look-*.js`, `scenery.js`), sesleri (`noise.js`), ağ biçimi (`frames.js`, `front.js`)
 - `server/field.js`, `server/ferman.js`: FERMAN savaşına yasaların etkisi ve kimin neyi göreceği; maçın akışı, plan denetimi, para ve gaziler
 - `public/ferman-client.js`, `public/ferman.css`: FERMAN'ın plan ve savaş ekranı

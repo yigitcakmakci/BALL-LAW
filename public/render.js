@@ -5,6 +5,7 @@ import {
 import { SHAPES, edgeRings, outline, seals } from './shapes.js';
 import { newer } from './wire.js';
 import { stamp } from './stamps.js';
+import { onWipe, store } from './vault.js';
 import { Crowd } from './crowd.js';
 import { drawHall } from './night.js';
 import { SLOGANS, drawGround, paperBoat, paperHull, seatOf, strawRope } from './scenery.js';
@@ -28,14 +29,14 @@ export class Renderer {
     this.stage = stage;
     this.ctx = canvas.getContext('2d');
     this.onEvent = onEvent;
-    this.ink = document.createElement('canvas');
-    this.ink.width = this.ink.height = INK_R * 2;
+    this.ink = store(INK_R * 2, INK_R * 2);
     this.inkCtx = this.ink.getContext('2d');
     this.view = { x: 0, y: 0, s: 1 };
     this.zoom = ARENA_R * 1.1;
     this.tour = null; // çizilen karelerin arenası
     this.cam = { x: 0, y: 0, vx: 0, vy: 0 }; // çarpınca hafifçe esneyen kamera
     this.reset();
+    onWipe(() => this.repaint());
     new ResizeObserver(() => this.resize()).observe(stage);
     addEventListener('resize', () => this.resize());
     this.resize();
@@ -128,6 +129,9 @@ export class Renderer {
       return s.canvas;
     }));
   }
+
+  // Saklanan resimler silindi: yerdeki izler gitti, tuvali baştan kurulur
+  repaint() { this.ink = store(this.ink.width, this.ink.height); this.inkCtx = this.ink.getContext('2d'); this.turn(this.angle); }
 
   // Dönen zeminin açısı. Mürekkep hep zemine göre doğru yere damlar.
   turn(angle) {

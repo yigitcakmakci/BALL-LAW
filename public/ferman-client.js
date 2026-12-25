@@ -13,6 +13,7 @@ import { Front } from './ferman/front.js';
 import { sketch } from './ferman/scenery.js';
 import { warm } from './ferman/noise.js';
 import { chooserOf } from './evening.js';
+import { checkNow, onWipe } from './vault.js';
 import { dot, h } from './dom.js';
 import { play, playAt, unlock } from './sound.js';
 const { hypot, max, min, round, ceil, floor, abs } = Math;
@@ -103,7 +104,7 @@ export function createFerman(app) {
     if (!frame) measure();
     const yard = camping() ? { w: innerWidth, h: innerHeight, pad: { l: 24, r: 24, t: 24, b: 24 } } : frame; // lobide pano yoktur, harita bütün ekranı kullanır
     const want = viewOf(land()), next = !expected && later() && viewOf(later()), key = `${yard.w}x${yard.h}/${JSON.stringify(yard.pad)}`;
-    if (next) for (const [k, v] of made) if (![want, next, view].includes(v)) { made.delete(k); runs.delete(v); }
+    if (next) for (const [k, v] of made) if (![want, next, view].includes(v)) { made.delete(k); runs.delete(v); v.release(); }
     for (const v of next ? [want, next] : [want]) {
       let run = runs.get(v);
       if (run?.key !== key) runs.set(v, (run = { key, steps: v.stage(yard.w, yard.h, yard.pad), done: false }));
@@ -127,12 +128,14 @@ export function createFerman(app) {
   }
   function wear(v) {
     const other = view !== v;
+    checkNow();
     if (other) { v.restain(); v.air = new Set(war?.shots); v.dim = view?.dim ?? 0; }
     v.show(); view = v;
     document.body.dataset.look = v.look;
     if (other) faces();
     refresh();
   }
+  onWipe(() => { runs.clear(); for (const v of made.values()) v.spoil(); faces(); delete lot.dataset.key; if (room()) refresh(); });
   function faces() { for (const [type, , face] of cards) view?.portrait(face, type); rows = []; ranksBox.replaceChildren(); vetsBox.dataset.key = ''; }
 
   // --- plan ---------------------------------------------------------------------------

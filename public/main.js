@@ -19,6 +19,7 @@ import { directLink } from './direct.js';
 import { canCopy, copyImage, saveImage, today } from './gazette.js';
 import { eveningPaper, eveningSteps, standings } from './evening.js';
 import { SHAPES } from './shapes.js';
+import { onWipe } from './vault.js';
 import { addClips, isMuted, play, plays, prepareNext, setMuted, setSoundLevel, soundLevel, unlock } from './sound.js';
 import { follow, isMusicOff, musicLevel, musicSet, setMusicLevel, setMusicOff, setMusicSet } from './soundtrack.js';
 import { LAW_BAND } from './music.js';
@@ -828,6 +829,7 @@ function renderBanner() {
   } else banner.replaceChildren();
 }
 
+onWipe(() => { if (room && !held) setRoom(room); }); // ekrandaki küçük çizimler de yenilenir
 if (['localhost', '127.0.0.1'].includes(location.hostname)) window.ferman = ferman; // denemek ve ölçmek için
 
 function toast(text, kind = 'ok') {

@@ -20,6 +20,8 @@ const BRASS = '#d9a948';
 export class Table extends View {
   constructor(canvas) { super(canvas); this.tone = { shadow: false, gloss: true, line: 1.6, ink: '#1a1020' }; }
 
+  get bare() { return `rgb(${TINTS[this.land.tint].field.map((v) => floor(v * 0.45))})`; } // zemin hazır değilken düz renk
+
   // Mumlar savaş alanının dışında durur; yer yoksa yalnız ışığı görünür
   lamps() {
     const { x0, y0, x1, y1 } = this.box;

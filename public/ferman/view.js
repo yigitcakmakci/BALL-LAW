@@ -2,6 +2,7 @@
 import { ADA, H, SEAL, TENTS, W, ZONE, detour } from './land.js';
 import { RAISE, TROOPS } from './war.js';
 import { grain, place } from './scenery.js';
+import { drop, guard, store } from '../vault.js';
 const { PI, cos, sin, hypot, atan2, min, max, floor, ceil, round, abs } = Math;
 const TAU = PI * 2, INK = '#1c2430', FONT = '"Barlow Condensed", "Arial Narrow", sans-serif';
 const HUES = [{ name: 'İktidar', body: '#7448e0', deep: '#4b2ba0', pale: '#ddd0fb' }, { name: 'Muhalefet', body: '#e2463b', deep: '#a9231a', pale: '#fbd3cf' }];
@@ -29,13 +30,16 @@ export class View {
     next.box = { x0: -next.ox / next.s, y0: -next.oy / next.s, x1: (w - next.ox) / next.s, y1: (h - next.oy) / next.s }; // görünen dünya
     next.ground = next.layer();
     yield* next.paintGround(next.ground.getContext('2d'));
+    drop(this.ground);
     Object.assign(this, next);
     this.restain();
   }
   show() { const { canvas, w, h } = this; if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h }); }
   resize(...a) { for (const _ of this.stage(...a)); this.show(); } // hepsini bir seferde
-  layer() { const c = Object.assign(document.createElement('canvas'), { width: this.w, height: this.h }); c.getContext('2d').setTransform(this.s, 0, 0, this.s, this.ox, this.oy); return c; }
-  restain() { this.stains = this.layer(); for (const scar of this.scars) this.scar(scar); }
+  layer() { const c = store(this.w, this.h); c.getContext('2d').setTransform(this.s, 0, 0, this.s, this.ox, this.oy); return c; }
+  spoil() { this.size = null; this.sheets.clear(); if (this.stains) this.restain(); } // saklananlar silindi: zemin yeniden boyanana dek eskisi durur
+  release() { drop(this.ground); drop(this.stains); this.sheets.forEach(drop); }
+  restain() { drop(this.stains); this.stains = this.layer(); for (const scar of this.scars) this.scar(scar); }
   clear() { this.scars.length = this.puffs.length = this.marks.length = this.cries.length = 0; this.jolt = 0; if (this.stains) this.restain(); }
   stain(q) { if (this.scars.length < 700) { this.scars.push(q); this.scar(q); } }
 
@@ -55,7 +59,7 @@ export class View {
 
   sheet(key, size, paint) {
     let q = this.sheets.get(key);
-    if (!q) { q = document.createElement('canvas'); q.width = q.height = ceil(size * this.s); const c = q.getContext('2d'); c.scale(q.width / size, q.height / size); c.translate(size / 2, size / 2); paint(c); this.sheets.set(key, q); }
+    if (!q) { q = store(ceil(size * this.s), ceil(size * this.s)); const c = q.getContext('2d'); c.scale(q.width / size, q.height / size); c.translate(size / 2, size / 2); paint(c); this.sheets.set(key, q); }
     return q;
   }
   put(c, q, size) { c.drawImage(q, -size / 2, -size / 2, size, size); }
@@ -314,7 +318,8 @@ export class View {
     if (this.seat !== SIDES[0]) { if (this.seat) { this.sheets.clear(); this.restain(); } this.seat = SIDES[0]; } // takım değişti, topların rengi de
     this.watch(war, dt);
     const q = calm.matches ? 0 : (this.jolt *= Math.exp(-dt * 9)) * this.s, sx = q > 0.4 ? sin(now * 0.09) * q : 0, sy = q > 0.4 ? cos(now * 0.13) * q : 0; // gülle düşünce yer sarsılır
-    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(this.ground, 0, 0);
+    guard(this.ground);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = this.bare; c.fillRect(0, 0, this.w, this.h); c.drawImage(this.ground, 0, 0); // zemin silinmişse önceki kare altta kalmasın
     if (sx || sy) c.drawImage(this.ground, sx, sy);
     c.drawImage(this.stains, sx, sy);
     c.setTransform(this.s, 0, 0, this.s, this.ox + sx, this.oy + sy);
