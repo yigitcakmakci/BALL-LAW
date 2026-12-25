@@ -45,7 +45,7 @@ function lane(text, q, note) {
 const ROOTS = [34, 36, 38, 41, 43, 45];
 export const NEEDS = {
   menu: { room: { seconds: 1.6, dark: 0.2, wet: 0.4 }, hits: ['kick', 'snare', 'ghost', 'hat', 'hatOpen', 'crash', 'tom', 'drop'], plucks: [['chug', ROOTS], ['power', ROOTS]] },
-  sumo: { room: { seconds: 0.9, dark: 0.3, wet: 0.35 }, hits: ['kick', 'snare', 'ghost', 'hat', 'hatOpen', 'crash', 'tom', 'clap', 'hey'], plucks: [['chug', ROOTS], ['power', ROOTS]] },
+  sumo: { room: { seconds: 0.9, dark: 0.3, wet: 0.35 }, hits: ['kick', 'snare', 'ghost', 'hat', 'hatOpen', 'crash', 'tom', 'clap', 'hey'], plucks: [['chug', ROOTS], ['zemin', ROOTS]] },
   pvp: { room: { seconds: 3, dark: 0.1, wet: 0.6 }, hits: ['kick', 'snare', 'hat', 'tom', 'anvil', 'drop', 'thump', 'sonar'], plucks: [] },
 };
 
@@ -171,7 +171,10 @@ function sumoPiece(kit, target) {
       if (L >= 2 && !half && !stop) beats(tight > 1 ? 'XxxXxxXxXxxXxxXx' : 'X.xxX.x.X.xxX.x.', (x, v) => pluck(boguk, 'chug', c.r, t + x * q, v * 0.95));
       if (L >= 3) synth(arpej, 'arp', t, Array.from({ length: 16 }, (_, x) => ({ m: c.t[[0, 1, 2, 1, 2, 0][x % 6]] + 12, d: q, v: x % 4 ? 0.5 : 0.85, cut: 0.7 })));
       if (L >= 4) for (const x of half ? [8] : [4, 12]) { hit(alkis, 'clap', t + x * q, 0.95); if (i % 2) hit(alkis, 'clap', t + (x + 3) * q, 0.5); }
-      if (L >= 5) for (const x of stop ? [0, 2, 4] : half ? [0, 10] : i % 2 ? [0, 6, 12] : [0]) pluck(acik, 'power', c.r, t + x * q, x ? 0.75 : 0.95);
+      if (L >= 5) { // hep basla davulun birlikte vurduğu yerde; akor değişmeden, bas yürürken ve ezgi akora ters düşerken susar
+        const end = 2 * (notes.find((x) => x.m && (x.m - c.r) % 12 === 6)?.at ?? 8);
+        for (const [x, len] of stop ? [[0, 2], [2, 2], [4, 4]] : half ? [[0, 10], [10, 4]] : i % 2 ? [[0, 8], [8, 6]] : [[0, 16]]) if (x < end) pluck(acik, 'zemin', c.r, t + x * q, x ? 0.8 : 0.95, (min(len, end - x) - 0.3) * q);
+      }
       if (L >= 6) { beats(half ? 'X..x..X...x.X.x.' : '......X..x....X.', (x, v) => hit(tom, 'tom', t + x * q, v * 0.9, x > 8 ? 0.84 : 1.12)); if (i % 4 === 3) for (let x = 8; x < 16; x++) hit(tom, 'tom', t + x * q, 0.5 + x * 0.03, 1.5 - x * 0.05); }
       if (L >= 7) synth(ikinci, 'lead', t, notes.map((x) => ({ m: x.m && step(x.m + up, half ? 2 : -3), d: x.d * 2 * q, v: 0.8, cut: x.d > 1 ? 0.9 : 0.7 })));
       if (L >= 8 && !stop) synth(asit, 'asit', t, Array.from({ length: 16 }, (_, x) => ({ m: 'X.xXx.Xx.xXxX.xx'[x] === '.' ? null : step(c.r + 12, [0, 0, 2, 0, 4, 0, 7, 0, 0, 2, 0, 3, 0, 0, 7, 4][x]), d: q, v: x % 3 ? 0.6 : 0.95, cut: x % 5 === 2 ? 1 : 0.6 })));

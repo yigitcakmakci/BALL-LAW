@@ -159,6 +159,8 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
     // Elektro gitar: kök, beşli ve sekizli birlikte bozulur, sonra hoparlör kabini süzer. chug: avuçla susturulmuş
     chug: [0.32, (d, f) => { for (const [k, a] of [[1, 1], [1.4983, 0.8]]) string(d, f * k * (0.998 + random() * 0.004), { ring: 0.5, bright: 0.55, pick: 0.12, a }); fadeBy(d, 0.07); amp(d, 9, 3400); fadeBy(d, 0.12); }, 2],
     power: [1.7, (d, f) => { for (const [k, a] of [[1, 1], [1.4983, 0.85], [2, 0.6]]) string(d, f * k * (0.998 + random() * 0.004), { ring: 3.2, bright: 0.82, pick: 0.14, a, at: random() * 0.008 }); amp(d, 14, 4300); fadeBy(d, 0.9); }, 2],
+    // Eşlik gitarı: daha az bozuk, tizi kısık, beşlisi tam akortlu; ezginin altında zemin olur
+    zemin: [1.7, (d, f) => { for (const [k, a] of [[1, 1], [1.5, 0.75]]) string(d, f * k * (0.999 + random() * 0.002), { ring: 3.2, bright: 0.7, pick: 0.2, a, at: random() * 0.004 }); amp(d, 6, 2600); fadeBy(d, 1.1); }, 2],
     metal: [1.3, (d, f) => { ring(d, [[f, 1, 0.42], [f * 2.76, 0.4, 0.13], [f * 5.4, 0.18, 0.05]]); hiss(d, 0.12, 0.002, ['hp', 3000]); }],
   };
   const pluckBuffer = (name, m) => sample(`${name}${m}`, PLUCKS[name][0], (d) => PLUCKS[name][1](d, hz(m)), PLUCKS[name][2]);
@@ -215,17 +217,19 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
 
   // --- çalma -----------------------------------------------------------------------
 
-  function fire(s, buffer, t, v, rate = 1) {
+  // len verilirse ses o kadar sonra elle susturulur (sn)
+  function fire(s, buffer, t, v, rate = 1, len = 0) {
     const src = ctx.createBufferSource(), g = gain(v);
     src.buffer = buffer;
     src.playbackRate.value = rate;
     src.connect(g).connect(s.input);
     src.start(max(0, t));
+    if (len) { g.gain.setTargetAtTime(0, max(0, t) + len, 0.012); src.stop(max(0, t) + len + 0.1); }
     s.mark(t);
   }
   const loose = (v) => v * (0.88 + random() * 0.24); // insan eli: her vuruş biraz farklı
   const hit = (s, name, t, v = 1, rate = 1) => fire(s, hitBuffer(name === 'key' ? `key${floor(random() * 6)}` : name), t + random() * 0.004, loose(v), rate * (0.99 + random() * 0.02));
-  const pluck = (s, name, m, t, v = 1) => fire(s, pluckBuffer(name, m), t + random() * 0.003, loose(v));
+  const pluck = (s, name, m, t, v = 1, len = 0) => fire(s, pluckBuffer(name, m), t + random() * 0.003, loose(v), 1, len);
 
   const wave = (amps) => ctx.createPeriodicWave(new Float32Array(amps.length + 1), Float32Array.from([0, ...amps]));
   const REEDS = {

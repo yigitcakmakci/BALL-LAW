@@ -85,3 +85,19 @@ test('kimse dinlemiyorken vuruş kaydı birikmez', () => {
   for (let i = 0; i < 20; i++) piece.step(1);
   assert.ok([...piece.desk.list.values()].every((s) => s.marks.length === 0) && !piece.p.words);
 });
+
+test('Voltaj SUMO: açık gitar akor değişmeden susar, sonraki ölçüye sarkmaz', () => {
+  const ctx = fakeAudio(), kit = makeKit(ctx), held = [], { pluck } = kit;
+  for (const job of kit.jobs(voltaj.NEEDS.sumo)) job();
+  kit.pluck = (s, name, m, t, v, len) => { if (s.name === 'Açık gitar') held.push([t, len]); pluck(s, name, m, t, v, len); };
+  const piece = voltaj.PIECES.sumo(kit, makeMaster(ctx).input);
+  Object.assign(piece.p, { heat: 0.9, laws: 9 });
+  let t = 1;
+  for (let i = 0; i < 32; i++) {
+    held.length = 0;
+    const d = piece.step(t);
+    assert.ok(held.length, `ölçü ${i}: gitar yok`);
+    for (const [k, [at, len]] of held.entries()) assert.ok(len > 0 && at + len <= (held[k + 1]?.[0] ?? t + d), `ölçü ${i}: ${at - t} + ${len}`);
+    t += d;
+  }
+});
