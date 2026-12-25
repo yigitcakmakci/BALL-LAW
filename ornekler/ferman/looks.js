@@ -26,7 +26,7 @@ function wear(next) {
   for (const b of document.querySelectorAll('#pick [data-look]')) b.setAttribute('aria-pressed', String(b.dataset.look === next));
   history.replaceState(null, '', `#${next}`);
 }
-function fit() { const small = innerWidth < 720 ? 0.8 : 1; look.resize(innerWidth, innerHeight, { l: 24, r: 24, t: 86 * small, b: 92 * small }); }
+function fit() { if (!look) return; const small = innerWidth < 720 ? 0.8 : 1; look.resize(innerWidth, innerHeight, { l: 24, r: 24, t: 86 * small, b: 92 * small }); }
 
 for (const b of document.querySelectorAll('#pick [data-look]')) b.onclick = () => wear(b.dataset.look);
 $('hold').onclick = () => { paused = !paused; $('hold').textContent = paused ? 'Devam et' : 'Durdur'; };
