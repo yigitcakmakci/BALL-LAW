@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bekleme Salonu örneği</title>
+<link rel="icon" href="../public/icon.svg">
+<style>
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(../public/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url(../public/fonts/barlow-condensed-latin-800-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(../public/fonts/barlow-condensed-latin-ext-600-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url(../public/fonts/barlow-condensed-latin-ext-800-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+  @font-face { font-family: "Courier Prime"; font-weight: 700; src: url(../public/fonts/courier-prime-latin-700-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Courier Prime"; font-weight: 700; src: url(../public/fonts/courier-prime-latin-ext-700-normal.woff2) format("woff2"); unicode-range: U+0100-0130, U+0132-02BA, U+1E00-1E9F; }
+
+  :root { --paper: #f3f6f5; --ink: #1c2430; --dim: #52605f; --line: #c3cfcc; --well: #e2e9e7; --accent: #4b2ba0; --wall: #17594a; --sun: #f8dc6b; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; grid-template-rows: auto minmax(0, 1fr); background: #2d5447; color: var(--ink); font: 600 18px/1.2 "Barlow Condensed", "Arial Narrow", sans-serif; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
+  h2, p, ul { margin: 0; padding: 0; list-style: none; }
+  h2 { font-weight: 800; font-size: 26px; line-height: 1.1; }
+  button { font: inherit; color: inherit; cursor: pointer; min-height: 44px; padding: 6px 14px; border: 2px solid var(--ink); border-radius: 10px; background: var(--paper); }
+  button:hover { background: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 800; } .primary:hover { background: #3a1f85; }
+  kbd { font: inherit; padding: 0 6px; border: 2px solid var(--line); border-radius: 5px; background: var(--well); margin-left: 6px; }
+
+  header { display: flex; align-items: center; gap: 10px; padding: 6px 14px; background: var(--wall); }
+  header strong { color: var(--paper); font-weight: 800; font-size: 28px; letter-spacing: .04em; } header strong small { font-size: 18px; font-weight: 600; letter-spacing: 0; margin-right: 6px; }
+  #hint { flex: 1; min-width: 0; text-align: center; text-wrap: balance; color: var(--sun); font-size: 23px; line-height: 1.1; }
+  header :focus-visible { outline-color: var(--sun); }
+  #start { min-width: 168px; background: var(--sun); border-color: var(--sun); color: var(--ink); } #start:hover { background: #ffe88c; }
+
+  main { position: relative; min-height: 0; }
+  #salon { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #talk { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); }
+  #talk input { width: min(440px, calc(100vw - 32px)); min-height: 46px; padding: 6px 14px; font: 700 20px "Courier Prime", monospace; border: 3px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); user-select: text; -webkit-user-select: text; }
+
+  #panel { position: absolute; right: 0; top: 0; bottom: 0; width: min(390px, 100%); padding: 18px 20px; display: grid; align-content: start; gap: 12px; overflow: auto; background: var(--paper); border-left: 3px solid var(--ink); animation: slide .2s ease-out; }
+  @keyframes slide { from { transform: translateX(100%); } }
+  .plays { display: grid; gap: 8px; margin-bottom: 8px; }
+  .play { display: grid; padding: 0; overflow: hidden; text-align: left; } .play .poster { display: block; width: 100%; height: 74px; }
+  .play span { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 12px; } .play b { font-weight: 800; font-size: 22px; }
+  .play[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .crew li { display: grid; grid-template-columns: 32px 1fr auto auto; gap: 10px; align-items: center; min-height: 48px; border-bottom: 1px solid var(--line); } .crew .token { width: 32px; height: 32px; }
+  .crew b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .crew small { font-size: 16px; color: var(--dim); }
+  .team { color: #fff; border: 0; min-height: 34px; min-width: 94px; } .t0, .t0:hover { background: #4b2ba0; } .t1, .t1:hover { background: #b92525; }
+  .row { display: flex; gap: 8px; } .row button { flex: 1; }
+
+  #gone { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; background: #4b2ba0; color: #fff; animation: iris .5s cubic-bezier(.5, 0, .2, 1); }
+  #gone[data-mode=pvp] { background: #0a0e14; } #gone[data-mode=ferman] { background: #1d4a9a; }
+  #gone b { font-weight: 800; font-size: clamp(80px, 15vw, 190px); line-height: .9; } #gone p { font-size: 26px; }
+  #gone button { color: var(--ink); font-size: 22px; padding: 8px 22px; } #gone :focus-visible { outline-color: #fff; }
+  @keyframes iris { from { clip-path: circle(0 at 50% 90%); } to { clip-path: circle(150vmax at 50% 90%); } }
+
+  #stick, #dash { display: none; }
+  @media (pointer: coarse) {
+    #stick { display: block; position: absolute; left: 0; bottom: 0; width: 45%; height: 60%; } #stick i { position: absolute; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: rgb(28 36 48 / .5); transform: translate(var(--x, 0), var(--y, 0)); visibility: hidden; } #stick.on i { visibility: visible; }
+    #dash { display: block; position: absolute; right: 18px; bottom: 64px; width: 92px; height: 92px; border-radius: 50%; }
+    kbd { display: none; }
+  }
+  @media (max-width: 900px) { header { gap: 6px; padding: 5px 8px; } header button { padding: 4px 9px; font-size: 16px; } header strong small, #copy { display: none; } #start { min-width: 0; } #hint { position: absolute; z-index: 1; left: 8px; right: 8px; top: 62px; font-size: 18px; text-shadow: 0 1px 3px #000, 0 0 8px #000; pointer-events: none; } }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <strong><small>Oda</small>KRL7</strong>
+  <button type="button" id="copy">Davet linkini kopyala</button>
+  <button type="button" id="mute"></button>
+  <p id="hint" role="status"></p>
+  <button type="button" id="open" aria-expanded="false" aria-controls="panel">Panel<kbd>Tab</kbd></button>
+  <button type="button" id="start" class="primary">Maçı başlat</button>
+</header>
+<main>
+  <canvas id="salon" role="img" aria-label="Bekleme salonu: gişeler, çay ocağı, damga poligonu ve ortada mühür minderi"></canvas>
+  <form id="talk" hidden><input id="line" maxlength="60" autocomplete="off" aria-label="Mesajın" placeholder="Yaz, Enter'a bas"></form>
+  <div id="stick"><i></i></div>
+  <button type="button" id="dash">Atıl</button>
+  <aside id="panel" aria-label="Oda paneli" hidden></aside>
+  <section id="gone" hidden><b></b><p>Maç burada başlar. Bitince herkes salona döner.</p><button type="button" id="back">Salona dön</button></section>
+</main>
+<script type="module" src="salon/main.js"></script>
+</body>
+</html>

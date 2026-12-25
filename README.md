@@ -166,6 +166,7 @@ FERMAN fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükten sürükl
 - `ornekler/sesler.html`: efekt sesleri; tek tek ya da oyundaki sırasıyla dinlenir, aynı adresten açılır
 - `ornekler/ferman.html`: FERMAN'ın bilgisayara karşı tek savaşlık, yasasız denemesi. Oyunun `public/ferman/` kodunu kullanır
 - `ornekler/ferman-tarz.html`: FERMAN için üç görsel tarzı (minyatür, canlı maket, gece masası) aynı savaş üstünde gösteren karşılaştırma sayfası
+- `ornekler/salon.html`: lobinin yerine düşünülen gezilebilir Bekleme Salonu'nun botlarla denemesi; oyuna henüz bağlı değildir. Kuralları `ornekler/salon/hall.js` içinde, hareketi SUMO'nunkidir
 
 Testler: `npm test`
 
