@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FERMAN görsel tarzları</title>
+<link rel="icon" href="../public/icon.svg">
+<style>
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(../public/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url(../public/fonts/barlow-condensed-latin-800-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(../public/fonts/barlow-condensed-latin-ext-600-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url(../public/fonts/barlow-condensed-latin-ext-800-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; overflow: hidden; background: var(--zemin); color: var(--yazi); font: 600 18px/1.2 "Barlow Condensed", "Arial Narrow", sans-serif; user-select: none; -webkit-user-select: none; }
+  body[data-look=minyatur] { --zemin: #b4d27c; --pano: #1d4a9a; --cizgi: #e6b53a; --yazi: #fbf1d8; --golge: 0 0 0 2px #241c2b, 0 5px 0 rgb(36 28 43 / .35); --bos: rgb(10 26 66 / .6); --yuva: 4px; }
+  body[data-look=maket] { --zemin: #4f9138; --pano: #fdf7e6; --cizgi: #fdf7e6; --yazi: #27351f; --golge: 0 5px 0 #b9a878, 0 10px 18px rgb(10 40 10 / .45); --bos: rgb(39 53 31 / .18); --yuva: 14px; }
+  body[data-look=masa] { --zemin: #120b12; --pano: #23140d; --cizgi: #b98a3a; --yazi: #f3dcae; --golge: 0 6px 22px rgb(0 0 0 / .7), inset 0 0 0 3px #23140d, inset 0 0 0 4px rgb(185 138 58 / .45); --bos: rgb(243 220 174 / .13); --yuva: 3px; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .pano { position: fixed; left: 50%; transform: translateX(-50%); background: var(--pano); border: 3px solid var(--cizgi); border-radius: var(--yuva); box-shadow: var(--golge); }
+  #score { top: 26px; width: min(760px, calc(100% - 64px)); display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: center; padding: 8px 14px; }
+  .bar { position: relative; height: 24px; border-radius: 3px; overflow: hidden; background: var(--bos); font-weight: 800; }
+  .bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--k, 0)); background: #7448e0; }
+  .bar.r i { transform-origin: right; background: #e2463b; }
+  .bar span { position: absolute; inset: 0; padding: 0 9px; line-height: 24px; white-space: nowrap; }
+  .bar.r span { text-align: right; }
+  #clock { font-weight: 800; font-size: 28px; line-height: 1; min-width: 58px; text-align: center; font-variant-numeric: tabular-nums; }
+  #pick { bottom: 26px; display: flex; gap: 6px; padding: 7px; max-width: calc(100% - 24px); }
+  button { font: inherit; font-weight: 800; font-size: 19px; min-height: 44px; padding: 4px 18px; border: 0; border-radius: 3px; background: transparent; color: inherit; cursor: pointer; white-space: nowrap; }
+  button:hover { background: var(--bos); }
+  button[aria-pressed=true] { background: var(--cizgi); color: #20160c; }
+  body[data-look=maket] button[aria-pressed=true] { background: #4f9138; color: #fff; }
+  button:focus-visible { outline: 3px solid #ffd84d; outline-offset: 2px; }
+  #hold { border-left: 2px solid var(--cizgi); margin-left: 4px; font-weight: 600; min-width: 92px; }
+  @media (max-width: 720px) { button { font-size: 16px; padding: 4px 10px; } #hold { min-width: 72px; } .bar { font-size: 15px; } #score { gap: 8px; padding: 6px 9px; } }
+</style>
+</head>
+<body data-look="minyatur">
+<canvas id="field"></canvas>
+<div id="score" class="pano"><div class="bar"><i></i><span></span></div><div id="clock"></div><div class="bar r"><i></i><span></span></div></div>
+<nav id="pick" class="pano" aria-label="Görsel tarz">
+  <button data-look="minyatur">1. Minyatür</button><button data-look="maket">2. Canlı maket</button><button data-look="masa">3. Gece masası</button><button id="hold">Durdur</button>
+</nav>
+<script type="module" src="ferman/looks.js"></script>
+</body>
+</html>

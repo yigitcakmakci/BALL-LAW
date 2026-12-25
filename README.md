@@ -109,6 +109,7 @@ PvP Arena:
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik ayarı
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`python -m http.server 3140` ile açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 - `ornekler/ferman.html`: strateji modu FERMAN'ın bilgisayara karşı oynanan örnek savaşı (aynı sunucuyla açılır). Oyuna bağlı değildir. Kuralları `ornekler/ferman/war.js`, düşman planları `rival.js`, haritası `land.js` içindedir
+- `ornekler/ferman-tarz.html`: FERMAN için üç görsel tarzı (minyatür, canlı maket, gece masası) aynı savaş üstünde gösteren karşılaştırma sayfası
 
 Testler: `npm test`
 

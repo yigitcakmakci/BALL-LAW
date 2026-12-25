@@ -289,7 +289,7 @@ function fit() {
   view.resize(w);
 }
 new ResizeObserver(fit).observe($('table'));
-document.fonts.ready.then(() => { view.canvas.width = 0; field.style.width = ''; fit(); });
+document.fonts.ready.then(() => { view.size = field.style.width = ''; fit(); });
 
 let last = performance.now(), slow = 0;
 function frame(now) {
