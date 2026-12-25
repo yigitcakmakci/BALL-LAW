@@ -16,7 +16,7 @@
     <header id="bar">
       <span id="round"></span>
       <div id="audio" role="group" aria-label="Ses">
-        <button id="music" type="button" aria-pressed="true">Müzik</button>
+        <button id="music" type="button" popovertarget="tune" title="Müzik ayarı">Müzik</button>
         <button id="mute" type="button" aria-pressed="true">Efekt</button>
       </div>
     </header>
@@ -41,6 +41,11 @@
   <main id="overlay"></main>
   <aside id="sheet" role="dialog" aria-label="Yasa" hidden></aside>
   <div id="toasts" role="status"></div>
+  <div id="tune" popover role="group" aria-label="Müzik ayarı">
+    <span id="tune-on">Müzik</span><button id="music-on" type="button" role="switch" aria-checked="true" aria-labelledby="tune-on"></button>
+    <label for="music-level">Ses düzeyi</label><input id="music-level" type="range" min="0" max="100">
+    <span>Müzik seti</span><div id="music-set" role="group" aria-label="Müzik seti"><button type="button" value="mahalle">Mahalle</button><button type="button" value="voltaj">Voltaj</button></div>
+  </div>
   <script type="module" src="/main.js"></script>
 </body>
 </html>

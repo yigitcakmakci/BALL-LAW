@@ -48,7 +48,7 @@ Tribündeki her seyirci bir oyuncuyu tutar ve onun renginde atkı takar. Çarpı
 
 ## Müzik
 
-Müzik ilk tıklamada başlar, sol üstteki **Müzik** düğmesiyle efektlerden ayrı kapatılır. SUMO müziği tribün coştukça hızlanır ve her yasada bir çalgı daha katılır. PvP Arena'da çatışma başlayınca susar gibi olur, mürekkep daraldıkça gerilir.
+Müzik ilk tıklamada başlar, sol üstteki **Müzik** düğmesinden kapatılır, sesi ve müzik seti değiştirilir. İki set var: **Mahalle** (klarnet, darbuka, saz) ve **Voltaj** (elektro gitar, synth, elektronik davul). Seçim yalnızca kendi bilgisayarını etkiler. SUMO müziği tribün coştukça hızlanır ve her yasada bir çalgı daha katılır. PvP Arena'da çatışma başlayınca susar gibi olur, mürekkep daraldıkça gerilir.
 
 ## Resmî Gazete
 
@@ -105,9 +105,9 @@ PvP Arena:
 - `public/crowd.js`, `public/scenery.js`: SUMO'nun seyircileri ve arenaların çevresi
 - `public/night.js`: PvP haritalarının zemini, duvarları, ışığı ve havası
 - `public/stamps.js`: kamera yaklaşırken yavaşlatmasın diye resim olarak hazır tutulan yazılar
-- `public/instruments.js`, `public/music.js`: çalgılar ve besteler; hepsi kodla üretilir, ses dosyası yoktur
-- `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik düğmesi
-- `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`python -m http.server 3140` ile açılır). Oyundaki Mahalle seti ile henüz oyuna eklenmemiş Voltaj seti (`ornekler/voltaj.js`) burada karşılaştırılır
+- `public/instruments.js`, `public/music.js`, `public/voltaj.js`: çalgılar, Mahalle ve Voltaj setlerinin besteleri; hepsi kodla üretilir, ses dosyası yoktur
+- `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik ayarı
+- `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`python -m http.server 3140` ile açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 
 Testler: `npm test`
 

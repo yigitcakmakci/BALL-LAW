@@ -39,7 +39,7 @@
   .sets [aria-pressed=true], .sets [aria-pressed=true]:hover { background: var(--glow); color: #1c2430; }
   .sets button:focus-visible { outline-offset: -5px; }
 
-  /* Oyunun ana menüsüne gelecek müzik ayarı: buradaki de çalışır */
+  /* Oyunun menüsündeki müzik ayarının aynısı */
   .panel { --glow: #f8dc6b; display: grid; grid-template-columns: auto auto; gap: 12px 28px; align-items: center; justify-content: start; justify-self: start; padding: 16px 20px; border-radius: 10px; background: #0f4135; color: #f3f6f5; transition: background .3s; }
   .panel > .volume { display: contents; }
   .panel .sets button { flex: 1; }
@@ -102,7 +102,7 @@
 <section id="menu"><div class="inner">
   <div class="left"><h2>Ana menü</h2><button class="play">Çal</button></div>
   <div class="right">
-    <div><p class="note">Oyunun menüsündeki müzik ayarı böyle olacak, deneyebilirsin</p>
+    <div><p class="note">Oyunun menüsündeki müzik ayarı</p>
     <div class="panel" role="group" aria-label="Müzik ayarı">
       <span id="onLabel">Müzik</span><button class="switch" role="switch" aria-checked="true" aria-labelledby="onLabel"></button>
       <label class="volume"><span>Ses düzeyi</span><input type="range" min="0" max="100" value="70"></label>

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeKit, makeMaster } from '../public/instruments.js';
 import * as mahalle from '../public/music.js';
-import * as voltaj from '../ornekler/voltaj.js';
+import * as voltaj from '../public/voltaj.js';
 
 // Ses kartı yerine her çağrıyı denetleyen sahte bağlam: geçersiz sayı ve geçmişe nota yazmak hatadır
 function fakeAudio() {
@@ -100,4 +100,23 @@ test('Voltaj SUMO: açık gitar akor değişmeden susar, sonraki ölçüye sarkm
     for (const [k, [at, len]] of held.entries()) assert.ok(len > 0 && at + len <= (held[k + 1]?.[0] ?? t + d), `ölçü ${i}: ${at - t} + ${len}`);
     t += d;
   }
+});
+
+test('Müzik ayarı: set değişince parça yeni setle sürer, ses düzeyi ve seçim hatırlanır', async () => {
+  const kept = new Map([['muzik-seti', 'yok-boyle-set'], ['muzik-sesi', 'bozuk']]), real = globalThis.setInterval;
+  globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
+  globalThis.AudioContext = function () { return Object.assign(fakeAudio(), { state: 'running' }); };
+  globalThis.setInterval = () => 0; // notaları sıraya koyan saat testte çalışmasın
+  const sound = await import('../public/sound.js'), track = await import('../public/soundtrack.js');
+  globalThis.setInterval = real;
+  assert.deepEqual([track.musicSet(), track.musicLevel()], ['mahalle', 70], 'bozuk kayıt varsayılana döner');
+  sound.unlock();
+  const made = [], until = async (n) => { for (let i = 0; i < 400 && made.length < n; i++) { track.follow('menu'); await new Promise((r) => setTimeout(r, 5)); } return made.at(-1); };
+  for (const [title, set] of [['mahalle', mahalle], ['voltaj', voltaj]]) { const { menu } = set.PIECES; set.PIECES.menu = (...a) => { made.push(title); return menu(...a); }; }
+  assert.equal(await until(1), 'mahalle');
+  track.setMusicSet('voltaj'); track.setMusicLevel(40);
+  assert.equal(await until(2), 'voltaj');
+  track.follow('menu');
+  assert.deepEqual(made, ['mahalle', 'voltaj'], 'aynı parça yeniden başlamaz');
+  assert.deepEqual([kept.get('muzik-seti'), kept.get('muzik-sesi')], ['voltaj', '40']);
 });

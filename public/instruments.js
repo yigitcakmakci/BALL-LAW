@@ -5,7 +5,7 @@ const TAU = Math.PI * 2;
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 
 export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her vuruşun zamanı tutulur (dinleme sayfasındaki ışıklar)
-  const SR = ctx.sampleRate, cache = new Map();
+  const SR = ctx.sampleRate, cache = new Map(), half = new Map(); // half: henüz tek kulağı hazır olanlar
   const { sin, exp, max, min, abs, floor, tanh, random, PI } = Math;
 
   // --- örnek üretimi ---------------------------------------------------------------
@@ -13,19 +13,20 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
   // Bir kez hesaplanır, sonra bellekten çalınır. En yüksek noktası 1'e eşitlenir.
   // sides 2 ise iki kulak ayrı ayrı üretilir: aynı yeri iki kez çalmış gibi geniş duyulur.
   function sample(key, seconds, fill, sides = 1) {
-    let b = cache.get(key);
-    if (b) return b;
-    b = ctx.createBuffer(sides, floor(seconds * SR), SR);
-    for (let ch = 0; ch < sides; ch++) {
-      const d = b.getChannelData(ch), end = min(d.length, floor(SR * 0.006));
-      fill(d);
-      let top = 1e-9;
-      for (let i = 0; i < d.length; i++) top = max(top, abs(d[i]));
-      for (let i = 0; i < d.length; i++) d[i] /= top;
-      for (let i = 0; i < end; i++) d[d.length - 1 - i] *= i / end; // sonu çıtlamasın
-    }
-    cache.set(key, b);
-    return b;
+    while (!cache.has(key)) side(key, seconds, fill, sides);
+    return cache.get(key);
+  }
+  // Sıradaki kulağı hesaplar, sonuncusu bitince örnek hazırdır
+  function side(key, seconds, fill, sides = 1) {
+    if (cache.has(key)) return;
+    const [b, ch] = half.get(key) ?? [ctx.createBuffer(sides, floor(seconds * SR), SR), 0];
+    const d = b.getChannelData(ch), end = min(d.length, floor(SR * 0.006));
+    fill(d);
+    let top = 1e-9;
+    for (let i = 0; i < d.length; i++) top = max(top, abs(d[i]));
+    for (let i = 0; i < d.length; i++) d[i] /= top;
+    for (let i = 0; i < end; i++) d[d.length - 1 - i] *= i / end; // sonu çıtlamasın
+    if (ch + 1 < sides) half.set(key, [b, ch + 1]); else { half.delete(key); cache.set(key, b); }
   }
 
   // Vurulan cisim: [frekans, güç, sönme süresi] tınıları
@@ -163,7 +164,8 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
     zemin: [1.7, (d, f) => { for (const [k, a] of [[1, 1], [1.5, 0.75]]) string(d, f * k * (0.999 + random() * 0.002), { ring: 3.2, bright: 0.7, pick: 0.2, a, at: random() * 0.004 }); amp(d, 6, 2600); fadeBy(d, 1.1); }, 2],
     metal: [1.3, (d, f) => { ring(d, [[f, 1, 0.42], [f * 2.76, 0.4, 0.13], [f * 5.4, 0.18, 0.05]]); hiss(d, 0.12, 0.002, ['hp', 3000]); }],
   };
-  const pluckBuffer = (name, m) => sample(`${name}${m}`, PLUCKS[name][0], (d) => PLUCKS[name][1](d, hz(m)), PLUCKS[name][2]);
+  const pluckOf = (name, m) => [`${name}${m}`, PLUCKS[name][0], (d) => PLUCKS[name][1](d, hz(m)), PLUCKS[name][2]];
+  const pluckBuffer = (name, m) => sample(...pluckOf(name, m));
 
   // --- kanallar --------------------------------------------------------------------
 
@@ -171,7 +173,7 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
 
   // Mekânın yankısı
   function roomBuffer({ seconds, dark }) {
-    const key = `room${seconds}`, n = floor(SR * seconds);
+    const key = `room${seconds}/${dark}`, n = floor(SR * seconds);
     if (cache.has(key)) return cache.get(key);
     const b = ctx.createBuffer(2, n, SR);
     for (const ch of [0, 1]) {
@@ -341,8 +343,10 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
   // Oyun takılmasın diye önceden, parça parça yapılacak hesaplar
   const jobs = ({ room, hits, plucks }) => [
     () => roomBuffer(room), breath,
-    ...hits.flatMap((h) => (h === 'key' ? [0, 1, 2, 3, 4, 5].map((k) => () => hitBuffer(`key${k}`)) : [() => hitBuffer(h)])),
-    ...plucks.flatMap(([name, list]) => list.map((m) => () => pluckBuffer(name, m))),
+    ...[
+      ...hits.flatMap((h) => (h === 'key' ? [0, 1, 2, 3, 4, 5].map((k) => `key${k}`) : [h])).map((h) => [h, ...HITS[h]]),
+      ...plucks.flatMap(([name, list]) => list.map((m) => pluckOf(name, m))),
+    ].flatMap((x) => Array.from({ length: x[3] ?? 1 }, () => () => side(...x))),
   ];
 
   return { ctx, cache, desk, hit, pluck, reed, synth, saws, swell, jobs };

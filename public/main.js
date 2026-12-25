@@ -10,7 +10,7 @@ import { directLink } from './direct.js';
 import { canCopy, copyImage, saveImage, today } from './gazette.js';
 import { SHAPES } from './shapes.js';
 import { isMuted, play, setMuted, unlock } from './sound.js';
-import { follow, isMusicOff, setMusicOff } from './soundtrack.js';
+import { follow, isMusicOff, musicLevel, musicSet, setMusicLevel, setMusicOff, setMusicSet } from './soundtrack.js';
 import { LAW_BAND } from './music.js';
 
 const $ = (id) => document.getElementById(id);
@@ -223,21 +223,33 @@ $('stage').addEventListener('pointerdown', (e) => {
 
 addEventListener('pointerdown', unlock);
 addEventListener('keydown', unlock);
-$('mute').addEventListener('click', () => { setMuted(!isMuted()); renderMute(); });
-$('music').addEventListener('click', () => { setMusicOff(!isMusicOff()); renderMute(); });
-function renderMute() {
-  for (const [id, name, off] of [['mute', 'Efekt', isMuted()], ['music', 'Müzik', isMusicOff()]]) {
-    $(id).setAttribute('aria-pressed', String(!off));
-    $(id).title = off ? `${name} kapalı, aç` : `${name} açık, kapat`;
-  }
+$('mute').addEventListener('click', () => { setMuted(!isMuted()); renderAudio(); });
+$('music-on').addEventListener('click', () => { setMusicOff(!isMusicOff()); renderAudio(); });
+$('music-level').addEventListener('input', (e) => setMusicLevel(Number(e.target.value)));
+$('music-set').addEventListener('click', (e) => { if (e.target.value) { setMusicSet(e.target.value); renderAudio(); } });
+// Müzik ayarı, düğmesinin hemen altında açılır
+$('tune').addEventListener('beforetoggle', () => {
+  const r = $('music').getBoundingClientRect();
+  $('tune').style.left = `${Math.max(8, Math.min(r.left, innerWidth - Math.min(340, innerWidth - 16) - 8))}px`;
+  $('tune').style.top = `${r.bottom + 8}px`;
+});
+function renderAudio() {
+  $('mute').setAttribute('aria-pressed', String(!isMuted()));
+  $('mute').title = isMuted() ? 'Efekt kapalı, aç' : 'Efekt açık, kapat';
+  $('music').classList.toggle('off', isMusicOff());
+  $('music-on').setAttribute('aria-checked', String(!isMusicOff()));
+  $('music-level').value = musicLevel();
+  $('tune').dataset.set = musicSet();
+  for (const b of $('music-set').children) b.setAttribute('aria-pressed', String(b.value === musicSet()));
 }
-renderMute();
+renderAudio();
 
 // --- ekranlar ----------------------------------------------------------------------------
 
 function onRoom(prev) {
   const phase = room.phase;
   document.body.dataset.phase = phase;
+  if (prev?.phase === 'lobby' && phase !== 'lobby') $('tune').hidePopover(); // maç başlarken önü açılsın
   document.body.dataset.mode = room.mode;
   const mine = myself(), out = phase === 'playing' && !!mine?.in && !mine.alive;
   document.body.classList.toggle('night', pvp.active());

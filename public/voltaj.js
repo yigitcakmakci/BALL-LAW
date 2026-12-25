@@ -1,6 +1,6 @@
 // Voltaj: elektronik ve rock karışımı, daha sert müzik seti. Re minör, düz 4/4.
 // Ezgisi Mahalle setiyle aynı yedi heceyi söyler: "kay-be-den ku-ral ko-yar".
-import { line, placed, sing7 } from '../public/music.js';
+import { line, placed, sing7 } from './music.js';
 
 // r: kök (bas ve gitar), t: akorun üç sesi
 const CHORDS = {

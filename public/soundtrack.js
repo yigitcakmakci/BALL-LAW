@@ -1,14 +1,19 @@
-// Oyunun müziği: sahneye uygun parçayı çalar, geçişleri yapar, müzik düğmesini hatırlar.
+// Oyunun müziği: sahneye uygun parçayı çalar, geçişleri yapar, oyuncunun müzik ayarını hatırlar.
 import { context, onLoud } from './sound.js';
 import { makeKit, makeMaster } from './instruments.js';
-import { NEEDS, PIECES } from './music.js';
+import * as mahalle from './music.js';
+import * as voltaj from './voltaj.js';
 
-const LEVEL = 0.45; // efektlerin altında kalacak kadar
+const SETS = { mahalle, voltaj };
+const LEVEL = 0.45; // ses düzeyi 70 iken: efektlerin altında kalacak kadar
 const AHEAD = 0.2; // notalar bu kadar önceden sıraya konur (sn)
 const SLICE = 3; // hazırlık her seferinde en çok bu kadar sürer (ms), oyun takılmasın
 
 // Müzik düğmesine hiç dokunmamış ama sesi kapatmış olana müzik de çalma
 let off = (localStorage.getItem('muziksiz') ?? localStorage.getItem('sessiz')) === '1';
+let set = localStorage.getItem('muzik-seti'), level = Number(localStorage.getItem('muzik-sesi') ?? 70);
+if (!Object.hasOwn(SETS, set)) set = 'mahalle';
+if (!(level >= 0 && level <= 100)) level = 70;
 let kit = null, master = null, now = null, hushed = false;
 const asked = new Set(), ready = new Set(), queue = [];
 
@@ -19,21 +24,36 @@ export function setMusicOff(v) {
   if (v) stop();
 }
 
+const loudness = () => LEVEL * (level / 70) ** 2; // kulak farkı eşit duysun
+export const musicLevel = () => level;
+export function setMusicLevel(v) {
+  level = v;
+  localStorage.setItem('muzik-sesi', String(v));
+  master?.gain.gain.setTargetAtTime(loudness(), kit.ctx.currentTime, 0.03);
+}
+
+// Yeni setin sesleri hazır olana kadar eskisi çalmayı sürdürür
+export const musicSet = () => set;
+export function setMusicSet(v) {
+  set = v;
+  localStorage.setItem('muzik-seti', v);
+}
+
 // Her karede çağrılır. name: çalacak parça, values: heyecan, yasa sayısı gibi değerleri.
 // hush: boğuk çalsın, soon: birazdan gerekecek parça şimdiden hazırlansın
 export function follow(name, values = {}, { hush = false, soon = null } = {}) {
   const ctx = context();
   if (off || !ctx) return;
-  if (!kit) { kit = makeKit(ctx); master = makeMaster(ctx, LEVEL); onLoud(master.duck); }
+  if (!kit) { kit = makeKit(ctx); master = makeMaster(ctx, loudness()); onLoud(master.duck); }
   if (hush !== hushed) { hushed = hush; master.soft(hush); }
-  if (now?.name !== name && prepare(name)) { stop(); start(name, values); }
+  if ((now?.name !== name || now.set !== set) && prepare(name)) { stop(); start(name, values); }
   if (now?.name === name) { Object.assign(now.piece.p, values); if (soon) prepare(soon); }
 }
 
 function start(name, values) {
-  const piece = PIECES[name](kit, master.input);
+  const piece = SETS[set].PIECES[name](kit, master.input);
   Object.assign(piece.p, values);
-  now = { name, piece, next: kit.ctx.currentTime + 0.15 };
+  now = { name, set, piece, next: kit.ctx.currentTime + 0.15 };
 }
 
 function stop() {
@@ -45,12 +65,13 @@ function stop() {
 }
 
 function prepare(name) {
-  if (!asked.has(name)) {
-    asked.add(name);
-    queue.push(...kit.jobs(NEEDS[name]), () => ready.add(name));
+  const id = `${set}/${name}`;
+  if (!asked.has(id)) {
+    asked.add(id);
+    queue.push(...kit.jobs(SETS[set].NEEDS[name]), () => ready.add(id));
     if (queue.length) setTimeout(work);
   }
-  return ready.has(name);
+  return ready.has(id);
 }
 let working = false;
 function work() {

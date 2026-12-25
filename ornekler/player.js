@@ -1,9 +1,9 @@
 // Dinleme sayfası: parçayı çalar, düğmeleri bağlar, çalan çalgıyı ve heceyi ışıklandırır.
-// Mahalle seti oyunun kendi müzik kodudur, Voltaj seti henüz yalnızca burada çalar.
+// Oyunun kendi müzik kodunu kullanır; burada duyulan her değişiklik oyunda da geçerlidir.
 import { context, onLoud, play as effect, playAt, unlock } from '../public/sound.js';
 import { makeKit, makeMaster } from '../public/instruments.js';
 import * as mahalle from '../public/music.js';
-import * as voltaj from './voltaj.js';
+import * as voltaj from '../public/voltaj.js';
 
 const $ = (id) => document.getElementById(id);
 const state = { menu: {}, sumo: { heat: 0.2, laws: 0 }, pvp: { state: 'buy', close: 0.5 } };

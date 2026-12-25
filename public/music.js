@@ -1,4 +1,4 @@
-// Besteler. Üçü de aynı ezgiden çıkar: "kay-be-den ku-ral ko-yar" yedi hecedir, ezginin her ölçüsü bu yedi heceyi söyler.
+// Mahalle setinin besteleri. Üçü de aynı ezgiden çıkar: "kay-be-den ku-ral ko-yar" yedi hecedir, ezginin her ölçüsü bu yedi heceyi söyler.
 // Menüde 4/4 yürür, SUMO'da son hece bir vuruş uzayınca kendiliğinden 9/8 olur, PvP'de yarı hızda ve pesten duyulur.
 const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const midi = (n) => { const [, l, a, o] = /^([A-G])(#|b)?(\d)$/.exec(n); return STEP[l] + (a === '#') - (a === 'b') + 12 * (Number(o) + 1); };
