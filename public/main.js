@@ -110,6 +110,7 @@ function receive(m) {
     endsAt = m.left == null ? 0 : performance.now() + m.left;
     onRoom(prev);
   } else if (m.t === 'plan') { if (room) ferman.plan(m); }
+  else if (m.t === 'bid') { if (room) ferman.bids(m.bids); }
   else if (m.t === 'ping') { pings = new Map(m.p); renderPings(); }
   else if (m.t === 'toast') { toast(m.text, m.kind); if (m.kind === 'guilty') play('guilty'); if (m.kind === 'solved') play('win'); if (m.kind === 'coin') play('coin'); }
   else if (m.t === 'error') leave(m.text);
@@ -287,7 +288,7 @@ function onRoom(prev) {
 
   if (prev?.phase !== phase || prev?.round !== room.round) {
     if (phase === 'countdown' && !match()) renderer.reset();
-    if (phase === (room.ferman ? 'plan' : 'countdown')) { if (room.newRule) setTimeout(() => play('stamp'), 350); }
+    if (phase === (room.ferman ? 'tender' : 'countdown')) { if (room.newRule) setTimeout(() => play('stamp'), 350); }
     if (phase === 'playing') {
       play('go');
       if (matchMedia('(pointer: coarse)').matches) openLaw = null; // telefonda panel tuşların üstünü örter
@@ -422,7 +423,7 @@ function modePicker(host) {
         type: 'button', key: `mod-${id}`, 'aria-pressed': String(room.mode === id), onclick: () => send({ t: 'mode', mode: id }),
       }, h('b', {}, m.name), h('span', {}, m.hint))))
       : h('p', { class: 'warn' }, h('b', {}, `${deck().name}: `), deck().hint),
-    deck().maps && pvp.mapPicker());
+    deck().maps && (room.mode === 'ferman' ? ferman : pvp).mapPicker());
 }
 
 // Seçili renk oyundaki gibi gözlü görünür, başkasının aldığı çizilidir. Botun rengi alınabilir.

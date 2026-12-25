@@ -145,7 +145,7 @@ export function createPvp(app) {
 
   // FERMAN da kullanır; onda seçilmezse haritalar sırayla oynanır
   function mapPicker() {
-    const room = app.room(), host = room.host === app.me().id, { maps } = MODES[room.mode], any = room.mode === 'ferman' ? 'Sırayla' : 'Rastgele';
+    const room = app.room(), host = room.host === app.me().id, { maps } = MODES[room.mode], any = 'Rastgele';
     if (!host) return h('p', { class: 'fine' }, `Harita: ${room.map ? maps[room.map] : any.toLocaleLowerCase('tr')}`);
     return h('div', { class: 'maps', role: 'group', 'aria-label': 'Harita' }, [[null, any], ...Object.entries(maps)].map(([id, name]) => h('button', {
       type: 'button', key: `harita-${id}`, 'aria-pressed': String(room.map === id), onclick: () => app.send({ t: 'map', map: id }),

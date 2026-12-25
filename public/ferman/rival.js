@@ -1,5 +1,5 @@
 // Bilgisayarın komutanı: ordusunu kurar, savaşta ulak gönderir. Yalnızca kendi gördüğü düşmana göre davranır.
-import { ADA, H, SEAL, TENTS, W, detour } from './land.js';
+import { ADA, H, MAPS, SEAL, W, detour } from './land.js';
 import { BUDGET, TROOPS, priceOf } from './war.js';
 const { hypot } = Math;
 
@@ -37,7 +37,34 @@ const gecit = [
     ['spy', 350, 200, [[560, 130], [1010, 130], [1330, 400]]], ['spear', 340, 390, [[600, 440], [790, 400]], 7], ['archer', 230, 520, [[640, 480]], 5], ['horse', 300, 760, [[600, 790], [800, 760], [905, 640], [930, 470], [820, 450]], 13],
     ['shield', 330, 450, [[600, 452], [800, 450]], 1], ['spear', 280, 420, [[600, 445], [790, 420]], 4], ['spear', 280, 490, [[600, 460], [790, 480]], 4], ['archer', 220, 450, [[650, 452]], 5], ['spear', 160, 450, [[600, 455], [800, 450]], 15] ] },
 ];
-export const PLANS = { ada, gecit };
+// Öbür haritaların orduları, haritanın yollarına (land.ways) göre dizilir: [asker, yol, bekleme]
+const SHAPES = [
+  { name: 'Orta hücum', army: [['shield', 'center'], ['spear', 'center', 2], ['spear', 'center', 2], ['archer', 'center', 3], ['archer', 'center', 3], ['horse', 'raid', 6], ['spear', 'north'], ['spear', 'center', 16], ['spear', 'center', 25]] },
+  { name: 'Çifte kanat', army: [['spear', 'north'], ['archer', 'north', 3], ['spear', 'south'], ['archer', 'south', 3], ['shield', 'center', 4], ['spear', 'center', 6], ['horse', 'raid', 9], ['spear', 'center', 18], ['spy', 'raid', 1]] },
+  { name: 'Topçu desteği', army: [['cannon', 'center'], ['shield', 'center', 2], ['spear', 'center', 3], ['spear', 'center', 3], ['spear', 'north', 2], ['archer', 'north', 4], ['spear', 'south', 9], ['spear', 'center', 17]] },
+  { name: 'Süvari akını', army: [['horse', 'raid', 3], ['horse', 'raid', 4], ['horse', 'south', 11], ['shield', 'center'], ['spear', 'center', 2], ['spear', 'center', 2], ['archer', 'center', 4], ['spear', 'center', 15]] },
+  { name: 'Mızrak seli', army: [['spear', 'center'], ['spear', 'center'], ['spear', 'center', 1], ['archer', 'center', 2], ['spear', 'north', 2], ['spear', 'south', 2], ['archer', 'center', 3], ['spear', 'center', 12], ['spy', 'raid'], ['spear', 'center', 22]] },
+];
+const STARTS = { center: [335, 450], north: [335, 206], south: [335, 706], raid: [335, 88] }, RANKS = [[0, 0], [-64, -46], [-64, 46], [-130, 0], [-130, -88], [-130, 88], [-194, -44], [-194, 44]];
+const ENDS = [[0, 0], [-12, -40], [-12, 40], [-14, -16], [-14, 20], [-26, 0]], STAND = { archer: 205, cannon: 330, bombard: 600, band: 170, builder: 190 };
+// Bir bölüğün yolu; uzaktan vuranlar ve dövüşmeyenler mühre varmadan durur
+function route(land, type, way, k, from) {
+  const path = (land.ways[way] ?? land.ways.center).map((p) => [...p]), end = path.at(-1);
+  if (!STAND[type]) { end[0] += ENDS[k % ENDS.length][0]; end[1] += ENDS[k % ENDS.length][1]; return path; }
+  for (let left = STAND[type]; path.length;) {
+    const [x, y] = path.pop(), [a, b] = path.at(-1) ?? from, l = hypot(x - a, y - b);
+    if (l >= left) { path.push([x + ((a - x) * left) / l, y + ((b - y) * left) / l]); break; }
+    left -= l;
+  }
+  return path;
+}
+function muster(land, { name, army }) {
+  const n = {}, ends = {};
+  return { name, army: army.map(([type, way, wait = 0]) => { const k = (n[way] = (n[way] ?? -1) + 1), [x, y] = [STARTS[way][0] + RANKS[k][0], STARTS[way][1] + RANKS[k][1]], spot = STAND[type] ? 0 : (ends[way] = (ends[way] ?? -1) + 1); return [type, x, y, route(land, type, way, spot, [x, y]), wait]; }) };
+}
+export const PLANS = Object.fromEntries(Object.values(MAPS).map((m) => [m.id, { ada, gecit }[m.id] ?? SHAPES.map((s) => muster(m, s))]));
+// İhaleden gelen birliğin yeri ve yolu
+export const parade = (land, type) => { const spot = { bombard: [150, 450], band: [230, 450] }[type] ?? [338, 450]; return { type, x: spot[0], y: spot[1], path: type === 'bombard' ? [] : detour(land, spot, route(land, type, 'center', 0, spot)), wait: type === 'band' ? 4 : 0 }; };
 
 export function rivalArmy(rng, side = 1, { land = ADA, plan = PLANS[land.id][Math.floor(rng() * PLANS[land.id].length)], budget = BUDGET } = {}) {
   const flip = side ? [W, -1] : [0, 1]; // harita noktaya göre simetriktir, plan da öyle çevrilir
@@ -52,17 +79,19 @@ export function rivalArmy(rng, side = 1, { land = ADA, plan = PLANS[land.id][Mat
 }
 
 export class Rival {
-  // owns: hangi bölüklere emir verebilir, left: kalan ulak hakkı
-  constructor(war, side, rng, { owns = () => true, left = () => war.left[side] } = {}) { Object.assign(this, { war, side, rng, owns, left, next: 11 + rng() * 5 }); }
+  // owns: hangi bölüklere emir verebilir, left: kalan ulak hakkı, bribe: düşmanın paralı askerine kese yollar
+  constructor(war, side, rng, { owns = () => true, left = () => war.left[side], bribe = () => false } = {}) { Object.assign(this, { war, side, rng, owns, left, bribe, next: 11 + rng() * 5 }); }
   think() {
     const { war, side } = this;
     if (war.t < this.next || !this.left() || war.over) return;
     this.next = war.t + 1.2;
     const alive = (u) => u.live && u.mode !== 'gone', mine = war.units.filter((u) => u.side === side && alive(u) && this.owns(u)), foes = war.units.filter((u) => u.side !== side && alive(u) && !u.hidden && u.mode !== 'rout');
     const asked = new Set(war.couriers.filter((c) => c.side === side).map((c) => c.id)), d = (a, x, y) => hypot(a.cx - x, a.cy - y);
-    const idle = mine.filter((u) => u.mode === 'hold' && !u.fight && !asked.has(u.id) && !['cannon', 'builder', 'spy'].includes(u.type));
+    const idle = mine.filter((u) => u.mode === 'hold' && !u.fight && !asked.has(u.id) && !['cannon', 'builder', 'spy', 'bombard', 'band', 'mad'].includes(u.type));
     const send = (u, path) => { if (war.order(side, u.id, path)) this.next = war.t + 7 + this.rng() * 5; };
 
+    const hired = foes.find((f) => f.fee && war.t > f.loyal && !war.couriers.some((c) => c.purse && c.id === f.id));
+    if (hired && this.rng() < 0.35 && this.bribe(hired)) { this.next = war.t + 5; return; }
     // Topçuya ya da okçuya yaklaşan varsa en yakın boştaki bölük önünü keser
     for (const u of mine.filter((x) => TROOPS[x.type].range)) {
       const threat = foes.find((f) => !TROOPS[f.type].range && f.type !== 'builder' && d(f, u.cx, u.cy) < 210), guard = threat && idle.filter((x) => !TROOPS[x.type].range && d(x, u.cx, u.cy) < 420).sort((a, b) => d(a, threat.cx, threat.cy) - d(b, threat.cx, threat.cy))[0];
@@ -73,7 +102,10 @@ export class Rival {
     const late = war.t > 38 && !ours; // geç safhada mühür boşsa okçu bile gider
     if (theirs > ours || late || (war.t > 45 && war.hold[side] <= war.hold[1 - side])) {
       const fresh = idle.filter((u) => (late || !TROOPS[u.type].range) && d(u, SEAL.x, SEAL.y) > 130).sort((a, b) => b.live * TROOPS[b.type].hp - a.live * TROOPS[a.type].hp)[0];
-      if (fresh) return send(fresh, [[TENTS[side].x + (side ? -1 : 1) * 584, 450], [SEAL.x, SEAL.y]]);
+      if (fresh) { // en yakın yoldan, geçtiği duraklara dönmeden
+        const ways = Object.entries(war.land.ways).filter(([k]) => k !== 'raid').map(([, w]) => (side ? w.map(([x, y]) => [W - x, H - y]) : w)), way = ways.sort((a, b) => d(fresh, ...a[0]) - d(fresh, ...b[0]))[0], far = d(fresh, SEAL.x, SEAL.y);
+        return send(fresh, [...way.slice(0, -1).filter(([x, y]) => hypot(x - SEAL.x, y - SEAL.y) < far), [SEAL.x, SEAL.y]]);
+      }
     }
   }
 }

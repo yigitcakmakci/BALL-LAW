@@ -19,6 +19,8 @@ export const TIMING = {
   buy: 25_000, // PvP alışverişi; herkes hazırsa beklenmez
   plan: 100_000, // FERMAN'da ilk ordunun kurulması
   planNext: 75_000,
+  tender: 22_000, // FERMAN ihalesi; herkes zarfını kapatınca beklenmez
+  tenderShow: 5000, // zarflar açılınca
   warEnd: 8000,
   pick: 20_000,
   pickBlank: 30000, // boş kart yazı yazmayı gerektiriyor
@@ -54,7 +56,7 @@ export class Room {
     this.mode = 'klasik';
     this.map = null; // takımlı modların haritası; boşsa PvP'de rastgele, FERMAN'da sırayla
     this.match = null; // takımlı maç sürerken akışı
-    this.phase = 'lobby'; // lobby | buy | plan | countdown | playing | roundEnd | court | picking | final
+    this.phase = 'lobby'; // lobby | buy | tender | plan | countdown | playing | roundEnd | court | picking | final
     this.round = 0;
     this.rules = []; // yürürlükteki yasalar
     this.history = []; // kaldırılanlar dahil hepsi
@@ -760,6 +762,8 @@ export class Room {
       case 'ready': this.match?.setReady(p); break;
       case 'army': this.ferman?.army(p, m.units); break;
       case 'order': this.ferman?.order(p, m.id, m.path); break;
+      case 'bid': this.ferman?.bid(p, m.amount); break;
+      case 'bribe': this.ferman?.bribe(p, m.id); break;
       case 'c': if (this.pvp && (this.phase === 'playing' || this.phase === 'roundEnd')) this.arena.command(p.id, m.k, m.v, m.c); break;
       case 'sel': this.select(p, m); break;
       case 'enact': this.enact(p, m.text); break;
@@ -809,7 +813,7 @@ export class Room {
       players: this.players.map((p) => ({
         id: p.id, name: p.name, color: p.color, bot: p.bot, on: p.connected,
         score: p.score, wins: p.wins, team: p.team,
-        ...(this.match && { deaths: p.deaths, ready: p.bot || this.match.ready.has(p.id), money: p.team === viewer.team ? p.money : null }),
+        ...(this.match && { deaths: p.deaths, ready: p.bot || this.match.ready.has(p.id), late: !!this.ferman && !this.ferman.shares.has(p.id), money: p.team === viewer.team ? p.money : null }),
         path: p.path?.() ?? null, appealed: p.appealed, guessed: p.guessRound === this.round,
         in: !!this.arena?.byId.has(p.id), alive: !!this.arena?.byId.get(p.id)?.alive, bet: bet(p.id),
       })),

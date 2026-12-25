@@ -10,7 +10,7 @@ const fought = (seed, land) => { const rng = dice(seed), war = new War({ armies:
 
 for (const land of lands) test(`${land.name} haritası iki taraf için aynıdır`, () => {
   for (let i = 0; i < 400; i++) { const x = (i * 97) % W, y = (i * 53) % H; assert.equal(inWater(land, land.bridges, x, y), inWater(land, land.bridges, W - x, H - y), `${x},${y}`); assert.equal(land.cliffs.some((c) => inside(c, x, y)), land.cliffs.some((c) => inside(c, W - x, H - y))); }
-  assert.ok(!inWater(land, land.bridges, SEAL.x, SEAL.y));
+  assert.ok(land.frozen || !inWater(land, land.bridges, SEAL.x, SEAL.y));
   assert.ok(land.cliffs.every((c) => !inside(c, SEAL.x, SEAL.y, SEAL.r * 0.5) && c.x - c.rx > ZONE && c.x + c.rx < W - ZONE));
 });
 

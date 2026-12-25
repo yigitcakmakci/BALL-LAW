@@ -3,7 +3,7 @@ import { isMuted, play, playAt, setMuted, setSoundLevel, soundLevel, unlock } fr
 import { follow, isMusicOff, musicLevel, musicSet, setMusicLevel, setMusicOff, setMusicSet } from '../../public/soundtrack.js';
 import { h } from '../../public/dom.js';
 import { H, MAPS, W, ZONE, detour, inWater } from '../../public/ferman/land.js';
-import { BUDGET, HOLD_WIN, LIMIT, ORDERS, TICK, TROOPS, War, dice, priceOf } from '../../public/ferman/war.js';
+import { BUDGET, HOLD_WIN, LIMIT, ORDERS, SHOP, TICK, TROOPS, War, dice, priceOf } from '../../public/ferman/war.js';
 import { Rival, rivalArmy } from '../../public/ferman/rival.js';
 import { SIDES } from '../../public/ferman/view.js';
 import { Miniature } from '../../public/ferman/look-miniature.js';
@@ -303,7 +303,8 @@ function hint() {
   $('hint').hidden = !text || ended;
 }
 
-const cards = Object.entries(TROOPS).map(([type, T]) => {
+const cards = SHOP.filter((type) => !TROOPS[type].hired).map((type) => { // paralı asker ve ihale yalnızca oyunda
+  const T = TROOPS[type];
   const face = h('canvas'), card = h('button', { class: 'card', 'aria-pressed': 'false', title: `${T.n} asker` }, face, h('strong', {}, T.name), h('span', { class: 'price' }, `${T.price}₺, ${T.n} asker`), h('span', { class: 'good' }, T.good), h('span', { class: 'bad' }, T.bad));
   card.addEventListener('click', () => { unlock(); said = ''; if (money() < T.price) return tell('Paran buna yetmiyor.'); moving = chosen = null; buying = buying === type ? null : type; refresh(); });
   // Karttan haritaya sürükleyip bırakmak da olur

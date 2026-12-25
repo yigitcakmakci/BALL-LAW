@@ -19,7 +19,7 @@ const known = new Map();
 export function place(land) {
   if (known.has(land)) return known.get(land);
   const streams = land.courses.map(flow), way = [[TENTS[0].x - 700, 430], [TENTS[0].x - 160, 462], [TENTS[0].x + 20, 462], ...land.roads], roads = [way, way.map(([x, y]) => [W - x, H - y])];
-  const wood = (x, y, k = 1) => land.woods.some((s) => ((x - s.x) / (s.rx * k)) ** 2 + ((y - s.y) / (s.ry * k)) ** 2 < 1), toWater = (x, y) => reach(streams, x, y), toRoad = (x, y) => reach(roads, x, y);
+  const wood = (x, y, k = 1) => land.woods.some((s) => ((x - s.x) / (s.rx * k)) ** 2 + ((y - s.y) / (s.ry * k)) ** 2 < 1), pool = (x, y) => land.lakes.reduce((d, s) => min(d, (hypot((x - s.x) / s.rx, (y - s.y) / s.ry) - 1) * min(s.rx, s.ry) + land.river), 1e9), toWater = (x, y) => min(reach(streams, x, y), pool(x, y)), toRoad = (x, y) => reach(roads, x, y);
   const open = (x, y, gap = 12) => !onHill(land, x, y) && !wood(x, y, 1.1) && !land.cliffs.some((c) => inside(c, x, y, 14)) && hypot(x - SEAL.x, y - SEAL.y) > SEAL.r + gap + 14 && toWater(x, y) > land.river + gap && toRoad(x, y) > 14 + gap && TENTS.every((t) => hypot(t.x - x, t.y - y) > 60);
   const q = { land, streams, roads, toWater, toRoad, open };
   known.set(land, q);
@@ -35,6 +35,54 @@ export function* walk(pts, step) { // yol boyunca eşit aralıklı noktalar
 // Kutunun içine titrek ızgarayla serper; hep aynı yere düşer
 export function* scatter({ x0, y0, x1, y1 }, step, seed = 1) {
   for (let j = floor(y0 / step); j <= ceil(y1 / step); j++) for (let i = floor(x0 / step); i <= ceil(x1 / step); i++) { const r = grain(i * 7.3 + j * 131.7 + seed * 17.9), q = grain(i * 53.1 + j * 3.7 + seed * 5.3), t = grain(i * 11.9 + j * 29.3 + seed * 71.1); yield { x: (i + 0.1 + r * 0.8) * step, y: (j + 0.1 + q * 0.8) * step, r: t, q: grain(t * 997 + r) }; }
+}
+
+// Aşılmaz burç: kalın duvar, mazgallar, içinde kubbeli kule. q: { stone, shade, light, floor, line, dome }
+export function bastion(c, { x, y, rx, ry }, q) {
+  const tall = 34, up = y - tall * 0.5, low = y + 2, top = [rx - 3, ry - 8], arc = (cy, a, b, from, to, back) => c.ellipse(x, cy, a, b, 0, from, to, back);
+  c.save(); c.lineJoin = 'round'; c.strokeStyle = q.line; c.lineWidth = 2.2;
+  c.fillStyle = 'rgba(12,8,16,.32)'; c.beginPath(); arc(low + 9, rx + 7, ry + 3, 0, PI * 2); c.fill();
+  const g = c.createLinearGradient(x - rx, 0, x + rx, 0); g.addColorStop(0, q.stone); g.addColorStop(0.35, q.light); g.addColorStop(1, q.shade);
+  c.fillStyle = g; c.beginPath(); arc(low, rx, ry, 0, PI); arc(up, ...top, PI, PI * 2); c.closePath(); c.fill(); c.stroke();
+  c.lineWidth = 1; c.globalAlpha = 0.5;
+  for (let r = 1; r < 4; r++) { const v = r / 4, cy = up + (low - up) * v, a = top[0] + (rx - top[0]) * v, b = top[1] + (ry - top[1]) * v; c.beginPath(); arc(cy, a, b, 0.06, PI - 0.06); c.stroke(); for (let i = 0; i < 17; i++) { const t = ((i + (r % 2) * 0.5) / 17) * PI, px = x + cos(t) * a, py = cy + sin(t) * b; c.beginPath(); c.moveTo(px, py); c.lineTo(px, py - (tall + 8) / 8); c.stroke(); } }
+  c.globalAlpha = 1; c.lineWidth = 2;
+  c.fillStyle = q.light; c.beginPath(); arc(up, ...top, 0, PI * 2); c.fill(); c.stroke();
+  c.fillStyle = q.floor; c.beginPath(); arc(up + 3, top[0] * 0.74, top[1] * 0.7, 0, PI * 2); c.fill(); c.stroke();
+  const teeth = Array.from({ length: 26 }, (_, i) => (i / 26) * PI * 2).map((t) => [x + cos(t) * (top[0] - 4), up + sin(t) * (top[1] - 3)]).sort((a, b) => a[1] - b[1]);
+  const tooth = ([px, py]) => { c.fillStyle = q.stone; c.beginPath(); c.rect(px - 5.5, py - 12, 11, 13); c.fill(); c.stroke(); c.fillStyle = q.light; c.fillRect(px - 4.5, py - 11, 9, 3); };
+  for (const t of teeth) if (t[1] < up + 8) tooth(t);
+  c.save(); c.translate(x, up + 10); c.scale(1.45, 1.45); c.translate(-x, -up - 8);
+  c.fillStyle = g; c.beginPath(); c.rect(x - 20, up - 30, 40, 38); c.fill(); c.stroke(); // kule
+  c.fillStyle = q.stone; for (const k of [-15, -5, 5, 15]) { c.beginPath(); c.rect(x + k - 3, up - 34, 6, 6); c.fill(); c.stroke(); }
+  c.fillStyle = q.line; c.beginPath(); c.arc(x, up - 8, 5, PI, 0); c.rect(x - 5, up - 8, 10, 12); c.fill();
+  c.fillStyle = q.dome; c.beginPath(); c.moveTo(x - 24, up - 30); c.quadraticCurveTo(x - 20, up - 56, x, up - 62); c.quadraticCurveTo(x + 20, up - 56, x + 24, up - 30); c.closePath(); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(x, up - 62); c.lineTo(x, up - 78); c.stroke(); c.fillStyle = '#ffd36a'; c.beginPath(); c.moveTo(x, up - 78); c.lineTo(x + 17, up - 73); c.lineTo(x, up - 67); c.closePath(); c.fill(); c.stroke();
+  c.restore();
+  for (const t of teeth) if (t[1] >= up + 8) tooth(t);
+  c.restore();
+}
+
+// Harita seçerken görünen küçük çizim
+const SKETCH = { '': ['#b4d27c', '#4f9a4e'], guz: ['#e3c877', '#c9672c'], kis: ['#eaf1f6', '#4f8583'], kale: ['#9d977c', '#5e6b45'], col: ['#eec987', '#8d8a3c'], orman: ['#6f8f52', '#2b4a2c'], gece: ['#7c6b47', '#38452a'] };
+const drawn = new Map();
+export function sketch(land) {
+  if (!drawn.has(land.id)) {
+    const q = Object.assign(document.createElement('canvas'), { width: 192, height: 108 }), c = q.getContext('2d'), k = 192 / W, [ground, leaf] = SKETCH[land.sight ? 'gece' : land.tint], blob = (s, fill, z = 1) => { c.fillStyle = fill; c.beginPath(); c.ellipse(s.x, s.y, s.rx * z, s.ry * z, 0, 0, PI * 2); c.fill(); };
+    c.scale(k, k); c.fillStyle = ground; c.fillRect(0, 0, W, H);
+    for (const s of land.hills) { blob(s, '#a8642f'); blob({ ...s, y: s.y - 10 }, '#d99a55', 0.82); }
+    const water = land.frozen ? '#9fcbe4' : '#1d4a9a';
+    c.lineCap = c.lineJoin = 'round'; c.strokeStyle = water; c.lineWidth = land.river * 2 + 8; for (const s of land.courses) { curve(c, s); c.stroke(); } for (const s of land.lakes) blob(s, water);
+    for (const s of land.woods) for (const p of scatter({ x0: s.x - s.rx, y0: s.y - s.ry, x1: s.x + s.rx, y1: s.y + s.ry }, 52, s.x)) if (((p.x - s.x) / s.rx) ** 2 + ((p.y - s.y) / s.ry) ** 2 < 1) blob({ x: p.x, y: p.y, rx: 34, ry: 34 }, leaf);
+    for (const s of land.cliffs) { blob(s, s.wall ? '#5b564c' : '#54475a'); if (s.wall) blob(s, '#b8b29c', 0.78); else { c.fillStyle = '#efe6e0'; c.beginPath(); c.moveTo(s.x, s.y - s.ry * 0.8); c.lineTo(s.x + s.rx * 0.5, s.y + s.ry * 0.4); c.lineTo(s.x - s.rx * 0.5, s.y + s.ry * 0.4); c.fill(); } }
+    for (const b of land.bridges) { c.save(); c.translate(b.x, b.y); c.rotate(b.a); c.fillStyle = '#f0dcae'; c.fillRect(-b.len / 2, -b.w / 2, b.len, b.w); c.restore(); }
+    blob({ ...SEAL, rx: 78, ry: 78 }, '#241c2b'); blob({ ...SEAL, rx: 64, ry: 64 }, '#ffcf4a');
+    if (land.sight) { c.fillStyle = 'rgba(12,8,30,.45)'; c.fillRect(0, 0, W, H); }
+    drawn.set(land.id, q);
+  }
+  const out = Object.assign(document.createElement('canvas'), { width: 192, height: 108 });
+  out.getContext('2d').drawImage(drawn.get(land.id), 0, 0);
+  return out;
 }
 
 // --- kabartma: yüksekliği ve ışığı nokta nokta hesaplanan zemin ----------------------------
@@ -59,7 +107,7 @@ export function* raise(view, shade, { rough = 7, bank = 9, tall = 40, swell = (k
     const x = x0 + i * G, y = y0 + j * G, o = (j * gw + i) * F;
     let hill = 0, trees = 0, rock = 0;
     for (const s of land.hills) hill = max(hill, 1 - ((x - s.x) / (s.rx * 1.12)) ** 2 - ((y - s.y) / (s.ry * 1.12)) ** 2);
-    for (const s of land.cliffs) rock = max(rock, 1.06 - ((x - s.x) / s.rx) ** 2 - ((y - s.y) / s.ry) ** 2);
+    for (const s of land.cliffs) if (!s.wall) rock = max(rock, 1.06 - ((x - s.x) / s.rx) ** 2 - ((y - s.y) / s.ry) ** 2);
     for (const s of land.woods) trees = max(trees, 1.25 - ((x - s.x) / s.rx) ** 2 - ((y - s.y) / s.ry) ** 2);
     coarse[o] = toWater(x, y) + rock * 160; // dere dağın altından çıkar
     coarse[o + 5] = rock; coarse[o + 1] = toRoad(x, y); coarse[o + 2] = max(0, hill); coarse[o + 3] = max(0, trees); coarse[o + 4] = max(0, outside(x, y));

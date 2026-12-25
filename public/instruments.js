@@ -17,12 +17,12 @@ export function makeTools(SR) {
   }
 
   // Gerilen deri: ses yukarıdan başlayıp oturur
-  function skin(d, from, to, settle, a, tau) {
+  function skin(d, from, to, settle, a, tau, at = 0) {
     let ph = 0;
-    for (let i = 0; i < d.length; i++) {
+    for (let i = 0, s = Math.floor(at * SR); s < d.length; i++, s++) {
       const t = i / SR;
       ph += (TAU * (to + (from - to) * exp(-t / settle))) / SR;
-      d[i] += a * exp(-t / tau) * sin(ph) * min(1, i / 20);
+      d[s] += a * exp(-t / tau) * sin(ph) * min(1, i / 20);
     }
   }
 

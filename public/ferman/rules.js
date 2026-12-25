@@ -8,21 +8,25 @@ export const CARRY = 300; // sonraki savaşa en çok bu kadar para kalır
 export const MAX_UNITS = 16; // oyuncu başına bölük
 export const MAX_PATH = 28; // bir yolun en çok köşesi
 export const MAX_VETS = 4; // oyuncu başına gazi bölük
+export const MAX_MERCS = 2; // oyuncu başına paralı asker bölüğü
+export const RIDER_EVERY = 15; // eksik ulağın yerine bu kadar saniyede bir yenisi gelir
+
+export const PRIZE = 90; // ihaleden gelen birliğin gaziler arasındaki numarası
 
 const at = (list, n) => list[Math.max(0, Math.min(list.length, n) - 1)];
 // n: kalabalık takımın kişi sayısı. Para takıma verilir, oyuncular bölüşür; iki takımınki eşittir
 export const potFor = (n) => at([1000, 1200, 1400, 1500], n);
 export const shareOf = (pot, mates) => Math.floor(pot / mates / 10) * 10;
-export const ridersFor = (mates) => at([3, 2, 2, 1], mates); // savaş başına ulak
+export const ridersFor = (mates) => at([3, 2, 2, 1], mates); // eldeki en çok ulak
 
-// Gazi bölük yarı fiyatına geri çağrılır
-export const costOf = (u) => (u.vet == null ? TROOPS[u.type].price : TROOPS[u.type].price / 2);
+// Gazi bölük yarı fiyatına geri çağrılır; ihaleden gelenin parası zarfla ödenmiştir
+export const costOf = (u) => (u.prize ? 0 : u.vet == null ? TROOPS[u.type].price : TROOPS[u.type].price / 2);
 export const costs = (units) => units.reduce((a, u) => a + costOf(u), 0);
 
-// Hazır ordunun içindeki uygun bölüklerin yerine gaziler geçer
+// Hazır ordunun içindeki uygun bölüklerin yerine gaziler geçer, ihaleden gelen de katılır
 export function recall(army, vets) {
-  const rest = [...vets];
-  return army.map((u) => { const i = rest.findIndex((v) => v.type === u.type), [v] = i < 0 ? [] : rest.splice(i, 1); return { ...u, vet: v?.id ?? null, rank: v?.rank ?? 0 }; });
+  const rest = vets.filter((v) => !v.prize), prizes = vets.filter((v) => v.prize).map((v) => ({ ...v, vet: v.id }));
+  return [...prizes, ...army.filter((u) => !TROOPS[u.type].rare).map((u) => { const i = rest.findIndex((v) => v.type === u.type), [v] = i < 0 ? [] : rest.splice(i, 1); return { ...u, vet: v?.id ?? null, rank: v?.rank ?? 0 }; })];
 }
 
 export const FERMAN_WHO = {
@@ -30,7 +34,7 @@ export const FERMAN_WHO = {
   order: { text: 'Emir alan', hint: 'ulak yanına varınca' },
   rout: { text: 'Dağılan', hint: 'kaçmaya başladığı an' },
   rally: { text: 'Toparlanan', hint: 'kaçmayı bıraktığı an' },
-  water: { text: 'Suya giren', hint: 'dereye her girişte' },
+  water: { text: 'Suya giren', hint: 'dereye ya da buza her girişte' },
   wood: { text: 'Ormana giren', hint: 'her girişte' },
   hill: { text: 'Tepeye çıkan', hint: 'her çıkışta' },
   seal: { text: 'Mühre basan', hint: 'ortadaki mühre her girişte' },

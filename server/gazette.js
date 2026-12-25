@@ -104,6 +104,9 @@ function warNews({ players, most, deed, add }) {
   line(1, 5, 'routed', 'Tabana kuvvet', (who, n) => `${who} komutasındaki bölükler ${n} kez dağılıp kaçtı.`, 0.5);
   line(3, 1, 'bridge', 'Temel atma töreni', (who, n) => `${who}, savaşın ortasında ${n} köprü kurdu.`);
   line(4, 2, 'defected', 'Transfer dönemi', (who, n) => `${who} komutasındaki bölükler ${n} kez karşı tarafa geçti.`, 0.4);
+  line(4, 1, 'betrayed', 'Sadakatin fiyatı', (who, n) => `${who}, paralı askerini ${n} kez düşmana kaptırdı.`, 1.5);
+  line(3, 1, 'bought', 'Transfer bombası', (who, n) => `${who}, düşmanın ${n} paralı bölüğünü savaşın ortasında satın aldı.`, 1.5);
+  line(1, 300, 'tender', 'İhaleye fesat karıştı mı', (who, n) => `${who}, ihalelere ${n}₺ yatırdı.`, 1 / 200);
   line(4, 8, 'friendly', 'Dost ateşi', (who, n) => `${who}, kendi tarafından ${n} asker vurdu.`, 0.1);
   const [a] = [...players].sort((x, y) => x.deaths / (x.score + 5) - y.deaths / (y.score + 5));
   if (a?.score > 20) add(3, 'Asker babası', `${a.name}, ${a.deaths} asker kaybedip ${a.score} düşman askeri vurdu.`, a);

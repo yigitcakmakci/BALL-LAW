@@ -2,9 +2,19 @@
 import { H, SEAL, W } from './land.js';
 import { HOLD_WIN } from './war.js';
 import { SIDES, View } from './view.js';
-import { ease, grain, mixer, outside, raise, scatter } from './scenery.js';
+import { bastion, ease, grain, mixer, outside, raise, scatter } from './scenery.js';
 const { PI, cos, sin, hypot, atan2, min, max, floor, abs, sqrt } = Math, TAU = PI * 2;
-const C = Object.fromEntries(Object.entries({ field: '#a88f58', pale: '#c2a96c', moss: '#77793f', hill: '#c48a48', wood: '#4c5a30', road: '#e0c88f', water: '#2a7c98', deep: '#0f3f5e', ink: '#2c1a0e', stone: '#7d6a58', snow: '#e9dcc4' }).map(([k, v]) => [k, mixer(v)]));
+const LIT = [112, 142, 76], DARK = [46, 66, 44]; // çamın aydınlık ve karanlık yanı
+const paint = (q) => Object.fromEntries(Object.entries(q).map(([k, v]) => [k, typeof v === 'string' ? mixer(v) : v]));
+const BASE = { field: '#a88f58', pale: '#c2a96c', moss: '#77793f', hill: '#c48a48', wood: '#4c5a30', road: '#e0c88f', water: '#2a7c98', deep: '#0f3f5e', ink: '#2c1a0e', stone: '#7d6a58', snow: '#e9dcc4', pine: [LIT, DARK] };
+const TINTS = Object.fromEntries(Object.entries({
+  '': {},
+  guz: { field: '#b98f4a', pale: '#d8b56c', moss: '#93702f', hill: '#c97f3c', wood: '#7a4a22', pine: [[198, 112, 48], [112, 52, 30]] },
+  kis: { field: '#aebfe0', pale: '#e2ecff', moss: '#8fa0c4', hill: '#cfdcf6', wood: '#67788a', road: '#c0ad8e', water: '#9cc9de', deep: '#6ba4c4', ink: '#2f3a4c', stone: '#7f8796', pine: [[168, 190, 190], [52, 82, 90]] },
+  kale: { field: '#98916f', pale: '#b7b08c', moss: '#6d7350', hill: '#b08a56', wood: '#4b5a35' },
+  col: { field: '#d2a562', pale: '#eecb8c', moss: '#b98a4a', hill: '#e0a158', wood: '#94803f', road: '#f3deae', ink: '#6b3f1c', stone: '#a8744a' },
+  orman: { field: '#66713f', pale: '#808b4e', moss: '#43552f', hill: '#9a7f45', wood: '#24381f', road: '#cbb27a', pine: [[84, 124, 66], [28, 50, 34]] },
+}).map(([k, v]) => [k, paint({ ...BASE, ...v })]));
 const BRASS = '#d9a948';
 
 export class Table extends View {
@@ -18,7 +28,7 @@ export class Table extends View {
     return [{ x: -30, y: -20 }, { x: W + 30, y: H + 20 }];
   }
   *paintGround(c) {
-    const lamps = (this.lit = this.lamps()), { land } = this, { open, toWater, toRoad } = this.place, river = land.river || 1;
+    const lamps = (this.lit = this.lamps()), { land } = this, C = TINTS[land.tint], { open, toWater, toRoad } = this.place, river = land.river || 1;
     const img = yield* raise(this, (o) => {
       const { n, m } = o, slope = sqrt(1 + o.nx * o.nx + o.ny * o.ny);
       let R = C.field[0], G = C.field[1], B = C.field[2], gloss = 0;
@@ -37,12 +47,13 @@ export class Table extends View {
     // Pirinç kareli pafta
     c.strokeStyle = 'rgba(233,190,104,.2)'; c.lineWidth = 1.3; for (let x = floor(box.x0 / 200) * 200; x < box.x1; x += 200) { c.beginPath(); c.moveTo(x, box.y0); c.lineTo(x, box.y1); c.stroke(); } for (let y = floor(box.y0 / 180) * 180; y < box.y1; y += 180) { c.beginPath(); c.moveTo(box.x0, y); c.lineTo(box.x1, y); c.stroke(); }
     const things = [], clear = (p) => lamps.every((l) => !l.on || hypot(l.x - p.x, l.y - p.y) > 74);
-    for (const e of land.cliffs) this.cliff(e, c, things);
+    for (const e of land.cliffs) if (e.wall) things.push({ y: e.y + e.ry * 0.6, draw: () => bastion(c, e, { stone: '#8f7452', shade: '#4d3a2c', light: '#c4a273', floor: '#5b452f', line: '#1c110c', dome: '#7c2f22' }) }); else this.cliff(e, c, things);
     for (const w of land.woods) for (const p of scatter({ x0: w.x - w.rx, y0: w.y - w.ry, x1: w.x + w.rx, y1: w.y + w.ry }, 28, w.x)) if (((p.x - w.x) / w.rx) ** 2 + ((p.y - w.y) / w.ry) ** 2 < 0.98) things.push({ y: p.y, draw: () => this.pine(c, p.x, p.y + 8, 24 + p.q * 12) });
     for (const p of scatter(box, 42, 21)) { const out = outside(p.x, p.y); if (out > 34 && toWater(p.x, p.y) > 52 && toRoad(p.x, p.y) > 30 && clear(p) && p.r < 0.12 + out / 420) things.push({ y: p.y, draw: () => this.pine(c, p.x, p.y, 28 + p.q * 14) }); }
     for (const p of scatter(box, 96, 8)) if (outside(p.x, p.y) < 0 && open(p.x, p.y, 10) && p.r < 0.3) things.push({ y: p.y, draw: () => this.pine(c, p.x, p.y, 15 + p.q * 6) });
     things.sort((a, b) => a.y - b.y); yield;
     for (const [i, t] of things.entries()) { t.draw(); if (i % 24 === 0) yield; }
+    for (const b of land.bridges) if (this.broad(b)) this.bridge(b, c);
     this.inlay(c);
     const g = c.createRadialGradient(W / 2, H / 2, 420, W / 2, H / 2, hypot(box.x1 - box.x0, box.y1 - box.y0) * 0.56); g.addColorStop(0, 'rgba(8,5,16,0)'); g.addColorStop(1, 'rgba(8,5,16,.74)'); c.fillStyle = g; c.fillRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0);
     if (-box.x0 > 170) { this.compass(c, box.x0 * 0.52, 640); this.coins(c, W + (box.x1 - W) * 0.5, 250); }
@@ -51,11 +62,12 @@ export class Table extends View {
 
   // En yakın mumdan uzağa düşen gölgenin yönü ve boyu
   cast(x, y) { const [a, b] = this.lit, da = hypot(a.x - x, a.y - y), db = hypot(b.x - x, b.y - y), l = da < db ? a : b; return { a: atan2(y - l.y, x - l.x), k: min(2.4, 0.9 + min(da, db) / 520) }; }
-  pine(c, x, y, h) { // oyma ahşap çam
+  pine(c, x, y, h) { // oyma ahşap çam, çölde hurma
+    const { pine: [bright, dull] } = TINTS[this.land.tint], palm = this.land.tint === 'col';
     const { a, k } = this.cast(x, y); c.save(); c.translate(x, y); c.save(); c.rotate(a); const g = c.createLinearGradient(0, 0, h * k, 0); g.addColorStop(0, 'rgba(6,3,10,.62)'); g.addColorStop(1, 'rgba(6,3,10,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, -h * 0.3); c.lineTo(h * k, 0); c.lineTo(0, h * 0.3); c.closePath(); c.fill(); c.restore();
     const lit = 1 / (1 + (min(...this.lit.map((l) => hypot(l.x - x, l.y - y))) / 620) ** 2), warm = (r, g2, b) => `rgb(${floor(r * (0.42 + lit))},${floor(g2 * (0.42 + lit * 0.9))},${floor(b * (0.5 + lit * 0.5))})`, left = cos(a) > 0;
     c.fillStyle = warm(92, 58, 30); c.fillRect(-2.5, -5, 5, 7);
-    for (let i = 0; i < 3; i++) { const w = h * (0.4 - i * 0.09), y0 = -4 - i * h * 0.24, y1 = y0 - h * 0.46; for (const s of [-1, 1]) { c.fillStyle = (s < 0) === left ? warm(112, 142, 76) : warm(46, 66, 44); c.beginPath(); c.moveTo(0, y1); c.lineTo(s * w, y0); c.quadraticCurveTo(s * w * 0.5, y0 + 3, 0, y0 + 3); c.closePath(); c.fill(); } }
+    if (palm) { c.strokeStyle = warm(120, 82, 44); c.lineWidth = 3.4; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(h * 0.12, -h * 0.5, 0, -h); c.stroke(); for (let i = 0; i < 7; i++) { const t = PI + (i / 6) * PI, s = cos(t); c.fillStyle = (s < 0) === left ? warm(150, 168, 82) : warm(66, 84, 46); c.beginPath(); c.moveTo(0, -h); c.quadraticCurveTo(s * h * 0.34, -h * 1.2 + sin(t) * 4, s * h * 0.58, -h * 0.78 + sin(t) * h * 0.2); c.quadraticCurveTo(s * h * 0.26, -h * 0.98, 0, -h); c.fill(); } } else for (let i = 0; i < 3; i++) { const w = h * (0.4 - i * 0.09), y0 = -4 - i * h * 0.24, y1 = y0 - h * 0.46; for (const s of [-1, 1]) { c.fillStyle = (s < 0) === left ? warm(...bright) : warm(...dull); c.beginPath(); c.moveTo(0, y1); c.lineTo(s * w, y0); c.quadraticCurveTo(s * w * 0.5, y0 + 3, 0, y0 + 3); c.closePath(); c.fill(); } }
     c.restore();
   }
   cliff(e, c, things) { // aşılmaz dağ: sıra sıra oyma doruklar, ortası en yüksek
@@ -66,7 +78,7 @@ export class Table extends View {
     c.save(); c.translate(x, y - 6); c.rotate(a); const g = c.createLinearGradient(0, 0, h * k * 0.8, 0); g.addColorStop(0, 'rgba(6,3,10,.55)'); g.addColorStop(1, 'rgba(6,3,10,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, -w * 0.42); c.lineTo(h * k * 0.8, 0); c.lineTo(0, w * 0.42); c.closePath(); c.fill(); c.restore();
     const N = 6, line = (to, seed, rough) => Array.from({ length: N + 1 }, (_, i) => { const t = i / N; return [tip + (to - tip) * t ** 0.92 + (i && i < N ? (grain(seed + i * 4.7 + x) - 0.5) * w * rough : 0), y - h * (1 - t) + (i === N ? 3 : 0)]; });
     const L = line(x - w / 2, 1, 0.12), M = line(x + (q - 0.5) * w * 0.3, 2, 0.24), E = line(x + w / 2, 3, 0.12), face = (p, o, fill, cut) => { const n = cut ?? N, edge = (l) => l.slice(0, n + 1); c.fillStyle = fill; c.beginPath(); for (const [u, v] of edge(p)) c.lineTo(u, v); if (cut) { const [[ax, ay], [bx, by]] = [p[n], o[n]]; c.lineTo(ax + (bx - ax) * 0.33, ay - h * 0.09); c.lineTo(ax + (bx - ax) * 0.66, ay + h * 0.05); } for (const [u, v] of edge(o).reverse()) c.lineTo(u, v); c.closePath(); c.fill(); };
-    const [bright, dull] = [warm(168, 130, 94), warm(70, 54, 54)], [ice, frost] = [warm(236, 214, 178), warm(116, 104, 124)];
+    const [bright, dull] = [warm(168, 130, 94), warm(70, 54, 54)], [ice, frost] = this.land.tint === 'col' ? [warm(196, 158, 112), warm(92, 68, 60)] : [warm(236, 214, 178), warm(116, 104, 124)];
     face(L, M, left ? bright : dull); face(M, E, left ? dull : bright);
     face(L, M, left ? ice : frost, 2); face(M, E, left ? frost : ice, 2);
     c.strokeStyle = 'rgba(20,10,14,.55)'; c.lineWidth = 1.2; c.beginPath(); for (const p of [...L].reverse()) c.lineTo(...p); for (const p of E) c.lineTo(...p); c.stroke();
@@ -99,10 +111,10 @@ export class Table extends View {
     }
     c.restore();
   }
-  bridge(b) { const { ctx: c } = this; c.save(); c.translate(b.x, b.y); c.rotate(b.a); c.fillStyle = 'rgba(4,2,8,.55)'; c.fillRect(-b.len / 2, -b.w / 2 + 8, b.len, b.w); for (let x = -b.len / 2, i = 0; x < b.len / 2; x += 9.2, i++) { c.fillStyle = ['#8a5a2f', '#9c6a3a', '#7a4d27'][i % 3]; c.fillRect(x, -b.w / 2, 8.4, b.w); } for (const y of [-b.w / 2, b.w / 2]) { c.strokeStyle = '#2f1a0a'; c.lineWidth = 6; c.beginPath(); c.moveTo(-b.len / 2 - 3, y); c.lineTo(b.len / 2 + 3, y); c.stroke(); c.strokeStyle = BRASS; c.lineWidth = 2; c.stroke(); } c.restore(); }
+  bridge(b, c = this.ctx) { c.save(); c.translate(b.x, b.y); c.rotate(b.a); c.fillStyle = 'rgba(4,2,8,.55)'; c.fillRect(-b.len / 2, -b.w / 2 + 8, b.len, b.w); for (let x = -b.len / 2, i = 0; x < b.len / 2; x += 9.2, i++) { c.fillStyle = ['#8a5a2f', '#9c6a3a', '#7a4d27'][i % 3]; c.fillRect(x, -b.w / 2, 8.4, b.w); } for (const y of [-b.w / 2, b.w / 2]) { c.strokeStyle = '#2f1a0a'; c.lineWidth = 6; c.beginPath(); c.moveTo(-b.len / 2 - 3, y); c.lineTo(b.len / 2 + 3, y); c.stroke(); c.strokeStyle = BRASS; c.lineWidth = 2; c.stroke(); } c.restore(); }
   tent(p, side, now) { const { ctx: c } = this, { a, k } = this.cast(p.x, p.y); c.save(); c.translate(p.x, p.y + 18); c.rotate(a); c.fillStyle = 'rgba(6,3,10,.42)'; c.beginPath(); c.moveTo(0, -30); c.lineTo(58 * k, 0); c.lineTo(0, 30); c.closePath(); c.fill(); c.restore(); super.tent(p, side, now); }
   foot(c, x, y, type, side) { // uzun gölge ve ahşap kaide
-    const big = type === 'horse' ? 1.6 : type === 'cannon' ? 1.7 : 1, { a, k } = this.cast(x, y);
+    const big = { horse: 1.6, cannon: 1.7, elephant: 2.5, bombard: 2.2 }[type] ?? 1, { a, k } = this.cast(x, y);
     c.save(); c.translate(0, 6); c.rotate(a); this.put2(c, 34 * k * big, 20 * big); c.restore();
     c.fillStyle = '#2b1a0d'; c.beginPath(); c.ellipse(0, 9, 13 * big, 7.5 * big, 0, 0, TAU); c.fill(); c.fillStyle = '#7d5228'; c.beginPath(); c.ellipse(0, 7, 13 * big, 7.5 * big, 0, 0, TAU); c.fill(); c.strokeStyle = SIDES[side].body; c.lineWidth = 2; c.stroke();
   }

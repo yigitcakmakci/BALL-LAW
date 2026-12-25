@@ -6,7 +6,7 @@ Modu lobide oda sahibi seçer:
 
 - **SUMO:** Rakiplerini mühürden aşağı it. İlk düşen yasa yazar, maç 10 tur sürer.
 - **PvP Arena:** İki takım, silahlar ve para. 6 tur alan takım kazanır.
-- **FERMAN:** Strateji. Herkes bir ordu kurar, yolunu çizer, savaşta emrini ulakla yollar. 4 savaş alan takım kazanır.
+- **FERMAN:** Strateji. Özel birlik için gizli teklif verilir, herkes bir ordu kurar, yolunu çizer, savaşta emrini ulakla yollar. 4 savaş alan takım kazanır.
 
 ## Arkadaşlarla oynamak
 
@@ -40,12 +40,14 @@ Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları v
 ## FERMAN
 
 - **Takımlar:** 1-1'den 4-4'e kadar. Takımın parası komutanlara bölünür (kişi başı değil, takım başı 1000-1500₺); sayılar eşit değilse de iki takımın parası aynıdır.
+- **İhale:** Her savaştan önce tek bir özel birlik satılır: Fil, Şahi top, Mehter ya da Deliler. Takımlar 22 saniyede gizli zarfını doldurur, herkes parasının en çok yarısını koyabilir. Zarfı dolu olan takım öder ve birliği alır, en çok koyan yönetir; öbür takımın parası kalır. Eşitlikte geride olan takım, o da eşitse kura kazanır. Birlik tek savaşlıktır.
 - **Plan:** Alttan asker seçilir, kendi alanına kurulur, bölükten sürükleyerek yolu çizilir. İlk planda 100, sonrakilerde 75 saniye vardır; herkes "Hazırım" derse beklenmez. Takım arkadaşının planı görünür, düşmanınki tarayıcıya hiç yollanmaz.
-- **Savaş:** En çok 90 saniye. Bölükten yeni yol çizince emri ulak götürür, ulak vurulursa emir de kaybolur. Ulak hakkı 1 kişilik takımda 3, 2 ve 3 kişilikte kişi başı 2, 4 kişilikte 1'dir.
+- **Savaş:** En çok 90 saniye. Bölükten yeni yol çizince emri ulak götürür, ulak vurulursa emir de kaybolur. Elde en çok 1 kişilik takımda 3, 2 ve 3 kişilikte kişi başı 2, 4 kişilikte 1 ulak durur; eksilenin yerine 15 saniyede bir yenisi gelir (eksik takıma daha sık).
+- **Paralı asker:** Ucuz ve güçlüdür, kişi başı en çok 2 bölük. Düşmanınkine tıklayıp son verilen paranın 40₺ fazlası gönderilir; keseyi ulak götürür. Varırsa bölük o anda taraf değiştirir ve 8 saniye yeniden satılmaz, ulak vurulursa para düşmana kalır. Bunun için planda para ayırmak gerekir.
 - **Zafer:** Mührü toplam 35 saniye tutan ya da düşman ordusunu dağıtan kazanır. Süre biterse mührü daha uzun tutan, eşitlikte geriye daha değerli ordu bırakan alır.
 - **Gaziler:** En az yarısı sağ kalan bölük, sonraki savaşa yıldızlı ve yarı fiyatına gelir.
 - **Yasa:** Kaybeden takımda en çok kayıp veren yazar, iki orduyu da bağlar. Örnek: "Mühre basan takviye alır".
-- **Haritalar:** Ada (minyatür) ve Geçit (gece masası; dağlar geçilmez, askerlerin görmediği düşman gelmez). Ayarlardaki "Görünüm" yalnızca kendi ekranını değiştirir, fazladan düşman göstermez.
+- **Haritalar:** Sekiz tane; seçilmezse karışık sırayla oynanır, bitmeden yinelenmez. Minyatür: Ada, Boğaz (geniş su, üç köprü), Bozkır (açık ova), Karakış (donmuş gölde kayılır). Gece masası: Geçit (askerlerin görmediği düşman gelmez), Hisar (dört burç), Kumullar (ortada tepe), Karaorman. Ayarlardaki "Görünüm" yalnızca kendi ekranını değiştirir, fazladan düşman göstermez.
 - Ekranda herkes kendini solda görür.
 
 ## SUMO arenaları

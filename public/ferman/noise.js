@@ -53,6 +53,8 @@ addClips({
   hammer: [0.3, (d, { ring, hiss }) => { const f = any(0.92, 1.1); ring(d, [[410 * f, 0.7, 0.03], [1250 * f, 0.45, 0.03], [2140 * f, 0.3, 0.02]]); hiss(d, 0.7, 0.004, ['hp', 1800]); }, 4, 0.5],
   pen: [0.24, (d, { SR, biquad }) => { const f = biquad('bp', any(2200, 3000), 1.1); for (let i = 0; i < d.length; i++) { const t = i / SR; d[i] = f(random() * 2 - 1) * sin(PI * min(1, t / 0.22)) * (0.6 + 0.4 * sin(TAU * 21 * t)); } }, 3, 0.22],
   bugle: [0.85, (d, q) => brass(d, q, [[0, 0.09, 587.3], [0.125, 0.09, 587.3], [0.25, 0.36, 880]], { cut: 2600 }), 1, 0.34],
+  mehter: [2, (d, { skin, hiss, ring }) => { for (const [at, a] of [[0, 1], [0.5, 0.7], [0.75, 0.7], [1, 1], [1.5, 0.8]]) { skin(d, 118, 58, 0.03, a, 0.16, at); hiss(d, a * 0.4, 0.02, ['lp', 900], at); } for (const at of [0.25, 1.25, 1.75]) { ring(d, [[3300, 0.12, 0.09], [4700, 0.08, 0.06]], at); hiss(d, 0.25, 0.03, ['hp', 3000], at); } }, 1, 0.6, true],
+  trumpet: [1.1, (d, q) => { brass(d, q, [[0, 0.16, 392], [0.15, 0.62, 587]], { voices: 3, cut: 2900 }); q.hiss(d, 0.5, 0.3, ['bp', 1900, 0.8], 0.1); }, 2, 0.5, true],
   horn: [2.6, (d, q) => brass(d, q, [[0, 0.42, 146.8], [0.44, 1.7, 220]], { voices: 3, cut: 1100 }), 1, 0.8, true],
   wail: [1.2, (d, q) => crowd(d, q, { from: 1.25, to: 0.7, len: 0.75, mouth: [480, 900, 2400] }), 3, 0.55, true],
   shout: [1.25, (d, q) => crowd(d, q, { from: 1.25, to: 1.55, len: 0.8, mouth: [740, 1150, 2500], n: 8 }), 3, 0.6, true],
