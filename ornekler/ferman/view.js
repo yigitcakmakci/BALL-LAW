@@ -269,7 +269,7 @@ export class View {
     c.setLineDash([]); c.globalAlpha = 0.16; c.strokeStyle = SIDES[1].deep; c.lineWidth = 7; c.beginPath(); c.rect(W - ZONE, 0, ZONE, H); c.clip();
     for (let k = -H; k < ZONE; k += 34) { c.beginPath(); c.moveTo(W - ZONE + k, H); c.lineTo(W - ZONE + k + H, 0); c.stroke(); }
     c.restore();
-    this.text('Düşman burada kuruluyor', W - ZONE / 2, H / 2 - 90, 20, SIDES[1].deep, { weight: 800, halo: 'rgba(235,241,222,.92)' });
+    this.text('Düşman burada kuruluyor', W - ZONE / 2, H / 2 - 90, min(20, 37 / this.px), SIDES[1].deep, { weight: 800, halo: 'rgba(235,241,222,.92)' });
   }
 
   bridge(b) {

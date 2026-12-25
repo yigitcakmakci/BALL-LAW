@@ -8,7 +8,7 @@ import { SIDES, View } from './view.js';
 const { hypot, max, min, round, ceil, floor } = Math;
 
 const $ = (id) => document.getElementById(id), field = $('field'), view = new View(field);
-const WAITS = [0, 10, 20];
+const WAITS = [0, 10, 20], narrow = matchMedia('(max-width: 1180px)');
 let army = [], seed = floor(Math.random() * 1e9), rivals = rivalArmy(dice(seed)); // düşman, sen kurarken çoktan hazırdır
 let war = null, rival = null, planning = true, chosen = null, buying = null, moving = null, drawing = null, pointer = null, ended = false, acc = 0;
 let holder = -1; // mühür haberi yalnızca el değiştirince verilir
@@ -210,7 +210,7 @@ function tell(text) { said = text; hint(); }
 function hint() {
   const u = planning && chosen !== null ? army[chosen] : null;
   const text = said || (planning
-    ? moving !== null ? 'Yeni yerine tıkla' : buying ? `${TROOPS[buying].name}: mor alanda nereye kurulacağına tıkla` : !army.length ? 'Aşağıdan bir asker seç, sonra soldaki mor alana tıkla' : u && !u.path.length ? 'Bölükten haritaya doğru sürükle, yürüyeceği yolu çiz' : army.some((x) => x.path.length) ? '' : 'Yolunu çizmediğin bölük yerinde bekler'
+    ? moving !== null ? 'Yeni yerine tıkla' : buying ? (narrow.matches ? `${TROOPS[buying].name}: ${TROOPS[buying].good}. ${TROOPS[buying].bad}. Mor alana tıkla` : `${TROOPS[buying].name}: mor alanda nereye kurulacağına tıkla`) : !army.length ? 'Aşağıdan bir asker seç, sonra soldaki mor alana tıkla' : u && !u.path.length ? 'Bölükten haritaya doğru sürükle, yürüyeceği yolu çiz' : army.some((x) => x.path.length) ? '' : 'Yolunu çizmediğin bölük yerinde bekler'
     : war.t < 9 && war.left[0] === ORDERS ? 'Emir vermek için bir bölükten sürükle. Emri ulak götürür, üç hakkın var' : '');
   $('hint').textContent = text;
   $('hint').hidden = !text || ended;
