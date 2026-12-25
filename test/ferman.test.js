@@ -1,25 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FLAT, H, SEAL, TENTS, W, ZONE, inWater, FIELD } from '../ornekler/ferman/land.js';
+import { ADA, FLAT, GECIT, H, MAPS, SEAL, TENTS, W, ZONE, blocked, detour, inWater, inside } from '../ornekler/ferman/land.js';
 import { BUDGET, HOLD_WIN, LIMIT, ORDERS, TICK, TROOPS, War, dice, priceOf } from '../ornekler/ferman/war.js';
 import { PLANS, Rival, rivalArmy } from '../ornekler/ferman/rival.js';
 
 const until = (war, stop, limit = LIMIT) => { while (!war.over && war.t < limit && !stop()) war.step(TICK); return !war.over && war.t < limit; };
-const fought = (seed) => { const rng = dice(seed), war = new War({ armies: [rivalArmy(rng, 0).army, rivalArmy(rng, 1).army], seed }), r = [new Rival(war, 0, rng), new Rival(war, 1, rng)]; while (!war.over) { war.step(TICK); r[0].think(); r[1].think(); } return war; };
+const lands = Object.values(MAPS);
+const fought = (seed, land) => { const rng = dice(seed), war = new War({ armies: [rivalArmy(rng, 0, { land }).army, rivalArmy(rng, 1, { land }).army], seed, land }), r = [new Rival(war, 0, rng), new Rival(war, 1, rng)]; while (!war.over) { war.step(TICK); r[0].think(); r[1].think(); } return war; };
 
-test('Harita iki taraf için aynıdır', () => {
-  for (let i = 0; i < 400; i++) { const x = (i * 97) % W, y = (i * 53) % H; assert.equal(inWater(FIELD, FIELD.bridges, x, y), inWater(FIELD, FIELD.bridges, W - x, H - y), `${x},${y}`); }
-  assert.ok(!inWater(FIELD, FIELD.bridges, SEAL.x, SEAL.y));
+for (const land of lands) test(`${land.name} haritası iki taraf için aynıdır`, () => {
+  for (let i = 0; i < 400; i++) { const x = (i * 97) % W, y = (i * 53) % H; assert.equal(inWater(land, land.bridges, x, y), inWater(land, land.bridges, W - x, H - y), `${x},${y}`); assert.equal(land.cliffs.some((c) => inside(c, x, y)), land.cliffs.some((c) => inside(c, W - x, H - y))); }
+  assert.ok(!inWater(land, land.bridges, SEAL.x, SEAL.y));
+  assert.ok(land.cliffs.every((c) => !inside(c, SEAL.x, SEAL.y, SEAL.r * 0.5) && c.x - c.rx > ZONE && c.x + c.rx < W - ZONE));
 });
 
-test('Aynı başlangıç hep aynı savaşı verir, sayılar bozulmaz', () => {
-  const [a, b] = [fought(12), fought(12)];
+for (const land of lands) test(`${land.name}: aynı başlangıç hep aynı savaşı verir, sayılar bozulmaz`, () => {
+  const [a, b] = [fought(12, land), fought(12, land)];
   assert.deepEqual([a.over, a.t, a.hold], [b.over, b.t, b.hold]);
-  for (let s = 1; s <= 4; s++) { const war = fought(s); assert.ok(war.men.every((m) => Number.isFinite(m.x + m.y + m.vx + m.vy + m.a + m.hp))); assert.ok(war.t <= LIMIT + 1); assert.ok(war.hold.every((h) => h <= HOLD_WIN + 1)); }
+  for (let s = 1; s <= 3; s++) { const war = fought(s, land); assert.ok(!war.men.some((m) => m.hp > 0 && land.cliffs.some((c) => inside(c, m.x, m.y, 5))), 'dağın içinde asker'); assert.ok(war.men.every((m) => Number.isFinite(m.x + m.y + m.vx + m.vy + m.a + m.hp))); assert.ok(war.t <= LIMIT + 1); assert.ok(war.hold.every((h) => h <= HOLD_WIN + 1)); }
 });
 
 test('Rakip orduları bütçeyi aşmaz ve kendi alanında kurulur', () => {
-  for (const plan of PLANS) for (const side of [0, 1]) { const { army } = rivalArmy(dice(4), side, plan); assert.ok(priceOf(army) <= BUDGET); assert.ok(army.length === plan.army.length, plan.name); assert.ok(army.every((u) => (side ? W - u.x : u.x) <= ZONE + 13)); }
+  for (const land of lands) for (const plan of PLANS[land.id]) for (const side of [0, 1]) { const { army } = rivalArmy(dice(4), side, { land, plan }); assert.ok(priceOf(army) <= BUDGET); assert.ok(army.length === plan.army.length, plan.name); assert.ok(army.every((u) => (side ? W - u.x : u.x) <= ZONE + 13)); }
 });
 
 // Eşit paralık ordular düz ovada
@@ -81,4 +83,22 @@ test('Mührü tutan kazanır', () => {
   const war = new War({ armies: [[{ type: 'spear', x: SEAL.x, y: SEAL.y }], [{ type: 'spear', x: TENTS[1].x, y: 100 }]] });
   until(war, () => false);
   assert.deepEqual([war.over.winner, war.over.why], [0, 'seal']);
+});
+
+test('Yol dağın içinden geçmez, bölük çevresinden dolaşıp varır', () => {
+  const [c] = GECIT.cliffs, from = [c.x - c.rx - 60, c.y], to = [c.x + c.rx + 60, c.y], path = detour(GECIT, from, [to]);
+  assert.deepEqual(path.at(-1), to);
+  [from, ...path].forEach((p, i, all) => i && assert.ok(!blocked(GECIT, ...all[i - 1], ...p)));
+  const war = new War({ armies: [[{ type: 'spear', x: from[0], y: from[1], path: [to] }], [{ type: 'spear', x: 1500, y: 820 }]], land: GECIT }), u = war.units[0];
+  assert.ok(until(war, () => u.mode === 'hold', 30));
+  assert.ok(Math.hypot(u.x - to[0], u.y - to[1]) < 12);
+});
+
+test('Gece uzaktaki bölük görünmez, yaklaşınca görünür', () => {
+  const at = (x, type = 'spear') => { const war = new War({ armies: [[{ type: 'spear', x: 300, y: 450 }], [{ type, x, y: 450 }]], land: GECIT }); for (let i = 0; i < 12; i++) war.step(TICK); return war.units[1]; };
+  assert.ok(at(600).hidden);
+  assert.ok(!at(500).hidden);
+  const day = new War({ armies: [[{ type: 'spear', x: 300, y: 450 }], [{ type: 'spear', x: 1100, y: 450 }]], land: ADA });
+  for (let i = 0; i < 12; i++) day.step(TICK);
+  assert.ok(!day.units[1].hidden, 'gündüz her yer görünür');
 });

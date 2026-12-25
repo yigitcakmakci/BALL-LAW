@@ -1,71 +1,40 @@
-// Savaş alanının çizimi: komutan masasındaki arazi paftası ve üstündeki askerler.
-import { FIELD, H, SEAL, TENTS, W, ZONE } from './land.js';
-import { HOLD_WIN, TROOPS } from './war.js';
+// Savaş alanının çizimi: askerler, işaretler, efektler. Zemini, mührü ve köprüleri görünümler (look-*.js) çizer.
+import { ADA, H, TENTS, W, ZONE, detour } from './land.js';
+import { TROOPS } from './war.js';
+import { grain, place } from './scenery.js';
 const { PI, cos, sin, hypot, atan2, min, max, floor, ceil, round, abs } = Math;
-const TAU = PI * 2, INK = '#1c2430', FONT = '"Barlow Condensed", "Arial Narrow", sans-serif', TYPE = '"Courier Prime", monospace';
+const TAU = PI * 2, INK = '#1c2430', FONT = '"Barlow Condensed", "Arial Narrow", sans-serif';
 export const SIDES = [{ name: 'İktidar', body: '#7448e0', deep: '#4b2ba0', pale: '#ddd0fb' }, { name: 'Muhalefet', body: '#e2463b', deep: '#a9231a', pale: '#fbd3cf' }];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export const R = 11.5; // çizilen top, çarpışma yarıçapından biraz büyüktür
 
-// Aynı yerde hep aynı çıkan rastgelelik: ağaçlar ve eğriler her çizimde yerinde kalsın
-export const grain = (n) => { const x = sin(n * 127.1) * 43758.5453; return x - floor(x); };
-const oval = (c, s, k, seed, wob = 0.05) => { c.beginPath(); for (let i = 0; i <= 48; i++) { const a = (i / 48) * TAU, w = 1 + sin(a * 3 + seed) * wob + sin(a * 5 + seed * 2) * wob * 0.6; c.lineTo(s.x + cos(a) * s.rx * k * w, s.y + sin(a) * s.ry * k * w); } c.closePath(); };
-export const trace = (c, pts) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); };
-
 export class View {
   constructor(canvas) {
-    Object.assign(this, { canvas, ctx: canvas.getContext('2d'), sheets: new Map(), puffs: [], marks: [], scars: [], air: new Set(), jolt: 0, s: 1, ox: 0, oy: 0 });
+    Object.assign(this, { canvas, ctx: canvas.getContext('2d'), sheets: new Map(), puffs: [], marks: [], scars: [], air: new Set(), jolt: 0, dim: 0, s: 1, ox: 0, oy: 0, land: ADA, night: 'rgba(5,4,18,.68)', wash: ['132,84,240', '214,52,40', 0.36], rim: 0 }); // rim: çerçevenin kalınlığı (ekran pikseli)
     this.tone = { shadow: true, gloss: false, line: 1.6, ink: null }; // topların boyanışı
   }
 
-  // pad verilirse savaş alanı o boşlukların arasına sığar, zemin yine bütün tuvali kaplar
-  resize(cssW, cssH = (cssW * H) / W, pad = { l: 0, r: 0, t: 0, b: 0 }) {
-    const dpr = min(2, devicePixelRatio || 1), w = round(cssW * dpr), h = round(cssH * dpr), size = `${w}x${h}`;
-    if (this.canvas.width !== w || this.canvas.height !== h) Object.assign(this.canvas, { width: w, height: h });
+  get place() { return place(this.land); }
+
+  // Zemini parça parça hazırlar, her adımı kısadır. Bitene kadar eski zemin ve eski ölçüler geçerlidir.
+  // Savaş alanı pad boşluklarının arasına sığar, zemin yine bütün tuvali kaplar
+  *stage(cssW, cssH = (cssW * H) / W, pad = { l: 0, r: 0, t: 0, b: 0 }) {
+    const dpr = min(2, devicePixelRatio || 1), w = round(cssW * dpr), h = round(cssH * dpr), size = `${w}x${h}/${pad.l},${pad.r},${pad.t},${pad.b}`;
     if (size === this.size) return;
     const [iw, ih] = [cssW - pad.l - pad.r, cssH - pad.t - pad.b], k = min(iw / W, ih / H);
-    Object.assign(this, { size, s: k * dpr, px: 1 / k, ox: (pad.l + (iw - W * k) / 2) * dpr, oy: (pad.t + (ih - H * k) / 2) * dpr }); // px: ekrandaki bir pikselin dünyadaki boyu
-    this.box = { x0: -this.ox / this.s, y0: -this.oy / this.s, x1: (w - this.ox) / this.s, y1: (h - this.oy) / this.s }; // görünen dünya
-    this.sheets.clear();
-    this.ground = this.layer((c) => this.paintGround(c));
+    const next = Object.assign(Object.create(this), { size, w, h, sheets: new Map(), s: k * dpr, px: 1 / k, ox: (pad.l + (iw - W * k) / 2) * dpr, oy: (pad.t + (ih - H * k) / 2) * dpr }); // px: ekrandaki bir pikselin dünyadaki boyu
+    next.box = { x0: -next.ox / next.s, y0: -next.oy / next.s, x1: (w - next.ox) / next.s, y1: (h - next.oy) / next.s }; // görünen dünya
+    next.ground = next.layer();
+    yield* next.paintGround(next.ground.getContext('2d'));
+    Object.assign(this, next);
     this.restain();
   }
-  layer(paint) { const c = Object.assign(document.createElement('canvas'), { width: this.canvas.width, height: this.canvas.height }), x = c.getContext('2d'); x.setTransform(this.s, 0, 0, this.s, this.ox, this.oy); paint(x); return c; }
-  restain() { this.stains = this.layer(() => {}); for (const scar of this.scars) this.scar(scar); }
+  show() { const { canvas, w, h } = this; if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h }); }
+  resize(...a) { for (const _ of this.stage(...a)); this.show(); } // hepsini bir seferde
+  layer() { const c = Object.assign(document.createElement('canvas'), { width: this.w, height: this.h }); c.getContext('2d').setTransform(this.s, 0, 0, this.s, this.ox, this.oy); return c; }
+  restain() { this.stains = this.layer(); for (const scar of this.scars) this.scar(scar); }
   clear() { this.scars.length = this.puffs.length = this.marks.length = 0; this.jolt = 0; if (this.stains) this.restain(); }
   stain(q) { if (this.scars.length < 700) { this.scars.push(q); this.scar(q); } }
-
-  // --- zemin -------------------------------------------------------------------------
-
-  paintGround(c) {
-    c.fillStyle = '#dde6c8'; c.fillRect(0, 0, W, H);
-    // Eşyükselti eğrileri: ovada seyrek, tepede sık
-    c.strokeStyle = 'rgba(176,122,74,.22)'; c.lineWidth = 1.3;
-    for (let k = 0; k < 9; k++) { c.beginPath(); for (let x = -10; x <= W + 10; x += 20) c.lineTo(x, k * 118 - 20 + sin(x / 170 + k * 1.7) * 26 + sin(x / 67 + k) * 7); c.stroke(); }
-    for (const h of FIELD.hills) {
-      [['#d6d6a4', 1.06], ['#d3c890', 0.8], ['#cdb67c', 0.52], ['#c6a56b', 0.26]].forEach(([fill, k], i) => { oval(c, h, k, h.x / 90 + i * 0.35); c.fillStyle = fill; c.fill(); c.strokeStyle = '#a86f3f'; c.lineWidth = i ? 1.6 : 2.2; c.stroke(); });
-    }
-    for (const w of FIELD.woods) {
-      oval(c, w, 1.05, w.x / 50, 0.07); c.fillStyle = '#b3d3a0'; c.fill();
-      for (let i = 0; i < 90; i++) {
-        const a = grain(i + w.x) * TAU, d = Math.sqrt(grain(i * 3 + w.y)) * 0.96, x = w.x + cos(a) * w.rx * d, y = w.y + sin(a) * w.ry * d, r = 8 + grain(i * 7) * 6;
-        c.fillStyle = 'rgba(28,60,40,.2)'; c.beginPath(); c.arc(x + 2.5, y + 3.5, r, 0, TAU); c.fill();
-        c.fillStyle = ['#5f9d62', '#6fab6b', '#538f5a'][i % 3]; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
-        c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.arc(x - r * 0.3, y - r * 0.3, r * 0.45, 0, TAU); c.fill();
-      }
-    }
-    c.lineJoin = c.lineCap = 'round';
-    for (const [color, width] of [['#3f86a8', FIELD.river * 2 + 5], ['#8ec7de', FIELD.river * 2], ['#a8d6e7', FIELD.river * 0.9]]) { c.strokeStyle = color; c.lineWidth = width; for (const p of FIELD.courses) { trace(c, p); c.stroke(); } }
-    c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 2; c.setLineDash([16, 30]);
-    for (const p of FIELD.courses) { trace(c, p); c.stroke(); }
-    c.setLineDash([]);
-    // Pafta karelajı
-    c.strokeStyle = 'rgba(28,36,48,.13)'; c.lineWidth = 1;
-    for (let x = 200; x < W; x += 200) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
-    for (let y = 180; y < H; y += 180) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
-    c.fillStyle = 'rgba(28,36,48,.42)'; c.font = `700 17px ${TYPE}`; c.textBaseline = 'top';
-    for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) c.fillText('ABCDEFGH'[i] + (j + 1), i * 200 + 6, j * 180 + 6);
-  }
 
   scar(q) { // savaşın izi: düşenler, uçan şapkalar, saplanan oklar ve gülle çukurları
     const c = this.stains.getContext('2d');
@@ -179,7 +148,8 @@ export class View {
     c.save(); c.globalAlpha = alpha; c.strokeStyle = c.fillStyle = color; c.lineWidth = w; c.lineCap = c.lineJoin = 'round';
     if (dash) c.setLineDash(dash);
     c.beginPath(); c.moveTo(...pts[0]);
-    for (let i = 1; i < pts.length - 1; i++) c.quadraticCurveTo(...pts[i], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+    const near = ([px, py], [qx, qy]) => { const l = hypot(qx - px, qy - py) || 1, d = min(38, l / 2) / l; return [px + (qx - px) * d, py + (qy - py) * d]; }; // köşeler yuvarlanır, yol dağa girmez
+    for (let i = 1; i < pts.length - 1; i++) { c.lineTo(...near(pts[i], pts[i - 1])); c.quadraticCurveTo(...pts[i], ...near(pts[i], pts[i + 1])); }
     c.lineTo(x - cos(a) * w, y - sin(a) * w); c.stroke(); c.setLineDash([]);
     c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(w * 1.7, 0); c.lineTo(-w * 1.7, -w * 1.9); c.lineTo(-w * 1.1, 0); c.lineTo(-w * 1.7, w * 1.9); c.closePath(); c.fill();
     c.restore();
@@ -208,19 +178,6 @@ export class View {
     c.fillStyle = '#39414e'; c.beginPath(); c.moveTo(0, -6); c.lineTo(8, 20); c.lineTo(-8, 20); c.closePath(); c.fill();
     c.strokeStyle = INK; c.beginPath(); c.moveTo(0, -26); c.lineTo(0, -46); c.stroke();
     c.fillStyle = hue.deep; c.beginPath(); c.moveTo(0, -46); c.lineTo(20, -40 + sin(now / 260) * 2.5); c.lineTo(0, -33); c.closePath(); c.fill();
-    c.restore();
-  }
-
-  seal(war, now) { // haritanın ortasındaki mühür: tutanın rengine boyanır, süre halkada dolar
-    const { ctx: c } = this, held = war?.holder ?? -1, hue = held < 0 ? '#5b6672' : SIDES[held].deep;
-    c.save(); c.translate(SEAL.x, SEAL.y);
-    c.globalAlpha = held < 0 ? 0.1 : 0.2 + sin(now / 240) * 0.05; c.fillStyle = hue; c.beginPath(); c.arc(0, 0, SEAL.r, 0, TAU); c.fill();
-    c.globalAlpha = 0.75; c.strokeStyle = hue; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, SEAL.r, 0, TAU); c.stroke();
-    c.lineWidth = 1.5; c.beginPath(); c.arc(0, 0, SEAL.r - 26, 0, TAU); c.stroke();
-    c.fillStyle = hue; c.font = `800 17px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-    [...'MÜHRÜ TUTAN KAZANIR ★ '].forEach((ch, i, all) => { c.save(); c.rotate((i / all.length) * TAU); c.fillText(ch, 0, -SEAL.r + 14); c.restore(); });
-    c.globalAlpha = 1;
-    if (war) for (const s of [0, 1]) if (war.hold[s] > 0) { c.strokeStyle = SIDES[s].body; c.lineWidth = 8; c.beginPath(); c.arc(0, 0, SEAL.r + 9 + s * 10, -PI / 2, -PI / 2 + TAU * min(1, war.hold[s] / HOLD_WIN)); c.stroke(); }
     c.restore();
   }
 
@@ -264,7 +221,7 @@ export class View {
     const air = new Set(war.shots);
     for (const s of this.air) if (!air.has(s) && !s.blast && Math.random() < 0.35) this.stain({ arrow: true, x: s.x, y: s.y, side: s.side, lean: s.x0 < s.x ? -7 : 7 });
     this.air = air;
-    if (dt) for (const m of war.men) if (m.hp > 0 && m.u.type === 'horse' && hypot(m.vx, m.vy) > 70 && Math.random() < dt * 5) this.dust(m.x - m.vx * 0.12, m.y - m.vy * 0.12, 1, 11);
+    if (dt) for (const m of war.men) if (m.hp > 0 && m.u.type === 'horse' && !(m.side && m.u.hidden) && hypot(m.vx, m.vy) > 70 && Math.random() < dt * 5) this.dust(m.x - m.vx * 0.12, m.y - m.vy * 0.12, 1, 11);
   }
 
   // scene: { war, plan, drawing, chosen, ghost, now, dt, mix, reveal }
@@ -282,6 +239,9 @@ export class View {
     this.seal(planning ? null : war, now);
     for (const w of war.walls) this.fence(w);
     TENTS.forEach((p, s) => this.tent(p, s, now));
+    const dark = this.land.sight && !reveal && !planning ? 1 : 0; // plan yaparken arazi görünür, savaş başlayınca karanlık çöker
+    this.dim += (dark - this.dim) * min(1, dt * 2.6);
+    if (this.dim > 0.01) this.dusk(war);
     if (planning) this.zones();
 
     const at = (m) => [m.px === undefined ? m.x : m.px + (m.x - m.px) * mix, m.py === undefined ? m.y : m.py + (m.y - m.py) * mix], shown = (u) => u.live && u.mode !== 'gone' && (!u.side || !u.hidden || reveal);
@@ -292,7 +252,7 @@ export class View {
     const men = war.men.filter((m) => m.hp > 0 && shown(m.u)).sort((a, b) => a.y - b.y);
     for (const m of men) { const [x, y] = at(m); c.save(); c.translate(x, y); this.foot(c, x, y, m.u.type, m.side); c.restore(); } // gölgeler hiçbir askerin üstüne düşmesin
     for (const m of men) { const [x, y] = at(m); this.man(m, x, y, m.u.type, m.side, m.u.hidden && !m.side ? 0.5 : 1); }
-    for (const r of war.couriers) this.courier(r, war, now, mix);
+    for (const r of war.couriers) if (!r.side || !r.hidden || reveal) this.courier(r, war, now, mix);
     for (const s of war.shots) this.shot(s);
     this.fade(dt);
     this.shine(c, now);
@@ -306,25 +266,35 @@ export class View {
     if (ghost) { c.globalAlpha = ghost.ok ? 0.75 : 0.35; for (const m of ghost.men) this.man(m, m.x, m.y, ghost.type, 0, ghost.ok ? 0.75 : 0.35); c.globalAlpha = 1; }
   }
 
-  zones() {
-    const { ctx: c } = this;
-    c.save(); c.globalAlpha = 0.34; c.fillStyle = '#a585f5'; c.fillRect(0, 0, ZONE, H);
-    c.globalAlpha = 0.7; c.strokeStyle = SIDES[0].deep; c.lineWidth = 3; c.setLineDash([18, 12]); c.beginPath(); c.moveTo(ZONE, 0); c.lineTo(ZONE, H); c.stroke();
-    c.setLineDash([]); c.globalAlpha = 0.16; c.strokeStyle = SIDES[1].deep; c.lineWidth = 7; c.beginPath(); c.rect(W - ZONE, 0, ZONE, H); c.clip();
-    for (let k = -H; k < ZONE; k += 34) { c.beginPath(); c.moveTo(W - ZONE + k, H); c.lineTo(W - ZONE + k + H, 0); c.stroke(); }
-    c.restore();
-    this.text('Düşman burada kuruluyor', W - ZONE / 2, H / 2 - 90, min(20, 37 / this.px), SIDES[1].deep, { weight: 800, halo: 'rgba(235,241,222,.92)' });
+  // Gece: askerlerinin görmediği yer karanlıktır. Işık dağın arkasına geçmez
+  dusk(war) {
+    const { box } = this, k = 0.16 * this.s, w = ceil((box.x1 - box.x0) * k), h = ceil((box.y1 - box.y0) * k), q = (this.veil ??= document.createElement('canvas'));
+    if (q.width !== w || q.height !== h) Object.assign(q, { width: w, height: h });
+    const c = q.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w, h); c.fillStyle = this.night; c.fillRect(0, 0, w, h);
+    c.setTransform(k, 0, 0, k, -box.x0 * k, -box.y0 * k); c.globalCompositeOperation = 'destination-out';
+    const lamps = war.units.flatMap((u) => { const m = !u.side && u.mode !== 'gone' && u.men.find((q) => q.hp > 0); return m ? [{ x: u.cx, y: u.cy, r: war.eyes(m) * 1.12 }] : []; });
+    for (const l of [{ ...TENTS[0], r: 190 }, ...lamps]) {
+      const g = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r); g.addColorStop(0, '#000'); g.addColorStop(0.72, 'rgba(0,0,0,.86)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath();
+      for (let i = 0; i < 56; i++) {
+        const a = (i / 56) * TAU, dx = cos(a), dy = sin(a); let d = l.r;
+        for (const e of this.land.cliffs) { const px = (l.x - e.x) / e.rx, py = (l.y - e.y) / e.ry, vx = dx / e.rx, vy = dy / e.ry, A = vx * vx + vy * vy, B = px * vx + py * vy, C = px * px + py * py - 1, D = B * B - A * C; if (C > 0 && D > 0 && B < 0) d = min(d, (-B - Math.sqrt(D)) / A + 46); }
+        c.lineTo(l.x + dx * d, l.y + dy * d);
+      }
+      c.fill();
+    }
+    this.ctx.globalAlpha = min(1, this.dim); this.ctx.drawImage(q, box.x0, box.y0, w / k, h / k); this.ctx.globalAlpha = 1;
   }
 
-  bridge(b) {
-    const { ctx: c } = this;
-    c.save(); c.translate(b.x, b.y); c.rotate(b.a);
-    c.fillStyle = 'rgba(20,34,24,.3)'; c.fillRect(-b.len / 2, -b.w / 2 + 5, b.len, b.w);
-    c.fillStyle = b.made === undefined ? '#b98a58' : '#d7a76a'; c.fillRect(-b.len / 2, -b.w / 2, b.len, b.w);
-    c.strokeStyle = 'rgba(74,45,18,.5)'; c.lineWidth = 1.4; for (let x = -b.len / 2 + 9; x < b.len / 2; x += 9) { c.beginPath(); c.moveTo(x, -b.w / 2); c.lineTo(x, b.w / 2); c.stroke(); }
-    c.strokeStyle = '#5a3a1a'; c.lineWidth = 4; for (const y of [-b.w / 2, b.w / 2]) { c.beginPath(); c.moveTo(-b.len / 2, y); c.lineTo(b.len / 2, y); c.stroke(); }
+  zones() { // plan: kendi kurulma alanın ve düşmanınki
+    const { ctx: c, box } = this, rim = this.rim * this.px, [x0, y0, x1, h] = [box.x0 + rim, box.y0 + rim, box.x1 - rim, box.y1 - box.y0 - rim * 2], tint = (x, to, rgb, a, b) => { const g = c.createLinearGradient(x, 0, to, 0); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},${b})`); c.fillStyle = g; c.fillRect(min(x, to), y0, abs(to - x), h); }, [own, foe, deep] = this.wash;
+    tint(ZONE, x0, own, deep, deep * 0.35); tint(W - ZONE, x1, foe, deep * 0.8, deep * 0.2);
+    c.save(); c.lineWidth = 3.5 * max(1, this.px * 0.8); c.setLineDash([20, 13]);
+    for (const [x, color] of [[ZONE, '#efe6ff'], [W - ZONE, '#ffd9d3']]) { c.strokeStyle = color; c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y0 + h); c.stroke(); }
     c.restore();
+    this.text('Düşman burada kuruluyor', W - ZONE / 2, H / 2 - 122, min(20, 37 / this.px), SIDES[1].deep, { weight: 800, halo: 'rgba(255,246,236,.94)' });
   }
+
   fence(w) {
     const { ctx: c } = this;
     c.save(); c.translate(w.x, w.y); c.rotate(w.a);
@@ -334,7 +304,7 @@ export class View {
 
   courier(r, war, now, mix) {
     const { ctx: c } = this, u = war.units[r.id], x = r.px === undefined ? r.x : r.px + (r.x - r.px) * mix, y = r.py === undefined ? r.y : r.py + (r.y - r.py) * mix, hue = SIDES[r.side];
-    if (!r.side) { c.save(); c.globalAlpha = 0.6; c.strokeStyle = '#e8a400'; c.lineWidth = 3; c.setLineDash([4, 10]); c.lineDashOffset = -now / 25; c.beginPath(); c.moveTo(x, y); c.lineTo(u.cx, u.cy); c.stroke(); c.restore(); this.arrow({ x: u.cx, y: u.cy }, r.path, '#e8a400', { alpha: 0.55, width: 5, dash: [14, 12] }); }
+    if (!r.side) { c.save(); c.globalAlpha = 0.6; c.strokeStyle = '#e8a400'; c.lineWidth = 3; c.setLineDash([4, 10]); c.lineDashOffset = -now / 25; c.beginPath(); c.moveTo(x, y); for (const p of detour(this.land, [x, y], [[u.cx, u.cy]])) c.lineTo(...p); c.stroke(); c.restore(); this.arrow({ x: u.cx, y: u.cy }, r.path, '#e8a400', { alpha: 0.55, width: 5, dash: [14, 12] }); }
     c.save(); c.strokeStyle = r.side ? hue.body : '#ffd84d'; c.lineWidth = 3; c.globalAlpha = 0.6 + sin(now / 110) * 0.3; c.beginPath(); c.arc(x, y - 3, 27, 0, TAU); c.stroke(); c.restore();
     this.man({ a: atan2(r.vy, r.vx), vx: r.vx, vy: r.vy, swing: 9, hurt: 9, id: r.id }, x, y, 'horse', r.side, 1);
     c.save(); c.translate(x, y - 31); c.fillStyle = '#fff7dc'; c.strokeStyle = INK; c.lineWidth = 1.4; c.beginPath(); c.roundRect(-9, -6, 18, 12, 2); c.fill(); c.stroke(); c.fillStyle = hue.body; c.beginPath(); c.arc(4, 2, 3, 0, TAU); c.fill(); c.restore();

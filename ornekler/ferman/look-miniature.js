@@ -1,39 +1,41 @@
 // Minyatür: dolgun düz renkler, mürekkep çizgisi, renkli kayalar, serviler, lacivert dere ve altın çerçeve.
-import { FIELD, H, SEAL, W } from './land.js';
+import { H, SEAL, W } from './land.js';
 import { HOLD_WIN } from './war.js';
-import { SIDES, View, grain } from './view.js';
-import { STREAMS, curve, open, outside, scatter, toWater, walk } from './scenery.js';
+import { SIDES, View } from './view.js';
+import { curve, grain, outside, scatter, walk } from './scenery.js';
 const { PI, cos, sin, hypot, min, max, floor, round, abs } = Math, TAU = PI * 2;
 const INK = '#241c2b', GOLD = '#e6b53a', GILT = '#f8df86', LAPIS = '#1d4a9a', IVORY = '#fbf1d8', RED = '#cf3a2a';
 const ROCKS = [['#e8927c', '#c8644f', '#f7beab'], ['#6cc0b4', '#3b8f86', '#a9e2d8'], ['#b99ad8', '#8a68b4', '#dcc8f0'], ['#e9b95a', '#c48d2c', '#f8dc98'], ['#8ab4dd', '#5684b6', '#bfdaf2'], ['#e89ab4', '#c26886', '#f8cddb']];
 
 export class Miniature extends View {
-  constructor(canvas) { super(canvas); this.tone = { shadow: false, gloss: false, line: 2.1, ink: INK }; }
+  constructor(canvas) { super(canvas); this.tone = { shadow: false, gloss: false, line: 2.1, ink: INK }; Object.assign(this, { night: 'rgba(24,26,92,.66)', rim: 23, wash: ['206,176,255', '255,186,158', 0.72] }); }
 
-  paintGround(c) {
-    const { box } = this;
+  *paintGround(c) {
+    const { box, land } = this, { open, toWater, streams } = this.place;
     c.fillStyle = '#b4d27c'; c.fillRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0);
     for (const p of scatter(box, 150, 3)) { c.fillStyle = p.r > 0.5 ? 'rgba(148,192,98,.55)' : 'rgba(206,226,146,.6)'; c.beginPath(); c.ellipse(p.x, p.y, 70 + p.q * 60, 30 + p.r * 30, 0, 0, TAU); c.fill(); }
     c.lineJoin = c.lineCap = 'round';
-    this.river(c);
+    this.river(c); yield;
     const things = []; // arkadan öne çizilir
     for (const p of scatter(box, 34, 5)) if (outside(p.x, p.y) < 0 ? open(p.x, p.y, 8) : toWater(p.x, p.y) > 40) things.push({ y: p.y, draw: () => (p.r < 0.09 ? this.tulip(c, p.x, p.y, p.q) : p.r < 0.17 ? this.bloom(c, p.x, p.y, p.q) : p.r < 0.6 ? this.tuft(c, p.x, p.y, p.q) : 0) });
-    for (const h of FIELD.hills) this.hill(h, c, things);
-    for (const w of FIELD.woods) for (const p of scatter({ x0: w.x - w.rx, y0: w.y - w.ry, x1: w.x + w.rx, y1: w.y + w.ry }, 33, w.x)) if (((p.x - w.x) / w.rx) ** 2 + ((p.y - w.y) / w.ry) ** 2 < 1.02) things.push({ y: p.y, draw: () => this.tree(c, p.x, p.y + 10, p.r, p.q) });
+    for (const h of land.hills) this.hill(h, c, things);
+    for (const e of land.cliffs) this.cliff(e, c, things);
+    for (const w of land.woods) for (const p of scatter({ x0: w.x - w.rx, y0: w.y - w.ry, x1: w.x + w.rx, y1: w.y + w.ry }, 33, w.x)) if (((p.x - w.x) / w.rx) ** 2 + ((p.y - w.y) / w.ry) ** 2 < 1.02) things.push({ y: p.y, draw: () => this.tree(c, p.x, p.y + 10, p.r, p.q) });
     // Savaş alanının çevresini renkli dağlar kuşatır
     for (const p of scatter(box, 62, 9)) {
       const w = 96 + p.q * 60, h = 62 + p.r * 46, base = p.y + h * 0.4, side = max(-(p.x + w / 2), p.x - w / 2 - W), up = -base, down = base - h * 1.12 - H;
-      if (max(side, up, down) < 14 || abs(p.x - (p.y < 450 ? STREAMS[0] : STREAMS[2]).reduce((a, q) => (abs(q[1] - base) < abs(a[1] - base) ? q : a))[0]) < w / 2 + 36) continue;
+      if (max(side, up, down) < 14 || toWater(p.x, base - h * 0.3) < w / 2 + 30) continue;
       if (p.r < 0.2) things.push({ y: base, draw: () => { this.tree(c, p.x - 18, base, p.q, p.r); this.tree(c, p.x + 20, base + 5, p.r * 4, p.q); } });
       else things.push({ y: base, draw: () => this.rock(c, p.x, base, w, h, ROCKS[floor(p.q * 5.99)], p.r) });
     }
-    things.sort((a, b) => a.y - b.y).forEach((t) => t.draw());
+    things.sort((a, b) => a.y - b.y);
+    for (const [i, t] of things.entries()) { t.draw(); if (i % 24 === 0) yield; }
     this.medal(c);
     this.frame(c);
   }
 
   river(c) {
-    const r = FIELD.river, pass = (color, w) => { c.strokeStyle = color; c.lineWidth = w; for (const s of STREAMS) { curve(c, s); c.stroke(); } };
+    const r = this.land.river, STREAMS = this.place.streams, pass = (color, w) => { c.strokeStyle = color; c.lineWidth = w; for (const s of STREAMS) { curve(c, s); c.stroke(); } };
     pass(INK, r * 2 + 13); pass(GILT, r * 2 + 9); pass(INK, r * 2 + 3); pass(LAPIS, r * 2); pass('#2a62bd', r * 1.1);
     c.strokeStyle = '#dcebfa'; c.lineWidth = 1.7;
     for (const s of STREAMS) for (const p of walk(s, 13)) { // gümüş suyun kıvrımları
@@ -41,16 +43,20 @@ export class Miniature extends View {
       for (const lane of [-0.7, -0.24, 0.24, 0.7]) { const off = ((p.k + (lane > 0 ? 1 : 0) + (abs(lane) > 0.5 ? 1 : 0)) % 2) * 2 - 1; if ((p.k + round(lane * 4)) % 5 === 0) { c.beginPath(); c.arc(0, lane * r, 4.6, 0.4, PI * 1.9); c.arc(1, lane * r, 2, 0, PI * 1.4); c.stroke(); } else { c.beginPath(); c.arc(0, lane * r, 6.5, off > 0 ? PI * 1.12 : PI * 0.12, off > 0 ? PI * 1.88 : PI * 0.88); c.stroke(); } }
       c.restore();
     }
-    for (const [i, k] of [[0, 22], [1, 15], [1, 50], [2, 22]]) { const [x, y] = STREAMS[i][k + (i % 2 ? 0 : 10)], [u, v] = STREAMS[i][k + (i % 2 ? 1 : 11)]; this.fish(c, (x + u) / 2, (y + v) / 2, Math.atan2(v - y, u - x)); }
+    for (const s of STREAMS) for (const k of s.length > 60 ? [15, 50] : [s.length - 4]) { const [x, y] = s[k], [u, v] = s[k + 1]; this.fish(c, (x + u) / 2, (y + v) / 2, Math.atan2(v - y, u - x)); }
   }
   fish(c, x, y, a) { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = '#ef8a3c'; c.strokeStyle = INK; c.lineWidth = 1.4; c.beginPath(); c.moveTo(11, 0); c.quadraticCurveTo(2, -8, -8, 0); c.lineTo(-14, -5); c.lineTo(-14, 5); c.lineTo(-8, 0); c.quadraticCurveTo(2, 8, 11, 0); c.fill(); c.stroke(); c.fillStyle = INK; c.beginPath(); c.arc(6, -1.5, 1.2, 0, TAU); c.fill(); c.restore(); }
 
   // Balık pulu gibi kıvrımlı kaya: içine doğru koyu ve açık çizgiler
-  rock(c, x, y, w, h, [fill, dark, light], seed) {
+  rock(c, x, y, w, h, [fill, dark, light], seed, snow = false) {
     const n = 4 + floor(seed * 2.9), shape = (k) => { c.beginPath(); c.moveTo(x - (w / 2) * k, y); for (let i = 1; i <= n; i++) { const a = PI + (i / n) * PI, b = PI + ((i - 0.5) / n) * PI, q = 1.2 + sin(i * 9 + seed * 40) * 0.1; c.quadraticCurveTo(x + cos(b) * (w / 2) * k * q, y + sin(b) * h * k * q, x + cos(a) * (w / 2) * k, y + sin(a) * h * k); } c.closePath(); };
     shape(1); c.fillStyle = fill; c.fill();
     for (const [k, color, lw] of [[0.88, light, 3.4], [0.74, dark, 1.8], [0.58, light, 2.6], [0.42, dark, 1.6], [0.24, light, 2]]) { shape(k); c.strokeStyle = color; c.lineWidth = lw; c.stroke(); }
+    if (snow) { c.save(); shape(1); c.clip(); c.fillStyle = '#fffaf0'; c.strokeStyle = INK; c.lineWidth = 1.8; c.beginPath(); c.moveTo(x - w, y - h * 2); for (let i = 0; i <= 6; i++) c.lineTo(x - w * 0.6 + i * w * 0.2, y - h * (i % 2 ? 0.6 : 0.8)); c.lineTo(x + w, y - h * 2); c.closePath(); c.fill(); c.stroke(); c.restore(); }
     shape(1); c.strokeStyle = INK; c.lineWidth = 2.3; c.stroke();
+  }
+  cliff(e, c, things) { // aşılmaz dağ: sık, sivri, karlı
+    for (let r = 0; r < 5; r++) { const v = -0.62 + r * 0.4, half = Math.sqrt(max(0.1, 1 - v * v * 0.8)) * e.rx, n = max(2, round(half / 27)), y = e.y + v * e.ry; for (let i = 0; i < n; i++) { const q = grain(e.x + r * 7.7 + i * 3.1), x = e.x - half + ((i + 0.5) / n) * half * 2 + (q - 0.5) * 8; things.push({ y: y + q * 3, draw: () => this.rock(c, x, y + 12, (half * 2.35) / n, [56, 66, 66, 58, 50][r] + q * 18, ROCKS[[4, 2, 1][floor(q * 2.99)]], q, r < 3) }); } }
   }
   hill(h, c, things) { // üstünde asker duracak: aynı kayalar, geniş ve basık
     const hue = h.x < W / 2 ? ROCKS[0] : ROCKS[3];

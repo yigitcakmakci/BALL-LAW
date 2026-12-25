@@ -108,7 +108,7 @@ PvP Arena:
 - `public/instruments.js`, `public/music.js`, `public/voltaj.js`: çalgılar, Mahalle ve Voltaj setlerinin besteleri; hepsi kodla üretilir, ses dosyası yoktur
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik ayarı
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`python -m http.server 3140` ile açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
-- `ornekler/ferman.html`: strateji modu FERMAN'ın bilgisayara karşı oynanan örnek savaşı (aynı sunucuyla açılır). Oyuna bağlı değildir. Kuralları `ornekler/ferman/war.js`, düşman planları `rival.js`, haritası `land.js` içindedir
+- `ornekler/ferman.html`: strateji modu FERMAN'ın bilgisayara karşı oynanan örnek savaşı (aynı sunucuyla açılır). Oyuna bağlı değildir. İki haritası var: Ada (minyatür) ve Geçit (gece masası; dağlar geçilmez, askerlerin görmediği düşman çizilmez). Kuralları `ornekler/ferman/war.js`, düşman planları `rival.js`, haritaları `land.js`, sesleri `noise.js` içindedir. Müzikleri oyunun iki setindedir (`ferman` parçası)
 - `ornekler/ferman-tarz.html`: FERMAN için üç görsel tarzı (minyatür, canlı maket, gece masası) aynı savaş üstünde gösteren karşılaştırma sayfası
 
 Testler: `npm test`

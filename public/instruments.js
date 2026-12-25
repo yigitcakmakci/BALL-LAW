@@ -2,33 +2,11 @@
 // nefesliler ve yaylılar çalınırken üretilir. Hepsi numaralı notayla (69 = la 440) çalışır.
 
 const TAU = Math.PI * 2;
+const { sin, exp, max, min, abs, floor, tanh, random, PI } = Math;
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 
-export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her vuruşun zamanı tutulur (dinleme sayfasındaki ışıklar)
-  const SR = ctx.sampleRate, cache = new Map(), half = new Map(); // half: henüz tek kulağı hazır olanlar
-  const { sin, exp, max, min, abs, floor, tanh, random, PI } = Math;
-
-  // --- örnek üretimi ---------------------------------------------------------------
-
-  // Bir kez hesaplanır, sonra bellekten çalınır. En yüksek noktası 1'e eşitlenir.
-  // sides 2 ise iki kulak ayrı ayrı üretilir: aynı yeri iki kez çalmış gibi geniş duyulur.
-  function sample(key, seconds, fill, sides = 1) {
-    while (!cache.has(key)) side(key, seconds, fill, sides);
-    return cache.get(key);
-  }
-  // Sıradaki kulağı hesaplar, sonuncusu bitince örnek hazırdır
-  function side(key, seconds, fill, sides = 1) {
-    if (cache.has(key)) return;
-    const [b, ch] = half.get(key) ?? [ctx.createBuffer(sides, floor(seconds * SR), SR), 0];
-    const d = b.getChannelData(ch), end = min(d.length, floor(SR * 0.006));
-    fill(d);
-    let top = 1e-9;
-    for (let i = 0; i < d.length; i++) top = max(top, abs(d[i]));
-    for (let i = 0; i < d.length; i++) d[i] /= top;
-    for (let i = 0; i < end; i++) d[d.length - 1 - i] *= i / end; // sonu çıtlamasın
-    if (ch + 1 < sides) half.set(key, [b, ch + 1]); else { half.delete(key); cache.set(key, b); }
-  }
-
+// Ses yazmanın aletleri. Hepsi sesi bir sayı dizisine (d) ekler; SR: saniyedeki sayı
+export function makeTools(SR) {
   // Vurulan cisim: [frekans, güç, sönme süresi] tınıları
   function ring(d, list, at = 0) {
     const s = floor(at * SR);
@@ -86,6 +64,33 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
   }
   const crush = (d, k) => { for (let i = 0; i < d.length; i++) d[i] = tanh(d[i] * k); };
   const fadeBy = (d, tau) => { for (let i = 0; i < d.length; i++) d[i] *= exp(-i / (tau * SR)); };
+  return { SR, ring, skin, biquad, hiss, string, body, crush, fadeBy };
+}
+
+export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her vuruşun zamanı tutulur (dinleme sayfasındaki ışıklar)
+  const SR = ctx.sampleRate, cache = new Map(), half = new Map(); // half: henüz tek kulağı hazır olanlar
+  const { ring, skin, biquad, hiss, string, body, crush, fadeBy } = makeTools(SR);
+
+  // --- örnek üretimi ---------------------------------------------------------------
+
+  // Bir kez hesaplanır, sonra bellekten çalınır. En yüksek noktası 1'e eşitlenir.
+  // sides 2 ise iki kulak ayrı ayrı üretilir: aynı yeri iki kez çalmış gibi geniş duyulur.
+  function sample(key, seconds, fill, sides = 1) {
+    while (!cache.has(key)) side(key, seconds, fill, sides);
+    return cache.get(key);
+  }
+  // Sıradaki kulağı hesaplar, sonuncusu bitince örnek hazırdır
+  function side(key, seconds, fill, sides = 1) {
+    if (cache.has(key)) return;
+    const [b, ch] = half.get(key) ?? [ctx.createBuffer(sides, floor(seconds * SR), SR), 0];
+    const d = b.getChannelData(ch), end = min(d.length, floor(SR * 0.006));
+    fill(d);
+    let top = 1e-9;
+    for (let i = 0; i < d.length; i++) top = max(top, abs(d[i]));
+    for (let i = 0; i < d.length; i++) d[i] /= top;
+    for (let i = 0; i < end; i++) d[d.length - 1 - i] *= i / end; // sonu çıtlamasın
+    if (ch + 1 < sides) half.set(key, [b, ch + 1]); else { half.delete(key); cache.set(key, b); }
+  }
 
   // --- vurmalılar ------------------------------------------------------------------
 
@@ -141,6 +146,13 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
     drop: [1.8, (d) => { skin(d, 120, 33, 0.22, 1, 0.42); hiss(d, 0.5, 0.03, ['lp', 700]); crush(d, 2); }],
     thump: [0.5, (d) => { skin(d, 96, 44, 0.035, 1, 0.09); crush(d, 1.8); const soft = biquad('lp', 240); for (let i = 0; i < d.length; i++) d[i] = soft(d[i]); }],
     sonar: [1.8, (d) => { ring(d, [[1174, 1, 0.3], [1181, 0.7, 0.26], [2352, 0.15, 0.1]]); for (let i = 0; i < d.length; i++) d[i] *= min(1, i / (SR * 0.01)); }],
+  });
+  // FERMAN: mehter vurmalıları ve savaş davulu
+  Object.assign(HITS, {
+    kos: [1.7, (d) => { skin(d, 138, 74, 0.035, 1, 0.3); ring(d, [[111, 0.6, 0.26], [167, 0.4, 0.15], [236, 0.2, 0.07]]); hiss(d, 1.1, 0.014, ['lp', 1300]); crush(d, 2); }, 2],
+    nakkare: [0.35, (d) => { skin(d, 420, 262, 0.012, 1, 0.06); ring(d, [[455, 0.5, 0.04], [690, 0.35, 0.022]]); hiss(d, 0.9, 0.006, ['bp', 1900, 0.7]); }],
+    cevgan: [0.6, (d) => { for (const [at, a] of [[0, 1], [0.017, 0.7], [0.041, 0.6], [0.07, 0.4], [0.11, 0.25]]) jingle(d, at, a); }, 2],
+    taiko: [1.4, (d) => { skin(d, 158, 66, 0.04, 1, 0.26); ring(d, [[124, 0.5, 0.12], [214, 0.35, 0.06], [342, 0.18, 0.03]]); hiss(d, 1.2, 0.014, ['lp', 1900]); crush(d, 2.4); }, 2],
   });
   // Daktilo tuşu: altı ayrı vuruş, makineli tüfek gibi duyulmasın
   for (let k = 0; k < 6; k++) HITS[`key${k}`] = [0.1, (d) => { const j = 0.93 + k * 0.028; ring(d, [[1780 * j, 0.6, 0.009], [3260 * j, 0.6, 0.007], [5400 * j, 0.35, 0.004], [235, 0.8, 0.012]], 0.004); hiss(d, 0.4, 0.0015, ['hp', 3500]); hiss(d, 1.2, 0.005, ['bp', 3000 * j, 0.9], 0.004); }];
@@ -244,12 +256,20 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
     // Mırlaton: arı gibi vızıldar
     kalin: { wave: wave([1, 0.7, 0.62, 0.5, 0.42, 0.33, 0.26, 0.2, 0.15, 0.11, 0.08]), cut: 380, open: 1100, air: 0.03, vib: 7, attack: 0.05 },
   };
+  Object.assign(REEDS, {
+    // Zurna: çift dilli kamış, açık havada çalınır; üst tınıları kökünden güçlü. cents: ikincisi hafif akortsuz, kalabalık duyulur
+    zurna: { wave: wave([0.5, 0.85, 1, 0.92, 0.6, 0.5, 0.42, 0.3, 0.24, 0.18, 0.14, 0.1, 0.07, 0.05]), cut: 1700, open: 3600, air: 0.03, vib: 24, attack: 0.009 },
+    boru: { wave: wave([0.9, 1, 0.85, 0.66, 0.5, 0.36, 0.25, 0.17, 0.11, 0.07]), cut: 600, open: 2500, air: 0.012, vib: 0, attack: 0.024 },
+    ney: { wave: wave([1, 0.26, 0.12, 0.05, 0.02]), cut: 900, open: 1300, air: 0.34, vib: 15, attack: 0.045 },
+  });
+  REEDS.zurna2 = { ...REEDS.zurna, cents: 11, vib: 19 };
   const breath = () => sample('breath', 2, (d) => { for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1; });
 
   // Nefesli ezgi. notes: [{ m, d (sn), v, cut (notanın ne kadarı duyulur), slide, from }], m boşsa es
   function reed(s, name, t, notes) {
     const r = REEDS[name], o = ctx.createOscillator(), env = gain(0), lp = ctx.createBiquadFilter(), total = notes.reduce((a, n) => a + n.d, 0);
     o.setPeriodicWave(r.wave);
+    o.detune.value = r.cents ?? 0;
     lp.type = 'lowpass'; lp.Q.value = 0.8; lp.frequency.value = r.cut;
     const air = ctx.createBufferSource(), band = ctx.createBiquadFilter(), airGain = gain(r.air);
     air.buffer = breath(); air.loop = true; band.type = 'bandpass'; band.frequency.value = 2300; band.Q.value = 0.8;

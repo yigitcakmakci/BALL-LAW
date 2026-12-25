@@ -1,10 +1,10 @@
 // Bilgisayarın komutanı: ordusunu kurar, savaşta ulak gönderir. Yalnızca kendi gördüğü düşmana göre davranır.
-import { H, SEAL, TENTS, W } from './land.js';
+import { ADA, H, SEAL, TENTS, W, detour } from './land.js';
 import { BUDGET, TROOPS, priceOf } from './war.js';
 const { hypot } = Math;
 
 // Planlar sol tarafa göre yazılır. [asker, x, y, yol, bekleme]
-export const PLANS = [
+const ada = [
   { name: 'Köprü baskını', army: [
     ['shield', 330, 450, [[628, 450], [800, 450]]], ['spear', 300, 380, [[600, 440], [790, 410]], 3], ['spear', 300, 520, [[600, 460], [790, 490]], 3],
     ['archer', 230, 430, [[600, 380]], 2], ['archer', 230, 500, [[600, 520]], 2], ['spear', 240, 640, [[520, 640]]], ['spear', 180, 560, [[560, 470], [760, 450]], 16], ['spear', 170, 330, [[560, 420], [760, 440]], 24], ['spy', 340, 250, [[700, 150], [1000, 120], [1330, 400]]] ] },
@@ -20,10 +20,29 @@ export const PLANS = [
     ['archer', 220, 420, [[600, 390]], 3], ['archer', 220, 500, [[600, 510]], 3], ['horse', 200, 700, [[620, 800], [980, 790], [1080, 560], [970, 460], [820, 460]], 8], ['spear', 160, 450, [[628, 450], [800, 450]], 22] ] },
 ];
 
-export function rivalArmy(rng, side = 1, plan = PLANS[Math.floor(rng() * PLANS.length)]) {
+const gecit = [
+  { name: 'Orta kapı', army: [
+    ['shield', 330, 450, [[600, 452], [800, 450]]], ['spear', 300, 400, [[600, 440], [790, 415]], 3], ['spear', 300, 500, [[600, 465], [790, 485]], 3], ['archer', 230, 450, [[640, 452]], 4],
+    ['spear', 240, 570, [[600, 460], [790, 450]], 20], ['spear', 340, 700, [[600, 770], [800, 700]]], ['archer', 260, 760, [[600, 780], [790, 725]], 3], ['spy', 340, 330, [[560, 150], [1010, 130], [1320, 380]]], ['spear', 160, 450, [[600, 455], [800, 450]], 32] ] },
+  { name: 'İki tepe', army: [
+    ['builder', 370, 160, [[540, 150], [700, 160]]], ['archer', 300, 160, [[560, 150], [790, 190]], 11], ['spear', 260, 220, [[560, 150], [830, 210]], 12], ['archer', 300, 760, [[600, 780], [790, 720]]], ['spear', 340, 720, [[600, 780], [830, 700]]],
+    ['shield', 330, 450, [[600, 452], [800, 450]], 4], ['spear', 280, 450, [[600, 452], [790, 440]], 7], ['spear', 220, 450, [[600, 452], [790, 455]], 22] ] },
+  { name: 'Güney dolaması', army: [
+    ['horse', 340, 740, [[600, 790], [800, 760], [905, 640], [930, 470], [820, 450]], 13], ['horse', 280, 790, [[600, 800], [820, 780], [900, 650], [915, 490], [820, 460]], 14], ['spear', 340, 420, [[600, 440], [790, 420]]], ['shield', 330, 470, [[600, 455], [800, 455]], 1],
+    ['archer', 240, 450, [[650, 452]], 5], ['spear', 260, 520, [[600, 460], [790, 480]], 6], ['spear', 300, 600, [[600, 470], [790, 475]], 9], ['spear', 220, 400, [[600, 445], [800, 430]], 13], ['spear', 160, 470, [[600, 455], [800, 450]], 20] ] },
+  { name: 'Topçu gediği', army: [
+    ['cannon', 350, 450, [[500, 452]]], ['shield', 370, 400, [[600, 445], [790, 440]], 2], ['spear', 330, 520, [[600, 465], [790, 480]], 4], ['spear', 280, 400, [[600, 445], [790, 410]], 5],
+    ['spear', 320, 720, [[600, 780], [800, 700]]], ['archer', 260, 760, [[600, 780], [790, 725]], 4], ['spear', 220, 500, [[600, 455], [790, 450]], 18], ['spear', 160, 420, [[600, 455], [790, 450]], 26] ] },
+  { name: 'Gece baskını', army: [
+    ['spy', 350, 200, [[560, 130], [1010, 130], [1330, 400]]], ['spear', 340, 390, [[600, 440], [790, 400]], 7], ['archer', 230, 520, [[640, 480]], 5], ['horse', 300, 760, [[600, 790], [800, 760], [905, 640], [930, 470], [820, 450]], 13],
+    ['shield', 330, 450, [[600, 452], [800, 450]], 1], ['spear', 280, 420, [[600, 445], [790, 420]], 4], ['spear', 280, 490, [[600, 460], [790, 480]], 4], ['archer', 220, 450, [[650, 452]], 5], ['spear', 160, 450, [[600, 455], [800, 450]], 15] ] },
+];
+export const PLANS = { ada, gecit };
+
+export function rivalArmy(rng, side = 1, { land = ADA, plan = PLANS[land.id][Math.floor(rng() * PLANS[land.id].length)] } = {}) {
   const flip = side ? [W, -1] : [0, 1]; // harita noktaya göre simetriktir, plan da öyle çevrilir
   const at = (x, y, k = 0) => [flip[0] + flip[1] * x + (rng() - 0.5) * k, (side ? H - y : y) + (rng() - 0.5) * k];
-  const army = plan.army.map(([type, x, y, path, wait = 0]) => { const [px, py] = at(x, y, 26); return { type, x: px, y: py, path: path.map(([a, b]) => at(a, b, 22)), wait: wait ? wait + rng() * 2 : 0 }; });
+  const army = plan.army.map(([type, x, y, path, wait = 0]) => { const [px, py] = at(x, y, 26); return { type, x: px, y: py, path: detour(land, [px, py], path.map(([a, b]) => at(a, b, 22))), wait: wait ? wait + rng() * 2 : 0 }; });
   while (priceOf(army) > BUDGET) army.pop();
   return { name: plan.name, army };
 }

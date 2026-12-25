@@ -1,5 +1,5 @@
 // FERMAN'ın savaş kuralları. Ekrandan habersizdir ve aynı başlangıçla hep aynı savaşı oynatır.
-import { FIELD, H, SEAL, TENTS, W, inWater, inWood, onHill } from './land.js';
+import { ADA, H, SEAL, TENTS, W, around, blocked, clear, inWater, inWood, onHill } from './land.js';
 const { hypot, atan2, cos, sin, min, max, abs, floor, sqrt, PI } = Math;
 
 export const TICK = 1 / 30;
@@ -31,7 +31,7 @@ const GAP = 21;
 
 export class War {
   // armies: [sol, sağ], her biri [{ type, x, y, path: [[x, y]], wait }]
-  constructor({ armies, seed = 1, land = FIELD }) {
+  constructor({ armies, seed = 1, land = ADA }) {
     Object.assign(this, { land, rng: dice(seed), t: 0, units: [], men: [], shots: [], couriers: [], walls: [], hold: [0, 0], holder: -1, left: [ORDERS, ORDERS], over: null, events: [], beat: 0 });
     this.bridges = land.bridges.map((b) => ({ ...b }));
     this.tally = [0, 1].map(() => ({ sent: 0, delivered: 0, shotDown: 0, routs: 0, rallied: 0, flanked: 0 }));
@@ -82,21 +82,25 @@ export class War {
     this.judge(dt);
   }
 
-  // Ormandaki bölük ve casus, yanına yaklaşılmadıkça görünmez
+  // Ormandaki bölük ve casus, yanına yaklaşılmadıkça görünmez. Gece haritasında uzaktaki hiçbir bölük görünmez
   scout() {
+    const { sight } = this.land, watch = this.men.filter((m) => m.hp > 0 && m.u.mode !== 'gone' && m.u.mode !== 'rout');
+    const seen = (side, x, y, reach) => watch.some((m) => { const d = hypot(m.x - x, m.y - y), far = reach(m); return m.side !== side && d < far && (!sight || d < this.eyes(m)) && !blocked(this.land, m.x, m.y, x, y); });
     for (const u of this.units) {
       if (!u.live || u.mode === 'gone') continue;
-      const spy = u.type === 'spy', sheltered = spy || inWood(this.land, u.cx, u.cy);
-      u.hidden = sheltered && u.lit <= 0 && !this.men.some((m) => m.hp > 0 && m.side !== u.side && m.u.mode !== 'gone' && m.u.mode !== 'rout' && hypot(m.x - u.cx, m.y - u.cy) < (spy ? (m.u.type === 'spy' ? 170 : 62) : 125));
+      const spy = u.type === 'spy', wood = inWood(this.land, u.cx, u.cy);
+      u.hidden = (spy || wood || sight > 0) && u.lit <= 0 && !seen(u.side, u.cx, u.cy, (m) => (spy ? (m.u.type === 'spy' ? 170 : 62) : wood ? 125 : Infinity));
     }
+    for (const c of this.couriers) c.hidden = sight > 0 && !seen(c.side, c.x, c.y, () => Infinity);
   }
+  eyes(m) { return this.land.sight * (m.high ? 1.4 : m.u.type === 'spy' ? 1.2 : 1); } // gece görüşü
 
   nearest(x, y, side, reach, ok, all = false) { // all: görünmeyenler de
     let best = null, d0 = reach;
     for (const m of this.men) {
-      if (m.hp <= 0 || m.side === side || (m.u.hidden && !all) || m.u.mode === 'gone' || (ok && !ok(m))) continue;
+      if (m.hp <= 0 || m.side === side || (m.u.hidden && !all) || m.u.mode === 'gone') continue;
       const d = hypot(m.x - x, m.y - y);
-      if (d < d0) { d0 = d; best = m; }
+      if (d < d0 && (!ok || ok(m))) { d0 = d; best = m; }
     }
     return best && { m: best, d: d0 };
   }
@@ -140,7 +144,7 @@ export class War {
     if (u.morale < 26) return this.rout(u);
     if (u.mode === 'wait' && (u.wait -= dt) <= 0) u.mode = 'march';
 
-    const foe = this.nearest(u.cx, u.cy, u.side, T.range ? T.range * 1.35 : 230), ranged = !!T.range, spy = u.type === 'spy';
+    const foe = this.nearest(u.cx, u.cy, u.side, T.range ? T.range * 1.35 : 230, (m) => !blocked(this.land, u.cx, u.cy, m.x, m.y)), ranged = !!T.range, spy = u.type === 'spy';
     // Dövüşe girme uzaklığı: yürürken yalnızca yoluna çıkana, dururken yakınına gelene
     const pull = u.free > 0 || spy || u.type === 'builder' ? 0 : ranged ? 34 : u.mode === 'march' ? (u.type === 'horse' ? 70 : 84) : 150;
     const leash = hypot(u.post.x - u.cx, u.post.y - u.cy);
@@ -188,10 +192,12 @@ export class War {
 
   // Bölüğün merkezi hedefe kayar ama askerlerini geride bırakmaz
   shift(u, x, y, T, dt, stop) {
+    if (this.land.cliffs.length && hypot(x - u.x, y - u.y) > stop) [x, y] = around(this.land, u.x, u.y, x, y);
     const dx = x - u.x, dy = y - u.y, d = hypot(dx, dy), lag = hypot(u.x - u.cx, u.y - u.cy);
     if (d <= stop || lag > 46) return;
     const s = min(d - stop, T.speed * (u.dash ?? 1) * this.pace({ u, side: u.side, x: u.cx, y: u.cy }) * dt);
     u.x += (dx / d) * s; u.y += (dy / d) * s;
+    clear(this.land, u, 13);
   }
 
   // Okçu en yakına, topçu en kalabalığa nişan alır
@@ -277,11 +283,13 @@ export class War {
         if (u.aim && m.load <= 0) this.shoot(m, u.aim, T);
       }
     }
+    if (!close && this.land.cliffs.length) [tx, ty] = around(this.land, m.x, m.y, tx, ty, 11);
     const dx = tx - m.x, dy = ty - m.y, d = hypot(dx, dy), want = close || d < 2 ? 0 : min(speed * (m.goal || u.mode === 'rout' ? 1 : min(1.3, 0.4 + d / 22)), d / dt);
     const k = min(1, dt * 7);
     m.vx += ((dx / (d || 1)) * want - m.vx) * k; m.vy += ((dy / (d || 1)) * want - m.vy) * k;
     m.x = u.mode === 'rout' ? m.x + m.vx * dt : max(8, min(W - 8, m.x + m.vx * dt));
     m.y = max(10, min(H - 10, m.y + m.vy * dt));
+    clear(this.land, m, 9);
     const v = hypot(m.vx, m.vy);
     m.rush = v > T.speed * 0.72 ? min(200, m.rush + v * dt) : max(0, m.rush - 160 * dt);
     const look = m.goal ? atan2(dy, dx) : v > 14 ? atan2(m.vy, m.vx) : u.a;
@@ -320,7 +328,7 @@ export class War {
     if (!men.length) return;
     m.load = T.load * (0.85 + this.rng() * 0.3); m.swing = 0;
     // Yakından geçen ulağa da ok atılır
-    const rider = !T.blast && this.rng() < 0.4 && this.couriers.find((c) => c.side !== m.side && !c.done && hypot(c.x - m.x, c.y - m.y) < T.range);
+    const rider = !T.blast && this.rng() < 0.4 && this.couriers.find((c) => c.side !== m.side && !c.done && !c.hidden && hypot(c.x - m.x, c.y - m.y) < T.range);
     const o = rider || men[floor(this.rng() * men.length)], d = hypot(o.x - m.x, o.y - m.y), time = d / (T.blast ? 330 : 430), off = (T.blast ? 16 : 5) + d * 0.045, a = this.rng() * PI * 2, r = sqrt(this.rng()) * off;
     this.shots.push({ side: m.side, x0: m.x, y0: m.y, x: o.x + o.vx * time * 0.9 + cos(a) * r, y: o.y + o.vy * time * 0.9 + sin(a) * r, t: 0, time, dmg: (T.blast ? 1 : SOFT) * T.shot * (m.high ? 1.2 : 1), blast: T.blast ?? 0, from: m });
     m.u.lit = 1.5;
@@ -363,12 +371,12 @@ export class War {
   ride(c, dt) {
     const u = this.units[c.id];
     if (!u.live || u.mode === 'gone') { c.done = true; this.say('noone', { side: c.side, id: c.id }); return; }
-    const dx = u.cx - c.x, dy = u.cy - c.y, d = hypot(dx, dy), v = 175 * (this.land.courses.length && inWater(this.land, this.bridges, c.x, c.y) ? 0.55 : 1);
+    const [gx, gy] = around(this.land, c.x, c.y, u.cx, u.cy), dx = gx - c.x, dy = gy - c.y, d = hypot(dx, dy), v = 175 * (this.land.courses.length && inWater(this.land, this.bridges, c.x, c.y) ? 0.55 : 1);
     c.vx = (dx / (d || 1)) * v; c.vy = (dy / (d || 1)) * v;
     c.x += c.vx * dt; c.y += c.vy * dt;
     const foe = this.nearest(c.x, c.y, c.side, 36, (m) => m.u.mode !== 'rout' && (m.u.type === 'spy' || hypot(m.x - c.x, m.y - c.y) < 24), true);
     if (foe && foe.m.cool <= 0) { foe.m.cool = 0.7; foe.m.swing = 0; this.wound(c, 1); foe.m.u.lit = 3; }
-    if (c.done || d > 24) return;
+    if (c.done || hypot(u.cx - c.x, u.cy - c.y) > 24) return;
     c.done = true;
     this.tally[c.side].delivered++;
     if (u.mode === 'rout') u.morale = max(u.morale, 47); // emir gelince toparlanır

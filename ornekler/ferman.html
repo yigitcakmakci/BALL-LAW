@@ -10,128 +10,154 @@
   @font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url(../public/fonts/barlow-condensed-latin-800-normal.woff2) format("woff2"); }
   @font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(../public/fonts/barlow-condensed-latin-ext-600-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
   @font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url(../public/fonts/barlow-condensed-latin-ext-800-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
-  @font-face { font-family: "Courier Prime"; font-weight: 700; src: url(../public/fonts/courier-prime-latin-700-normal.woff2) format("woff2"); }
-  @font-face { font-family: "Courier Prime"; font-weight: 700; src: url(../public/fonts/courier-prime-latin-ext-700-normal.woff2) format("woff2"); unicode-range: U+0100-0130, U+0132-02BA, U+1E00-1E9F, U+20A0-20C0; }
-
-  :root { --masa: #123a34; --masa-koyu: #0b2925; --kagit: #f3f6f5; --ink: #1c2430; --bizim: #4b2ba0; --onlar: #a9231a; --altin: #ffd84d; }
+  :root { --mor: #7448e0; --kizil: #e2463b; --kenar: clamp(8px, 1.8vw, 28px); }
+  /* Her görünümün kendi panosu, yazısı ve düğmesi vardır */
+  body { --zemin: #b4d27c; --pano: #1d4a9a; --cizgi: #e6b53a; --yazi: #fbf1d8; --golge: 0 0 0 2px #241c2b, 0 5px 0 rgb(36 28 43 / .35); --bos: rgb(10 26 66 / .6); --yuva: 4px; --kart: #fbf1d8; --kart-uzeri: #fffbef; --kart-yazi: #241c2b; --ek: #5b4650; --eksi: #a3271b; --sec: #ffcf4a; --kagit: #fbf1d8; }
+  body[data-look=masa] { --zemin: #120b12; --pano: #23140d; --cizgi: #b98a3a; --yazi: #f3dcae; --golge: 0 6px 22px rgb(0 0 0 / .7), inset 0 0 0 3px #23140d, inset 0 0 0 4px rgb(185 138 58 / .45); --bos: rgb(243 220 174 / .14); --yuva: 3px; --kart: #44291a; --kart-uzeri: #573723; --kart-yazi: #f8e6c0; --ek: #d8bd8f; --eksi: #ffa687; --sec: #e0ab4a; --kagit: #ecd9ae; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { height: 100%; margin: 0; }
-  body { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--masa); color: var(--kagit); font: 600 18px/1.25 "Barlow Condensed", "Arial Narrow", sans-serif; overflow: hidden; user-select: none; -webkit-user-select: none; }
+  body { overflow: hidden; background: var(--zemin); color: var(--yazi); font: 600 18px/1.25 "Barlow Condensed", "Arial Narrow", sans-serif; user-select: none; -webkit-user-select: none; }
   h1, h2, p, dl, dd { margin: 0; }
-  button { font: inherit; color: var(--ink); background: var(--kagit); border: 2px solid var(--ink); border-radius: 6px; min-height: 42px; padding: 4px 14px; cursor: pointer; touch-action: manipulation; }
-  button:hover:not(:disabled) { background: #dfe8e5; }
-  button:disabled { opacity: .45; cursor: default; }
-  button.go { background: var(--altin); font-weight: 800; font-size: 22px; padding: 4px 22px; }
-  button.go:hover:not(:disabled) { background: #ffe680; }
-  :focus-visible { outline: 3px solid var(--altin); outline-offset: 2px; }
-
-  header { display: flex; align-items: center; gap: 10px 20px; padding: 8px 16px; background: var(--masa-koyu); min-height: 60px; }
-  h1 { font-weight: 800; font-size: 30px; line-height: 1; letter-spacing: .02em; }
-  .spread { flex: 1; min-width: 0; }
-  #money { display: flex; align-items: baseline; gap: 8px; font-size: 20px; }
-  #money strong { font-size: 30px; font-weight: 800; line-height: 1; color: var(--altin); font-variant-numeric: tabular-nums; }
-  /* Mührün kaç saniye kimde kaldığı: iki çubuk ortadaki saate doğru dolar */
-  #score { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px; }
-  #score .bar { height: 26px; border-radius: 4px; background: rgb(255 255 255 / .14); position: relative; overflow: hidden; }
-  #score .bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--k, 0)); background: #7448e0; }
-  #score .bar:last-child i { transform-origin: right; background: #e2463b; }
-  #score .bar span { position: relative; display: block; padding: 0 10px; line-height: 26px; font-weight: 800; white-space: nowrap; }
-  #score .bar:last-child span { text-align: right; }
-  #clock { font: 700 26px/1 "Courier Prime", monospace; }
-  #orders { display: flex; align-items: center; gap: 6px; }
-  #orders i { width: 26px; height: 20px; border-radius: 3px; background: #fff7dc; border: 2px solid var(--ink); position: relative; }
-  #orders i::after { content: ""; position: absolute; right: 3px; bottom: 2px; width: 7px; height: 7px; border-radius: 50%; background: #7448e0; }
-  #orders i.used { opacity: .22; }
-
-  #table { position: relative; display: grid; place-items: center; min-height: 0; padding: 10px; }
-  #sheet { position: relative; line-height: 0; box-shadow: 0 10px 30px rgb(0 0 0 / .45); border: 6px solid var(--kagit); }
-  canvas { display: block; touch-action: none; }
-  #field { cursor: default; }
+  #field { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: default; }
   #field.placing { cursor: copy; } #field.grab { cursor: pointer; } #field.drawing { cursor: crosshair; }
-  #dock { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: 10px; display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; pointer-events: none; }
-  #dock.top { bottom: auto; top: 10px; flex-direction: column; }
-  #hint { padding: 7px 16px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 19px; line-height: 1.25; text-align: center; }
-  #log { position: absolute; left: 10px; bottom: 10px; display: grid; gap: 4px; justify-items: start; pointer-events: none; line-height: 1.2; }
-  #log p { padding: 4px 12px; border-radius: 4px; background: rgb(243 246 245 / .94); color: var(--ink); border-left: 5px solid var(--c, #5b6672); animation: in .18s ease-out; }
+
+  .pano { background: var(--pano); border: 3px solid var(--cizgi); border-radius: var(--yuva); box-shadow: var(--golge); }
+  button { font: inherit; font-weight: 800; color: var(--kart-yazi); background: var(--kart); border: 0; border-radius: 3px; min-height: 40px; padding: 4px 14px; cursor: pointer; touch-action: manipulation; white-space: nowrap; }
+  button:hover:not(:disabled) { background: var(--kart-uzeri); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.go, button.go:hover:not(:disabled) { background: var(--sec); color: #20160c; font-size: 22px; padding: 4px 20px; }
+  button.go:hover:not(:disabled) { filter: brightness(1.1); }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  /* Yan yana seçenekler: biri seçilidir */
+  .seg { display: flex; gap: 3px; padding: 3px; border-radius: 4px; background: var(--bos); }
+  .seg button { flex: 1; min-height: 36px; padding: 2px 13px; background: transparent; color: var(--yazi); }
+  .seg button:hover:not(:disabled) { background: var(--bos); }
+  .seg [aria-pressed=true], .seg [aria-pressed=true]:hover:not(:disabled) { background: var(--sec); color: #20160c; }
+
+  #bar { position: fixed; z-index: 2; top: var(--kenar); left: var(--kenar); right: var(--kenar); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: stretch; gap: 8px; pointer-events: none; }
+  #bar > .pano, #bar .pano { pointer-events: auto; display: flex; align-items: center; gap: 12px; padding: 6px 10px; }
+  #side { display: flex; gap: 8px; flex-wrap: wrap; }
+  #gear { border: 3px solid var(--cizgi); background: var(--pano); color: var(--yazi); box-shadow: var(--golge); border-radius: var(--yuva); font-size: 19px; pointer-events: auto; }
+  #gear:hover:not(:disabled) { background: var(--pano); filter: brightness(1.25); }
+  h1 { font-weight: 800; font-size: 30px; line-height: 1; letter-spacing: .02em; padding: 0 4px; }
+  #money { white-space: nowrap; padding: 0 4px; }
+  #money strong { font-size: 30px; font-weight: 800; line-height: 1; color: var(--sec); font-variant-numeric: tabular-nums; margin-left: 4px; }
+  /* Mührün kaç saniye kimde kaldığı: iki çubuk ortadaki saate doğru dolar */
+  #bar.war { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 700px) minmax(0, 1fr); }
+  #bar.war #score { grid-column: 2; } #bar.war #side { grid-column: 3; justify-content: flex-end; }
+  #score .lane { flex: 1; min-width: 0; height: 26px; border-radius: 3px; background: var(--bos); position: relative; overflow: hidden; }
+  #score .lane i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--k, 0)); background: var(--mor); }
+  #score .lane:last-child i { transform-origin: right; background: var(--kizil); }
+  #score .lane span { position: relative; display: block; padding: 0 9px; line-height: 26px; font-weight: 800; white-space: nowrap; }
+  #score .lane:last-child span { text-align: right; }
+  #clock { font-weight: 800; font-size: 29px; line-height: 1; min-width: 60px; text-align: center; font-variant-numeric: tabular-nums; }
+  #orders { gap: 6px !important; font-weight: 800; }
+  #orders i { width: 26px; height: 20px; border-radius: 3px; background: #fff7dc; border: 2px solid #241c2b; position: relative; }
+  #orders i::after { content: ""; position: absolute; right: 3px; bottom: 2px; width: 7px; height: 7px; border-radius: 50%; background: var(--mor); }
+  #orders i.used { opacity: .25; }
+
+  #dock { position: fixed; z-index: 2; left: 12px; right: 12px; bottom: calc(var(--alt, 150px) + 10px); display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; pointer-events: none; }
+  #dock.top { bottom: auto; top: calc(var(--ust, 80px) + 10px); flex-direction: column; }
+  #hint { padding: 7px 16px; border-radius: var(--yuva); background: rgb(22 16 26 / .9); color: #fff; font-size: 20px; text-align: center; }
+  #tune { pointer-events: auto; max-width: 760px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; padding: 7px 10px; }
+  #tune .when { display: flex; align-items: center; gap: 8px; }
+  #tune strong { font-weight: 800; font-size: 21px; }
+  #tune .note { flex-basis: 100%; text-align: center; }
+  #log { position: fixed; z-index: 1; left: var(--kenar); bottom: calc(var(--alt, 150px) + 10px); display: grid; gap: 5px; justify-items: start; pointer-events: none; line-height: 1.2; }
+  #log p { padding: 5px 13px; border-radius: 3px; background: rgb(22 16 26 / .88); color: #fff; border: 2px solid var(--c, #8d99a5); animation: in .18s ease-out; }
   @keyframes in { from { opacity: 0; transform: translateX(-14px); } }
 
-  #tune { pointer-events: auto; max-width: 700px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; padding: 8px 10px; border-radius: 8px; background: var(--ink); color: #fff; line-height: 1.2; }
-  #tune button { min-height: 36px; padding: 2px 11px; border-color: transparent; }
-  #tune .when { display: flex; align-items: center; gap: 4px; }
-  #tune .when button { background: #3a4657; color: #fff; }
-  #tune .when [aria-pressed=true] { background: var(--altin); color: var(--ink); }
-  #tune strong { font-weight: 800; font-size: 20px; }
-  #tune .note { flex-basis: 100%; text-align: center; color: #ffcf9e; }
-
   /* Kartlar ile savaştaki bölük listesi üst üste durur: savaş başlayınca harita boy değiştirmesin */
-  #tray { display: grid; padding: 8px 12px 10px; background: var(--masa-koyu); overflow-x: auto; }
-  #tray > * { grid-area: 1 / 1; width: 100%; }
-  .off { visibility: hidden; }
-  #cards { display: grid; grid-template-columns: repeat(7, minmax(148px, 1fr)); gap: 8px; max-width: 1500px; margin: 0 auto; }
-  .card { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 0 6px; align-content: start; padding: 6px 10px 8px 6px; text-align: left; line-height: 1.15; touch-action: pan-x; }
-  .card canvas { grid-row: 1 / 3; width: 58px; height: 46px; pointer-events: none; }
+  #tray { position: fixed; z-index: 2; left: 50%; bottom: var(--kenar); transform: translateX(-50%); width: min(1420px, calc(100% - var(--kenar) * 2)); display: grid; align-items: end; pointer-events: none; }
+  #tray > * { grid-area: 1 / 1; min-width: 0; pointer-events: auto; }
+  .off, .off * { visibility: hidden; pointer-events: none !important; }
+  #cards { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 7px; }
+  .card { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 0 5px; align-content: start; padding: 5px 7px 6px 4px; text-align: left; line-height: 1.14; white-space: normal; font-weight: 600; touch-action: pan-x; }
+  .card canvas { grid-row: 1 / 3; width: 56px; height: 44px; pointer-events: none; }
   .card strong { font-weight: 800; font-size: 20px; align-self: end; }
-  .card .price { font-size: 16px; color: #41505f; white-space: nowrap; }
-  .card .good, .card .bad { grid-column: 1 / -1; padding-left: 4px; font-size: 16px; }
-  .card .bad { color: #9c2c22; }
-  .card[aria-pressed=true] { background: var(--altin); }
-  #ranks { display: flex; flex-wrap: wrap; align-content: start; gap: 6px; max-width: 1500px; margin: 0 auto; }
-  .rank { display: grid; grid-template-columns: 50px auto; gap: 0 6px; align-items: center; padding: 3px 12px 3px 4px; text-align: left; line-height: 1.1; min-width: 132px; }
-  .rank canvas { width: 50px; height: 39px; grid-row: 1 / 3; pointer-events: none; }
-  .rank b { font-weight: 800; }
-  .rank span { font-size: 16px; color: #41505f; }
-  .rank[data-state=rout] { background: #ffd9cf; }
+  .card .price { font-size: 16px; color: var(--ek); white-space: nowrap; }
+  .card .good, .card .bad { grid-column: 1 / -1; padding-left: 5px; font-size: 16px; }
+  .card .bad { color: var(--eksi); }
+  .card[aria-pressed=true], .card[aria-pressed=true]:hover:not(:disabled) { background: var(--sec); color: #20160c; }
+  .card[aria-pressed=true] span { color: #20160c; }
+  .card.dear { opacity: .5; }
+  #ranks { justify-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding: 6px; }
+  .rank { display: grid; grid-template-columns: 46px auto; gap: 0 5px; align-items: center; padding: 2px 11px 2px 3px; text-align: left; line-height: 1.1; min-width: 128px; }
+  .rank canvas { width: 46px; height: 36px; grid-row: 1 / 3; pointer-events: none; }
+  .rank span { font-size: 16px; font-weight: 600; color: var(--ek); font-variant-numeric: tabular-nums; }
+  .rank[data-state=rout] { background: #a9231a; color: #fff; } .rank[data-state=rout] span { color: #fff; }
   .rank[data-state=gone] { opacity: .4; }
-  .rank[aria-pressed=true] { outline: 3px solid var(--altin); }
+  .rank[aria-pressed=true] { outline: 3px solid var(--sec); }
 
-  #end { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; background: rgb(11 41 37 / .62); overflow: auto; line-height: 1.25; }
-  #end > div { width: min(560px, calc(100% - 24px)); margin: 12px; padding: 22px 26px; background: var(--kagit); color: var(--ink); border-top: 12px solid var(--c); display: grid; gap: 12px; }
-  #end h2 { font-weight: 800; font-size: 46px; line-height: 1; color: var(--c); }
+  /* Ayarlar */
+  #sets { position: fixed; inset: auto; top: calc(var(--ust, 80px) + 8px); right: var(--kenar); margin: 0; width: min(450px, calc(100vw - 16px)); max-height: calc(100vh - var(--ust, 80px) - 20px); overflow: auto; padding: 14px 16px 16px; color: var(--yazi); }
+  #sets:popover-open { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px 18px; align-items: center; }
+  #sets .seg button { padding: 2px 8px; white-space: nowrap; }
+  #sets p { grid-column: 1 / -1; font-size: 16px; line-height: 1.25; }
+  #sets hr { grid-column: 1 / -1; width: 100%; margin: 3px 0; border: 0; border-top: 2px solid var(--cizgi); opacity: .5; }
+  #sets input { width: 100%; height: 36px; margin: 0; accent-color: var(--sec); cursor: pointer; }
+  #sets [role=switch] { position: relative; justify-self: start; width: 62px; min-height: 34px; padding: 0; border: 2px solid var(--yazi); border-radius: 17px; background: transparent; }
+  #sets [role=switch]::after { content: ""; position: absolute; top: 4px; left: 5px; width: 22px; height: 22px; border-radius: 50%; background: var(--yazi); transition: transform .15s; }
+  #sets [aria-checked=true] { background: var(--sec); border-color: var(--sec); }
+  #sets [aria-checked=true]::after { background: #20160c; transform: translateX(26px); }
+
+  #end { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; background: rgb(18 10 20 / .5); overflow: auto; }
+  #end > div { width: min(560px, calc(100% - 24px)); margin: 12px; padding: 22px 26px; background: var(--kagit); color: #241c2b; border: 4px solid var(--cizgi); box-shadow: 0 0 0 3px #241c2b, 0 18px 50px rgb(0 0 0 / .5); border-radius: var(--yuva); display: grid; gap: 12px; }
+  #end h2 { font-weight: 800; font-size: 48px; line-height: 1; color: var(--c); }
   #end dl { display: grid; grid-template-columns: 1fr auto auto; gap: 3px 22px; }
-  #end dt, #end dd { padding: 3px 0; border-bottom: 1px solid #c9d3d0; }
+  #end dt, #end dd { padding: 3px 0; border-bottom: 1px solid rgb(36 28 43 / .25); }
   #end dd { text-align: right; font-weight: 800; min-width: 74px; }
   #end dt { grid-column: 1; }
   #end .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  #end button:not(.go) { background: #241c2b; color: #fff; }
+  #end button:not(.go):hover { background: #43344e; }
+
   /* Dar pencerede yedi kart da görünsün: iyi ve kötü yanı, kart seçilince haritadaki yazıda çıkar */
   @media (max-width: 1180px) {
-    #tray { padding: 6px 8px 8px; overflow-x: visible; }
-    #cards { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
-    .card { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: 4px 2px 6px; }
+    #cards { gap: 4px; padding: 5px; }
+    .card { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: 3px 2px 5px; }
     .card canvas { grid-row: auto; }
     .card strong { font-size: 18px; }
     .card .good, .card .bad { display: none; }
-    .rank { min-width: 0; grid-template-columns: 38px auto; padding: 2px 8px 2px 2px; }
-    .rank canvas { width: 38px; height: 30px; }
+    .rank { min-width: 0; grid-template-columns: 36px auto; padding: 1px 7px 1px 2px; }
+    .rank canvas { width: 36px; height: 28px; }
     .rank span { font-size: 15px; }
+    #bar.war { grid-template-columns: minmax(0, 1fr) auto; }
+    #bar.war #score { grid-column: 1; } #bar.war #side { grid-column: 2; }
   }
+  @media (max-width: 900px) { h1 { font-size: 24px; } #bar .pano { gap: 8px; padding: 4px 7px; } button { padding: 4px 10px; font-size: 17px; } button.go { font-size: 18px; padding: 4px 12px; } .seg button { padding: 2px 9px; } #hint { font-size: 17px; } #money strong { font-size: 24px; } #bar.war { grid-template-columns: minmax(0, 1fr); } #bar.war #side { grid-column: 1; } #score .lane span { font-size: 16px; padding: 0 6px; } }
   @media (max-width: 640px) { .card strong { font-size: 14px; } .card .price { font-size: 13px; white-space: normal; } .card canvas { width: 44px; height: 35px; } }
-  @media (max-height: 640px) { .card .good, .card .bad { font-size: 15px; } header { min-height: 50px; padding: 4px 12px; } }
-  @media (max-width: 900px) { h1 { font-size: 24px; } header { gap: 6px 12px; padding: 6px 10px; flex-wrap: wrap; } button.go { font-size: 19px; padding: 4px 14px; } #hint { font-size: 17px; } #score .bar span { font-size: 16px; padding: 0 6px; } }
+  @media (max-height: 680px) and (min-width: 1181px) { .card .bad { display: none; } }
   @media (prefers-reduced-motion: reduce) { #log p { animation: none; } }
 </style>
 </head>
-<body>
-<header>
-  <h1>FERMAN</h1>
-  <div id="money">Bütçe <strong></strong></div>
-  <div id="score" class="spread" hidden><div class="bar"><i></i><span></span></div><div id="clock"></div><div class="bar"><i></i><span></span></div></div>
-  <div id="orders" hidden></div>
-  <span class="spread" id="gap"></span>
-  <button id="ready">Hazır ordu kur</button>
-  <button id="wipe">Temizle</button>
-  <button id="sound" aria-pressed="true">Ses açık</button>
-  <button id="start" class="go">Savaşı başlat</button>
+<body data-look="minyatur">
+<canvas id="field"></canvas>
+<header id="bar">
+  <div id="brand" class="pano"><h1>FERMAN</h1><div id="maps" class="seg" role="group" aria-label="Harita"></div></div>
+  <div id="score" class="pano" hidden><div class="lane"><i></i><span></span></div><div id="clock"></div><div class="lane"><i></i><span></span></div></div>
+  <div id="side">
+    <div id="deal" class="pano"><div id="money">Bütçe <strong></strong></div><button id="ready">Hazır ordu kur</button><button id="wipe">Temizle</button><button id="start" class="go">Savaşı başlat</button></div>
+    <div id="orders" class="pano" hidden></div>
+    <button id="gear" popovertarget="sets">Ayarlar</button>
+  </div>
 </header>
-
-<div id="table"><div id="sheet">
-  <canvas id="field"></canvas>
-  <div id="log" aria-live="polite"></div>
-  <div id="dock"><p id="hint"></p><div id="tune" hidden></div></div>
-  <div id="end" hidden></div>
-</div></div>
-
-<footer id="tray"><div id="cards"></div><div id="ranks" class="off"></div></footer>
+<div id="log" aria-live="polite"></div>
+<div id="dock"><p id="hint">Harita hazırlanıyor</p><div id="tune" class="pano" hidden></div></div>
+<footer id="tray"><div id="cards" class="pano"></div><div id="ranks" class="pano off"></div></footer>
+<div id="end" hidden></div>
+<div id="sets" class="pano" popover role="group" aria-label="Ayarlar">
+  <span>Görünüm</span><div class="seg" id="look" role="group" aria-label="Görünüm"><button value="harita">Haritanınki</button><button value="minyatur">Minyatür</button><button value="masa">Gece masası</button></div>
+  <p>Görünüm yalnızca senin ekranını değiştirir.</p>
+  <hr>
+  <span id="music-name">Müzik</span><button id="music-on" role="switch" aria-checked="true" aria-labelledby="music-name"></button>
+  <label for="music-level">Müzik düzeyi</label><input id="music-level" type="range" min="0" max="100">
+  <span>Müzik seti</span><div class="seg" id="music-set" role="group" aria-label="Müzik seti"><button value="mahalle">Mahalle</button><button value="voltaj">Voltaj</button></div>
+  <hr>
+  <span id="fx-name">Efektler</span><button id="fx-on" role="switch" aria-checked="true" aria-labelledby="fx-name"></button>
+  <label for="fx-level">Efekt düzeyi</label><input id="fx-level" type="range" min="0" max="100">
+</div>
 <script type="module" src="ferman/main.js"></script>
 </body>
 </html>

@@ -46,6 +46,15 @@ const TUNE = {
     ['Cm', 'D', 'C5 Bb4 A4 G4 A4 G4 F#4 Eb4:2'],
     ['D', 'D', 'D4 D4 D4:2 -:5', 'end'],
   ],
+  // Sefer: uzun, kısa kısa, uzun uzun; mehterin yürüyüş adımı
+  M: [
+    ['D', 'D', 'D5:2 D5 Eb5 D5:2 C5:2'], ['Gm', 'Gm', 'Bb4:2 C5 D5 Bb4:2 A4:2'], ['Cm', 'Cm', 'C5:2 C5 D5 C5:2 Bb4:2'], ['D', 'D', 'A4:3 G4 F#4:4'],
+    ['D', 'D', 'D5:2 D5 Eb5 D5:2 C5:2'], ['Gm', 'Gm', 'Bb4:2 C5 D5 Eb5:2 D5:2'], ['Cm', 'D', 'C5 Bb4 A4 G4 A4:2 F#4:2'], ['D', 'D', 'D4:2 D4 D4 D4:4', 'end'],
+  ],
+  // Boru çağırır, zurna yanıtlar
+  K: [
+    ['D', 'D', 'D4 D4 D4:2 A4:4', 'call'], ['D', 'D', 'D5 C5 Bb4 A4 Bb4 A4 G4 F#4'], ['D', 'D', 'D4 D4 A4:2 D5:4', 'call'], ['Cm', 'D', 'Eb5 D5 C5 Bb4 A4 G4 F#4 Eb4'],
+  ],
 };
 const HICAZ = [2, 3, 6, 7, 9, 10, 0], NIHAVENT = [7, 9, 10, 0, 2, 3, 5];
 // Aynı dizide k basamak ötesi (ikinci ses ve süslemeler için)
@@ -73,6 +82,7 @@ export const NEEDS = {
     plucks: [['saz', [50, 51, 53, 54, 55, 57, 58, 60, 62, 63]], ['kanun', [65, 66, 67, 69, 70, 72, 74, 75, 77, 78, 79]]],
   },
   pvp: { room: { seconds: 3.4, dark: 0.07, wet: 0.7 }, hits: ['davul', 'stamp', 'tick', 'tock', 'heart', 'far', 'impact'], plucks: [] },
+  ferman: { room: { seconds: 1.9, dark: 0.18, wet: 0.5 }, hits: ['kos', 'davul', 'cubuk', 'nakkare', 'cevgan', 'crash', 'hey'], plucks: [['kanun', [65, 66, 67, 69, 70, 72, 74, 75, 77, 78, 79]], ['saz', [38, 41, 43, 46, 48, 50, 51, 53, 55]]] },
 };
 
 // --- ANA MENÜ ----------------------------------------------------------------------
@@ -287,4 +297,67 @@ function pvpPiece(kit, target) {
   };
 }
 
-export const PIECES = { menu: menuPiece, sumo: sumoPiece, pvp: pvpPiece };
+// --- FERMAN: mehter ------------------------------------------------------------------
+
+// state: 'plan' ordu kurulurken, 'war' savaşta. heat: çarpışmanın kızgınlığı, close: sona ne kadar yakın
+function fermanPiece(kit, target) {
+  const desk = kit.desk(target, NEEDS.ferman.room), { hit, pluck, reed } = kit, p = { state: 'plan', heat: 0, close: 0 };
+  const kos = desk.strip('Kös', 0.4, { send: 0.3 }), davul = desk.strip('Davul', 0.42, { pan: -0.2, send: 0.2 }), nakkare = desk.strip('Nakkare', 0.36, { pan: 0.35, send: 0.2 }), zil = desk.strip('Zil', 0.2, { pan: 0.15, send: 0.3 }), cevgan = desk.strip('Çevgan', 0.17, { pan: -0.4, send: 0.25 });
+  const zurna = desk.strip('Zurna', 0.3, { pan: 0.08, send: 0.3 }), ikinci = desk.strip('Zurnalar', 0.23, { pan: -0.28, send: 0.35 }), dem = desk.strip('Dem', 0.21, { pan: -0.1, send: 0.3 }), boru = desk.strip('Boru', 0.38, { pan: 0.3, send: 0.4 }), asker = desk.strip('Asker', 0.62, { send: 0.5 });
+  const kanun = desk.strip('Kanun', 0.58, { pan: -0.35, send: 0.4 }), saz = desk.strip('Bağlama', 0.56, { pan: 0.3, send: 0.3 }), ney = desk.strip('Ney', 0.17, { send: 0.6 });
+  const PARTS = { plan: [ney, kanun, saz, kos, cevgan], war: [kos, davul, nakkare, zil, cevgan, zurna, ikinci, dem, boru, asker] };
+  const FORM = { plan: ['B', 'A'], war: ['M', 'A', 'M', 'K', 'A', 'K'] };
+  // On altılıklar. Çarpışma kızıştıkça sıklaşır
+  const KOS = ['X.......X.......', 'X.......X.....x.', 'X.....x.X.....x.', 'X..x..x.X..x..x.'], DAVUL = ['....x.x.....x.x.', 'X...x.x.X...x.x.', 'X..xx.x.X..xx.xx', 'X.xxx.xxX.xxX.xx'], NAKKARE = ['', 'X...x.x.X...x.x.', 'X.xxX.xxX.xxX.xx', 'XxxxXxxxXxxxXxxx'];
+  const beats = (text, t, q, fn) => [...text].forEach((c, k) => { if (c !== '.') fn(t + k * q, c === 'X' ? 1 : 0.55, c === 'X'); });
+  let state = p.state, part = 0, i = 0, e = 60 / 100 / 2;
+
+  function plan(t, sec) { // çadırda hesap yapılırken: ney, kanun, uzaktan kös
+    e = 60 / 80 / 2;
+    const [c1, c2, text, kind] = TUNE[sec][i], notes = placed(line(text)), at = (x) => t + x * e, ch = (x) => CHORDS[x < 4 ? c1 : c2];
+    reed(ney, 'ney', t, notes.map((n) => ({ m: n.m, d: n.d * e, v: n.at % 2 ? 0.6 : 0.8, cut: n.d > 1 ? 0.98 : 0.94, slide: 0.03 })));
+    for (let k = 0; k < 8; k++) { const { t: c } = ch(k), q = [0, 1, 2, 3, 2, 1, 2, 1][k]; if (kind !== 'stop' || k < 4) pluck(kanun, 'kanun', (q === 3 ? c[0] + 12 : c[q]) + 12, at(k), k % 4 ? 0.38 : 0.62); }
+    pluck(saz, 'saz', ch(0).r + (ch(0).r < 41 ? 12 : 0), at(0), 0.75); pluck(saz, 'saz', ch(4).r + (ch(4).r < 41 ? 12 : 0), at(4), 0.55);
+    hit(kos, 'kos', at(0), 0.42); if (i % 2) hit(kos, 'kos', at(6), 0.24);
+    hit(cevgan, 'cevgan', at(4), 0.4);
+  }
+
+  function war(t, sec) {
+    const h = p.heat, end = p.close, tight = h > 0.66 ? 3 : h > 0.4 ? 2 : h > 0.15 ? 1 : 0;
+    e += (60 / (98 + 20 * h + 12 * end) / 2 - e) * 0.5;
+    const [c1, c2, text, kind] = TUNE[sec][i], notes = placed(line(text)), q = e / 2, at = (x) => t + x * e, call = kind === 'call', stop = kind === 'stop';
+    // Vurmalılar
+    if (stop || kind === 'end') for (const n of notes) { if (n.m) { hit(kos, 'kos', at(n.at), 0.9); hit(davul, 'davul', at(n.at), 0.8); } }
+    else { beats(KOS[tight], t, q, (x, v) => hit(kos, 'kos', x, v)); beats(DAVUL[tight], t, q, (x, v, big) => hit(davul, big ? 'davul' : 'cubuk', x, big ? 0.9 : 0.5)); }
+    beats(end > 0.3 ? NAKKARE[3] : NAKKARE[tight], t, q, (x, v) => hit(nakkare, 'nakkare', x, v * (0.6 + 0.4 * max(h, end)) * (end > 0.3 ? 0.6 + (0.4 * (x - t)) / (8 * e) : 1)));
+    if (stop) for (let k = 8; k < 16; k++) hit(nakkare, 'nakkare', t + k * q, 0.3 + (k - 8) * 0.09); // boşluğu nakkare doldurur
+    for (const x of [0, 2, 4, 6]) hit(cevgan, 'cevgan', at(x), x % 4 ? 0.75 : 0.45);
+    if (i === 0) hit(zil, 'crash', t, 0.9, 0.86);
+    if (tight) for (const x of tight > 2 ? [2, 4, 6] : [2, 6]) hit(zil, 'crash', at(x), 0.5, 1.12);
+    // Ezgi: heyecan arttıkça süsler çoğalır, zurnalar kalabalıklaşır
+    const sing = (up, v) => notes.map((n) => ({ m: n.m && n.m + up, d: n.d * e, v: (n.at % 2 ? 0.75 : 0.95) * v, cut: n.d > 1 ? 0.95 : 0.82, slide: 0.01, from: n.m && n.d > 1 && chance(0.2 + h * 0.4) ? shift(n.m, chance(0.6) ? 1 : -1, HICAZ) + up : undefined }));
+    if (call) { reed(boru, 'boru', t, sing(0, 0.95)); reed(boru, 'boru', at(0.03), sing(-12, 0.8)); }
+    else {
+      reed(zurna, 'zurna', t, sing(0, 0.8 + h * 0.2)); reed(ikinci, 'zurna2', at(0.03), sing(h > 0.66 ? 0 : -12, 0.85));
+      if (h > 0.5 && !stop) for (const x of [0, 4]) reed(boru, 'boru', at(x), [{ m: CHORDS[x ? c2 : c1].t[2], d: 1.6 * e, v: 0.65 + h * 0.2, cut: 0.8 }]);
+    }
+    reed(dem, 'kalin', t, [{ m: 50, d: (stop ? 4 : 8) * e, v: 0.6, cut: 0.98 }]);
+    if (h > 0.45 && i % 4 === 3) { hit(asker, 'hey', at(6), h); if (h > 0.75) hit(asker, 'hey', at(4), h * 0.7, 0.94); }
+    if (end > 0.45 && i % 2) reed(boru, 'boru', at(4), [{ m: 75, d: 2 * e, v: end, cut: 0.95 }, { m: 74, d: 2 * e, v: end, cut: 0.9 }]);
+  }
+
+  const { max } = Math;
+  return {
+    p, desk, strips: () => PARTS[p.state],
+    step(t) {
+      if (state !== p.state) { state = p.state; part = i = 0; if (state === 'war') e = 60 / 100 / 2; }
+      desk.level(state === 'war' ? 0.31 + 0.02 * p.heat : 0.46, t, 0.4);
+      const sec = FORM[state][part];
+      (state === 'war' ? war : plan)(t, sec);
+      if (++i >= TUNE[sec].length) { i = 0; part = (part + 1) % FORM[state].length; }
+      return 8 * e;
+    },
+  };
+}
+
+export const PIECES = { menu: menuPiece, sumo: sumoPiece, pvp: pvpPiece, ferman: fermanPiece };

@@ -1,6 +1,8 @@
 // Dosya gerektirmeyen, anlık üretilen sesler.
+import { makeTools } from './instruments.js';
 let ctx = null, main = null, out = null;
-let muted = localStorage.getItem('sessiz') === '1';
+let muted = localStorage.getItem('sessiz') === '1', level = Number(localStorage.getItem('efekt-sesi') ?? 70), gain = null;
+if (!(level >= 0 && level <= 100)) level = 70;
 let loud = () => {}; // müzik, önemli seslerin altında bir an geri çekilir
 
 export const context = () => (ctx?.state === 'running' ? ctx : null);
@@ -12,13 +14,21 @@ export function setMuted(v) {
   localStorage.setItem('sessiz', v ? '1' : '0');
 }
 
+const loudness = () => 0.35 * (level / 70) ** 2; // kulak farkı eşit duysun
+export const soundLevel = () => level;
+export function setSoundLevel(v) {
+  level = v;
+  localStorage.setItem('efekt-sesi', String(v));
+  gain?.gain.setTargetAtTime(loudness(), ctx.currentTime, 0.03);
+}
+
 // Tarayıcılar sesi ancak bir tıklamadan sonra açar.
 export function unlock() {
   if (!ctx) {
     ctx = new AudioContext();
     main = out = ctx.createDynamicsCompressor();
-    const gain = ctx.createGain();
-    gain.gain.value = 0.35;
+    gain = ctx.createGain();
+    gain.gain.value = loudness();
     main.connect(gain).connect(ctx.destination);
   }
   if (ctx.state === 'suspended') ctx.resume();
@@ -84,19 +94,53 @@ const SOUNDS = {
   guilty: () => { tone('sawtooth', 220, 180, 0.25, 0.25); tone('sawtooth', 165, 120, 0.4, 0.25, 0.22); },
 };
 
+// Önceden hesaplanıp bellekten çalınan sesler. list: { ad: [saniye, doldur(d, aletler), kaç çeşit, güç, kaba] }
+// kaba: tizi olmayan sesler yarı sıklıkta hesaplanır, yarı sürede hazır olur
+const waiting = [];
+export function addClips(list) {
+  const all = Object.entries(list).map(([name, [seconds, fill, kinds, vol, coarse]]) => {
+    const ready = [];
+    SOUNDS[name] = (v = 1) => {
+      if (!ready.length) return;
+      const s = ctx.createBufferSource(), g = ctx.createGain();
+      s.buffer = ready[Math.floor(Math.random() * ready.length)];
+      s.playbackRate.value = 0.95 + Math.random() * 0.1;
+      g.gain.value = vol * v;
+      s.connect(g).connect(out);
+      s.start();
+    };
+    const make = () => {
+      const rate = ctx.sampleRate / (coarse ? 2 : 1), b = ctx.createBuffer(1, Math.floor(seconds * rate), rate), d = b.getChannelData(0), n = d.length;
+      fill(d, makeTools(rate));
+      let top = 1e-9;
+      for (let i = 0; i < n; i++) top = Math.max(top, Math.abs(d[i]));
+      for (let i = 0; i < n; i++) d[i] *= Math.min(1, (n - i) / 400) / top;
+      ready.push(b);
+    };
+    return { make, kinds };
+  });
+  for (let k = 0; all.some((x) => x.kinds > k); k++) waiting.push(...all.filter((x) => x.kinds > k).map((x) => x.make)); // önce her sesten birer tane
+}
+// Sıradakileri hazırlar. Her karede çağrılır, birkaç milisaniyeden uzun sürmez
+export function warmClips(ms = 2) {
+  if (!waiting.length || context() === null) return;
+  const end = performance.now() + ms;
+  do waiting.shift()(); while (waiting.length && performance.now() < end);
+}
+
 // Müziğin ineceği düzey (1: hiç inmez)
 const DIP = { shot: () => 0.2, boom: () => 0.2, flash: () => 0.2, stamp: () => 0.5, fall: () => 0.55, hit: (p = 0.5) => 1 - 0.55 * p };
 
 export function play(name, arg) {
   if (muted || !ctx || ctx.state !== 'running') return;
   if (DIP[name]) loud(DIP[name](arg));
-  SOUNDS[name](arg);
+  SOUNDS[name]?.(arg);
 }
 
 // Uzaktan ve yandan gelen ses. vol: 0..1, pan: -1 sol, 1 sağ
-export function playAt(name, { vol, pan }, arg) {
+export function playAt(name, { vol, pan, dip = 0.2 }, arg) { // dip: müzik ne kadar insin (1: inmesin)
   if (muted || !ctx || ctx.state !== 'running' || vol < 0.03) return;
-  loud(0.2); // başkalarının sesi yerlerini ele verir, hiçbiri müziğin altında kalmasın
+  if (dip < 1) loud(dip); // başkalarının sesi yerlerini ele verir, hiçbiri müziğin altında kalmasın
   const gain = ctx.createGain(), side = ctx.createStereoPanner();
   gain.gain.value = vol;
   side.pan.value = pan;

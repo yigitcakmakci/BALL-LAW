@@ -1,17 +1,17 @@
 // Canlı maket: güneş altında çimen, gölgeli tepeler, kumsallı dere, ağaçlar ve patikalar.
-import { FIELD, H, SEAL, W } from './land.js';
+import { SEAL } from './land.js';
 import { HOLD_WIN } from './war.js';
 import { SIDES, View } from './view.js';
-import { STREAMS, curve, ease, mixer, open, outside, relief, scatter, toRoad, toWater } from './scenery.js';
+import { curve, ease, mixer, outside, raise, scatter } from './scenery.js';
 const { PI, cos, sin, hypot, min, max, floor, abs, sqrt } = Math, TAU = PI * 2;
 const C = Object.fromEntries(Object.entries({ grass: '#6fae3f', lush: '#4f9138', dry: '#a7bf4d', top: '#c3bd5c', rock: '#9b8660', sand: '#e3cb8d', road: '#cfa870', under: '#3f7a34', shoal: '#7fdbe0', deep: '#1f7fbd' }).map(([k, v]) => [k, mixer(v)]));
 
 export class Diorama extends View {
   constructor(canvas) { super(canvas); this.tone = { shadow: false, gloss: true, line: 1.5, ink: null }; }
 
-  paintGround(c) {
-    const river = FIELD.river, L = [-0.52, -0.6, 0.61];
-    const img = relief(this, (o) => {
+  *paintGround(c) {
+    const { land } = this, { open, toWater, toRoad } = this.place, river = land.river || 1, L = [-0.52, -0.6, 0.61];
+    const img = yield* raise(this, (o) => {
       const { n, m } = o, slope = hypot(o.nx, o.ny), l = 1 / sqrt(1 + slope * slope), light = (o.nx * L[0] + o.ny * L[1] + L[2]) * l;
       let a = n * 1.5 - 0.25, R, G, B;
       const lay = (q, k) => { R += (q[0] - R) * k; G += (q[1] - G) * k; B += (q[2] - B) * k; };
@@ -19,6 +19,7 @@ export class Diorama extends View {
       lay(C.lush, ease((0.5 - a) * 2.2)); lay(C.dry, ease((a - 0.55) * 2.4) * 0.8);
       lay(C.top, ease(o.hill * 1.5 - 0.12) * 0.75); lay(C.under, ease(o.wood * 2.2) * 0.85); lay(C.under, ease(o.out / 120) * 0.6);
       lay(C.rock, ease((slope - 0.62 + (n - 0.5) * 0.7) * 2.2) * 0.8);
+      if (o.rock > 0) lay(C.rock, ease(o.rock * 5));
       lay(C.road, ease((15 + (n - 0.5) * 16 - o.r) / 5) * (o.hill > 0.05 ? 0 : 0.92));
       const shore = river + 9 + (n - 0.5) * 9;
       lay(C.sand, ease((shore - o.d) / 6));
@@ -34,8 +35,8 @@ export class Diorama extends View {
       else if (p.r < 0.52) for (let i = 0; i < 4; i++) { const x = p.x + cos(i * 2 + p.q * 9) * 6, y = p.y + sin(i * 2 + p.q * 9) * 4; c.fillStyle = 'rgba(20,50,20,.3)'; c.beginPath(); c.arc(x + 1, y + 2, 2, 0, TAU); c.fill(); c.fillStyle = p.q < 0.35 ? '#fff' : p.q < 0.7 ? '#ffd84d' : '#ff8fa3'; c.beginPath(); c.arc(x, y, 2, 0, TAU); c.fill(); }
     }
     for (const p of scatter(box, 74, 8)) if ((outside(p.x, p.y) < 0 ? open(p.x, p.y, 10) : toWater(p.x, p.y) > 40) && p.r < 0.34) things.push({ y: p.y, draw: () => (p.r < 0.15 ? this.stone(c, p.x, p.y, 6 + p.q * 8) : this.bush(c, p.x, p.y, 7 + p.q * 4)) });
-    for (const h of FIELD.hills) for (let i = 0; i < 9; i++) { const a = i * 0.7 + h.x, k = 0.98 + (i % 3) * 0.05; if (i % 4 !== 3) things.push({ y: h.y + sin(a) * h.ry * k, draw: () => (i % 2 ? this.bush(c, h.x + cos(a) * h.rx * k, h.y + sin(a) * h.ry * k, 7) : this.stone(c, h.x + cos(a) * h.rx * k, h.y + sin(a) * h.ry * k, 7 + (i % 3) * 3)) }); }
-    for (const w of FIELD.woods) for (const p of scatter({ x0: w.x - w.rx, y0: w.y - w.ry, x1: w.x + w.rx, y1: w.y + w.ry }, 27, w.x)) if (((p.x - w.x) / w.rx) ** 2 + ((p.y - w.y) / w.ry) ** 2 < 0.98) things.push({ y: p.y, draw: () => this.tree(c, p.x, p.y, 13 + p.q * 5, p.r) });
+    for (const h of land.hills) for (let i = 0; i < 9; i++) { const a = i * 0.7 + h.x, k = 0.98 + (i % 3) * 0.05; if (i % 4 !== 3) things.push({ y: h.y + sin(a) * h.ry * k, draw: () => (i % 2 ? this.bush(c, h.x + cos(a) * h.rx * k, h.y + sin(a) * h.ry * k, 7) : this.stone(c, h.x + cos(a) * h.rx * k, h.y + sin(a) * h.ry * k, 7 + (i % 3) * 3)) }); }
+    for (const w of land.woods) for (const p of scatter({ x0: w.x - w.rx, y0: w.y - w.ry, x1: w.x + w.rx, y1: w.y + w.ry }, 27, w.x)) if (((p.x - w.x) / w.rx) ** 2 + ((p.y - w.y) / w.ry) ** 2 < 0.98) things.push({ y: p.y, draw: () => this.tree(c, p.x, p.y, 13 + p.q * 5, p.r) });
     for (const p of scatter(box, 34, 21)) { const out = outside(p.x, p.y); if (out > 30 && toWater(p.x, p.y) > 52 && toRoad(p.x, p.y) > 34 && p.r < 0.35 + out / 260) things.push({ y: p.y, draw: () => this.tree(c, p.x, p.y, 15 + p.q * 8, p.r > 0.5 ? p.q : p.r) }); }
     things.sort((a, b) => a.y - b.y).forEach((t) => t.draw());
     this.plaza(c);
@@ -72,7 +73,7 @@ export class Diorama extends View {
 
   stir(c, now) { // akan suyun parıltısı
     c.save(); c.lineCap = 'round';
-    for (const [alpha, w, dash, speed, off] of [[0.5, 2.2, [13, 46], 26, 0], [0.32, 1.6, [7, 31], 38, 20]]) { c.globalAlpha = alpha; c.strokeStyle = '#fff'; c.lineWidth = w; c.setLineDash(dash); for (const [i, s] of STREAMS.entries()) for (const lane of [-9, 8]) { c.lineDashOffset = -now / speed + off + lane * 3; c.save(); c.translate(i === 1 ? 0 : lane, 0); if (i === 1) { c.beginPath(); c.ellipse(SEAL.x, SEAL.y, 172 + lane, 214 + lane, 0, 0, TAU); } else curve(c, s); c.stroke(); c.restore(); } }
+    for (const [alpha, w, dash, speed, off] of [[0.5, 2.2, [13, 46], 26, 0], [0.32, 1.6, [7, 31], 38, 20]]) { c.globalAlpha = alpha; c.strokeStyle = '#fff'; c.lineWidth = w; c.setLineDash(dash); for (const s of this.place.streams) for (const lane of [-9, 8]) { const loop = s.length === 73; c.lineDashOffset = -now / speed + off + lane * 3; c.save(); c.translate(loop ? 0 : lane, 0); if (loop) { c.beginPath(); c.ellipse(SEAL.x, SEAL.y, 172 + lane, 214 + lane, 0, 0, TAU); } else curve(c, s); c.stroke(); c.restore(); } }
     c.restore();
   }
   bridge(b) { const { ctx: c } = this; c.save(); c.translate(b.x, b.y); c.rotate(b.a); c.fillStyle = 'rgba(10,30,40,.38)'; c.fillRect(-b.len / 2 + 6, -b.w / 2 + 9, b.len, b.w); for (let x = -b.len / 2, i = 0; x < b.len / 2; x += 9.2, i++) { c.fillStyle = ['#b9824a', '#c99257', '#a87440'][i % 3]; c.fillRect(x, -b.w / 2, 8.4, b.w); c.fillStyle = 'rgba(255,236,190,.35)'; c.fillRect(x, -b.w / 2, 1.8, b.w); } for (const y of [-b.w / 2, b.w / 2]) { c.strokeStyle = '#5b3617'; c.lineWidth = 6; c.beginPath(); c.moveTo(-b.len / 2 - 4, y); c.lineTo(b.len / 2 + 4, y); c.stroke(); c.strokeStyle = '#d9a566'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-b.len / 2 - 4, y - 1.4); c.lineTo(b.len / 2 + 4, y - 1.4); c.stroke(); for (const x of [-b.len / 2, 0, b.len / 2]) { c.fillStyle = '#7a4b22'; c.beginPath(); c.arc(x, y, 5, 0, TAU); c.fill(); c.fillStyle = '#e2b67a'; c.beginPath(); c.arc(x - 1, y - 1.4, 2.6, 0, TAU); c.fill(); } } c.restore(); }

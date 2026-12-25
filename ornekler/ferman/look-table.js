@@ -1,10 +1,10 @@
 // Gece savaş masası: mum ışığında kabartma harita. Askerler kaideli figürlerdir, gölgeleri mumdan uzağa düşer.
-import { FIELD, H, SEAL, W } from './land.js';
+import { H, SEAL, W } from './land.js';
 import { HOLD_WIN } from './war.js';
 import { SIDES, View } from './view.js';
-import { ease, mixer, open, outside, relief, scatter, toRoad, toWater } from './scenery.js';
+import { ease, grain, mixer, outside, raise, scatter } from './scenery.js';
 const { PI, cos, sin, hypot, atan2, min, max, floor, abs, sqrt } = Math, TAU = PI * 2;
-const C = Object.fromEntries(Object.entries({ field: '#a88f58', pale: '#c2a96c', moss: '#77793f', hill: '#c48a48', wood: '#4c5a30', road: '#e0c88f', water: '#2a7c98', deep: '#0f3f5e', ink: '#2c1a0e' }).map(([k, v]) => [k, mixer(v)]));
+const C = Object.fromEntries(Object.entries({ field: '#a88f58', pale: '#c2a96c', moss: '#77793f', hill: '#c48a48', wood: '#4c5a30', road: '#e0c88f', water: '#2a7c98', deep: '#0f3f5e', ink: '#2c1a0e', stone: '#7d6a58', snow: '#e9dcc4' }).map(([k, v]) => [k, mixer(v)]));
 const BRASS = '#d9a948';
 
 export class Table extends View {
@@ -17,16 +17,17 @@ export class Table extends View {
     if (-y0 > 110 || y1 - H > 110) return [{ x: 210, y: y0 + max(70, -y0 * 0.62), on: -y0 > 110 }, { x: W - 210, y: H + (y1 - H) * 0.5, on: y1 - H > 110 }];
     return [{ x: -30, y: -20 }, { x: W + 30, y: H + 20 }];
   }
-  paintGround(c) {
-    const lamps = (this.lit = this.lamps()), river = FIELD.river;
-    const img = relief(this, (o) => {
+  *paintGround(c) {
+    const lamps = (this.lit = this.lamps()), { land } = this, { open, toWater, toRoad } = this.place, river = land.river || 1;
+    const img = yield* raise(this, (o) => {
       const { n, m } = o, slope = sqrt(1 + o.nx * o.nx + o.ny * o.ny);
       let R = C.field[0], G = C.field[1], B = C.field[2], gloss = 0;
       const lay = (q, k) => { R += (q[0] - R) * k; G += (q[1] - G) * k; B += (q[2] - B) * k; };
       lay(C.pale, ease((n - 0.5) * 3)); lay(C.moss, ease((0.46 - n) * 4) * 0.7); lay(C.hill, ease(o.hill * 1.6) * 0.85); lay(C.wood, ease(o.wood * 2) * 0.85); lay(C.wood, ease(o.out / 150) * 0.45);
       lay(C.road, ease((9 - o.r) / 3) * 0.75);
+      if (o.rock > 0) { lay(C.stone, ease(o.rock * 5)); }
       const t = o.h / 4.6, f = abs(t - Math.round(t)) * 4.6, steep = max(0.035, hypot(o.nx, o.ny)); // eşyükselti çizgileri
-      if (o.d > river + 4) lay(C.ink, ease(1.25 - f / steep / (Math.round(t) % 5 ? 1.1 : 1.9)) * (Math.round(t) % 5 ? 0.42 : 0.66));
+      if (o.d > river + 4 && o.rock <= 0) lay(C.ink, ease(1.25 - f / steep / (Math.round(t) % 5 ? 1.1 : 1.9)) * (Math.round(t) % 5 ? 0.42 : 0.66));
       if (o.d < river) { R = C.water[0]; G = C.water[1]; B = C.water[2]; lay(C.deep, ease((river - o.d) / river)); gloss = 1; } else if (o.d < river + 3.4) { R = 214; G = 168; B = 78; }
       let r = 0.2, g = 0.2, b = 0.29;
       for (const p of lamps) { const dx = p.x - o.x, dy = p.y - o.y, dz = 330, d = sqrt(dx * dx + dy * dy + dz * dz), nx = gloss ? (n - 0.5) * 0.5 : o.nx * 1.5, ny = gloss ? (m - 0.5) * 0.5 : o.ny * 1.5, dot = max(0, (nx * dx + ny * dy + dz) / d / (gloss ? 1 : slope)), fall = 1 / (1 + (d / 780) ** 2), k = (0.35 + dot) * fall * 1.32; r += k * 1.14; g += k * 0.86; b += k * 0.52; if (gloss) { const s = max(0, dot - 0.55) ** 3 * fall * 520 * m; R += s; G += s * 0.75; B += s * 0.4; } }
@@ -36,10 +37,12 @@ export class Table extends View {
     // Pirinç kareli pafta
     c.strokeStyle = 'rgba(233,190,104,.2)'; c.lineWidth = 1.3; for (let x = floor(box.x0 / 200) * 200; x < box.x1; x += 200) { c.beginPath(); c.moveTo(x, box.y0); c.lineTo(x, box.y1); c.stroke(); } for (let y = floor(box.y0 / 180) * 180; y < box.y1; y += 180) { c.beginPath(); c.moveTo(box.x0, y); c.lineTo(box.x1, y); c.stroke(); }
     const things = [], clear = (p) => lamps.every((l) => !l.on || hypot(l.x - p.x, l.y - p.y) > 74);
-    for (const w of FIELD.woods) for (const p of scatter({ x0: w.x - w.rx, y0: w.y - w.ry, x1: w.x + w.rx, y1: w.y + w.ry }, 28, w.x)) if (((p.x - w.x) / w.rx) ** 2 + ((p.y - w.y) / w.ry) ** 2 < 0.98) things.push({ y: p.y, draw: () => this.pine(c, p.x, p.y + 8, 24 + p.q * 12) });
+    for (const e of land.cliffs) this.cliff(e, c, things);
+    for (const w of land.woods) for (const p of scatter({ x0: w.x - w.rx, y0: w.y - w.ry, x1: w.x + w.rx, y1: w.y + w.ry }, 28, w.x)) if (((p.x - w.x) / w.rx) ** 2 + ((p.y - w.y) / w.ry) ** 2 < 0.98) things.push({ y: p.y, draw: () => this.pine(c, p.x, p.y + 8, 24 + p.q * 12) });
     for (const p of scatter(box, 42, 21)) { const out = outside(p.x, p.y); if (out > 34 && toWater(p.x, p.y) > 52 && toRoad(p.x, p.y) > 30 && clear(p) && p.r < 0.12 + out / 420) things.push({ y: p.y, draw: () => this.pine(c, p.x, p.y, 28 + p.q * 14) }); }
     for (const p of scatter(box, 96, 8)) if (outside(p.x, p.y) < 0 && open(p.x, p.y, 10) && p.r < 0.3) things.push({ y: p.y, draw: () => this.pine(c, p.x, p.y, 15 + p.q * 6) });
-    things.sort((a, b) => a.y - b.y).forEach((t) => t.draw());
+    things.sort((a, b) => a.y - b.y); yield;
+    for (const [i, t] of things.entries()) { t.draw(); if (i % 24 === 0) yield; }
     this.inlay(c);
     const g = c.createRadialGradient(W / 2, H / 2, 420, W / 2, H / 2, hypot(box.x1 - box.x0, box.y1 - box.y0) * 0.56); g.addColorStop(0, 'rgba(8,5,16,0)'); g.addColorStop(1, 'rgba(8,5,16,.74)'); c.fillStyle = g; c.fillRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0);
     if (-box.x0 > 170) { this.compass(c, box.x0 * 0.52, 640); this.coins(c, W + (box.x1 - W) * 0.5, 250); }
@@ -54,6 +57,19 @@ export class Table extends View {
     c.fillStyle = warm(92, 58, 30); c.fillRect(-2.5, -5, 5, 7);
     for (let i = 0; i < 3; i++) { const w = h * (0.4 - i * 0.09), y0 = -4 - i * h * 0.24, y1 = y0 - h * 0.46; for (const s of [-1, 1]) { c.fillStyle = (s < 0) === left ? warm(112, 142, 76) : warm(46, 66, 44); c.beginPath(); c.moveTo(0, y1); c.lineTo(s * w, y0); c.quadraticCurveTo(s * w * 0.5, y0 + 3, 0, y0 + 3); c.closePath(); c.fill(); } }
     c.restore();
+  }
+  cliff(e, c, things) { // aşılmaz dağ: sıra sıra oyma doruklar, ortası en yüksek
+    for (let r = 0; r < 5; r++) { const v = -0.6 + r * 0.36, half = sqrt(1 - v * v * 0.85) * e.rx, n = max(2, Math.round(half / 27)), y = e.y + v * e.ry; for (let i = 0; i < n; i++) { const q = grain(e.x + r * 7.7 + i * 3.1), u = ((i + 0.5) / n) * 2 - 1, x = e.x + u * half * 0.8 + (q - 0.5) * 8, h = [52, 70, 80, 64, 50][r] * (1 - u * u * 0.4) + q * 16; things.push({ y: y + q * 3, draw: () => this.peak(c, x, y + 14, (half * 2.6) / n, h, q) }); } }
+  }
+  peak(c, x, y, w, h, q) { // mumdan yana aydınlık, öbür yana karanlık, doruğu karlı
+    const { a, k } = this.cast(x, y), left = cos(a) > 0, tip = x + (q - 0.5) * w * 0.34, lit = 1 / (1 + (min(...this.lit.map((l) => hypot(l.x - x, l.y - y))) / 640) ** 2), warm = (r, g, b) => `rgb(${floor(r * (0.4 + lit))},${floor(g * (0.4 + lit * 0.9))},${floor(b * (0.5 + lit * 0.55))})`;
+    c.save(); c.translate(x, y - 6); c.rotate(a); const g = c.createLinearGradient(0, 0, h * k * 0.8, 0); g.addColorStop(0, 'rgba(6,3,10,.55)'); g.addColorStop(1, 'rgba(6,3,10,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, -w * 0.42); c.lineTo(h * k * 0.8, 0); c.lineTo(0, w * 0.42); c.closePath(); c.fill(); c.restore();
+    const N = 6, line = (to, seed, rough) => Array.from({ length: N + 1 }, (_, i) => { const t = i / N; return [tip + (to - tip) * t ** 0.92 + (i && i < N ? (grain(seed + i * 4.7 + x) - 0.5) * w * rough : 0), y - h * (1 - t) + (i === N ? 3 : 0)]; });
+    const L = line(x - w / 2, 1, 0.12), M = line(x + (q - 0.5) * w * 0.3, 2, 0.24), E = line(x + w / 2, 3, 0.12), face = (p, o, fill, cut) => { const n = cut ?? N, edge = (l) => l.slice(0, n + 1); c.fillStyle = fill; c.beginPath(); for (const [u, v] of edge(p)) c.lineTo(u, v); if (cut) { const [[ax, ay], [bx, by]] = [p[n], o[n]]; c.lineTo(ax + (bx - ax) * 0.33, ay - h * 0.09); c.lineTo(ax + (bx - ax) * 0.66, ay + h * 0.05); } for (const [u, v] of edge(o).reverse()) c.lineTo(u, v); c.closePath(); c.fill(); };
+    const [bright, dull] = [warm(168, 130, 94), warm(70, 54, 54)], [ice, frost] = [warm(236, 214, 178), warm(116, 104, 124)];
+    face(L, M, left ? bright : dull); face(M, E, left ? dull : bright);
+    face(L, M, left ? ice : frost, 2); face(M, E, left ? frost : ice, 2);
+    c.strokeStyle = 'rgba(20,10,14,.55)'; c.lineWidth = 1.2; c.beginPath(); for (const p of [...L].reverse()) c.lineTo(...p); for (const p of E) c.lineTo(...p); c.stroke();
   }
   inlay(c) { // pirinç kakma mühür
     const r = SEAL.r; c.save(); c.translate(SEAL.x, SEAL.y); c.fillStyle = 'rgba(30,17,10,.62)'; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();

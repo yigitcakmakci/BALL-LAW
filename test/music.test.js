@@ -43,6 +43,7 @@ const SCENES = [
   ['menu', {}, 80],
   ...[[0, 0], [0.3, 2], [0.6, 5], [1, 9]].map(([heat, laws]) => ['sumo', { heat, laws }, 64]),
   ['pvp', { state: 'buy' }, 130], ['pvp', { state: 'fight' }, 60], ['pvp', { state: 'ink', close: 0 }, 60], ['pvp', { state: 'ink', close: 1 }, 60],
+  ['ferman', { state: 'plan' }, 34], ['ferman', { state: 'war', heat: 0, close: 0 }, 50], ['ferman', { state: 'war', heat: 0.5, close: 0 }, 50], ['ferman', { state: 'war', heat: 1, close: 1 }, 50],
 ];
 
 for (const [title, set] of [['Mahalle', mahalle], ['Voltaj', voltaj]]) {
