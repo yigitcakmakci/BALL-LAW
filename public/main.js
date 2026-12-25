@@ -409,7 +409,9 @@ function onRoom(prev) {
     if (opens || (room.court.result && !prev.court.result)) setTimeout(() => play('gavel'), 250); // karar, son oyun pusula sesine binmesin
   }
   if (prev?.code === room.code) greet(prev);
-  if (room.evening?.waiting && room.evening.picker === me.id && !(prev?.evening?.waiting && prev.evening.picker === me.id)) play('ready'); // modu seçme sırası sende
+  if (room.evening?.waiting && !prev?.evening?.waiting) play('ready'); // oylama açıldı
+  if (room.evening?.waiting && prev?.evening?.waiting && room.evening.votes.some(([id, v]) => id !== me.id && !prev.evening.votes.some(([a, b]) => a === id && b === v))) play('vote');
+  if (prev?.evening?.waiting && phase === 'lobby' && !room.evening?.waiting) play('stamp'); // sandık açıldı
   if (phase === 'picking' && room.pick.by === me.id && room.pick.offers.length > (prev?.pick?.offers.length ?? 0)) play('coin');
   if (prev?.phase !== phase && outside(room)) $('toasts').replaceChildren(); // maçtan kalan duyurular panonun üstünde durmasın
   if (room.notice) toast(room.notice, 'report');
@@ -633,7 +635,7 @@ function finalView() {
       h('div', { class: 'top' }, h('h2', {}, teams ? `Maçı ${TEAMS[best]} aldı, ${teams.wins[best]} - ${teams.wins[1 - best]}` : `Kazanan ${rank[0].name}`), h('i', { class: 'gap' }), soundButton()),
       podium(rank, teams ? best : null),
       h('ol', { class: 'rank' }, rank.map((p) => h('li', {}, face(p), h('b', {}, p.name), h('span', {}, note(p)), h('strong', {}, String(p.score)), earned(p)))),
-      e && h('p', { class: 'lead' }, e.over ? 'Gecenin son maçı bitti, puanlar iki kat yazıldı.' : `Gecenin ${e.no}. maçı bitti. Tablonun sonunda ${nameOf(e.picker)} var, sıradaki modu o seçecek.`),
+      e && h('p', { class: 'lead' }, e.over ? 'Gecenin son maçı bitti, puanlar iki kat yazıldı.' : `Gecenin ${e.no}. maçı bitti. Sıradaki modu birlikte oylayacaksınız.`),
       e ? host ? h('button', { type: 'button', class: 'primary again', key: 'lobby', onclick: () => send({ t: 'lobby' }) }, e.over ? 'Gecenin gazetesini çıkar' : 'Gece tablosuna geç') : h('p', { class: 'wait again' }, `${e.over ? 'Gecenin gazetesini' : 'Gece tablosunu'} ${nameOf(room.host)} açacak.`) : host
         ? h('div', { class: 'or again' },
           h('button', { type: 'button', class: 'primary', key: 'again', onclick: () => send({ t: 'start' }) }, 'Tekrar oyna'),

@@ -1,4 +1,4 @@
-// Oyun gecesi: birkaç maç, tek puan tablosu. Gecenin sonuncusu sıradaki modu ve haritayı seçer.
+// Oyun gecesi: birkaç maç, tek puan tablosu. Sıradaki mod oylanır, haritayı gecenin sonuncusu seçer.
 import { EVENING } from '../public/shared.js';
 import { MODES, ruleText } from '../public/modes.js';
 import { TEAMS } from '../public/pvp.js';
@@ -26,15 +26,14 @@ export const total = (row) => row.points.reduce((a, n) => a + (n ?? 0), 0);
 
 export class Evening {
   // rows: gecede yer almış herkes; ayrılanın puanı durur, aynı adla dönerse geri alır
-  constructor(goal, rng = Math.random) { Object.assign(this, { goal, rng, matches: [], rows: [], waiting: false, closed: false }); }
+  constructor(goal, rng = Math.random) { Object.assign(this, { goal, rng, matches: [], rows: [], waiting: false, closed: false, ballots: new Map(), poll: null }); }
 
   get final() { return this.matches.length === this.goal - 1; } // sıradaki maç sonuncu mu: puanlar iki kat
   get over() { return this.matches.length >= this.goal; }
-  get banned() { return this.matches.at(-1)?.mode ?? null; } // aynı mod art arda oynanmaz
 
   seat(p, players) {
     let row = this.rows.find((r) => r.id === p.id) ?? this.rows.find((r) => r.name === p.name && r.bot === p.bot && !players.some((q) => q.id === r.id));
-    if (!row) this.rows.push(row = { points: [], won: 0, places: [], picks: 0, laws: 0, deeds: {}, foes: {}, luck: this.rng() });
+    if (!row) this.rows.push(row = { points: [], won: 0, places: [], votes: 0, heard: 0, laws: 0, deeds: {}, foes: {}, luck: this.rng() });
     return Object.assign(row, { id: p.id, name: p.name, color: p.color, bot: p.bot });
   }
 
@@ -44,6 +43,23 @@ export class Evening {
     return [...this.rows].sort((a, b) => total(b) - total(a) || b.won - a.won || last(b) - last(a) || b.luck - a.luck);
   }
 
+  // --- sıradaki modun oylaması ---
+
+  open() { this.ballots.clear(); Object.assign(this, { waiting: true, poll: null }); }
+  voters(players) { return players.filter((p) => p.connected && !p.bot); }
+  votes(players) { return this.voters(players).filter((p) => this.ballots.has(p.id)).map((p) => [p.id, this.ballots.get(p.id)]); }
+
+  // En çok oy alan mod. Eşitlikte önde olanlar, hiç oy yoksa bütün modlar arasında kura çekilir
+  decide(players) {
+    const votes = this.votes(players), count = Object.fromEntries(Object.keys(MODES).map((id) => [id, votes.filter(([, v]) => v === id).length]));
+    const top = Math.max(...Object.values(count)), first = Object.keys(count).filter((id) => count[id] === top), mode = first[Math.floor(this.rng() * first.length)];
+    for (const [id, v] of votes) { const row = this.rows.find((r) => r.id === id); if (row) { row.votes++; if (v === mode) row.heard++; } }
+    this.waiting = false;
+    this.poll = { mode, count, drawn: first.length > 1 };
+    return mode;
+  }
+
+  // Haritayı seçen: tablonun sonundaki bağlı oyuncu
   picker(players) {
     const here = new Set(players.filter((p) => p.connected && !p.bot).map((p) => p.id));
     return this.standing().findLast((r) => here.has(r.id))?.id ?? null;
@@ -82,11 +98,11 @@ export class Evening {
 
   // Maç sürerken yalnızca kaçıncı maç olduğu gider, tablo maç aralarında yollanır
   state({ phase, players, host, total: time }) {
-    const { goal, matches, closed, waiting, banned, over } = this, no = matches.length + (phase === 'final' ? 0 : 1), final = no === goal;
+    const { goal, matches, closed, waiting, poll, over } = this, no = matches.length + (phase === 'final' ? 0 : 1), final = no === goal;
     if (phase !== 'lobby' && phase !== 'final') return { goal, no, final };
     const here = new Map(players.map((p) => [p.id, p]));
     return {
-      goal, no, final, closed, waiting, banned, over, time, picker: matches.length ? this.picker(players) : host,
+      goal, no, final, closed, waiting, over, time, poll, votes: waiting ? this.votes(players) : [], picker: matches.length ? this.picker(players) : host,
       matches: matches.map(({ mode, map, winner, score, twice }) => ({ mode, map, winner, score, twice })),
       rows: this.standing().filter((r) => here.has(r.id) || (total(r) && !r.bot)).map((r) => ({
         id: r.id, name: r.name, color: r.color, bot: r.bot, here: here.has(r.id), won: r.won, total: total(r),

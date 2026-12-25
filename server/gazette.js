@@ -80,8 +80,8 @@ export function writeEvening(evening, rng = evening.rng) {
 
   const laws = [...rows].sort((a, b) => b.laws - a.laws)[0];
   if (laws?.laws > 2) add(3 + laws.laws * 0.3, 'Meclis bir kişiye çalıştı', `${laws.name} gece boyunca ${laws.laws} yasa yazdı.`, laws);
-  const picks = [...rows].sort((a, b) => b.picks - a.picks)[0];
-  if (picks?.picks > 1) add(4 + picks.picks, 'Programı o yaptı', `${picks.name} ${picks.picks} kez sonuncu kaldı, sıradaki oyunu hep o seçti.`, picks);
+  const unheard = rows.filter((r) => !r.heard).sort((a, b) => b.votes - a.votes)[0];
+  if (unheard?.votes > 1) add(4 + unheard.votes, 'Sandıktan bir türlü çıkamadı', `${unheard.name} sıradaki oyun için ${unheard.votes} kez oy verdi, hiçbiri kazanmadı.`, unheard);
   const feud = rows.flatMap((a) => Object.entries(a.foes).map(([name, k]) => ({ a, name, k }))).sort((x, y) => y.k - x.k)[0];
   if (feud?.k > 3) add(3 + feud.k * 0.6, 'Bütün geceye yayılan husumet', `${feud.a.name} gece boyunca ${feud.k} kez aynı kişiyi düşürdü: ${feud.name}.`, feud.a);
   line('bribeIn', 3, 3, 'Rüşvet çarkı', (who, n) => `${who} gece boyunca ${n} puanlık rüşvet kabul etti.`);

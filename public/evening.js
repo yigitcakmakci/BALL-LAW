@@ -5,9 +5,9 @@ import { h } from './dom.js';
 import { moon, poster, token } from './art/lobby.js';
 
 const { places, win, star } = EVENING;
-export const EVENING_RULE = ['Oyun gecesi', `Üç mod tek puan tablosunda. SUMO'da ilk üç ${places.join(', ')} puan, takımlı modlarda kazanan takım ${win} puan, her takımın en iyisi ${star} puan daha alır. Sonuncu sıradaki modu seçer, son maç iki kat sayılır.`];
+export const EVENING_RULE = ['Oyun gecesi', `Üç mod tek puan tablosunda. SUMO'da ilk üç ${places.join(', ')} puan, takımlı modlarda kazanan takım ${win} puan, her takımın en iyisi ${star} puan daha alır. Sıradaki mod oylanır, haritayı gecenin sonuncusu seçer. Son maç iki kat sayılır.`];
 
-// Modu ve haritayı kim seçiyor
+// Haritayı kim seçiyor; ilk maçtan önce modu da o seçer
 export const chooserOf = (room) => room.evening?.picker ?? room.host;
 export const underway = (room) => !!room.evening?.matches?.length; // gecenin en az bir maçı oynandı
 
@@ -25,19 +25,28 @@ export function eveningSteps(e, now) {
 // Lobinin üstündeki şerit: önce geceyi açma düğmeleri, ilk maçtan sonra gecenin gidişi
 export function eveningBar(room, { host, send }) {
   const e = room.evening;
-  if (underway(room)) return eveningSteps(e, e.waiting ? 'Seçiliyor' : `${MODES[room.mode].name}${e.final ? ', iki kat puan' : ''}`);
+  if (underway(room)) return eveningSteps(e, e.waiting ? 'Oylanıyor' : `${MODES[room.mode].name}${e.final ? ', iki kat puan' : ''}`);
   if (!e && !host) return null;
   const choice = (goal, text) => h('button', { type: 'button', key: `gece-${goal}`, 'aria-pressed': String((e?.goal ?? 0) === goal), onclick: () => send({ t: 'evening', goal }) }, text);
   return h('div', { class: `evening${e ? ' on' : ''}` }, moon(),
-    h('p', {}, h('b', {}, e ? `Oyun gecesi, ${e.goal} maç` : 'Oyun gecesi'), h('span', {}, e ? 'Puanlar tek tabloda birikir. İlk modu oda sahibi, sonrakileri gecenin sonuncusu seçer.' : 'Üç modu art arda oynayın, puanlar tek tabloda biriksin. Sonuncu, sıradaki modu seçer.')),
+    h('p', {}, h('b', {}, e ? `Oyun gecesi, ${e.goal} maç` : 'Oyun gecesi'), h('span', {}, e ? 'Puanlar tek tabloda birikir. İlk modu oda sahibi seçer, sonrakiler oylanır.' : 'Maçları art arda oynayın, puanlar tek tabloda biriksin. Sıradaki modu oylarsınız.')),
     host && h('div', { class: 'seg', role: 'group', 'aria-label': 'Oyun gecesi' }, choice(0, 'Tek maç'), EVENING.lengths.map((n) => choice(n, `${n} maç`))));
 }
 
-// Sıra kimde: tablonun üstündeki cümle
+// Oy kullanabilenler ve bir moda oy verenler
+export const votersOf = (room) => room.players.filter((p) => p.on && !p.bot);
+export function ballots(room, mode) {
+  const list = room.evening.votes.filter(([, m]) => m === mode).map(([id]) => room.players.find((p) => p.id === id)).filter(Boolean);
+  return list.length > 0 && h('i', { class: 'voters', title: list.map((p) => p.name).join(', ') }, list.map((p) => token(COLORS[p.color].hex)));
+}
+
+// Tablonun üstündeki cümle: oylama sürerken nasıl işlediği, bitince ne çıktığı ve haritayı kimin seçtiği
 export function turnLine(room, me) {
-  const e = room.evening, mine = e.picker === me, who = nameIn(e, e.picker), what = `${MODES[room.mode].name}${room.map ? `, ${MODES[room.mode].maps[room.map]}` : ''}`;
-  if (e.waiting) return h('p', { class: `turn${mine ? ' mine' : ''}` }, h('b', {}, mine ? 'Gecenin sonuncusu sensin, sıradaki modu sen seç.' : `Gecenin sonuncusu ${who}, sıradaki modu o seçiyor.`), h('span', {}, 'Az önce oynanan mod seçilemez. Süre biterse kura çekilir.'));
-  return h('p', { class: 'turn' }, h('b', {}, `Sırada ${what} var.`), h('span', {}, mine ? 'Maç başlayana kadar modu ve haritayı değiştirebilirsin.' : `Modu ve haritayı ${who} seçiyor.`));
+  const e = room.evening, mine = e.picker === me, who = nameIn(e, e.picker), { name, maps } = MODES[room.mode];
+  if (e.waiting) return h('p', { class: 'turn mine' }, h('b', {}, 'Sıradaki modu oylayın.'), h('span', {}, `En çok oy alan oynanır, eşitlikte kura çekilir. ${e.votes.length} / ${votersOf(room).length} kişi oy verdi.`));
+  const { count, drawn } = e.poll ?? {}, given = Object.entries(count ?? {}).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+  const said = !e.poll ? `Sırada ${name} var.` : !drawn ? `Oylamayı ${name} kazandı.` : given.length ? `Oylar eşit çıktı, kurada ${name} çıktı.` : `Kimse oy vermedi, kurada ${name} çıktı.`;
+  return h('p', { class: 'turn' }, h('b', {}, said), h('span', {}, [given.length && `${given.map(([id, n]) => `${MODES[id].name} ${n}`).join(', ')}.`, maps && (mine ? 'Gecenin sonuncusu sensin, haritayı sen seçebilirsin.' : `Haritayı gecenin sonuncusu ${who} seçiyor.`)].filter(Boolean).join(' ')));
 }
 
 // rows: puan sırası. seat(row): lobide oyuncunun adı ve topu, side(row): takım düğmesi

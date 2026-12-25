@@ -31,7 +31,7 @@ PvP ve FERMAN'da F tuşu ya da tekerleğe basmak, imlecin olduğu yere yalnızca
 Lobinin üstünden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosunda toplanır.
 
 - **Puanlar:** SUMO'da ilk üç 4, 2, 1 puan alır. PvP ve FERMAN'da kazanan takımın her oyuncusu 3, her takımın en iyisi 1 puan daha alır. Gecenin son maçı iki kat sayılır.
-- **Sıradaki oyun:** İlk modu oda sahibi, sonrakileri tablonun sonundaki oyuncu seçer; haritayı da o belirler. Az önce oynanan mod seçilemez, 30 saniyede seçilmezse kura çekilir. Maçı yine oda sahibi başlatır.
+- **Sıradaki oyun:** İlk modu oda sahibi seçer. Sonrakiler oylanır: herkesin bir oyu var, en çok oy alan mod oynanır, az önce oynanan mod da seçilebilir. Eşitlikte önde olanlar arasında kura çekilir. Oylama 30 saniye sürer, herkes oy verince beklemeden biter; botlar oy kullanmaz. Haritayı tablonun sonundaki oyuncu seçer, maçı yine oda sahibi başlatır.
 - **Takımlar:** Takımlı maçlardan önce puana göre dengelenir, lobide değiştirilebilir.
 - **Ayrılanlar:** Çıkan oyuncunun puanı durur, aynı adla dönerse geri alır. Oda sahibi geceyi erken bitirebilir.
 - Sonunda bütün maçların haberleriyle gecenin gazetesi çıkar.

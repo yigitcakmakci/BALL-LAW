@@ -6,7 +6,7 @@ import { SHAPES } from './shapes.js';
 import { h } from './dom.js';
 import { poster, ring, token } from './art/lobby.js';
 import { play } from './sound.js';
-import { EVENING_RULE, chooserOf, eveningBar, pointsNote, standings, turnLine, underway } from './evening.js';
+import { EVENING_RULE, ballots, eveningBar, pointsNote, standings, turnLine, underway, votersOf } from './evening.js';
 
 const $ = (id) => document.getElementById(id), HINT = { klasik: 'Rakibini mühürden aşağı it', pvp: 'İki takım, silah ve para', ferman: 'Ordunu kur, emri ulakla yolla' };
 const CALL = { klasik: "SUMO'ya", pvp: "PvP Arena'ya", ferman: "FERMAN'a" };
@@ -157,7 +157,8 @@ export function createLobby(app) {
     const base = room.link ?? (app.isLocal ? null : location.origin), url = `${base ?? location.origin}/?oda=${room.code}`, pending = !base && room.linkPending;
     const ready = room.players.filter((p) => p.on).length, boss = room.players.find((p) => p.id === room.host)?.name ?? '?';
     const keys = (matchMedia('(pointer: coarse)').matches && KEYS[room.mode].phone) || KEYS[room.mode].desk;
-    const night = underway(room), e = room.evening, waiting = !!e?.waiting, chooses = chooserOf(room) === app.me().id, picker = night && (room.players.find((p) => p.id === e.picker)?.name ?? '?');
+    const night = underway(room), e = room.evening, waiting = !!e?.waiting, chooses = waiting || (host && !night);
+    const pressed = waiting ? e.votes.find(([id]) => id === app.me().id)?.[1] : room.mode, votes = (id) => (waiting ? e.votes.filter(([, m]) => m === id).length : 0);
     if ($('paint').matches(':popover-open')) queueMicrotask(paint);
 
     return h('section', { class: `form lobby${night ? ' night-lobby' : ''}` },
@@ -169,9 +170,9 @@ export function createLobby(app) {
       !base && h('p', { class: 'warn' }, pending ? 'Davet linki hazırlanıyor, bir dakika kadar sürebilir.' : 'Bu link yalnızca bu bilgisayarda açılır. Uzaktaki arkadaşların için oyunu baslat.bat ile aç.'),
       eveningBar(room, { host, send: app.send }),
       night && turnLine(room, app.me().id),
-      h('div', { class: `plays${chooses ? '' : ' watch'}`, role: 'group', 'aria-label': chooses ? 'Oyun modu' : `Oyun modu, ${picker || boss} seçiyor` }, Object.entries(MODES).map(([id, m]) => h('button', {
-        type: 'button', class: `play${id === e?.banned ? ' spent' : ''}`, key: `mod-${id}`, 'data-mode': id, disabled: !chooses || id === e?.banned, 'aria-pressed': String(!waiting && room.mode === id), onclick: () => (waiting || room.mode !== id) && app.send({ t: 'mode', mode: id }),
-      }, poster(id), h('span', {}, h('b', {}, m.name), id === e?.banned ? 'Az önce oynandı' : HINT[id])))),
+      h('div', { class: `plays${chooses ? '' : ' watch'}${waiting ? ' poll' : ''}`, role: 'group', 'aria-label': waiting ? 'Sıradaki mod oylaması' : night || host ? 'Oyun modu' : `Oyun modu, ${boss} seçiyor` }, Object.entries(MODES).map(([id, m]) => h('button', {
+        type: 'button', class: 'play', key: `mod-${id}`, 'data-mode': id, disabled: !chooses, 'aria-pressed': String(pressed === id), onclick: () => pressed !== id && app.send({ t: 'mode', mode: id }),
+      }, poster(id), waiting && ballots(room, id), h('span', {}, h('b', {}, m.name), votes(id) ? `${votes(id)} oy` : HINT[id])))),
       h('div', { class: 'half' },
         h('div', {}, night ? standings(e, app.me().id, { seat: nightSeat, side: team && !waiting && nightSide }) : team
           ? TEAMS.map((name, t) => h('div', { class: 'side' }, h('h3', {}, name), seats(room.players.filter((p) => p.team === t), 4, self?.team !== t)))
@@ -184,8 +185,8 @@ export function createLobby(app) {
           team && !waiting && act('karistir', 'Takımları karıştır', null, { onclick: () => app.send({ t: 'shuffle' }) }),
           night && act('gece-bitir', performance.now() - sure < 4000 ? 'Emin misin? Yine bas' : 'Geceyi bitir', null, { onclick: endNight })],
         host
-          ? h('button', { type: 'button', class: 'primary', key: 'start', disabled: ready < 2 || waiting, onclick: () => app.send({ t: 'start' }) }, waiting ? (chooses ? 'Önce modu seç' : `${picker} seçiyor`) : ready < 2 ? 'En az 2 kişi gerekli' : e ? `${e.final ? 'Son maçı' : `${e.no}. maçı`} başlat` : 'Maçı başlat')
-          : h('p', { class: 'wait' }, night ? (waiting && chooses ? 'Modu seç, maçı oda sahibi başlatacak.' : `Maçı ${boss} başlatacak.`) : `Modu ve haritayı ${boss} seçiyor, maçı o başlatacak.`)));
+          ? h('button', { type: 'button', class: 'primary', key: 'start', disabled: ready < 2 || waiting, onclick: () => app.send({ t: 'start' }) }, waiting ? `Oylama sürüyor, ${e.votes.length} / ${votersOf(room).length}` : ready < 2 ? 'En az 2 kişi gerekli' : e ? `${e.final ? 'Son maçı' : `${e.no}. maçı`} başlat` : 'Maçı başlat')
+          : h('p', { class: 'wait' }, night ? (waiting && !pressed ? 'Oynamak istediğin moda tıkla.' : `Maçı ${boss} başlatacak.`) : `Modu ve haritayı ${boss} seçiyor, maçı o başlatacak.`)));
   }
 
   return { home, view, reset() { manual = false; sure = 0; } };

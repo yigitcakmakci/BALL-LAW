@@ -33,7 +33,7 @@ function night(goal, people = 3, options = {}) {
   return { room, host, crew, join, play, view: (q = host) => views.get(q.id), on: (q, m) => room.handle(q, m) };
 }
 
-test('gece akışı: sonuncu modu seçer, aynı mod art arda oynanmaz, son maç iki kat, sonunda gece gazetesi', () => {
+test('gece akışı: mod oylanır, haritayı sonuncu seçer, son maç iki kat, sonunda gece gazetesi', () => {
   const { room, host, crew: [a, b, c], play, view, on } = night(3);
   assert.deepEqual([view().evening.no, view().evening.goal, view().evening.picker], [1, 3, host.id], 'ilk modu oda sahibi seçer');
   play({ K1: 9, K2: 5, K3: 1 });
@@ -42,20 +42,26 @@ test('gece akışı: sonuncu modu seçer, aynı mod art arda oynanmaz, son maç 
   assert.equal(room.phase, 'final', 'gecede maç gazeteden değil tablodan başlar');
   on(a, { t: 'lobby' });
   let e = view().evening;
-  assert.deepEqual([room.phase, e.waiting, e.picker, e.banned], ['lobby', true, c.id, 'klasik']);
+  assert.deepEqual([room.phase, e.waiting, e.picker, e.votes], ['lobby', true, c.id, []]);
   assert.deepEqual(e.rows.map((r) => [r.name, r.total]), [['K1', 4], ['K2', 2], ['K3', 1]]);
   on(a, { t: 'start' });
-  assert.equal(room.phase, 'lobby', 'mod seçilmeden başlamaz');
-  on(a, { t: 'mode', mode: 'pvp' });
-  assert.equal(room.mode, 'klasik', 'seçim oda sahibinde değil');
-  on(c, { t: 'mode', mode: 'klasik' });
-  assert.equal(room.evening.waiting, true, 'az önceki mod seçilemez');
-  on(c, { t: 'mode', mode: 'pvp' });
+  assert.equal(room.phase, 'lobby', 'oylama bitmeden başlamaz');
+  on(a, { t: 'mode', mode: 'ferman' });
+  on(b, { t: 'mode', mode: 'pvp' });
+  on(b, { t: 'mode', mode: 'yok' });
   on(c, { t: 'map', map: 'arsiv' });
-  assert.deepEqual([room.mode, room.map, room.evening.waiting, room.evening.rows.find((r) => r.id === c.id).picks], ['pvp', 'arsiv', false, 1]);
-  on(c, { t: 'mode', mode: 'ferman' });
+  assert.deepEqual([room.map, room.mode, view().evening.votes], [null, 'klasik', [[a.id, 'ferman'], [b.id, 'pvp']]], 'oylama sürerken mod ve harita değişmez');
+  assert.ok(view().left > 5000, 'oy vermeyen varken süre kısalmaz');
   on(c, { t: 'mode', mode: 'pvp' });
-  assert.equal(room.mode, 'pvp', 'maç başlayana kadar fikrini değiştirebilir');
+  assert.ok(view().left <= 2500, 'herkes oy verince beklenmez');
+  room.next();
+  assert.deepEqual([room.mode, room.evening.waiting, view().evening.poll], ['pvp', false, { mode: 'pvp', count: { klasik: 0, pvp: 2, ferman: 1 }, drawn: false }]);
+  for (const q of [a, b, c]) on(q, { t: 'mode', mode: 'ferman' });
+  assert.equal(room.mode, 'pvp', 'oylamadan sonra modu kimse değiştiremez');
+  on(a, { t: 'map', map: 'adliye' });
+  assert.equal(room.map, null, 'harita oda sahibinde değil');
+  on(c, { t: 'map', map: 'arsiv' });
+  assert.equal(room.map, 'arsiv', 'haritayı sonuncu seçer');
   a.team = 0; b.team = 1; c.team = 1;
   play({ K1: 6, K2: 2, K3: 7 }, [2, 6]);
   assert.equal(view().evening.matches[1].winner, 'Muhalefet');
@@ -63,7 +69,8 @@ test('gece akışı: sonuncu modu seçer, aynı mod art arda oynanmaz, son maç 
   e = view().evening;
   assert.deepEqual(Object.fromEntries(e.rows.map((r) => [r.name, r.points])), { K1: [4, 1], K2: [2, 3], K3: [1, 4] });
   assert.equal(e.final, true);
-  on(room.find(e.picker), { t: 'mode', mode: 'klasik' });
+  for (const q of [a, b, c]) on(q, { t: 'mode', mode: 'klasik' });
+  room.next();
   play({ K1: 1, K2: 8, K3: 5 });
   assert.equal(room.evening.over, true);
   on(a, { t: 'lobby' });
@@ -74,7 +81,7 @@ test('gece akışı: sonuncu modu seçer, aynı mod art arda oynanmaz, son maç 
   room.close();
 });
 
-test('sonuncu seçmezse kura çekilir; ayrılan aynı adla dönünce puanını geri alır', () => {
+test('kimse oy vermezse kura çekilir; ayrılan aynı adla dönünce puanını geri alır', () => {
   const { room, crew: [a, b, c], play, join, view, on } = night(5);
   play({ K1: 9, K2: 5, K3: 1 });
   on(a, { t: 'lobby' });
@@ -82,7 +89,7 @@ test('sonuncu seçmezse kura çekilir; ayrılan aynı adla dönünce puanını g
   assert.equal(view().evening.picker, b.id, 'sonuncu çıktıysa ondan önceki seçer');
   assert.deepEqual(view().evening.rows.map((r) => [r.name, r.here]), [['K1', true], ['K2', true], ['K3', false]]);
   room.next();
-  assert.ok(room.mode !== 'klasik' && !room.evening.waiting);
+  assert.deepEqual([room.evening.waiting, room.evening.poll.mode, room.evening.poll.drawn], [false, room.mode, true]);
   const again = join('K3');
   assert.equal(view().evening.rows.find((r) => r.id === again.id).total, 1);
   assert.equal(view().evening.rows.length, 3);
@@ -96,7 +103,8 @@ test('gece erken bitirilebilir, yarıda kalan maç tabloya yazılmaz, tek maçta
   const { room, crew: [a, b, c], play, view, on } = night(5);
   play({ K1: 9, K2: 5, K3: 1 });
   on(a, { t: 'lobby' });
-  on(c, { t: 'mode', mode: 'ferman' });
+  for (const q of [a, b, c]) on(q, { t: 'mode', mode: 'ferman' });
+  room.next();
   on(a, { t: 'start' });
   room.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
   assert.deepEqual([room.mode, room.evening.waiting, room.evening.matches.length], ['ferman', false, 1]);
@@ -117,13 +125,14 @@ test('gece erken bitirilebilir, yarıda kalan maç tabloya yazılmaz, tek maçta
 });
 
 test('takımlar puana göre dengelenir, maç sürerken tablo yollanmaz', () => {
-  const { room, crew: [a], play, view, on } = night(3, 6);
+  const { room, crew, crew: [a], play, view, on } = night(3, 6);
   play({ K1: 9, K2: 8, K3: 7, K4: 6, K5: 5, K6: 4 });
   on(a, { t: 'lobby' });
   const sums = [0, 1].map((t) => room.players.filter((q) => q.team === t).reduce((s, q) => s + total(room.evening.rows.find((r) => r.id === q.id)), 0));
   assert.deepEqual([...sums].sort(), [3, 4]);
   assert.equal(room.players.filter((q) => q.team === 0).length, 3);
-  on(room.find(view().evening.picker), { t: 'mode', mode: 'pvp' });
+  for (const q of crew) on(q, { t: 'mode', mode: 'pvp' });
+  room.next();
   on(a, { t: 'start' });
   assert.deepEqual(view().evening, { goal: 3, no: 2, final: false });
   room.close();
@@ -142,4 +151,34 @@ test('gece gazetesi yalnızca olanı yazar', () => {
   assert.match(text, /K1 son maça lider girdi/);
   assert.match(text, /"Atılan bomba bırakır" 6 kurban aldı\. Yazan: K3\./);
   assert.ok(g.items.length <= 5);
+});
+
+test('oylama: az önceki mod yeniden kazanabilir, oy değişebilir, eşitlikte yalnızca önde olanlar kuraya girer', () => {
+  let roll = 0.5;
+  const { room, crew: [a, b, c, d], play, view, on } = night(5, 4, { rng: () => roll });
+  room.addBot();
+  play({ K1: 9, K2: 5, K3: 1 });
+  on(a, { t: 'lobby' });
+  on(room.players.at(-1), { t: 'mode', mode: 'ferman' });
+  assert.deepEqual(view().evening.votes, [], 'bot oy kullanmaz');
+  for (const q of [a, b, c, d]) on(q, { t: 'mode', mode: 'pvp' });
+  for (const q of [a, b, c]) on(q, { t: 'mode', mode: 'klasik' });
+  room.next();
+  assert.deepEqual([room.mode, view().evening.poll.count], ['klasik', { klasik: 3, pvp: 1, ferman: 0 }], 'art arda aynı mod');
+  play({ K1: 9, K2: 5, K3: 1 });
+  on(a, { t: 'lobby' });
+  for (const [q, mode] of [[a, 'ferman'], [b, 'pvp'], [c, 'pvp'], [d, 'ferman']]) on(q, { t: 'mode', mode });
+  roll = 0.99;
+  room.next();
+  assert.deepEqual([room.mode, view().evening.poll.drawn], ['ferman', true]);
+  play({ K1: 1 }, [6, 2]);
+  on(a, { t: 'lobby' });
+  on(a, { t: 'mode', mode: 'klasik' });
+  on(b, { t: 'mode', mode: 'pvp' });
+  on(c, { t: 'mode', mode: 'pvp' });
+  room.disconnect(b);
+  room.disconnect(d);
+  assert.deepEqual([view().evening.votes.length, view().left <= 2500], [2, true], 'kopanın oyu sayılmaz, kalan herkes oy verdiyse beklenmez');
+  assert.deepEqual(room.evening.rows.slice(0, 4).map((r) => [r.votes, r.heard]), [[2, 2], [2, 1], [2, 1], [2, 1]]);
+  room.close();
 });
