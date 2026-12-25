@@ -74,7 +74,7 @@ export class Front {
     war.couriers = next.couriers.map((c) => {
       const o = this.riders.get(c.key) ?? { key: c.key }, p = prev.couriers.find((q) => q.key === c.key), near = p && hypot(c.x - p.x, c.y - p.y) < JUMP;
       this.riders.set(c.key, o);
-      return Object.assign(o, { id: c.id, side: c.side, purse: c.purse, hidden: false, path: sent.find((q) => q.key === c.key)?.path ?? [], x: near ? blend(p.x, c.x, f) : c.x, y: near ? blend(p.y, c.y, f) : c.y }, near && span && { vx: ((c.x - p.x) / span) * 1000, vy: ((c.y - p.y) / span) * 1000 }, o.vx === undefined && !near && { vx: 100, vy: 0 });
+      return Object.assign(o, { id: c.id, side: c.side, purse: c.purse, oath: c.oath, hidden: false, path: sent.find((q) => q.key === c.key)?.path ?? [], x: near ? blend(p.x, c.x, f) : c.x, y: near ? blend(p.y, c.y, f) : c.y }, near && span && { vx: ((c.x - p.x) / span) * 1000, vy: ((c.y - p.y) / span) * 1000 }, o.vx === undefined && !near && { vx: 100, vy: 0 });
     });
     const shots = new Map([...prev.shots.map((q) => [q.key, [q, prev]]), ...next.shots.map((q) => [q.key, [q, next]])]);
     war.shots = [...shots].flatMap(([key, [q, from]]) => { const at = (t - from.n) / 1000 + q.t; if (at < 0 || at >= q.time) return []; const o = this.flying.get(key) ?? { ...q }; this.flying.set(key, o); o.t = at; return [o]; });

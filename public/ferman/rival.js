@@ -1,6 +1,6 @@
 // Bilgisayarın komutanı: ordusunu kurar, savaşta ulak gönderir. Yalnızca kendi gördüğü düşmana göre davranır.
 import { ADA, H, MAPS, SEAL, W, detour } from './land.js';
-import { BUDGET, TROOPS, priceOf } from './war.js';
+import { BUDGET, TROOPS, priceOf, swears } from './war.js';
 const { hypot } = Math;
 
 // Planlar sol tarafa göre yazılır. [asker, x, y, yol, bekleme]
@@ -92,6 +92,9 @@ export class Rival {
 
     const hired = foes.find((f) => f.fee && war.t > f.loyal && !war.couriers.some((c) => c.purse && c.id === f.id));
     if (hired && this.rng() < 0.35 && this.bribe(hired)) { this.next = war.t + 5; return; }
+    // Mühürde sıkışan bölüğüne ölümüne diren der
+    const pressed = mine.find((u) => swears(u.type) && u.mode !== 'rout' && !u.oath && !asked.has(u.id) && !TROOPS[u.type].range && u.live > 3 && (u.shaky > 0 || u.morale < 74) && d(u, SEAL.x, SEAL.y) < SEAL.r + 50 && !war.sworn(side, u.owner));
+    if (pressed && this.rng() < 0.4 && war.swear(side, pressed.id)) { this.next = war.t + 6 + this.rng() * 4; return; }
     // Topçuya ya da okçuya yaklaşan varsa en yakın boştaki bölük önünü keser
     for (const u of mine.filter((x) => TROOPS[x.type].range)) {
       const threat = foes.find((f) => !TROOPS[f.type].range && f.type !== 'builder' && d(f, u.cx, u.cy) < 210), guard = threat && idle.filter((x) => !TROOPS[x.type].range && d(x, u.cx, u.cy) < 420).sort((a, b) => d(a, threat.cx, threat.cy) - d(b, threat.cx, threat.cy))[0];

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ADA, FLAT, GECIT, H, MAPS, SEAL, TENTS, W, ZONE, blocked, detour, inWater, inside } from '../public/ferman/land.js';
-import { BUDGET, HOLD_WIN, LIMIT, ORDERS, TICK, TROOPS, War, dice, priceOf } from '../public/ferman/war.js';
+import { BUDGET, HOLD_WIN, LIMIT, ORDERS, TICK, TROOPS, WAVER, War, dice, priceOf } from '../public/ferman/war.js';
 import { PLANS, Rival, rivalArmy } from '../public/ferman/rival.js';
 
 const until = (war, stop, limit = LIMIT) => { while (!war.over && war.t < limit && !stop()) war.step(TICK); return !war.over && war.t < limit; };
@@ -74,7 +74,8 @@ test('Dağılan bölük kaçar, kovalayan yoksa toparlanır', () => {
   const war = new War({ armies: [[{ type: 'spear', x: 700, y: 450 }, { type: 'shield', x: 300, y: 200 }], [{ type: 'spear', x: 1500, y: 800 }]], land: FLAT }), u = war.units[0];
   u.morale = 5;
   war.step(TICK);
-  assert.equal(u.mode, 'rout');
+  assert.ok(u.mode === 'hold' && u.shaky > 0, 'önce sarsılır');
+  assert.ok(until(war, () => { u.calm = 0; return u.mode === 'rout'; }, WAVER + 0.1));
   assert.ok(until(war, () => u.mode === 'hold', 20));
   assert.ok(u.cx < 700);
 });
@@ -101,4 +102,44 @@ test('Gece uzaktaki bölük görünmez, yaklaşınca görünür', () => {
   const day = new War({ armies: [[{ type: 'spear', x: 300, y: 450 }], [{ type: 'spear', x: 1100, y: 450 }]], land: ADA });
   for (let i = 0; i < 12; i++) day.step(TICK);
   assert.ok(!day.units[1].hidden, 'gündüz her yer görünür');
+});
+
+test('Sarsılan bölük ulak yetişirse ya da düşman çekilirse kaçmaz', () => {
+  const war = new War({ armies: [[{ type: 'spear', x: 180, y: 450 }], [{ type: 'spear', x: 1500, y: 800 }]], land: FLAT }), u = war.units[0];
+  u.morale = 60;
+  war.step(TICK);
+  assert.equal(u.shaky, 0);
+  Object.assign(u, { morale: 20, calm: 0 });
+  war.step(TICK);
+  assert.equal(u.shaky, WAVER);
+  assert.ok(war.order(0, 0, [[600, 450]]));
+  assert.ok(until(war, () => { u.calm = 0; return u.mode === 'march'; }, WAVER));
+  assert.equal(u.shaky, 0);
+  assert.ok(war.events.some((e) => e.type === 'waver') && war.events.some((e) => e.type === 'steady'));
+  Object.assign(u, { morale: 20, calm: 0 });
+  war.step(TICK);
+  assert.equal(u.shaky, WAVER);
+  until(war, () => false, war.t + WAVER + 1);
+  assert.ok(u.mode !== 'rout' && u.shaky === 0, 'kimse vurmayınca kendiliğinden toparlanır');
+});
+
+test('Ölümüne diren: kaçmaz, emir almaz, komutan başına tek bölük; ulak vurulursa hak geri gelir', () => {
+  const side = [['spear', 300, 300], ['horse', 300, 600], ['merc', 200, 200], ['mad', 200, 700], ['elephant', 120, 120]].map(([type, x, y]) => ({ type, x, y, owner: 7 }));
+  const war = new War({ armies: [[...side, { type: 'shield', x: 150, y: 450, owner: 8 }], [{ type: 'spear', x: 1500, y: 800, owner: 9 }]], land: FLAT }), [spear, horse] = war.units;
+  war.left = [Infinity, Infinity];
+  assert.deepEqual([2, 3, 4].map((id) => war.swear(0, id)), [false, false, false], 'paralı asker, deliler ve fil almaz');
+  assert.ok(!war.swear(0, 6), 'düşmanınkine verilmez');
+  assert.ok(war.swear(0, 0));
+  assert.ok(!war.swear(0, 1), 'emir yoldayken ikinci bölüğe verilmez');
+  war.wound(war.couriers[0], 9);
+  war.step(TICK);
+  assert.ok(war.swear(0, 1), 'ulak vurulunca hak geri gelir');
+  assert.ok(war.swear(0, 5), 'öbür komutanın kendi hakkı var');
+  assert.ok(until(war, () => horse.oath, 6));
+  assert.ok(!war.swear(0, 0) && !war.order(0, 1, [[800, 450]]));
+  horse.morale = 1; spear.morale = 1;
+  until(war, () => { horse.calm = spear.calm = 0; return false; }, war.t + WAVER + 0.5);
+  assert.deepEqual([horse.mode, horse.shaky, spear.mode], ['hold', 0, 'rout']);
+  war.rout(horse);
+  assert.equal(horse.mode, 'hold');
 });

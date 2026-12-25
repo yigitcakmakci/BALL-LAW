@@ -857,6 +857,7 @@ export class Room {
       case 'ready': this.match?.setReady(p); break;
       case 'army': this.ferman?.army(p, m.units); break;
       case 'order': this.ferman?.order(p, m.id, m.path); break;
+      case 'stand': this.ferman?.stand(p, m.id); break;
       case 'bid': this.ferman?.bid(p, m.amount); break;
       case 'bribe': this.ferman?.bribe(p, m.id); break;
       case 'mark': this.mark(p, m); break;

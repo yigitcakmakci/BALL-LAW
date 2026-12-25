@@ -231,17 +231,29 @@ export class View {
     c.fillStyle = sale ? '#ffcf4a' : 'rgba(255,240,196,.92)'; c.strokeStyle = '#241c2b'; c.lineWidth = 1.4 * k; c.beginPath(); c.roundRect(x - z / 2, by, z, 15 * k, 7 * k); c.fill(); c.stroke();
     this.text(label, x, by + 8 * k, 13, '#241c2b', { weight: 800 });
   }
-  badge(u, x, y, chosen) { // bölüğün sayısı ve morali
-    const { ctx: c } = this, k = max(0.85, this.px), T = TROOPS[u.type], w = 34 * k, h = 17 * k, top = y - (T.r > 15 ? 52 : 38) - h, hue = SIDES[u.side], routed = u.mode === 'rout';
-    c.fillStyle = routed ? '#f3f6f5' : hue.deep; c.strokeStyle = chosen ? '#ffd84d' : 'rgba(243,246,245,.85)'; c.lineWidth = chosen ? 3.5 * k : 1.5 * k;
+  // Ölümüne direnen bölüğün diktiği altın sancak
+  pennon(x, y, k, now) {
+    const { ctx: c } = this, wave = calm.matches ? 0 : sin(now / 190) * 2.4 * k;
+    c.save(); c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = 3.4 * k; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 38 * k); c.stroke();
+    c.fillStyle = '#ffcf4a'; c.lineWidth = 1.6 * k; c.beginPath(); c.moveTo(x, y - 38 * k); c.quadraticCurveTo(x + 11 * k, y - 38 * k + wave, x + 23 * k, y - 35 * k - wave); c.lineTo(x + 16 * k, y - 29 * k); c.lineTo(x + 23 * k, y - 22 * k - wave); c.quadraticCurveTo(x + 11 * k, y - 19 * k + wave, x, y - 21 * k); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#c9281e'; c.beginPath(); c.arc(x + 8 * k, y - 29.5 * k, 3.6 * k, 0, TAU); c.fill();
+    c.restore();
+  }
+  badge(u, x, y, chosen, now = 0) { // bölüğün sayısı ve morali
+    const { ctx: c } = this, k = max(0.85, this.px), T = TROOPS[u.type], shaky = !!u.shaky, w = (shaky ? 46 : 34) * k, h = 17 * k, top = y - (T.r > 15 ? 52 : 38) - h, hue = SIDES[u.side], routed = u.mode === 'rout';
+    c.save();
+    if (shaky && !calm.matches) { c.translate(x, top + h); c.rotate(sin(now / 32 + u.id) * 0.12); c.translate(-x, -top - h); } // sarsılan bölüğün sancağı titrer
+    if (u.oath) this.pennon(x + w / 2 + 3 * k, top + h + 6 * k, k, now);
+    c.fillStyle = routed ? '#f3f6f5' : shaky ? '#ffb21f' : hue.deep; c.strokeStyle = shaky ? hue.deep : chosen || u.oath ? '#ffd84d' : 'rgba(243,246,245,.85)'; c.lineWidth = chosen || shaky ? 3.5 * k : (u.oath ? 2.5 : 1.5) * k;
     c.beginPath(); c.roundRect(x - w / 2, top, w, h + 6 * k, 4 * k); c.stroke(); c.fill();
-    this.text(routed ? 'kaçıyor' : `${u.live}`, x, top + h * 0.55, routed ? 11 : 15, routed ? hue.deep : '#fff', { weight: 800 });
+    this.text(routed ? 'kaçıyor' : shaky ? 'sarsıldı' : `${u.live}`, x, top + h * 0.55, routed ? 11 : shaky ? 13 : 15, routed ? hue.deep : shaky ? INK : '#fff', { weight: 800 });
     c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(x - w / 2 + 4 * k, top + h, w - 8 * k, 3 * k);
-    c.fillStyle = u.morale > 60 ? '#7fe08f' : u.morale > 38 ? '#ffd84d' : '#ff8a6b'; c.fillRect(x - w / 2 + 4 * k, top + h, (w - 8 * k) * max(0, min(1, u.morale / 100)), 3 * k);
+    c.fillStyle = u.oath ? '#ffd84d' : shaky ? '#a9231a' : u.morale > 80 ? '#7fe08f' : u.morale > 67 ? '#ffd84d' : '#ff8a6b'; c.fillRect(x - w / 2 + 4 * k, top + h, (w - 8 * k) * (u.oath ? 1 : max(0, min(1, u.morale / 100))), 3 * k);
+    c.restore();
     if (u.mark) { c.fillStyle = u.mark; c.strokeStyle = '#fff'; c.lineWidth = 1.5 * k; c.beginPath(); c.arc(x - w / 2, top + 1, 5 * k, 0, TAU); c.fill(); c.stroke(); } // bölüğün komutanı
     if (u.rank) this.text('★'.repeat(u.rank), x, top - 5 * k, 14, '#ffd84d', { weight: 800, halo: 'rgba(28,20,34,.9)' });
-    if (u.drum) this.text('♪', x + w / 2 + 7 * k, top + h * 0.5, 17, '#ffd84d', { weight: 800, halo: 'rgba(28,20,34,.9)' }); // mehteri duyuyor
-    if (chosen) this.text(T.name, x, top - (u.fee ? 28 : u.rank ? 20 : 11) * k, 16, INK, { weight: 800, halo: 'rgba(235,241,222,.92)' });
+    if (u.drum) this.text('♪', x + (u.oath ? -1 : 1) * (w / 2 + 7 * k), top + h * 0.5, 17, '#ffd84d', { weight: 800, halo: 'rgba(28,20,34,.9)' }); // mehteri duyuyor
+    if (chosen) this.text(T.name, x, top - (u.fee || u.oath ? 28 : u.rank ? 20 : 11) * k, 16, INK, { weight: 800, halo: 'rgba(235,241,222,.92)' });
   }
 
   // Çadırının yanında savaşı izleyen komutanlar: oyuncuların kendi topları
@@ -334,7 +346,7 @@ export class View {
     if (!planning && tagged) { // iç içe giren bölüklerin sayıları yana kayar
       const k = max(0.85, this.px), tags = war.units.filter(shown).map((u) => ({ u, x: u.cx, y: u.cy }));
       for (let n = 0; n < 3; n++) for (const a of tags) for (const b of tags) { const over = 38 * k - abs(a.x - b.x); if (a.u.id < b.u.id && over > 0 && abs(a.y - b.y) < 24 * k) { const s = (a.x - b.x || a.u.id - b.u.id) < 0 ? -1 : 1; a.x += (s * over) / 2; b.x -= (s * over) / 2; } }
-      for (const q of tags) this.badge(q.u, q.x, q.y, chosen === q.u.id);
+      for (const q of tags) this.badge(q.u, q.x, q.y, chosen === q.u.id, now);
       for (const q of tags) if (q.u.fee && q.u.mode !== 'rout') this.price(q.u, q.x, q.y, !!offers?.(q.u));
     }
     if (planning) for (const u of war.units) { if (u.mark) { c.fillStyle = u.mark; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(u.x, u.y - 40, 8 * max(0.9, this.px * 0.8), 0, TAU); c.fill(); c.stroke(); } if (u.rank) this.text('★'.repeat(u.rank), u.x, u.y + 40, 16, '#ffd84d', { weight: 800, halo: 'rgba(28,20,34,.9)' }); }
@@ -389,6 +401,7 @@ export class View {
     if (r.purse) { // para kesesi
       c.save(); c.translate(x, y - 32); c.fillStyle = '#ffcf4a'; c.strokeStyle = INK; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-3, -5); c.quadraticCurveTo(-13, 7, 0, 8); c.quadraticCurveTo(13, 7, 3, -5); c.lineTo(6, -10); c.lineTo(-6, -10); c.closePath(); c.fill(); c.stroke(); c.restore(); this.text('₺', x, y - 30, 11, INK, { weight: 800 }); return;
     }
+    if (r.oath) return this.pennon(x, y - 14, 0.95, now); // ölümüne diren emri sancakla gider
     c.save(); c.translate(x, y - 31); c.fillStyle = '#fff7dc'; c.strokeStyle = INK; c.lineWidth = 1.4; c.beginPath(); c.roundRect(-9, -6, 18, 12, 2); c.fill(); c.stroke(); c.fillStyle = hue.body; c.beginPath(); c.arc(4, 2, 3, 0, TAU); c.fill(); c.restore();
   }
 

@@ -54,6 +54,13 @@ export class Field extends War {
     this.spend(owner);
     return true;
   }
+  // Ölümüne diren emri; o da ulakla gider
+  vow(owner, id) {
+    const u = this.units[id];
+    if (!u || u.owner !== owner || !(this.rights.get(owner) > 0) || u.side !== u.home || !super.swear(u.home, id)) return false;
+    this.spend(owner);
+    return true;
+  }
   spend(owner) {
     this.rights.set(owner, this.rights.get(owner) - 1);
     if (!this.due.has(owner) && this.refill.has(owner)) this.due.set(owner, this.t + this.refill.get(owner));
@@ -73,6 +80,7 @@ export class Field extends War {
     return true;
   }
   order(side, id, path) { return this.command(this.units[id]?.owner, id, path); }
+  swear(side, id) { return this.vow(this.units[id]?.owner, id); }
 
   // --- yasalar ---------------------------------------------------------------------
 
@@ -181,10 +189,10 @@ export class Field extends War {
       war: true, still, open, tour, n: Math.round(this.clock * TICK * 1000), holder: this.holder < 0 ? -1 : S(this.holder), hold: back ? [this.hold[1], this.hold[0]] : [...this.hold],
       units: this.units.filter((u) => u.home === team || seen(u)).map((u) => ({
         id: u.id, owner: u.owner ?? 0, type: u.type, side: S(u.side), home: S(u.home), rank: u.rank, mode: u.live ? u.mode : 'gone', fight: u.fight, hidden: u.hidden, hot: u.calm < 1.5, busy: u.busy > 0,
-        haste: u.haste > 0, ice: u.ice > 0, rage: u.rage > 0, veil: u.veil > 0, drum: u.drum > 0, fee: u.fee, live: u.live, n: u.n, morale: u.morale, wait: u.mode === 'wait' ? u.wait : 0, left: u.path.length,
+        haste: u.haste > 0, ice: u.ice > 0, rage: u.rage > 0, veil: u.veil > 0, drum: u.drum > 0, shaky: u.shaky > 0, oath: u.oath, fee: u.fee, live: u.live, n: u.n, morale: u.morale, wait: u.mode === 'wait' ? u.wait : 0, left: u.path.length,
         men: seen(u) ? u.men.flatMap((m, i) => (m.hp > 0 ? [{ i, x: X(m.x), y: Y(m.y), a: A(m.a), swing: m.swing < SEND * TICK, hurt: m.hurt < SEND * TICK }] : [])) : [],
       })),
-      couriers: this.couriers.filter((c) => open || c.side === team || !c.hidden).map((c) => ({ key: c.key % 256, id: c.id, side: S(c.side), purse: c.purse > 0, x: X(c.x), y: Y(c.y) })),
+      couriers: this.couriers.filter((c) => open || c.side === team || !c.hidden).map((c) => ({ key: c.key % 256, id: c.id, side: S(c.side), purse: c.purse > 0, oath: c.oath, x: X(c.x), y: Y(c.y) })),
       shots: this.shots.slice(-250).map((s) => ({ key: (s.key ??= this.shotKey = ((this.shotKey ?? 0) + 1) % 65536), side: S(s.side), blast: s.blast > 0, x0: X(s.x0), y0: Y(s.y0), x: X(s.x), y: Y(s.y), t: s.t, time: s.time })),
       walls: this.walls.map((w) => ({ side: S(w.side), x: X(w.x), y: Y(w.y), a: A(w.a) })),
       bridges: this.bridges.slice(this.land.bridges.length).map((b) => ({ x: X(b.x), y: Y(b.y), a: A(b.a), len: b.len })),
@@ -203,7 +211,7 @@ export class Field extends War {
       else if (e.type === 'rider') { if (own) out.push(['rider', e.by]); }
       else if (e.type === 'noone') { if (own) out.push(['noone', e.id, e.by, e.purse]); }
       else if (e.type === 'sold') out.push(['sold', e.id, S(e.side), e.purse, e.by ?? null]);
-      else if (['sent', 'delivered', 'rally', 'wall'].includes(e.type)) { if (own) out.push([e.type, e.id, ...(e.type === 'sent' ? [e.by] : [])]); }
+      else if (['sent', 'delivered', 'rally', 'wall', 'waver', 'steady'].includes(e.type)) { if (own) out.push([e.type, e.id, ...(e.type === 'sent' ? [e.by] : e.oath ? [1] : [])]); }
       else if (e.type === 'rout') out.push(['rout', e.id, S(e.side), u.type, at()]);
       else if (e.type === 'bridge') { if (own || seen(u)) out.push(['bridge', S(e.side)]); }
       else if (e.type === 'seal') out.push(['seal', S(e.side)]);

@@ -10,6 +10,9 @@ export const BUDGET = 1000;
 export const BUILD_TIME = 4;
 export const RAISE = 40; // paralı askeri almak için son verilen paranın bu kadar üstü gerekir
 export const LOYAL = 8; // yeni parasını alan paralı asker bu kadar saniye satılmaz
+export const WAVER = 3; // cesareti kırılan bölük kaçmadan önce bu kadar saniye sarsılır
+const RELIEF = 1.5; // sarsılırken bu kadar saniye kimse vurmazsa kendiliğinden toparlanır
+const EDGE = 56, EDGE_FEW = 30, STEADY = 66, FLOOR = 59; // cesaretin kırıldığı yer (az kişilik bölükte daha düşük) ve toparlananın cesareti
 const SOFT = 0.6; // bütün vuruşların çarpanı: çatışma, ulağın yetişebileceği kadar sürsün
 
 // n: asker sayısı, hit/every: vuruş gücü ve arası, reach: vuruş uzaklığı, cols: ön sıradaki asker, foe: kime kaç kat vurur, arrow: oktan kaç kat etkilenir
@@ -30,6 +33,8 @@ export const TROOPS = {
   mad: { name: 'Deliler', price: 260, floor: 130, n: 9, hp: 16, speed: 64, hit: 3, every: 0.85, reach: 22, cols: 3, r: 9.5, sees: 480, foe: {}, rare: true, good: 'Asla kaçmaz, gördüğü düşmana koşar', bad: 'Emir dinlemez' },
 };
 export const SHOP = Object.keys(TROOPS).filter((k) => !TROOPS[k].rare), RARE = Object.keys(TROOPS).filter((k) => TROOPS[k].rare);
+// Ölümüne direnme emri verilebilenler: dükkândan alınan, parayla taraf değiştirmeyen askerler
+export const swears = (type) => !TROOPS[type].rare && !TROOPS[type].hired;
 export const priceOf = (army) => army.reduce((a, u) => a + TROOPS[u.type].price, 0);
 
 export function dice(seed) { // tohumlu zar
@@ -51,7 +56,7 @@ export class War {
   // owner: bölüğü yöneten oyuncu, rank: önceki savaşlardan kalan yıldızı
   enlist(side, { type, x, y, path = [], wait = 0, owner = null, rank = 0 }) {
     const T = TROOPS[type], a = side ? PI : 0;
-    const u = { id: this.units.length, side, home: side, owner, rank, haste: 0, ice: 0, rage: 0, veil: 0, drum: 0, fee: T.hired ? T.price : 0, loyal: 0, first: owner, type, x, y, a, path: path.map((p) => [...p]), wait, post: { x, y }, mode: path.length ? 'wait' : 'hold', morale: 100, n: T.n, free: 0, busy: 0, kit: 2, calm: 9, lit: 0, hidden: false, fight: false, men: [], cx: x, cy: y, live: T.n };
+    const u = { id: this.units.length, side, home: side, owner, rank, haste: 0, ice: 0, rage: 0, veil: 0, drum: 0, shaky: 0, oath: false, fee: T.hired ? T.price : 0, loyal: 0, first: owner, type, x, y, a, path: path.map((p) => [...p]), wait, post: { x, y }, mode: path.length ? 'wait' : 'hold', morale: 100, n: T.n, free: 0, busy: 0, kit: 2, calm: 9, lit: 0, hidden: false, fight: false, men: [], cx: x, cy: y, live: T.n };
     for (let i = 0; i < T.n; i++) this.recruit(u, ...this.slot(u, i, T.n));
     this.units.push(u);
     return u;
@@ -79,9 +84,16 @@ export class War {
   // Emir ulakla gider; bölük ancak ulak yanına varınca duyar
   order(side, id, path) {
     const u = this.units[id];
-    if (this.over || !this.left[side] || !u || u.side !== side || !u.live || u.mode === 'gone' || !path.length || TROOPS[u.type].mad) return false;
+    if (this.over || !this.left[side] || !u || u.side !== side || !u.live || u.mode === 'gone' || !path.length || TROOPS[u.type].mad || u.oath) return false;
     return this.saddle({ side, id, path, by: u.owner });
   }
+  // Ölümüne diren: bölük son emrini uygular, son askerine kadar kaçmaz, bir daha emir almaz. Komutan başına bir savaşta tek bölük
+  swear(side, id) {
+    const u = this.units[id];
+    if (this.over || !this.left[side] || !u || u.side !== side || !u.live || u.mode === 'gone' || !swears(u.type) || this.sworn(side, u.owner)) return false;
+    return this.saddle({ side, id, path: [], by: u.owner, oath: true });
+  }
+  sworn(side, by) { return this.units.some((u) => u.oath && u.home === side && u.owner === by) || this.couriers.some((c) => c.oath && !c.done && c.side === side && c.by === by); }
   // Düşmanın paralı askerine kese yollar. Ulak vurulmadan varırsa bölük taraf değiştirir
   bribe(side, id, purse, by = null) {
     const u = this.units[id];
@@ -91,13 +103,13 @@ export class War {
   saddle(c) {
     this.left[c.side]--;
     this.tally[c.side].sent++;
-    this.couriers.push({ key: (this.riders = (this.riders ?? 0) + 1), purse: 0, x: TENTS[c.side].x, y: TENTS[c.side].y, vx: 0, vy: 0, hp: 1, ...c });
+    this.couriers.push({ key: (this.riders = (this.riders ?? 0) + 1), purse: 0, oath: false, x: TENTS[c.side].x, y: TENTS[c.side].y, vx: 0, vy: 0, hp: 1, ...c });
     this.say('sent', { side: c.side, id: c.id, by: c.by });
     return true;
   }
   sell(u, c) {
     const from = u.owner;
-    Object.assign(u, { side: c.side, home: c.side, owner: c.by, fee: c.purse, loyal: this.t + LOYAL, mode: 'hold', path: [], wait: 0, fight: false, aim: null, x: u.cx, y: u.cy, post: { x: u.cx, y: u.cy }, a: c.side ? PI : 0, morale: max(u.morale, 70) });
+    Object.assign(u, { side: c.side, home: c.side, owner: c.by, fee: c.purse, loyal: this.t + LOYAL, mode: 'hold', path: [], wait: 0, fight: false, aim: null, x: u.cx, y: u.cy, post: { x: u.cx, y: u.cy }, a: c.side ? PI : 0, shaky: 0, morale: max(u.morale, 70) });
     for (const m of u.men) { m.side = c.side; m.goal = null; }
     this.say('sold', { side: c.side, id: u.id, from, by: c.by, purse: c.purse });
   }
@@ -169,18 +181,22 @@ export class War {
     if (T.aura && u.mode !== 'rout') for (const e of this.units) if (e.side === u.side && e !== u && hypot(e.cx - u.cx, e.cy - u.cy) < T.aura) e.drum = 0.4;
     if (u.drum > 0) u.morale += (u.mode === 'rout' ? 16 : 7) * dt;
     if (u.ice > 0) { u.fight = false; u.aim = null; return; }
-    const top = 40 + 60 * (u.live / u.n);
+    const top = FLOOR + (100 - FLOOR) * (u.live / u.n); // azalan bölüğün cesareti tam dolmaz
 
     if (u.mode === 'rout') {
       const chased = this.nearest(u.cx, u.cy, u.side, 170, (m) => m.u.mode !== 'rout');
       if (!chased && u.calm > 3) u.morale = min(top, u.morale + 7 * dt);
       if (u.side ? u.cx > W - 14 : u.cx < 14) { u.mode = 'gone'; this.say('fled', { side: u.side, id: u.id }); return; }
-      if (u.morale > 46) { Object.assign(u, { mode: 'hold', x: u.cx, y: u.cy, post: { x: u.cx, y: u.cy }, path: [], a: u.side ? PI : 0 }); this.tally[u.side].rallied++; this.say('rally', { side: u.side, id: u.id }); }
+      if (u.morale > EDGE + 3) { Object.assign(u, { mode: 'hold', x: u.cx, y: u.cy, post: { x: u.cx, y: u.cy }, path: [], a: u.side ? PI : 0 }); this.tally[u.side].rallied++; this.say('rally', { side: u.side, id: u.id }); }
       return;
     }
     if (u.calm > 4) u.morale = min(top, u.morale + 2.5 * dt); else u.morale = min(top, u.morale);
     if (T.mad) u.morale = 100;
-    if (u.morale < 26) return this.rout(u);
+    if (!u.oath) { // kaçmadan önce sarsılır; o arada cesareti yerine gelirse kalır
+      const edge = u.n < 5 ? EDGE_FEW : EDGE;
+      if (u.shaky > 0) { if (u.morale > edge + 10 || u.calm > RELIEF) this.steady(u); else if ((u.shaky -= dt) <= 0) return this.rout(u); }
+      else if (u.morale < edge) { u.shaky = WAVER; this.say('waver', { side: u.side, id: u.id }); }
+    }
     if (u.mode === 'wait' && (u.wait -= dt) <= 0) u.mode = 'march';
 
     const foe = this.nearest(u.cx, u.cy, u.side, T.sees ?? (T.range ? T.range * 1.35 : 230), (m) => !blocked(this.land, u.cx, u.cy, m.x, m.y)), ranged = !!T.range, spy = u.type === 'spy';
@@ -283,12 +299,14 @@ export class War {
     return true;
   }
 
+  steady(u) { u.shaky = 0; u.morale = max(u.morale, STEADY); this.say('steady', { side: u.side, id: u.id }); }
+
   rout(u) {
-    if (TROOPS[u.type].mad) return;
-    u.mode = 'rout'; u.fight = false; u.path = []; u.calm = 0; u.morale = 10;
+    if (TROOPS[u.type].mad || u.oath) return;
+    u.mode = 'rout'; u.shaky = 0; u.fight = false; u.path = []; u.calm = 0; u.morale = 10;
     this.tally[u.side].routs++;
     this.say('rout', { side: u.side, id: u.id });
-    for (const e of this.units) if (e !== u && e.live && e.mode !== 'gone' && hypot(e.cx - u.cx, e.cy - u.cy) < 220) e.morale += e.side === u.side ? -14 : 8;
+    for (const e of this.units) if (e !== u && e.live && e.mode !== 'gone' && hypot(e.cx - u.cx, e.cy - u.cy) < 220) e.morale += e.side === u.side ? -5 : 8;
   }
 
   // Askerler birbirinin içine girmesin
@@ -435,7 +453,14 @@ export class War {
     c.done = true;
     this.tally[c.side].delivered++;
     if (c.purse) return this.sell(u, c);
-    if (u.mode === 'rout') u.morale = max(u.morale, 47); // emir gelince toparlanır
+    const fled = u.mode === 'rout';
+    if (fled) u.morale = max(u.morale, STEADY); // emir gelince toparlanır
+    if (u.shaky > 0) this.steady(u);
+    if (c.oath) {
+      u.oath = true;
+      if (fled) Object.assign(u, { mode: 'hold', path: [], x: u.cx, y: u.cy, post: { x: u.cx, y: u.cy } });
+      return this.say('delivered', { side: c.side, id: c.id, oath: true });
+    }
     Object.assign(u, { path: c.path.map((p) => [...p]), mode: 'march', wait: 0, free: 1.8, fight: false, busy: 0, x: u.cx, y: u.cy });
     this.say('delivered', { side: c.side, id: c.id });
   }

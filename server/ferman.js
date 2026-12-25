@@ -1,7 +1,7 @@
 // FERMAN maçının akışı: bütçe, ihale, plan, savaş, gaziler. Yasa yazma, rüşvet, gizli madde ve mahkeme öbür
 // modlarla ortaktır ve server/room.js içindedir. Planlar hep "ordum solda" diye konuşulur, sağdakininki savaşa çevrilir.
 import { H, MAPS, W, ZONE } from '../public/ferman/land.js';
-import { RAISE, RARE, TROOPS, priceOf } from '../public/ferman/war.js';
+import { RAISE, RARE, TROOPS, priceOf, swears } from '../public/ferman/war.js';
 import { parade, rivalArmy } from '../public/ferman/rival.js';
 import { CARRY, MAX_MERCS, MAX_PATH, MAX_UNITS, MAX_VETS, POINT, PRIZE, RIDER_EVERY, SPOILS, WIN_WARS, costOf, costs, potFor, recall, ridersFor, shareOf } from '../public/ferman/rules.js';
 import { encodeWar } from '../public/ferman/frames.js';
@@ -212,7 +212,19 @@ export class FermanMatch {
     if (!clean.length || clean.some((k) => k[0] === null || k[1] === null)) return;
     if (!(field.rights.get(p.id) > 0)) return room.tell(p, 'Ulağın yok, yenisi yolda.');
     if (TROOPS[field.units[id]?.type]?.mad) return room.tell(p, 'Deliler emir dinlemez.');
+    if (field.units[id]?.oath && field.units[id].owner === p.id) return room.tell(p, 'Bu bölük ölümüne direniyor, yeni emir almaz.');
     if (!field.command(p.id, id, p.team === 1 ? clean.map(([x, y]) => [W - x, H - y]) : clean)) return room.tell(p, 'Bu bölüğe şu an emir gönderemezsin.');
+    room.sync();
+  }
+
+  // Ölümüne diren emri
+  stand(p, id) {
+    const { room } = this, field = room.arena, u = Number.isInteger(id) ? field?.units?.[id] : null;
+    if (room.phase !== 'playing' || u?.owner !== p.id) return;
+    if (!swears(u.type)) return room.tell(p, 'Bu bölük ölümüne direnmez.');
+    if (field.sworn(p.team, p.id)) return room.tell(p, 'Bu emir savaşta tek bölüğe verilir.');
+    if (!(field.rights.get(p.id) > 0)) return room.tell(p, 'Ulağın yok, yenisi yolda.');
+    if (!field.vow(p.id, id)) return room.tell(p, 'Bu bölüğe şu an emir gönderemezsin.');
     room.sync();
   }
 
@@ -287,8 +299,8 @@ export class FermanMatch {
       if (p.team === winner) p.wins++;
       const worth = (u, k) => TROOPS[u.type].price * k;
       loss.set(p.id, 1 - mine.reduce((a, u) => a + worth(u, Math.min(1, left(u) / TROOPS[u.type].n)), 0) / mine.reduce((a, u) => a + worth(u, 1), 0));
-      // En az yarısı ayakta kalan bölük gazi olur, sonraki savaşa bir yıldız fazlasıyla gelir
-      p.vets = mine.filter((u) => !TROOPS[u.type].rare && !TROOPS[u.type].hired && left(u) * 2 >= TROOPS[u.type].n).sort((a, b) => b.rank - a.rank || worth(b, 1) - worth(a, 1)).slice(0, MAX_VETS)
+      // En az yarısı ayakta kalan bölük gazi olur, sonraki savaşa bir yıldız fazlasıyla gelir. Ölümüne direnen olmaz
+      p.vets = mine.filter((u) => !TROOPS[u.type].rare && !TROOPS[u.type].hired && !u.oath && left(u) * 2 >= TROOPS[u.type].n).sort((a, b) => b.rank - a.rank || worth(b, 1) - worth(a, 1)).slice(0, MAX_VETS)
         .map((u, i) => ({ id: i, type: u.type, x: u.plan.x, y: u.plan.y, path: u.plan.path, wait: u.plan.wait, rank: Math.min(3, u.rank + 1), map: this.map }));
       if (p.vets.length) room.note(p.id, 'vets', p.vets.length);
     }
@@ -320,7 +332,7 @@ export class FermanMatch {
     return {
       map: this.map, wins: this.wins, money: viewer.money, spoils: this.spoils(team), point: POINT, total: this.total, final: this.lastRound(),
       vets: viewer.vets ?? [], in: this.shares.has(viewer.id), riders: field?.rights.get(viewer.id) ?? this.riders.get(viewer.id) ?? 0,
-      stock: this.riders.get(viewer.id) ?? 0, refill: this.refill.get(viewer.id) ?? 0, due: field?.due.get(viewer.id) ?? null, // yeni ulağın geleceği savaş saniyesi
+      stock: this.riders.get(viewer.id) ?? 0, refill: this.refill.get(viewer.id) ?? 0, due: field?.due.get(viewer.id) ?? null, vow: !!field?.sworn(team, viewer.id), // yeni ulağın geleceği savaş saniyesi
       next: this.mapAt(room.round + 1), // tarayıcı zeminini önceden hazırlasın
       tender: room.phase === 'tender' ? { type: this.tender.type, floor: this.tender.floor, bids: this.bidsOf(team), result: this.tender.result, max: this.limit(viewer) } : null,
       plans: plan ? room.players.filter((p) => p.team === team && this.plans.has(p.id)).map((p) => ({ id: p.id, units: this.plans.get(p.id) })) : null,

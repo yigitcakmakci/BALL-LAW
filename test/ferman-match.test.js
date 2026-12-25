@@ -425,3 +425,38 @@ test('takım işareti planda ve savaşta takıma gider, karşı komutan görmez,
   assert.ok(foes.every((s) => s.marks.length === 0));
   g.room.close();
 });
+
+test('ölümüne diren emri ulakla gider, takım görür, o bölük gazi olmaz', () => {
+  const g = makeRoom(['Ayşe', 'Barış']), [a, b] = g.people;
+  begin(g);
+  a.say({ t: 'army', units: [unit('spear', 160, 450), unit('shield', 200, 300)] });
+  b.say({ t: 'army', units: [unit('spear', 160, 450)] });
+  a.say({ t: 'ready' }); b.say({ t: 'ready' });
+  assert.equal(g.room.phase, 'countdown');
+  const f = g.room.arena, [spear, shield] = f.units.filter((u) => u.owner === a.p.id), foe = f.units.find((u) => u.owner === b.p.id);
+  a.say({ t: 'stand', id: spear.id });
+  assert.equal(f.couriers.length, 0, 'geri sayımda emir yok');
+  g.room.phase = 'playing';
+  b.say({ t: 'stand', id: spear.id });
+  a.say({ t: 'stand', id: foe.id });
+  a.say({ t: 'stand', id: 'x' });
+  assert.equal(f.couriers.length, 0, 'yalnızca kendi bölüğüne');
+  const had = a.view.ferman.riders;
+  a.say({ t: 'stand', id: spear.id });
+  assert.deepEqual([f.couriers.length, a.view.ferman.riders, a.view.ferman.vow, b.view.ferman.vow], [1, had - 1, true, false]);
+  a.say({ t: 'stand', id: shield.id });
+  assert.match(a.toasts.at(-1), /tek bölüğe/);
+  for (let i = 0; i < 240 && !spear.oath; i++) f.step();
+  assert.ok(spear.oath);
+  const shown = decodeWar(new DataView(encodeWar(f.view(a.p.team, { tour: 1 })).buffer)).s.units.find((u) => u.id === spear.id);
+  assert.deepEqual([shown.oath, shown.shaky], [true, false]);
+  a.say({ t: 'order', id: spear.id, path: [[800, 450]] });
+  assert.match(a.toasts.at(-1), /ölümüne direniyor/);
+  f.do_panic(spear); f.do_panic(shield);
+  assert.deepEqual([spear.mode, shield.mode], ['hold', 'rout'], 'korkutan yasa da kaçıramaz');
+  Object.assign(shield, { mode: 'hold', morale: 100 });
+  f.over = { winner: a.p.team, why: 'seal' };
+  g.room.endRound();
+  assert.deepEqual(a.p.vets.map((v) => v.type), ['shield']);
+  g.room.close();
+});

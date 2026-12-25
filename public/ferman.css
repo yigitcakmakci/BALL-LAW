@@ -132,6 +132,11 @@
 .squad em { font-style: normal; color: var(--eksi); }
 .squad span { font-size: 16px; font-weight: 600; color: var(--ek); font-variant-numeric: tabular-nums; }
 #war .squad[data-state=rout] { background: #a9231a; color: #fff; } .squad[data-state=rout] :is(span, em) { color: #fff; }
+#war .squad[data-state=shaky] { background: #ffb21f; color: #20160c; animation: sarsil .16s infinite alternate; } .squad[data-state=shaky] :is(span, em) { color: #20160c; }
+#war .squad[data-state=oath] { box-shadow: inset 0 0 0 3px #ffcf4a; }
+@keyframes sarsil { from { transform: rotate(-.9deg); } to { transform: rotate(.9deg); } }
+@media (prefers-reduced-motion: reduce) { #war .squad[data-state=shaky] { animation: none; } }
+#squad kbd { margin-left: 6px; min-width: 24px; padding: 3px 6px; color: #20160c; background: #fff7dc; border-color: #20160c; }
 #war .squad[data-state=gone] { opacity: .4; }
 #war .squad[aria-pressed=true] { outline: 3px solid var(--sec); }
 
@@ -211,6 +216,7 @@
   #war-bar.fight { grid-template-columns: minmax(0, 1fr) auto; }
   #war-bar.fight #lanes { grid-row: 2; grid-column: 1 / -1; } #war-bar.fight #war-side { grid-column: 2; }
 }
+@media (min-width: 1181px) { #war-bar.fight { grid-template-columns: minmax(max-content, 1fr) minmax(0, 660px) minmax(max-content, 1fr); } } /* ulaklar ve Ayarlar yan yana kalsın */
 @media (max-width: 900px) {
   #war-head h1 { font-size: 21px; } #war-bar .pano { gap: 7px; padding: 4px 7px; min-height: 46px; } #war button { padding: 4px 10px; font-size: 17px; } #war button.go { font-size: 18px; padding: 4px 10px; min-width: 138px; }
   #prompt { font-size: 17px; } #purse strong { font-size: 23px; min-width: 62px; } #lanes .lane span { font-size: 16px; padding: 0 6px; }
