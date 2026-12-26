@@ -4,10 +4,11 @@ import { JUNCTION, GATE } from './race.js';
 import { TONE } from './city.js';
 import { C, cell } from './atlas.js';
 import { hexed } from './models.js';
+import { RAINBOW } from './moments.js';
 const { sin, cos, min, max, abs, floor, hypot, PI, atan2, round } = Math, TAU = PI * 2;
 export const GROUND_AT = [2, 4, 3, 3, 4], CITY_AT = [3, 3, 2, 3, 4, 3], SPRITE_AT = [3, 2, 2, 4, 2], SIGN_AT = [3, 2, 4], MODEL_AT = [3, 3, 4, 2];
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), scale = (a, k) => a.map((v) => v * k), NONE = [0, 0, 0];
-export const RAINBOW = ['#ff3d9a', '#ffd23c', '#2de2e6', '#7be36b', '#b06bff', '#ff6a3d'].map(hexed);
+
 
 // Göze dönük ya da yere yatık resim. o: { w, h (yarı boylar), up (yukarı kayma), mode, turn }
 export function sprite(d, x, y, z, uv, color, w, h = w, mode = 0, turn = 0, up = 0) {

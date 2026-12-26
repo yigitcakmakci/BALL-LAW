@@ -15,4 +15,4 @@ createServer(async (req, res) => {
     if (!body) throw new Error('yol dışarı çıkıyor');
     res.writeHead(200, { 'content-type': TYPES[extname(file.at(-1))] ?? 'application/octet-stream', 'cache-control': 'no-cache' }).end(body);
   } catch { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Bulunamadı'); }
-}).listen(3140, '127.0.0.1');
+}).listen(Number(process.env.PORT) || 3140, '127.0.0.1');

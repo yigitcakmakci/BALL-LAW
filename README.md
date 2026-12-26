@@ -197,7 +197,7 @@ FERMAN fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükten sürükl
 - `server/evening.js` ve `public/evening.js`: oyun gecesinin puanları ve ekranları
 - `public/sound.js`: efektler; `public/cues.js`: menü, uyarı ve geçiş seslerinin tarifi; `public/buttons.js`: hangi düğmenin üstüne gelince ve basınca ne ses vereceği
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik ayarı
-- `ornekler/son-durak.html`: gece dolmuş yarışının oynanabilir örneği, yedi bot şoförle (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/son-durak.html). Kodu `public/durak/` içindedir, henüz oyuna bağlı değildir. Görüntüsü WebGL2 ister
+- `ornekler/son-durak.html`: gece dolmuş yarışının oynanabilir örneği, yedi bot şoförle (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/son-durak.html). Kodu `public/durak/` içindedir, henüz oyuna bağlı değildir. İki görüntüsü vardır, V tuşuyla değişir: 2D (`flat.js`, oyunun öbür modları gibi çizilir) ve 3D (`view.js`, WebGL2 ister)
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/muzik.html adresinde açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 - `ornekler/sesler.html`: efekt sesleri; tek tek ya da oyundaki sırasıyla dinlenir, aynı adresten açılır
 - `ornekler/han-muzik.html`: lobideki han için altı parça, iki ayrı ekip; tek tek dinlemek için
