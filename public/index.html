@@ -23,7 +23,7 @@
     <header id="bar">
       <span id="round"></span>
       <div id="audio" role="group" aria-label="Ses">
-        <button id="music" type="button" popovertarget="tune" title="Müzik ayarı">Müzik</button>
+        <button id="music" type="button" popovertarget="tune" title="Ses ayarı ve maçı bozma (Esc)">Ayarlar</button>
         <button id="mute" type="button" aria-pressed="true">Efekt</button>
       </div>
     </header>
@@ -64,6 +64,7 @@
     <span id="tune-on">Müzik</span><button id="music-on" class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="tune-on"></button>
     <label for="music-level">Müzik düzeyi</label><input id="music-level" type="range" min="0" max="100">
     <span>Müzik seti</span><div id="music-set" class="seg" role="group" aria-label="Müzik seti"><button type="button" value="mahalle">Mahalle</button><button type="button" value="voltaj">Voltaj</button></div>
+    <section id="halt" aria-label="Maçı bozma" hidden><p id="halt-why" aria-live="polite"></p><button id="halt-go" type="button" aria-describedby="halt-why">Maçı boz</button></section>
   </div>
   <div id="paint" popover role="group" aria-label="Rengini seç"></div>
   <div id="guide" popover role="dialog" aria-label="Kurallar"></div>

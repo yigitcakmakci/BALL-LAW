@@ -12,7 +12,7 @@ const between = (v, lo, hi) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v
 
 export class FermanMatch {
   constructor(room) {
-    Object.assign(this, { room, wins: [0, 0], ready: new Set(), plans: new Map(), shares: new Map(), riders: new Map(), refill: new Map(), felled: new Map(), tales: [], synced: 0, tender: null });
+    Object.assign(this, { room, wins: [0, 0], ready: new Set(), plans: new Map(), shares: new Map(), riders: new Map(), refill: new Map(), felled: new Map(), white: new Set(), tales: [], synced: 0, tender: null });
     const mix = (list) => { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(room.rng() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; };
     this.maps = mix(Object.keys(MAPS)); // sırayla oynanıyorsa haritaların sırası
     this.lots = mix([...RARE]); // ihaleye çıkacak birlikler, sırayla
@@ -203,6 +203,7 @@ export class FermanMatch {
       players: room.players.filter((p) => this.plans.has(p.id)).map((p) => ({ id: p.id, team: p.team, bot: p.bot })),
     });
     [...armies[0], ...armies[1]].forEach((q, i) => { room.arena.units[i].plan = q.plan; });
+    this.white.clear();
     room.setPhase('countdown', room.timing.countdown, () => room.play());
     room.sync();
     this.send(true);
@@ -218,6 +219,23 @@ export class FermanMatch {
     if (field.units[id]?.oath && field.units[id].owner === p.id) return room.tell(p, 'Bu bölük ölümüne direniyor, yeni emir almaz.');
     if (!field.command(p.id, id, p.team === 1 ? clean.map(([x, y]) => [W - x, H - y]) : clean)) return room.tell(p, 'Bu bölüğe şu an emir gönderemezsin.');
     room.sync();
+  }
+
+  // Pes etmek: takımın savaştaki bağlı komutanlarının yarısından çoğu isterse savaş düşmanın olur. İstekten düşmanın haberi olmaz
+  concede(p) {
+    const { room } = this;
+    if (room.phase !== 'playing' || room.arena.over || !this.plans.has(p.id)) return;
+    if (!this.white.delete(p.id)) {
+      this.white.add(p.id);
+      this.checkYield();
+      if (!room.arena.over) for (const q of this.chiefs(p.team)) if (q !== p) room.tell(q, `${p.name} pes etmek istiyor.`);
+    }
+    room.sync();
+  }
+  chiefs(team) { return this.active(team).filter((q) => !q.bot && this.plans.has(q.id)); }
+  checkYield() {
+    if (this.room.phase !== 'playing') return;
+    for (const team of [0, 1]) { const all = this.chiefs(team); if (all.filter((q) => this.white.has(q.id)).length * 2 > all.length) this.room.arena.yield(team); }
   }
 
   // Ölümüne diren emri
@@ -344,6 +362,7 @@ export class FermanMatch {
     return {
       map: this.map, wins: this.wins, money: viewer.money, spoils: this.spoils(team), point: POINT, total: this.total, final: this.lastRound(), cap: this.cap(viewer),
       vets: viewer.vets ?? [], in: this.shares.has(viewer.id), riders: field?.rights.get(viewer.id) ?? this.riders.get(viewer.id) ?? 0,
+      white: this.chiefs(team).filter((q) => this.white.has(q.id)).map((q) => q.id), chiefs: this.chiefs(team).length, // takımımda pes etmek isteyenler
       stock: this.riders.get(viewer.id) ?? 0, refill: this.refill.get(viewer.id) ?? 0, due: field?.due.get(viewer.id) ?? null, vow: !!field?.sworn(team, viewer.id), // yeni ulağın geleceği savaş saniyesi
       next: this.mapAt(room.round + 1), // tarayıcı zeminini önceden hazırlasın
       tales: room.phase === 'final' ? this.tales : null,

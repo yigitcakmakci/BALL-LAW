@@ -69,6 +69,7 @@ export class Room {
     this.onEmpty = onEmpty;
     this.players = [];
     this.talk = []; // sohbetin son mesajları
+    this.quits = new Set(); // maçı bozmak isteyenler
     this.nextPlayerId = 1;
     this.mode = 'klasik';
     this.map = null; // takımlı modların haritası; boşsa PvP'de rastgele, FERMAN'da sırayla
@@ -112,6 +113,8 @@ export class Room {
 
   // Lobi ayarları değişebilir mi? Dolmuş yola çıktıktan sonra mod ve takımlar sabittir
   get open() { return this.phase === 'lobby' && !this.hall?.bus; }
+
+  get running() { return this.phase !== 'lobby' && this.phase !== 'final'; }
 
   humans() { return this.players.filter((p) => !p.bot); }
   host() { return this.humans().find((p) => p.connected) ?? null; }
@@ -239,16 +242,19 @@ export class Room {
       this.pick.total = this.timing.botPick;
       this.setPhase('picking', this.timing.botPick, () => this.enactRandom());
     }
+    if (this.checkHalt()) return;
     this.checkPoll();
     this.sync();
     this.checkCourt();
     this.match?.checkReady();
+    this.ferman?.checkYield();
   }
 
   remove(p) {
     clearTimeout(p.dropTimer);
     this.players = this.players.filter((q) => q !== p);
     this.dropOffer(p);
+    this.quits.delete(p.id);
     if (!this.humans().length) return this.close();
     this.checkPoll();
     this.sync();
@@ -298,6 +304,7 @@ export class Room {
     this.parade = null;
     for (const q of this.players) Object.assign(q, { score: 0, wins: 0, ownGoals: 0, deeds: {}, played: 0, appealed: false, guessRound: 0 });
     this.gazette = null;
+    this.quits.clear();
     this.match = MATCHES[this.mode] ? new MATCHES[this.mode](this) : null;
     this.nextRound();
   }
@@ -345,7 +352,30 @@ export class Room {
     if (snap.e.some((e) => e[0] === 'launched')) this.begin();
   }
 
-  backToLobby(notice = null) {
+  // --- maçı bozmak ---------------------------------------------------------
+
+  // Oda sahibi maçı o an bozar. Öbürleri ister, ikinci basışta vazgeçer; bağlı insanların yarısından çoğu isterse maç bozulur
+  halt(p) {
+    if (!this.running) return;
+    if (p === this.host()) return this.backToLobby(`${p.name} maçı bozdu.`, true);
+    if (!this.quits.delete(p.id)) {
+      this.quits.add(p.id);
+      if (this.checkHalt()) return;
+      for (const q of this.humans()) if (q !== p) this.tell(q, `${p.name} maçı bozmak istiyor. ${q === this.host() ? 'Ayarlar\'dan bozabilirsin.' : 'Sen de istersen Ayarlar\'a bak.'}`);
+    }
+    this.sync();
+  }
+  checkHalt() {
+    const here = this.humans().filter((q) => q.connected);
+    if (!this.running || here.filter((q) => this.quits.has(q.id)).length * 2 <= here.length) return false;
+    this.backToLobby('Çoğunluk istedi, maç bozuldu.', true);
+    return true;
+  }
+
+  // poll: oyun gecesinde sıradaki mod oylanır. Oyuncu eksilip yarıda kalan maçın modu yeniden oylanmaz
+  backToLobby(notice = null, poll = !notice) {
+    clearInterval(this.loop);
+    this.quits.clear();
     this.setPhase('lobby');
     this.arena = null;
     this.match = null;
@@ -357,7 +387,7 @@ export class Room {
     this.cases = [];
     this.court = null;
     this.notice = notice;
-    if (this.evening?.matches.length && !notice) { // yarıda kalan maçın modu yeniden oylanmaz
+    if (this.evening?.matches.length && poll) {
       this.evening.open();
       this.map = null;
       this.evening.balance(this.players);
@@ -934,6 +964,8 @@ export class Room {
         break;
       case 'start': this.start(p); break;
       case 'pass': this.pass(p, m.of); break;
+      case 'halt': this.halt(p); break;
+      case 'yield': this.ferman?.concede(p); break;
       case 'lobby': if (p === this.host() && this.phase === 'final') this.onward(); break;
       case 'evening': if (p === this.host()) this.setEvening(m.goal); break;
       case 'dawn': if (p === this.host() && this.open && this.evening?.matches.length) this.closeEvening(); break;
@@ -1045,6 +1077,7 @@ export class Room {
       },
       last: this.last,
       parade: this.phase === 'countdown' && this.round === 1 && this.parade ? { total: this.parade.total, verses: this.parade.verses, passed: [...this.parade.passed.parade] } : null,
+      quits: [...this.quits],
       notice: this.notice,
     };
   }

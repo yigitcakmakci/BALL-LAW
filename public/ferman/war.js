@@ -465,6 +465,8 @@ export class War {
     this.say('delivered', { side: c.side, id: c.id });
   }
 
+  yield(side) { if (!this.over) { this.over = { winner: 1 - side, why: 'yield' }; this.say('over', this.over); } } // pes eden taraf
+
   judge(dt) {
     const near = [0, 0];
     for (const m of this.men) if (m.hp > 0 && m.u.mode !== 'rout' && m.u.mode !== 'gone' && m.u.type !== 'spy' && hypot(m.x - SEAL.x, m.y - SEAL.y) < SEAL.r) near[m.side]++;

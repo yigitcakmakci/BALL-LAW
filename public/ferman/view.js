@@ -3,7 +3,7 @@ import { ADA, H, SEAL, TENTS, W, ZONE, detour } from './land.js';
 import { RAISE, TROOPS } from './war.js';
 import { grain, place } from './scenery.js';
 import { drop, guard, store } from '../vault.js';
-import { banner, turban } from '../sefer/figures.js';
+import { WHITE, banner, turban } from '../sefer/figures.js';
 const { PI, cos, sin, hypot, atan2, min, max, floor, ceil, round, abs } = Math;
 const TAU = PI * 2, INK = '#1c2430', FONT = '"Barlow Condensed", "Arial Narrow", sans-serif';
 const POSTS = [[104, 424, 0], [52, 330, 1], [52, 704, 1], [58, 196, 2], [58, 842, 2]]; // sancakların yeri ve kaçıncı vuruşta kalktığı
@@ -273,8 +273,8 @@ export class View {
   }
 
   // Ordunun arkasındaki sancaklar: her kös vuruşunda bir sıra kalkar, savaşı kaybedeninkiler devrilir. Yerleri hep aynıdır, düşmanın nereye kurulduğunu ele vermez.
-  // flags: { up: üç sıranın kalktığı anlar, down: kaybeden taraf, at: devrildiği an }
-  banners({ up, down, at }, now) {
+  // flags: { up: üç sıranın kalktığı anlar, down: kaybeden taraf, at: devrildiği an, white: pes etti, çadırında beyaz bayrak }
+  banners({ up, down, at, white }, now) {
     const { ctx: c } = this, ease = (v) => { const k = max(0, min(1, v)) - 1; return 1 + 2.4 * k * k * k + 1.4 * k * k; };
     for (const s of [0, 1]) POSTS.forEach(([x, y, beat], i) => {
       const k = up[beat] === undefined ? 0 : calm.matches ? 1 : ease((now - up[beat]) / 420), fall = s === down ? ease((now - at - 250 - i * 130) / 620) : 0;
@@ -285,6 +285,9 @@ export class View {
       banner(c, 0, 0, 84, SIDES[s], { flip: s ? -1 : 1, k: 0.86, now: calm.matches || fall ? 0 : now + i * 700 });
       c.restore();
     });
+    if (!white || down === null) return;
+    const { x, y } = TENTS[down], k = calm.matches ? 1 : ease((now - at - 500) / 520);
+    if (k > 0) { c.save(); c.translate(x + (down ? -44 : 44), y + 26); c.scale(1, k); banner(c, 0, 0, 112, WHITE, { flip: down ? -1 : 1, k: 1.15, now: calm.matches ? 0 : now }); c.restore(); }
   }
 
   // Çadırının yanında savaşı izleyen komutanlar: oyuncuların kendi topları

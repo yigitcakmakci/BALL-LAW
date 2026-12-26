@@ -6,7 +6,7 @@ import { bastion, grain, scatter } from '../ferman/scenery.js';
 import { SIDES } from '../ferman/view.js';
 import { TEAMS } from '../pvp.js';
 import { COLORS } from '../shared.js';
-import { COATS, GILT, GOLD, HUE, INK, IVORY, LAPIS, RED, SANS, banner, chief, cloud, horse } from './figures.js';
+import { COATS, GILT, GOLD, HUE, INK, IVORY, LAPIS, RED, SANS, WHITE, banner, chief, cloud, horse } from './figures.js';
 const { PI, cos, sin, min, max, floor, round, abs, hypot } = Math, TAU = PI * 2;
 
 export const WIDE = 900, TALL = 1000; // yaprağın ölçüsü; istenen boya küçültülür
@@ -40,7 +40,7 @@ const sideOf = (team) => (SIDES[0].name === TEAMS[team] ? 0 : 1);
 
 export const reason = ({ why, winner, hold }) => {
   const w = TEAMS[winner], l = TEAMS[1 - winner];
-  return { seal: `${w} mührü ${hold[winner]} saniye elinde tuttu`, time: `Süre doldu, mührü daha uzun tutan ${w} oldu`, worth: `Süre doldu, sahada ${w} daha güçlü kaldı`, rout: `${l} ordusunda savaşacak bölük kalmadı` }[why];
+  return { seal: `${w} mührü ${hold[winner]} saniye elinde tuttu`, time: `Süre doldu, mührü daha uzun tutan ${w} oldu`, worth: `Süre doldu, sahada ${w} daha güçlü kaldı`, rout: `${l} ordusunda savaşacak bölük kalmadı`, yield: `${l} pes etti` }[why];
 };
 const facts = (t) => { const fell = t.fallen[0][0] + t.fallen[1][0]; return fell ? `${fell} asker düştü` : 'Tek asker düşmedi'; };
 
@@ -120,14 +120,15 @@ function army(c, q, t, { win, lose, hue, foe, put, pick }) {
 
   // Komutanlar: yaralı, kırgın ya da muzaffer, ama kendi renklerinde
   const lead = (team) => [...t.chiefs[team]].sort((a, b) => b.kills - a.kills).slice(0, 4), up = lead(t.winner), down = lead(1 - t.winner);
-  const mount = (p, x, y, k, i, { flip = 1, run = false, mood, look = 1, side }) => put(y, () => {
+  const mount = (p, x, y, k, i, { flip = 1, run = false, mood, look = 1, side, white = false }) => put(y, () => {
     const h = SIDES[side];
+    if (white) banner(c, x + 34 * k, y - 14 * k, 190 * k, WHITE, { k: 1.3 });
     if (!run) banner(c, x - 40 * k * flip, y - 14 * k, (i ? 176 : 196) * k, h, { flip: i ? -flip : flip, k: i ? k : 1.35 });
     horse(c, x, y, k, { coat: COATS[(p.color * 5 + i) % COATS.length], hue: h.body, pale: h.pale, flip, run, rider: () => chief(c, 0, 0, 27 * k, COLORS[p.color].hex, { look, mood, hue: h.body }) });
   });
   if (up[0]) mount(up[0], MID.x, MID.y + 62, t.why === 'rout' ? 1.36 : 1.5, 0, { run: t.why === 'rout', mood: 'glad', side: win }); // dağılan düşmanı kovalar, mührü tutan yerinde durur
   [[322, 470, 0.92], [306, 700, 0.98], [560, 420, 0.8]].forEach(([x, y, k], i) => { if (up[i + 1]) mount(up[i + 1], x, y, k, i + 1, { mood: 'glad', side: win }); });
-  [[716, 520, 0.98], [770, 690, 1], [650, 770, 0.92], [778, 420, 0.78]].forEach(([x, y, k], i) => { if (down[i]) mount(down[i], x, y, k, i + 3, { run: true, mood: 'sad', look: -1, side: lose }); });
+  [[716, 520, 0.98], [770, 690, 1], [650, 770, 0.92], [778, 420, 0.78]].forEach(([x, y, k], i) => { if (down[i]) mount(down[i], x, y, k, i + 3, { run: true, mood: 'sad', look: -1, side: lose, white: !i && t.why === 'yield' }); });
 }
 const BIG = new Set(['cannon', 'elephant', 'bombard']);
 

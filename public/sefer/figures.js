@@ -56,7 +56,8 @@ export function horse(c, x, y, k, { coat, hue, pale, flip = 1, run = false, ride
   if (rider) { c.save(); c.translate(x - 4 * k * flip, y - 98 * k); rider(c); c.restore(); }
 }
 
-// Sancak: direğin tepesinde hilal, çatal uçlu bayrak
+// Sancak: direğin tepesinde hilal, çatal uçlu bayrak. Pes edeninki beyaz ve süssüzdür
+export const WHITE = { body: '#fffaf0', plain: true };
 export function banner(c, x, y, tall, hue, { flip = 1, k = 1, now = 0 } = {}) { // now verilirse dalgalanır
   const a = now ? Math.sin(now / 210 + x) * 5 * k : 0, b = now ? Math.sin(now / 210 + x - 1.3) * 7 * k : 0;
   c.save(); c.translate(x, y); c.lineJoin = c.lineCap = 'round';
@@ -64,6 +65,7 @@ export function banner(c, x, y, tall, hue, { flip = 1, k = 1, now = 0 } = {}) { 
   c.fillStyle = GOLD; c.strokeStyle = INK; c.lineWidth = 1.8 * k; c.beginPath(); c.arc(0, -tall - 9 * k, 8 * k, PI * 0.72, PI * 2.28); c.arc(0, -tall - 13 * k, 6 * k, PI * 2.2, PI * 0.8, true); c.closePath(); c.fill(); c.stroke();
   c.scale(flip, 1); c.translate(2 * k, -tall + 3 * k); c.fillStyle = hue.body; c.lineWidth = 2.4 * k;
   c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(22 * k, -8 * k + a, 40 * k, 8 * k + a, 72 * k, -2 * k + b); c.lineTo(56 * k, 18 * k + b); c.lineTo(72 * k, 40 * k + b); c.bezierCurveTo(40 * k, 48 * k + a, 22 * k, 32 * k + a, 0, 40 * k); c.closePath(); c.fill(); c.stroke();
+  if (hue.plain) return c.restore();
   c.strokeStyle = GILT; c.lineWidth = 2 * k; c.beginPath(); c.moveTo(5 * k, 6 * k); c.bezierCurveTo(24 * k, -1 * k + a, 40 * k, 13 * k + a, 60 * k, 5 * k + b); c.moveTo(5 * k, 34 * k); c.bezierCurveTo(24 * k, 27 * k + a, 40 * k, 41 * k + a, 60 * k, 34 * k + b); c.stroke();
   c.fillStyle = GILT; c.beginPath(); c.arc(25 * k, 20 * k + a * 0.7, 8 * k, 0, TAU); c.fill(); c.fillStyle = hue.body; c.beginPath(); c.arc(28 * k, 19 * k + a * 0.7, 6.4 * k, 0, TAU); c.fill();
   c.restore();

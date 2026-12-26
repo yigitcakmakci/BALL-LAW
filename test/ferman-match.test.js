@@ -490,3 +490,26 @@ test('mahalleden gelinince yolculuk ihaleye eklenir, savaşın kaydı tutulur ve
   assert.equal(room.match.tales.length, 0, 'yeni maçın kitabı boş başlar');
   room.close();
 });
+
+test('pes etmek: tek komutan hemen, iki komutan birlikte; düşman isteği görmez, savaş düşmanın olur', () => {
+  const g = makeRoom(['Ayşe', 'Barış', 'Can']); begin(g);
+  const { room } = g, alone = g.people.find((s) => room.players.filter((p) => p.team === s.p.team).length === 1), [x, y] = g.people.filter((s) => s !== alone);
+  x.say({ t: 'yield' }); assert.equal(room.phase, 'plan', 'yalnızca savaşta');
+  room.match.deploy(); room.phase = 'playing'; room.sync();
+  assert.deepEqual([x.view.ferman.chiefs, alone.view.ferman.chiefs], [2, 1]);
+  x.say({ t: 'yield' });
+  assert.deepEqual([room.arena.over, y.view.ferman.white, alone.view.ferman.white], [null, [x.p.id], []]);
+  assert.ok(y.toasts.some((t) => /pes etmek istiyor/.test(t)) && !alone.toasts.some((t) => /pes/.test(t)), 'yalnızca takım arkadaşı duyar');
+  x.say({ t: 'yield' }); assert.deepEqual(y.view.ferman.white, [], 'vazgeçilir');
+  x.say({ t: 'yield' }); y.say({ t: 'yield' });
+  assert.deepEqual(room.arena.over, { winner: alone.p.team, why: 'yield' });
+  room.endRound();
+  assert.deepEqual([room.phase, room.match.wins[alone.p.team], room.last.why, room.last.tale.why], ['roundEnd', 1, 'yield', 'yield']);
+  assert.ok([x.p.id, y.p.id].includes(room.last.loser), 'yasayı pes eden taraf yazar');
+  g.next(); assert.equal(room.phase, 'picking', 'maç sürer');
+  // Sonraki savaşta istekler silinir, tek komutan tek başına pes eder
+  room.match.wins = [0, 0]; room.nextRound(); toPlan(g); room.match.deploy(); room.phase = 'playing'; room.sync();
+  assert.deepEqual(x.view.ferman.white, []);
+  alone.say({ t: 'yield' }); assert.deepEqual(room.arena.over, { winner: x.p.team, why: 'yield' });
+  room.close();
+});

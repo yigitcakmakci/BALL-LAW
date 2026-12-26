@@ -30,6 +30,10 @@ Oda kurulunca herkes havuzun başında belirir. Hareket ve atılma SUMO'dakiyle 
 
 Gün yavaşça döner, akşam olunca lambalar yanar. Hanın müziği uzaktan boğuk, içeride açık duyulur.
 
+## Maçı bozmak
+
+Maç sırasında **Ayarlar**'da (ya da **Esc** ile) **Maçı boz** vardır. Oda sahibi maçı hemen bozar. Öbürleri ister; bağlı oyuncuların yarısından çoğu isterse maç yine bozulur, botlar sayılmaz. Bozulan maç sayılmaz, herkes mahalleye döner. Oyun gecesinde sıradaki mod yeniden oylanır.
+
 ## Son vuruş tekrarı
 
 SUMO ve PvP'de turu bitiren an, tur sonunda herkesin ekranında birkaç saniye yavaş çekimde bir daha oynar. Tur bir düşüşle değil süreyle bittiyse tekrar yoktur. PvP'de ardından kamera yükselir: düşenlerin tebeşir izi ve numaralı işaretleri bütün haritada görünür, altta kimin kimi neyle düşürdüğü yazar.
@@ -76,7 +80,7 @@ Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları v
 - **Takımlar:** 1-1'den 4-4'e kadar. Takımın parası komutanlara bölünür (kişi başı değil, takım başı 1000-1500₺); sayılar eşit değilse de iki takımın parası aynıdır.
 - **İhale:** Her savaştan önce tek bir özel birlik satılır: Fil, Şahi top, Mehter ya da Deliler. Takımlar 22 saniyede gizli zarfını doldurur, herkes parasının en çok yarısını koyabilir. Zarfı dolu olan takım öder ve birliği alır, en çok koyan yönetir; öbür takımın parası kalır. Eşitlikte geride olan takım, o da eşitse kura kazanır. Birlik tek savaşlıktır.
 - **Plan:** Alttan asker seçilir, kendi alanına kurulur, bölükten sürükleyerek yolu çizilir. İlk planda 100, sonrakilerde 75 saniye vardır; herkes "Hazırım" derse beklenmez. Takım arkadaşının planı görünür, düşmanınki tarayıcıya hiç yollanmaz. Yolu çizilmemiş bölüğün başında "Emir?" yazar; bilerek bekletilecekse "Yerinde dursun" seçilir. Emirsiz bölük varken "Hazırım" bir kez daha sorar.
-- **Savaş:** En çok 90 saniye. Bölükten yeni yol çizince emri ulak götürür, ulak vurulursa emir de kaybolur. Elde en çok 1 kişilik takımda 3, 2 ve 3 kişilikte kişi başı 2, 4 kişilikte 1 ulak durur; eksilenin yerine 15 saniyede bir yenisi gelir (eksik takıma daha sık).
+- **Savaş:** En çok 90 saniye. Bölükten yeni yol çizince emri ulak götürür, ulak vurulursa emir de kaybolur. Elde en çok 1 kişilik takımda 3, 2 ve 3 kişilikte kişi başı 2, 4 kişilikte 1 ulak durur; eksilenin yerine 15 saniyede bir yenisi gelir (eksik takıma daha sık). Üstteki **Pes et** o savaşı düşmana verir, maç sürer; takımda birkaç komutan varsa yarısından çoğu istemelidir.
 - **Sarsılma:** Çok kayıp veren ya da arkadan vurulan bölük hemen kaçmaz, 3 saniye sancağı titreyerek dövüşür. O arada ulak ya da Mehter yetişirse, ya da düşman üstünden çekilirse kalır; yoksa dağılır. Kaçan bölük, kovalayan yoksa ya da ulak varınca toparlanır.
 - **Ölümüne diren:** Savaşta kendi bölüğüne tıklayıp düğmeye ya da D tuşuna basınca emir bir ulakla gider. O bölük son emrini uygular ve son askerine kadar kaçmaz, ama yeni emir almaz ve gazi olmaz. Her komutan bunu bir savaşta tek bölüğe verebilir; paralı asker ve ihaleden gelen birlikler almaz.
 - **Paralı asker:** Ucuz ve güçlüdür, kişi başı en çok 2 bölük. Düşmanınkine tıklayıp son verilen paranın 40₺ fazlası gönderilir; keseyi ulak götürür. Varırsa bölük o anda taraf değiştirir ve 8 saniye yeniden satılmaz, ulak vurulursa para düşmana kalır. Bunun için planda para ayırmak gerekir.
@@ -101,7 +105,7 @@ Maçın başında cazgır meydana iner ve herkesi bir beyitle tanıtır, sonraki
 
 ## Müzik
 
-Müzik ilk tıklamada başlar. Lobide **Ses**, maçta sol üstteki **Müzik** (FERMAN'da **Ayarlar**) düğmesinden müzik ve efektler ayrı ayrı kısılır, müzik seti değiştirilir. İki set var: **Mahalle** (klarnet, darbuka, saz) ve **Voltaj** (elektro gitar, synth, elektronik davul). Seçim yalnızca kendi bilgisayarını etkiler. SUMO müziği tribün coştukça hızlanır ve her yasada bir çalgı daha katılır. PvP Arena'da çatışma başlayınca susar gibi olur, mürekkep daraldıkça gerilir. FERMAN'ın iki sette de kendi parçası vardır.
+Müzik ilk tıklamada başlar. Lobide **Ses**, maçta **Ayarlar** düğmesinden (ya da **Esc** ile) müzik ve efektler ayrı ayrı kısılır, müzik seti değiştirilir. İki set var: **Mahalle** (klarnet, darbuka, saz) ve **Voltaj** (elektro gitar, synth, elektronik davul). Seçim yalnızca kendi bilgisayarını etkiler. SUMO müziği tribün coştukça hızlanır ve her yasada bir çalgı daha katılır. PvP Arena'da çatışma başlayınca susar gibi olur, mürekkep daraldıkça gerilir. FERMAN'ın iki sette de kendi parçası vardır.
 
 Menülerde farenin üstüne geldiği düğme ses verir. PvP mağazasındaki her silahın, FERMAN'daki her askerin kendi sesi vardır; çatışma sırasında panolar susar. Basınca da düğmenin işine göre ses gelir: para, damga, pusula, "olmaz". Mağaza, plan ve ihale biterken son beş saniye tıkırdar; canı azalan kendi kalbini duyar. Hepsi efektlerle birlikte kısılır.
 

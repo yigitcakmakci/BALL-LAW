@@ -32,6 +32,7 @@ const WHY = {
   time: ['Süre bitti, mührü daha uzun tutan sizdiniz.', 'Süre bitti, düşman mührü daha uzun tuttu.'],
   worth: ['Süre bitti, sahada daha güçlü bir ordunuz kaldı.', 'Süre bitti, düşmanın sahada daha güçlü bir ordusu kaldı.'],
   rout: ['Düşman ordusunda savaşacak bölük kalmadı.', 'Savaşacak bölüğünüz kalmadı.'],
+  yield: ['Düşman pes etti.', 'Pes ettiniz.'],
 };
 
 // Haritayı görerek seçmek için küçük çizimleri
@@ -320,7 +321,7 @@ export function createFerman(app) {
   canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); buying = moving = null; refresh(); });
   addEventListener('keydown', (e) => {
     if (!active() || e.target.closest?.('input')) return;
-    if (e.key === 'Escape') { buying = moving = chosen = null; refresh(); }
+    if (e.key === 'Escape' && (buying ?? moving ?? chosen) !== null && !document.querySelector(':popover-open')) { buying = moving = chosen = null; e.preventDefault(); refresh(); } // seçim yoksa Ayarlar açılır
     if (e.code === 'KeyD' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !planning()) vowNow();
     if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) place(pointer);
     if ((e.key === 'Delete' || e.key === 'Backspace') && planning() && chosen !== null) sell(chosen);
@@ -478,9 +479,25 @@ export function createFerman(app) {
   // Eldeki ulaklar; sıradakinin kaç saniye sonra geleceği yazar
   let mounts = [];
   const vault = h('span');
+  // Pes etmek: tek komutan iki basışta, birkaç komutan isteyerek pes eder
+  let resign = 0;
+  const calmed = () => { clearTimeout(resign); resign = 0; };
+  const quit = h('button', { type: 'button', class: 'quit', onclick: (e) => {
+    unlock();
+    if (resign && e.detail > 1) return; // çift tıklama onay sayılmaz
+    if (!resign && !info().white.includes(me())) resign = setTimeout(() => { resign = 0; yielding(); }, 4000); else { calmed(); app.send({ t: 'yield' }); }
+    yielding();
+  } });
+  function yielding() {
+    if (room().phase !== 'playing') calmed();
+    const on = room().phase === 'playing', { chiefs } = info(), white = on ? info().white : [], mine = white.includes(me()), need = floor(chiefs / 2) + 1, text = resign ? 'Emin misin?' : mine ? `Vazgeç ${white.length}/${need}` : white.length ? `Pes et ${white.length}/${need}` : 'Pes et';
+    quit.disabled = !on; quit.title = chiefs > 1 ? `Takımdan ${need} kişi isterse bu savaşı düşman alır` : 'Bu savaşı düşman alır, maç sürer';
+    quit.classList.toggle('sure', !!resign); quit.classList.toggle('asked', white.length > 0);
+    if (quit.textContent !== text) quit.textContent = text;
+  }
   function couriers() {
     const { riders, refill, due, money: cash } = info();
-    if (mounts.length !== total) { mounts = Array.from({ length: total }, () => h('i')); orders.replaceChildren('Ulak', ...mounts, vault); }
+    if (mounts.length !== total) { mounts = Array.from({ length: total }, () => h('i')); orders.replaceChildren('Ulak', ...mounts, vault, quit); }
     mounts.forEach((el, i) => {
       const next = i === riders && due !== null && room().phase === 'playing', left = next ? max(0, due - (war?.t ?? 0)) : 0, text = next ? String(ceil(left)) : '';
       el.className = i < riders ? '' : 'used';
@@ -515,7 +532,7 @@ export function createFerman(app) {
     for (const [type, card] of cards) { card.setAttribute('aria-pressed', String(buying === type)); card.classList.toggle('dear', money() < TROOPS[type].price); }
     if (plan) countdown();
     squadBox(); veterans();
-    if (fight) { ranks(); score(); }
+    if (fight) { ranks(); score(); yielding(); }
     tenderBox();
     hint();
     measure();
@@ -593,9 +610,9 @@ export function createFerman(app) {
       if (r.phase !== 'playing') { unled.ids.clear(); mustered = r.phase !== 'countdown'; } // savaşın ortasında katılan kimin emirsiz başladığını bilemez
       if (r.phase === 'countdown') { clearTimeout(posting); posting = 0; before = army.length ? army : null; total = info().stock; spent = info().riders < total; mounts = []; holder = -1; heat = 0; rows = []; play('horn'); }
       if (r.phase === 'playing') play('shout', 0.5);
-      if (r.phase === 'tender' || r.phase === 'plan') Object.assign(flags, { up: [], down: null });
+      if (r.phase === 'tender' || r.phase === 'plan') Object.assign(flags, { up: [], down: null, white: false });
       else if (r.phase !== 'countdown') flags.up = [0, 0, 0].map((v, i) => flags.up[i] ?? v); // savaşın ortasında katılan
-      if (r.phase === 'roundEnd') Object.assign(flags, { down: r.last.winner === team ? 1 : 0, at: performance.now() });
+      if (r.phase === 'roundEnd') Object.assign(flags, { down: r.last.winner === team ? 1 : 0, white: r.last.why === 'yield', at: performance.now() });
     }
     if (!planning() && !selling() && !war) war = front.war;
     if (FIGHT.includes(r.phase) && !total) total = info().stock; // savaşın ortasında katılan

@@ -403,8 +403,34 @@ $('fx-on').addEventListener('click', () => { setMuted(!isMuted()); renderAudio()
 $('fx-level').addEventListener('input', (e) => setSoundLevel(Number(e.target.value)));
 $('fx-level').addEventListener('change', () => play(`press-${room?.mode ?? 'klasik'}`)); // yeni düzeyi duyursun
 $('music-set').addEventListener('click', (e) => { if (e.target.value) { setMusicSet(e.target.value); renderAudio(); } });
-// Müzik ayarı, düğmesinin hemen altında açılır
-$('tune').addEventListener('beforetoggle', () => {
+// Maçı bozmak: oda sahibi iki basışta bozar, öbürleri ister
+let sure = 0;
+$('halt-go').addEventListener('click', (e) => {
+  if (sure && e.detail > 1) return; // çift tıklama onay sayılmaz
+  if (room.host === me.id && !sure) sure = setTimeout(() => { sure = 0; renderHalt(); }, 4000); else { settle(); send({ t: 'halt' }); }
+  renderHalt();
+});
+const settle = () => { clearTimeout(sure); sure = 0; };
+function renderHalt() {
+  const on = !!room && !outside(room);
+  $('halt').hidden = !on;
+  if (!on) return settle();
+  const mine = room.host === me.id, n = room.quits.length, asked = room.quits.includes(me.id), need = Math.floor(room.players.filter((p) => !p.bot && p.on).length / 2) + 1;
+  $('halt-go').textContent = mine ? (sure ? 'Eminim, boz' : 'Maçı boz') : asked ? 'Vazgeç' : 'Bozmayı iste';
+  $('halt-go').classList.toggle('sure', !!sure);
+  $('halt-why').textContent = mine ? `${n ? `${n} kişi bozulmasını istiyor.` : 'Herkes mahalleye döner.'} Bu maç sayılmaz.`
+    : `${nameOf(room.host)} hemen bozabilir. ${n ? `${n}/${need} kişi istedi.` : `${need} kişi isterse de bozulur.`}`;
+}
+// Ayarlar maçta Esc ile de açılır
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || e.defaultPrevented || e.repeat || !room || outside(room) || openLaw || e.target.closest?.('input, textarea') || document.querySelector(':popover-open')) return;
+  e.preventDefault(); // yoksa tarayıcı açılanı aynı tuşla geri kapatır
+  $('tune').showPopover();
+});
+// Ayarlar, düğmesinin hemen altında açılır
+$('tune').addEventListener('beforetoggle', (e) => {
+  settle(); renderHalt();
+  if (e.newState !== 'open') return;
   const at = [...document.querySelectorAll('[popovertarget=tune]')].find((b) => b.checkVisibility({ visibilityProperty: true })), r = (at ?? $('stage')).getBoundingClientRect(), wide = room?.mode === 'ferman' ? 430 : 340;
   $('tune').style.left = `${Math.max(8, Math.min(r.left, innerWidth - Math.min(wide, innerWidth - 16) - 8))}px`;
   $('tune').style.top = `${r.bottom + 8}px`;
@@ -412,7 +438,6 @@ $('tune').addEventListener('beforetoggle', () => {
 function renderAudio() {
   $('mute').setAttribute('aria-pressed', String(!isMuted()));
   $('mute').title = isMuted() ? 'Efekt kapalı, aç' : 'Efekt açık, kapat';
-  $('music').classList.toggle('off', isMusicOff());
   $('music-on').setAttribute('aria-checked', String(!isMusicOff()));
   $('music-level').value = musicLevel();
   $('fx-on').setAttribute('aria-checked', String(!isMuted()));
@@ -443,7 +468,8 @@ const clearView = () => { for (const id of ['tune', 'paint', 'guide']) $(id).hid
 function onRoom(prev) {
   const phase = room.phase;
   document.body.dataset.phase = phase;
-  if (prev?.phase === 'lobby' && phase !== 'lobby') clearView(); // maç başlarken önü açılsın
+  if (prev && outside(prev) !== outside(room)) clearView(); // maç başlarken ve biterken önü açılsın
+  renderHalt();
   document.body.dataset.mode = room.mode;
   const mine = myself(), out = phase === 'playing' && !!mine?.in && !mine.alive;
   document.body.classList.toggle('night', room.mode === 'pvp');
