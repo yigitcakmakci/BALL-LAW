@@ -35,6 +35,8 @@ export const CUES = {
   'over-ferman': [0.13, (d, q) => knock(d, q, 540), 2, 0.23],
   // Sinyal kolu: tık ve cılız bir ışık çınlaması
   'over-durak': [0.09, (d, q) => { click(d, q, 1480, 0.8); q.hiss(d, 0.2, 0.012, ['bp', 900, 1.4], 0.004); }, 2, 0.24],
+  // Topa hafifçe dokunuş
+  'over-derbi': [0.1, (d, q) => { q.skin(d, 210, 130, 0.01, 0.8, 0.022); q.hiss(d, 0.35, 0.004, ['bp', 1500, 1]); }, 2, 0.24],
   'over-ball': [0.14, (d, q) => pop(d, q, 520), 1, 0.16],
   'over-card': [0.13, (d, q) => paper(d, q, 2700, 0.1), 3, 0.17],
   'over-map': [0.2, (d, q) => paper(d, q, 1500, 0.17), 3, 0.15],
@@ -44,6 +46,8 @@ export const CUES = {
   'tile-ferman': [0.5, (d, q) => { q.skin(d, 150, 78, 0.03, 1, 0.1); q.hiss(d, 0.4, 0.01, ['lp', 900]); }, 1, 0.62],
   // Kısa iki korna
   'tile-durak': [0.4, (d, q) => { for (const [at, len, a] of [[0, 0.09, 0.8], [0.14, 0.15, 1]]) for (let i = floor(at * q.SR), n = floor(len * q.SR), k = 0; k < n && i + k < d.length; k++) { const t = k / q.SR, env = min(1, k / (0.006 * q.SR), (n - k) / (0.03 * q.SR)); d[i + k] += a * env * tanh(1.6 * (sin(TAU * 415 * t) + 0.8 * sin(TAU * 523 * t) + 0.3 * sin(TAU * 830 * t))) * 0.6; } }, 1, 0.12],
+  // İki kısa düdük
+  'tile-derbi': [0.36, (d, q) => { for (const [at, len] of [[0, 0.07], [0.12, 0.17]]) for (let i = floor(at * q.SR), n = floor(len * q.SR), k = 0; k < n && i + k < d.length; k++) { const t = k / q.SR, env = min(1, k / (0.008 * q.SR), (n - k) / (0.025 * q.SR)); d[i + k] += env * (0.72 + 0.28 * sin(TAU * 41 * t)) * (sin(TAU * 2290 * t) + 0.7 * sin(TAU * 2410 * t)) * 0.45; } }, 1, 0.11],
   // PvP mağazası: eşyanın ele alınışı
   'over-smg': [0.14, (d, q) => { click(d, q, 2300); click(d, q, 2900, 0.7, 0.045); }, 1, 0.43],
   'over-shotgun': [0.32, (d, q) => { q.hiss(d, 0.7, 0.02, ['bp', 1300, 0.8]); knock(d, q, 520, 0.7); q.hiss(d, 0.7, 0.018, ['bp', 1700, 0.8], 0.12); knock(d, q, 640, 1, 0.13); click(d, q, 1300, 0.5, 0.13); }, 1, 0.32],
@@ -71,6 +75,7 @@ export const CUES = {
   'press-klasik': [0.2, (d, q) => { pop(d, q, 330, 1, 0, 0.035); pop(d, q, 660, 0.35, 0.012); }, 1, 0.22],
   'press-pvp': [0.16, (d, q) => { click(d, q, 1150); q.skin(d, 230, 140, 0.01, 0.8, 0.018); click(d, q, 1700, 0.4, 0.035); }, 2, 0.61],
   'press-durak': [0.2, (d, q) => { click(d, q, 980); q.skin(d, 260, 150, 0.012, 0.7, 0.024); click(d, q, 1420, 0.5, 0.05); }, 2, 0.46],
+  'press-derbi': [0.22, (d, q) => { q.skin(d, 180, 78, 0.014, 1, 0.045); q.hiss(d, 0.6, 0.006, ['bp', 1200, 0.8]); }, 2, 0.5],
   'press-ferman': [0.2, (d, q) => { knock(d, q, 340); q.skin(d, 190, 120, 0.015, 0.7, 0.03); }, 2, 0.55],
   buy: [0.45, (d, q) => { knock(d, q, 420, 0.5); for (const [at, a] of [[0, 0.8], [0.055, 1], [0.13, 0.7]]) coin(d, q, a, at); }, 3, 0.26],
   sell: [0.4, (d, q) => { q.hiss(d, 0.35, 0.03, ['bp', 2200, 0.8]); coin(d, q, 0.7, 0.05, 1.05); coin(d, q, 1, 0.15, 0.94); knock(d, q, 300, 0.4, 0.15); }, 2, 0.24],

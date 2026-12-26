@@ -32,6 +32,15 @@ addClips({
   dbMesale: [1.4, (d, q) => { q.skin(d, 210, 70, 0.02, 0.8, 0.07); rush(d, q, 1900, 0.5, (t) => min(1, t / 0.02) * (0.4 * exp(-t / 0.5) + exp(-t / 0.08)), 1.2); for (let k = 0; k < 26; k++) q.hiss(d, any(0.2, 0.7), 0.004, ['hp', 2500], random() ** 1.6 * 1.2); }, 2, 0.65],
   dbKart: [0.3, (d, q) => { rush(d, q, 2600, 0.9, (t) => min(1, t / 0.02) * exp(-t / 0.035)); q.ring(d, [[1250, 0.3, 0.012]], 0.06); }, 2, 0.5],
   dbVar: [0.9, (d, q) => { q.ring(d, [[784, 1, 0.13], [1568, 0.3, 0.07]]); q.ring(d, [[1175, 1, 0.24], [2350, 0.3, 0.12]], 0.17); }, 1, 0.42],
+  // Tünel: beton üstünde kramponlar; tribün duvarın arkasından gelir, kapıya yaklaştıkça açılır
+  dbKram: [0.16, (d, q) => { for (const at of [0, any(0.03, 0.05)]) { q.hiss(d, 0.8, 0.004, ['bp', any(2300, 3100), 1.4], at); q.ring(d, [[any(900, 1300), 0.3, 0.012]], at); } q.skin(d, 150, 95, 0.01, 0.4, 0.02); }, 5, 0.3],
+  dbTunel: [5.6, (d, q) => {
+    const low = q.biquad('lp', 210), mid = q.biquad('bp', 520, 0.7), high = q.biquad('bp', 1250, 0.6), n = d.length;
+    for (let i = 0; i < n; i++) { const t = i / q.SR, x = random() * 2 - 1, k = max(0, min(1, (t - 2.1) / 1.9)), out = t > 4.7 ? exp(-(t - 4.7) / 0.28) : 1, sway = 0.8 + 0.2 * sin(TAU * 0.7 * t); d[i] += (low(x) * 1.5 * min(1, t / 0.5) + mid(x) * (0.25 + 1.1 * k * k) + high(x) * 0.9 * k ** 3) * sway * out; }
+    voices(d, q, { from: 0.9, to: 1.5, len: 2, mouth: [600, 1080, 2500], n: 9 }, 0.55, 2.9);
+    for (let k = 0; k < 9; k++) { const at = 0.3 + k * 0.52, near = 0.45 + 0.55 * min(1, at / 4); q.skin(d, 88, 54, 0.03, 1.5 * near, 0.16, at); if (k % 2) q.skin(d, 88, 54, 0.03, 1.1 * near, 0.13, at + 0.26); }
+    d.forEach((x, i) => { d[i] = tanh(x * 1.1); });
+  }, 1, 0.8, true],
 }, { lazy: true, of: 'derbi' });
 
 const LOOPS = ['db-ugultu', 'db-kukre', 'db-mesale'];
@@ -47,7 +56,7 @@ export class Noise {
   end() { if (!this.on) return; const { murmur, roar, fizz } = this.on; for (const l of [murmur, ...roar, fizz]) l.end(0.3); this.on = null; }
   ear(x, y) { const { cam } = this.view, dx = x - cam.x; return { pan: max(-0.8, min(0.8, dx / 900)), vol: max(0.25, 1 - hypot(dx, y - cam.y) / 2600), dip: 1 }; }
   update(dt) {
-    this.start(); if (!this.on) return; const { m, view, on } = this, open = isMuted() ? 0 : 1, hush = m.phase === 'video' ? 0.3 : m.phase === 'law' ? 0.55 : 1, k = open * (this.far ? 0.8 : 1); this.quiet += ((hush < 1 ? 1 : 0) - this.quiet) * min(1, dt * 4);
+    this.start(); if (!this.on) return; const { m, view, on } = this, open = isMuted() ? 0 : 1, hush = m.phase === 'video' ? 0.3 : m.phase === 'law' || this.calm ? 0.45 : 1, k = open * (this.far ? 0.8 : 1); this.quiet += ((hush < 1 ? 1 : 0) - this.quiet) * min(1, dt * 4);
     on.murmur.set(k * (0.1 + 0.05 * max(...view.heat)) * hush, 0.35); view.heat.forEach((h, i) => on.roar[i].set(k * 0.2 * max(0, h - 0.12) ** 1.4 * hush, h > (this.was?.[i] ?? 0) ? 0.12 : 0.6)); this.was = [...view.heat];
     const near = m.smokes.reduce((n, s) => (s.fly > 0 ? n : max(n, 1 - hypot(s.x - view.cam.x, s.y - view.cam.y) / 1100)), 0); on.fizz.set(k * 0.07 * max(0, near), 0.2);
   }

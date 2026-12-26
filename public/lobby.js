@@ -1,15 +1,14 @@
 // Giriş ekranı ve lobi. Bütün modların düzeni aynıdır, görünümü değişir (screens.css).
 import { COLORS, MAX_PLAYERS } from './shared.js';
 import { MODES } from './modes.js';
-import { TEAMS } from './pvp.js';
 import { SHAPES } from './shapes.js';
 import { h } from './dom.js';
 import { poster, ring, token } from './art/lobby.js';
 import { play } from './sound.js';
 import { EVENING_RULE, ballots, eveningBar, pointsNote, standings, turnLine, underway, votersOf } from './evening.js';
 
-const $ = (id) => document.getElementById(id), HINT = { klasik: 'Rakibini mühürden aşağı it', pvp: 'İki takım, silah ve para', ferman: 'Ordunu kur, emri ulakla yolla', durak: 'Yolcunu kap, son durağa ilk var' };
-const CALL = { klasik: "SUMO'ya", pvp: "PvP Arena'ya", ferman: "FERMAN'a", durak: "SON DURAK'a" };
+const $ = (id) => document.getElementById(id), HINT = { klasik: 'Rakibini mühürden aşağı it', pvp: 'İki takım, silah ve para', ferman: 'Ordunu kur, emri ulakla yolla', durak: 'Yolcunu kap, son durağa ilk var', derbi: 'Hakemi kolla, golü at' };
+const CALL = { klasik: "SUMO'ya", pvp: "PvP Arena'ya", ferman: "FERMAN'a", durak: "SON DURAK'a", derbi: "GECE DERBİSİ'ne" };
 const PATHS = { dogrudan: ['doğrudan', 'Doğrudan bağlı'], tunel: ['tünelden', 'Tünelden bağlı'] };
 // Tek satırlık tarif. [tuşlar, ne yapar]; phone: dokunmatik ekranda
 const KEYS = {
@@ -17,6 +16,7 @@ const KEYS = {
   pvp: { desk: [[['W', 'A', 'S', 'D'], 'Hareket'], [['Sol tuş'], 'Ateş'], [['R'], 'Şarjör'], [['3', '4', '5'], 'Bombalar'], [['Boşluk'], 'Atıl'], [['F'], 'Takıma işaret']], phone: [[['Sol altı sürükle'], 'Hareket'], [['Sağ altı sürükle'], 'Nişan ve ateş']] },
   ferman: { desk: [[['Karta tıkla'], 'Asker kur'], [['Sürükle'], 'Yol çiz, emir ver'], [['F'], 'Takıma işaret'], [[], 'Ortadaki mührü 35 saniye tutan kazanır']] },
   durak: { desk: [[['W'], 'Gaz'], [['A', 'D'], 'Direksiyon'], [['S'], 'Fren, geri'], [['Boşluk'], 'Gaza aban'], [['E'], 'Korna'], [['R'], 'Yola dön']], phone: [[['Sol altı sürükle'], 'Direksiyon, aşağısı fren'], [['Sağ alttaki tuş'], 'Gaza aban']] },
+  derbi: { desk: [[['W', 'A', 'S', 'D'], 'Koş'], [['Sol tuş'], 'Kısa: pas, basılı: şut'], [['Boşluk'], 'Kay'], [['E'], 'Meşale'], [['V'], "VAR'a git"]], phone: [[['Sol altı sürükle'], 'Koş'], [['Sahaya dokun'], 'Pas, basılı tut: şut'], [['Sağ alttaki tuş'], 'Kay']] },
 };
 const RULES = [
   ['Hareket', 'WASD ya da ok tuşları', 'Sol altı sürükle'], ['Atıl', 'Boşluk tuşu', 'Sağ alttaki tuş'],
@@ -83,7 +83,7 @@ export function createLobby(app) {
   // --- lobi -------------------------------------------------------------------------
 
   function seat(p, i) {
-    const room = app.room(), mine = p.id === app.me().id, host = room.host === app.me().id, team = !!MODES[room.mode].maps;
+    const room = app.room(), mine = p.id === app.me().id, host = room.host === app.me().id, team = !!MODES[room.mode].teams;
     const [path, title] = PATHS[p.path] ?? [];
     const note = !p.on ? 'koptu' : p.bot ? 'bot' : p.id === room.host ? 'oda sahibi' : path ?? 'hazır';
     const face = [token(COLORS[p.color].hex, { bot: p.bot, sad: !p.on, look: [i % 2 ? -0.6 : 0.6, 0.2] }), h('span', {}, h('b', {}, p.name), h('small', {}, mine ? 'Rengini seç' : note))];
@@ -155,7 +155,7 @@ export function createLobby(app) {
   function nightSide(r) {
     const room = app.room(), p = room.players.find((q) => q.id === r.id), free = r.id === app.me().id || room.host === app.me().id;
     if (!p) return null;
-    return h(free ? 'button' : 'span', { class: `team t${p.team}`, ...(free && { type: 'button', key: `takim-${r.id}`, title: 'Karşı takıma geçir', onclick: () => app.send({ t: 'team', id: r.id }) }) }, TEAMS[p.team]);
+    return h(free ? 'button' : 'span', { class: `team t${p.team}`, ...(free && { type: 'button', key: `takim-${r.id}`, title: 'Karşı takıma geçir', onclick: () => app.send({ t: 'team', id: r.id }) }) }, MODES[room.mode].teams[p.team]);
   }
   function endNight() {
     if (performance.now() - sure < 4000) { sure = 0; return app.send({ t: 'dawn' }); }
@@ -165,7 +165,7 @@ export function createLobby(app) {
   }
 
   function view() {
-    const room = app.room(), host = room.host === app.me().id, team = !!MODES[room.mode].maps, self = room.players.find((p) => p.id === app.me().id);
+    const room = app.room(), host = room.host === app.me().id, TEAMS = MODES[room.mode].teams, team = !!TEAMS, self = room.players.find((p) => p.id === app.me().id);
     const { base, url, pending } = address();
     const ready = room.players.filter((p) => p.on).length, boss = room.players.find((p) => p.id === room.host)?.name ?? '?';
     const keys = (matchMedia('(pointer: coarse)').matches && KEYS[room.mode].phone) || KEYS[room.mode].desk;

@@ -1,0 +1,66 @@
+// GECE DERBİSİ'nin kart sahneleri ve afişi. Oyuncular formalı toplardır, saha gece ışığında tepeden görünür (derbi/art.js).
+import { GREEN, INK, LAMP, PINK, PURPLE, RED, SUN, burst, clock, drops, eyes, fill, g, ghost, head, line, oval, rush, shout, spot, star, svg } from './parts.js';
+
+const box = (x, y, w, h, r, color, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${color}" ${more}/>`, edge = (w = 1.6) => `stroke="${INK}" stroke-width="${w}"`;
+const turn = (x, y, a, body) => `<g transform="rotate(${a} ${x} ${y})">${body}</g>`, { cos, sin, PI, round } = Math;
+const HOME = '#ff7a1f', AWAY = '#2f7dff', TEAL = '#7fc4b8', SKIN = '#f1ddb9', LIME = '#dcef3c';
+
+// Formalı oyuncu: alt yarısı kulübünün rengi. face: açık gözler dışında bir yüz
+const boots = (x, y, r) => [-1, 1].map((s) => oval(x + s * r * 0.46, y + r * 0.98, r * 0.36, r * 0.24, '#f7f4ea', edge(1.4))).join('');
+const jersey = (x, y, r, club) => fill(`M${x - r * 0.98} ${y + r * 0.2}Q${x} ${y + r * 0.52} ${x + r * 0.98} ${y + r * 0.2}A${r} ${r} 0 0 1 ${x - r * 0.98} ${y + r * 0.2}Z`, club, edge(1.4));
+const cross = (x, y, r) => [-1, 1].map((s) => { const cx = x + s * r * 0.4, cy = y - r * 0.24, e = r * 0.2; return spot(cx, cy, r * 0.32, '#fff') + line(`M${cx - e} ${cy - e}l${e * 2} ${e * 2}M${cx + e} ${cy - e}l${-e * 2} ${e * 2}`, INK, Math.max(1.6, r * 0.11)); }).join('');
+const coil = (x, y, r) => [-1, 1].map((s) => { const cx = x + s * r * 0.4, cy = y - r * 0.24, e = r * 0.33; return spot(cx, cy, e, '#fff') + g('m-spin', `<path d="M${cx} ${cy}a${e * 0.3} ${e * 0.3} 0 0 1 ${e * 0.6} 0a${e * 0.6} ${e * 0.6} 0 0 1 ${-e * 1.2} 0" fill="none" stroke="${INK}" stroke-width="${r * 0.09}"/>`); }).join('');
+const sleepy = (x, y, r) => [-1, 1].map((s) => line(`M${x + s * r * 0.4 - r * 0.24} ${y - r * 0.18}q${r * 0.24} ${r * 0.22} ${r * 0.48} 0`, INK, r * 0.11)).join('');
+export function kid(x, y, r, color, club, dx = 1, dy = 0, face = null) { return oval(x, y + r * 1.02, r * 1.15, r * 0.4, 'rgba(8,26,20,.35)') + boots(x, y, r) + spot(x, y, r, color, edge(1.8)) + jersey(x, y, r, club) + (face ? face(x, y, r) : eyes(x, y - r * 0.16, r, dx, dy)); }
+export function foot(x, y, r = 9) { return oval(x, y + r * 0.9, r, r * 0.36, 'rgba(8,26,20,.35)') + spot(x, y, r, '#fdfdf8', edge(1.8)) + spot(x, y, r * 0.32, INK) + [0, 1, 2, 3, 4].map((i) => { const a = -PI / 2 + i * PI * 0.4; return oval((x + cos(a) * r * 0.76).toFixed(1), (y + sin(a) * r * 0.76).toFixed(1), r * 0.17, r * 0.17, INK); }).join(''); }
+const ref = (x, y, r, dx = 1, dy = 0) => oval(x, y + r * 1.02, r * 1.15, r * 0.4, 'rgba(8,26,20,.35)') + boots(x, y, r) + spot(x, y, r, SKIN, edge(1.8)) + jersey(x, y, r, LIME) + fill(`M${x - r * 0.24} ${y + r * 0.4}h${r * 0.48}l-${r * 0.24} ${r * 0.34}z`, INK) + (dx || dy ? eyes(x, y - r * 0.18, r, dx, dy) : '');
+const keeper = (x, y, r, dx = -1, face = null) => oval(x, y + r * 1.02, r * 1.15, r * 0.4, 'rgba(8,26,20,.35)') + spot(x, y, r, '#e8cfa6', edge(1.8)) + jersey(x, y, r, '#0f2f7a') + fill(`M${x - r * 0.86} ${y - r * 0.4}A${r * 0.86} ${r * 0.86} 0 0 1 ${x + r * 0.86} ${y - r * 0.4}Z`, AWAY, edge(1.4)) + (face ? face(x, y + r * 0.1, r * 0.92) : eyes(x, y - r * 0.02, r * 0.92, dx, 0));
+const glove = (x, y, r = 7) => spot(x, y, r, '#fff7c2', edge(1.6)), card = (x, y, a, color = '#ffd42a', w = 18, h = 26) => turn(x, y, a, box(x - w / 2, y - h / 2, w, h, 3, color, edge(2)));
+// Önden kale: direkler ve ağ
+function goal(x, y, w, h) { let d = ''; for (let i = 1; i < w / 9; i++) d += `M${x + i * 9} ${y}v${h}`; for (let i = 1; i < h / 9; i++) d += `M${x} ${y + i * 9}h${w}`; return box(x, y, w, h, 0, 'rgba(10,18,34,.34)') + line(d, 'rgba(240,246,255,.6)', 1.1) + line(`M${x} ${y + h}V${y}h${w}v${h}`, INK, 8.4) + line(`M${x} ${y + h}V${y}h${w}v${h}`, '#fff', 5.4); }
+
+// Zemin: biçilmiş çim şeritleri
+const GRASS = `<rect width="160" height="96" fill="#2f8f50"/>${[0, 64, 128].map((x) => box(x, 0, 32, 96, 0, '#2a8449')).join('')}`, chalk = (d, w = 3) => line(d, '#eef6ea', w, 'opacity=".9"');
+const crowd = (y, n = 11, w = 160) => box(0, 0, w, y + 9, 0, '#1a2440') + [0, 1].map((k) => Array.from({ length: n + k }, (_, i) => spot(round((i + 0.5 - k * 0.5) * (w / n)), y - 13 + k * 12, 6.2, [HOME, '#ffd9b0', HOME, '#e8edf0', '#ff9a52'][(i * 3 + k) % 5], edge(1.2)) + eyes(round((i + 0.5 - k * 0.5) * (w / n)), y - 13 + k * 12, 6.2, 0.2, 1)).join('')).join('') + box(0, y + 7, w, 5, 0, '#eef6ea');
+const ICE = '#bfe6fb';
+
+export const DERBY = {
+  // kim
+  sut: GRASS + chalk('M118-4V100') + goal(124, 18, 48, 50) + g('m-left', kid(32, 56, 20, RED, HOME, 1, -0.2)) + rush(58, 48, '#fff') + g('m-dash', foot(100, 44, 11)),
+  pas: GRASS + chalk('M80-4V100') + kid(28, 56, 17, PURPLE, HOME, 1, -0.2) + kid(132, 42, 17, PINK, HOME, -1, 0.1) + line('M52 60Q82 74 108 56', '#fff', 3.4, 'stroke-dasharray="7 7"') + head(113, 52, -36, '#fff', 8) + g('m-hop', foot(80, 58, 9)),
+  kayan: GRASS + line('M8 70q34 8 68 2M4 82q30 6 52 2', '#1f6a3a', 6) + g('m-slide', turn(74, 52, -24, kid(74, 52, 20, GREEN, AWAY, 1, 0.2)) + oval(101, 63, 12, 6, '#f7f4ea', edge(1.6))) + g('m-toss', foot(134, 38, 10)) + line('M118 56l8-6M122 66l10-2', '#fff', 3),
+  calan: GRASS + chalk('M-6 14H166') + g('m-back', kid(34, 48, 16, TEAL, AWAY, 1, 0.3) + drops(48, 26)) + g('m-dash', kid(98, 54, 21, RED, HOME, 1, 0.3) + foot(128, 70, 10)) + rush(62, 82, '#fff'),
+  kaptiran: GRASS + kid(62, 52, 21, TEAL, AWAY, 1, 0.5) + shout(94, 14) + g('m-run-r', foot(118, 70, 10) + kid(144, 50, 17, RED, HOME, 1, 0.4)) + line('M84 78h18', '#fff', 3, 'stroke-dasharray="4 6"') + drops(34, 24),
+  deviren: GRASS + rush(8, 50, '#fff') + g('m-left', kid(54, 52, 20, PURPLE, HOME, 1, 0)) + g('m-right', turn(116, 56, 56, kid(116, 56, 18, GREEN, AWAY, 1, 0, cross))) + g('m-pop', burst(86, 38, 16)),
+  dusen: GRASS + chalk('M20 100A64 64 0 0 1 148 100') + turn(80, 58, 78, kid(80, 58, 22, PINK, HOME, 1, 0, cross)) + g('m-orbit', star(52, 20, 7) + star(80, 13, 7) + star(108, 20, 7)),
+  direk: GRASS + line('M112 100V26H172', INK, 16) + line('M112 100V26H172', '#fff', 11) + line('M128 34v66M144 34v66M118 50h50M118 68h50M118 86h50', 'rgba(240,246,255,.6)', 1.6) + g('m-pop', burst(100, 48, 22)) + g('m-left', foot(80, 52, 14)) + line('M12 84L58 62', '#fff', 3.4, 'stroke-dasharray="8 8"'),
+  takilan: GRASS + goal(92, 8, 78, 62) + kid(28, 66, 16, RED, HOME, 1, -0.4) + drops(42, 42) + keeper(118, 48, 21, -1) + g('m-pop2', burst(88, 44, 18)) + foot(88, 44, 11) + glove(94, 31) + glove(97, 58),
+  tribun: GRASS + crowd(34) + kid(38, 74, 16, PURPLE, HOME, 0.6, -1) + line('M52 58Q72 34 104 20', '#fff', 3.4, 'stroke-dasharray="7 7"') + g('m-toss', foot(118, 22, 11)) + line('M138 14l8-6M140 26h10', '#fff', 3),
+  ceza: GRASS + box(76, 10, 96, 78, 0, 'rgba(255,207,63,.26)') + chalk('M170 10H76V88H170M170 30H124V68H170', 3.4) + spot(104, 49, 3, '#eef6ea') + g('m-enter', kid(66, 50, 19, HOME, HOME, 1, 0) + foot(92, 68, 9)) + rush(10, 50, '#fff'),
+  oyalanan: GRASS + kid(52, 52, 22, GREEN, HOME, 0.4, 1) + g('m-spin', `<circle cx="52" cy="54" r="35" fill="none" stroke="#fff" stroke-width="2.6" stroke-dasharray="8 9"/>`) + foot(78, 77, 10) + clock(124, 46, 25, SUN),
+
+  // ne olur
+  dev: GRASS + g('m-grow', kid(66, 48, 36, PURPLE, HOME, 1, 0.2)) + g('m-fly', turn(132, 32, 40, kid(132, 32, 12, TEAL, AWAY, 1, 0, cross))) + g('m-pop', burst(110, 56, 12)),
+  cuce: GRASS + ghost(68, 48, 34, '#fff') + rush(84, 66, '#fff') + g('m-dash', kid(118, 66, 12, PURPLE, HOME, 1, 0)) + line('M30 14l12 12M106 14L94 26', '#fff', 4) + head(44, 28, 45, '#fff', 8) + head(92, 28, 135, '#fff', 8),
+  kayar: GRASS + oval(76, 62, 72, 28, '#5aa7d6') + oval(76, 60, 68, 25, ICE) + line('M26 56q14-8 28 0M98 72q14-7 28 0M58 76h18', '#fff', 3) + g('m-slide', turn(84, 42, 18, kid(84, 42, 20, RED, HOME, 1, 0.4))) + line('M44 40H20M50 54H30', '#5aa7d6', 3) + star(134, 34, 6, '#fff'),
+  ters: GRASS + kid(80, 52, 23, PINK, HOME, 1, 0, coil) + g('m-left', line('M46 50H20', '#fff', 5) + head(16, 50, 180, '#fff', 10)) + g('m-right', line('M114 50h26', RED, 5) + head(144, 50, 0, RED, 10)) + line('M58 16q22-14 44 0', '#fff', 3.4) + head(104, 18, 40, '#fff', 8),
+  kart: GRASS + ref(48, 58, 22, 1, 0.1) + g('m-peek', line('M68 62L88 40', INK, 9) + line('M68 62L88 40', LIME, 5.4) + card(94, 25, 12, '#ffd42a', 22, 32)) + kid(130, 64, 16, PURPLE, HOME, -1, -0.4) + drops(140, 38),
+  barut: GRASS + kid(38, 48, 21, PURPLE, HOME, 1, 0.3) + g('m-tick', fill('M60 66L26 54l12 12-20 4 20 6-10 10z', '#ff8a2a', edge(1.5)) + fill('M116 26L66 42l22 5-28 13 30 2-14 14 40-10z', '#ff8a2a', edge(1.6)) + fill('M116 34L88 45l12 3-14 7 28 3z', SUN)) + g('m-dash', foot(122, 48, 15)),
+  yapisik: GRASS + kid(56, 46, 22, GREEN, HOME, 1, 0.4) + fill('M58 72q10-10 22-4 10 8 24 0 6 14-4 20H70q-14-4-12-16z', PINK, `${edge(1.6)} stroke-linejoin="round"`) + foot(88, 70, 13) + line('M70 60q8 6 6 12M78 56q10 6 10 6', PINK, 4) + g('m-back', oval(130, 72, 13, 7, '#f7f4ea', edge(1.8)) + line('M138 66l10-24', AWAY, 9)) + line('M112 56l-6-8M116 86l-6 5', '#fff', 3),
+  isin: GRASS + goal(2, 22, 44, 48) + ghost(134, 60, 18, '#fff') + line('M116 36Q86 4 60 18', '#fff', 3.6, 'stroke-dasharray="6 7"') + head(56, 21, 148, '#fff', 9) + g('m-land', fill('M42-2h38l8 88H34z', '#bff3ff', 'opacity=".45"') + kid(61, 58, 18, HOME, HOME, 1, 0) + star(32, 34, 5, '#fff') + star(92, 44, 5, '#fff')),
+  forma: GRASS + `<path d="M80 0H160V96H80Z" fill="${AWAY}" opacity=".3"/><path d="M0 0H80V96H0Z" fill="${HOME}" opacity=".3"/>` + g('m-bob', kid(80, 52, 24, GREEN, HOME, 1, 0) + fill('M80 60.500Q92 60.500 103.500 56.800A24 24 0 0 1 80 76Z', AWAY, edge(1.4))) + line('M44 28Q80-4 114 24', '#fff', 4.4) + head(117, 27, 44, '#fff', 9),
+  uyku: GRASS + goal(32, 12, 96, 62) + keeper(80, 56, 23, 0, sleepy) + glove(54, 70) + glove(106, 70) + [[104, 38, 9], [122, 28, 12], [143, 15, 16]].map(([x, y, s], i) => line(`M${x - s / 2} ${y - s / 2}h${s}l-${s} ${s}h${s}`, '#fff', 2.4 + i * 0.7, `class="m-blink" style="animation-delay:${i * 0.18}s"`)).join(''),
+  kale: GRASS + g('m-grow', goal(24, 14, 112, 62)) + `<rect x="56" y="38" width="48" height="38" fill="none" stroke="#fff" stroke-width="2.6" stroke-dasharray="6 6"/>` + keeper(80, 66, 12, 0.1) + [[46, 34, 215], [114, 34, -35]].map(([x, y, a]) => head(x, y, a, SUN, 11)).join(''),
+  top: GRASS + kid(80, 58, 20, PURPLE, HOME, 0, -1, (x, y, r) => eyes(x - 0.1, y - r * 0.16, r, -1, -0.5)) + g('m-hop', foot(36, 42, 14)) + g('m-toss', foot(124, 42, 14) + spot(124, 42, 13, '#ffe07a', 'opacity=".55"')) + line('M92 20h20M102 10v20', '#fff', 6),
+  goz: GRASS + fill('M80 48L170 4V92z', '#0d1424', 'opacity=".45"') + line('M80 48L160 9M80 48L160 87', '#fff', 2.4, 'stroke-dasharray="6 7"') + ref(66, 52, 25, 0, 0) + g('m-wobble', box(39, 38, 54, 15, 4, '#fff8e2', edge(2)) + fill('M40 40l-16-8 3 12-9 6 20 1z', '#fff8e2', `${edge(1.8)} stroke-linejoin="round"`)) + line('M118 38l22 22M140 38l-22 22', '#ff5a4d', 6),
+};
+
+// Projektör: direk, lambalar ve sahaya inen ışık
+const flood = (x, w) => fill(`M${x - 14} 16L${x - w} 120H${x + w}L${x + 14} 16Z`, '#eaf2ff', 'opacity=".1"') + line(`M${x} 20V60`, '#0a101e', 4) + box(x - 17, 6, 34, 14, 3, '#0a101e') + [-10, 0, 10].map((q) => spot(x + q, 13, 3.8, '#fffbe6')).join('');
+// Afiş: dolu tribünün önünde iki kaptan aynı topa giriyor
+export const DERBY_POSTER = `<rect width="320" height="120" fill="#0f1730"/>${[0, 1, 2].map((k) => Array.from({ length: 23 }, (_, i) => { const x = i * 14.6 - (k % 2) * 7, side = x < 156; return spot(x.toFixed(1), 22 + k * 11, 5.8, side ? ['#ff7a1f', '#ffb27a', '#d95f10'][(i + k) % 3] : ['#2f7dff', '#8fbcff', '#1e5fd0'][(i + k) % 3], edge(1)); }).join('')).join('')}${box(0, 50, 320, 9, 0, '#0a101e')}${box(8, 52, 92, 5, 1, HOME)}${box(220, 52, 92, 5, 1, AWAY)}${box(118, 52, 84, 5, 1, LAMP)}<rect y="59" width="320" height="61" fill="#2f8f50"/>${[0, 80, 160, 240].map((x) => box(x, 59, 40, 61, 0, '#2a8449')).join('')}${line('M160 59V120', '#eef6ea', 3)}<ellipse cx="160" cy="98" rx="66" ry="30" fill="none" stroke="#eef6ea" stroke-width="3"/>${flood(34, 90)}${flood(286, 90)}${g('m-left', kid(112, 80, 23, RED, HOME, 1, 0.3))}${g('m-right', kid(208, 80, 23, TEAL, AWAY, -1, 0.3))}${g('m-hop', foot(160, 94, 13))}`;
+
+// Maçın tek kuralı, resimle: hakemin ışığında yasa ve faul işler, dışında her şey serbesttir
+const SEES = () => `<rect width="460" height="132" fill="#2f8f50"/>${[0, 92, 184, 276, 368].map((x) => box(x, 0, 46, 132, 0, '#2a8449')).join('')}${fill('M0 0H460V132H0Z', '#0d1424', 'opacity=".34"')}${fill('M228 66L470-34V166z', '#fff6c8', 'opacity=".42"')}${line('M228 66L460-30M228 66L460 162', '#fff6c8', 2, 'opacity=".8"')}${ref(222, 62, 20, 1, 0)}${turn(62, 78, -60, kid(62, 78, 16, TEAL, AWAY, 1, 0, cross))}${kid(104, 70, 17, RED, HOME, -1, 0.2)}${turn(330, 80, 62, kid(330, 80, 16, GREEN, HOME, 1, 0, cross))}${kid(372, 70, 17, PURPLE, AWAY, -1, 0.2)}${card(420, 40, 12, '#ffd42a', 20, 28)}
+<g font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="21" fill="#fff" text-anchor="middle" stroke="${INK}" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><text x="84" y="24">Görmedi: serbest</text><text x="346" y="24">Gördü: kart ve yasa</text></g>`;
+export const refereeSees = () => svg('derbi/hakem', '0 0 460 132', 'hat', SEES);

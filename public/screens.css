@@ -55,7 +55,7 @@
 button.primary[aria-pressed=true], button.primary[aria-pressed=true]:hover:not(:disabled) { background: var(--well); color: var(--istampa); font-size: 20px; clip-path: none; box-shadow: inset 0 0 0 2px var(--istampa); }
 
 /* --- mod kartları --- */
-.plays { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.plays { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .play { position: relative; display: grid; grid-template-rows: auto 1fr; padding: 0; border: 3px solid var(--edge); border-radius: var(--round); overflow: hidden; text-align: left; background: #11161e; color: #fff; transition: transform .16s; }
 .play:disabled { opacity: 1; }
 .poster { display: block; width: 100%; height: 96px; }
@@ -74,7 +74,8 @@ button.play:hover:not(:disabled) .poster { filter: none; }
 .home { width: min(960px, 100%); grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px 36px; }
 .home .col:not(.side) { align-content: center; }
 .home h1 { font-size: 64px; letter-spacing: -.01em; color: var(--istampa); }
-.home .plays { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.home .plays { grid-template-columns: 1fr 1fr; gap: 10px; }
+.home .play:last-child:nth-child(odd) { grid-column: 1 / -1; } /* tek kalan mod satırı doldurur */
 .home .poster { height: 88px; }
 .home .call .poster { height: 170px; }
 .home .call b { font-size: 28px; }

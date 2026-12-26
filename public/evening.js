@@ -63,7 +63,7 @@ export function standings(e, me, { seat, side } = {}) {
 
 // Mod seçilirken haritaların yerinde: puanlar nasıl dağılıyor
 export const pointsNote = () => h('div', { class: 'points' }, h('h3', {}, 'Puanlar'),
-  h('dl', { class: 'how' }, h('dt', {}, 'SUMO'), h('dd', {}, `İlk üç: ${places.join(', ')}`), h('dt', {}, 'PvP, FERMAN'), h('dd', {}, `Kazanan takım ${win}, her takımın en iyisi +${star}`), h('dt', {}, 'Son maç'), h('dd', {}, 'Bütün puanlar iki kat')));
+  h('dl', { class: 'how' }, h('dt', {}, 'Tek başına'), h('dd', {}, `İlk üç: ${places.join(', ')}`), h('dt', {}, 'Takımlı'), h('dd', {}, `Kazanan takım ${win}, her takımın en iyisi +${star}`), h('dt', {}, 'Son maç'), h('dd', {}, 'Bütün puanlar iki kat')));
 
 // Görsele çevrilecek gazete: önce maçlar, sonra haberler
 export const eveningPaper = (room) => {

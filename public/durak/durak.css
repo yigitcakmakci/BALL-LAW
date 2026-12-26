@@ -68,7 +68,7 @@
 [data-mode=durak] .toast { background: #2b2138; color: #fff3dc; border-radius: 10px; }
 [data-mode=durak] .toast:is(.coin, .solved) { background: #ffb545; color: #2a1804; } [data-mode=durak] .toast.report { background: #7c2c3a; } [data-mode=durak] .toast.guilty { background: #c8322b; }
 /* Yasalar ve yeni yasa, camın kenarına iliştirilmiş kâğıttır */
-[data-mode=durak] :is(#laws, .decree, .paper) { --kagit: #fdf3da; --murekkep: #2b1d16; --soluk: #6b5548; --cizgi: #d9c9a4; --istampa: #b23a2e; --edge: #2b1d16; --well: #f1e3c0; }
+[data-mode=durak] :is(#laws, .decree, .paper) { --kagit: #fdf3da; --murekkep: #2b1d16; --soluk: #6b5548; --cizgi: #d9c9a4; --istampa: #b23a2e; --edge: #2b1d16; --well: #f1e3c0; --sari: #f8dc6b; --pembe: #ffb9c4; }
 [data-mode=durak] #laws { padding: 8px 12px 10px; border-radius: 4px; max-height: 56dvh; box-shadow: 0 5px 14px #0008; } [data-mode=durak] #laws h2 { font-size: 20px; border-bottom: 2px solid #b23a2e; }
 [data-mode=durak] #laws li { grid-template-columns: auto 84px minmax(0, 1fr); gap: 0 8px; padding: 5px 2px; } [data-mode=durak] #laws b { font: 600 17px/1.12 var(--yazi); } [data-mode=durak] #laws .by { font-size: 15px; margin-top: 0; }
 [data-mode=durak] #laws p { padding-top: 6px; font-size: 17px; }

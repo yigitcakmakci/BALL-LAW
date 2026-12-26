@@ -48,6 +48,7 @@ export const NEEDS = {
   sumo: { room: { seconds: 0.9, dark: 0.3, wet: 0.35 }, hits: ['kick', 'snare', 'ghost', 'hat', 'hatOpen', 'crash', 'tom', 'clap', 'hey'], plucks: [['chug', ROOTS], ['zemin', ROOTS]] },
   pvp: { room: { seconds: 3, dark: 0.1, wet: 0.6 }, hits: ['kick', 'snare', 'hat', 'tom', 'anvil', 'drop', 'thump', 'sonar'], plucks: [] },
   durak: { room: { seconds: 1.3, dark: 0.25, wet: 0.35 }, hits: ['kick', 'snare', 'ghost', 'hat', 'hatOpen', 'crash', 'tom', 'clap', 'drop'], plucks: [['chug', ROOTS], ['zemin', ROOTS]] },
+  derbi: { room: { seconds: 2.4, dark: 0.18, wet: 0.5 }, hits: ['kick', 'snare', 'hat', 'hatOpen', 'crash', 'tom', 'clap', 'drop', 'hey'], plucks: [['chug', ROOTS], ['power', ROOTS]] },
   ferman: { room: { seconds: 2.2, dark: 0.15, wet: 0.45 }, hits: ['taiko', 'kick', 'snare', 'ghost', 'anvil', 'crash', 'drop', 'thump', 'hey'], plucks: [['chug', ROOTS], ['power', ROOTS]] },
 };
 
@@ -288,6 +289,52 @@ function durakPiece(kit, target) {
   };
 }
 
+// --- GECE DERBİSİ: ayakta vuran tribün, iki yandan atışan synth borular --------------------------
+
+// heat: atak ve tribün, lean: hangi takım bastırıyor (-1 sol, 1 sağ), son: altın gol. Ezgiyi bir sol bir sağ yan söyler
+function derbiPiece(kit, target) {
+  const desk = kit.desk(target, NEEDS.derbi.room), { hit, pluck, synth, saws, swell } = kit, p = { heat: 0.3, lean: 0, son: 0 };
+  const ayak = desk.strip('Ayaklar', 0.5, { send: 0.3 }), davul = desk.strip('Davul', 0.42, { send: 0.16 }), alkis = desk.strip('Alkış', 0.42, { send: 0.45 }), zil = desk.strip('Ziller', 0.2, { pan: 0.2, send: 0.2 }), halk = desk.strip('Tribün', 0.55, { send: 0.55 }), bas = desk.strip('Bozuk bas', 0.24, { send: 0.03, drive: 3, tone: 2300, pump: true });
+  const gitar = desk.strip('Sert gitar', 0.5, { send: 0.12, pump: true }), genis = desk.strip('Geniş akor', 0.28, { send: 0.45, pump: true }), siren = desk.strip('Siren', 0.12, { send: 0.5 }), kabaran = desk.strip('Kabaran gürültü', 0.17, { send: 0.35 });
+  const yan = [-1, 1].map((s) => desk.strip(s < 0 ? 'Sol yan' : 'Sağ yan', 0.31, { pan: s * 0.5, send: 0.35, drive: 1.4, tone: 3400 }));
+  const FORM = ['C', 'A', 'B', 'A'], SIDE = { A: [0, 0, 1, 1, 0, 0, 1, 2], B: [2, 2, 2, 2, 2, 2, 2, 2], C: [0, 0, 1, 1, 0, 0, 1, 2] }, CLAP = 'X..X..X.X...X...'; // ayak üçer vurur, alkış araya girer
+  const FEET = ['X.......X.....x.', 'X..X....X..X....', 'X..X..X.X..X..X.'];
+  let n = 0, q = 60 / 104 / 4, bar = { t: 0, q, n: 0 }, past = bar;
+
+  return {
+    p, desk, beat: (now) => { const b = now >= bar.t ? bar : past; return b.n * 4 + (now - b.t) / (4 * b.q); },
+    step(t) {
+      const sec = FORM[floor(n / 8) % 4], i = n % 8, h = p.son ? 1 : p.heat, tight = h > 0.6 ? 2 : h > 0.25 ? 1 : 0, [name, text, kind] = TUNE[sec][i], c = CHORDS[name], notes = placed(line(text)), stop = kind === 'stop', wide = sec === 'B', cheer = sec === 'C' && i % 2 === 1 && !stop, at = (x) => t + x * 2 * q;
+      desk.level(0.268 + 0.025 * h, t, 0.25); q += (60 / (100 + 14 * h + (p.son ? 6 : 0)) / 4 - q) * 0.35; past = bar; bar = { t, q, n };
+      if (sec === 'A') sing7(p, notes, at);
+      for (const s of [0, 1]) yan[s].level.gain.setTargetAtTime(yan[s].vol * (0.82 + 0.4 * max(-0.5, (s ? 1 : -1) * p.lean)), t, 0.4);
+      const kick = (x, v) => { hit(davul, 'kick', t + x * q, v); desk.pump(t + x * q, 0.4); };
+
+      // Ayaklar ve alkış; coştukça üstüne davul biner
+      if (stop) { for (const x of notes) if (x.m) { kick(x.at * 2, 1); hit(davul, 'snare', at(x.at), 0.85); pluck(gitar, x.d > 1 ? 'power' : 'chug', 45, at(x.at), 0.9, x.d > 1 ? 3.6 * q : 0); } for (let x = 8; x < 16; x++) hit(ayak, 'tom', t + x * q, 0.45 + (x - 8) * 0.06, 1.3 - (x - 8) * 0.06); if (h > 0.3) hit(halk, 'hey', t + 12 * q, 0.4 + 0.5 * h, 0.92); }
+      else beats(FEET[tight], (x, v) => { hit(ayak, 'tom', t + x * q, v * (0.75 + 0.25 * h), 0.72); if (x % 8 === 0 || tight > 1) kick(x, v * 0.9); });
+      if (cheer) { beats(CLAP, (x, v) => hit(alkis, 'clap', t + x * q, v * (0.5 + 0.45 * h))); if (h > 0.3) for (const x of [8, 12]) hit(halk, 'hey', t + x * q, 0.35 + 0.5 * h, x > 8 ? 1 : 0.92); }
+      else if (!stop) for (const x of [4, 12]) { hit(alkis, 'clap', t + x * q, 0.55 + 0.35 * h); if (tight) hit(davul, 'snare', t + x * q, 0.55 + 0.35 * h, 0.94); }
+      if (tight > 1 && !stop) for (let x = 0; x < 16; x += 2) hit(zil, x % 8 === 6 ? 'hatOpen' : 'hat', t + x * q, x % 4 ? 0.5 : 0.8);
+      if (i === 0) { hit(zil, 'crash', t, 0.8); if (sec !== 'A') hit(davul, 'drop', t, 0.55); }
+
+      // Bas ayakla birlikte vurur; gitar coşunca girer
+      synth(bas, 'bas', t, stop ? notes.map((x) => ({ m: x.m && 33, d: x.d * 2 * q, v: 1, cut: 0.7 })) : lane(wide ? 'X.......X.....x.' : 'X..X..x.X..X..x.', q, (x, X) => ({ m: x === 14 && i % 2 ? step(c.r, 1) : c.r, v: X === 'X' ? 0.9 : 0.62 })));
+      if (h > 0.4 && !stop && !wide) beats('X..X..X.X..X..X.', (x, v) => pluck(gitar, 'chug', c.r, t + x * q, v * 0.9)); if (wide && h > 0.3) pluck(gitar, 'power', c.r, t, 0.85, 14 * q);
+      if (wide) saws(genis, 'sawtooth', c.t, t, 15 * q, 0.6 + 0.3 * h, { cut: 600 + 700 * h, to: 2400, spread: 13, attack: 0.05, release: 0.2 });
+
+      // Ezgi: sırası gelen yan söyler; karşı yan ölçünün sonunda kısa kısa laf atar
+      const who = SIDE[sec][i], tune = (o, v) => notes.map((x) => ({ m: x.m && x.m + o, d: x.d * 2 * q, v: (x.at % 2 ? 0.72 : 0.92) * v, cut: x.d > 1 ? 0.92 : 0.7, from: x.m && x.d > 1 && chance(0.15 + h * 0.3) ? x.m + o - 2 : undefined }));
+      for (const s of who === 2 ? [0, 1] : [who]) synth(yan[s], 'lead', t, tune(sec === 'C' ? 12 : 0, 0.74 + 0.22 * h));
+      if (h > 0.55 && who < 2 && !stop) synth(yan[1 - who], 'lead', t + 12 * q, [0, 1].map((k) => ({ m: c.t[k ? 2 : 1], d: 2 * q, v: 0.6, cut: 0.5 })));
+      if (p.son && !stop) synth(siren, 'lead', t, Array.from({ length: 4 }, (_, k) => ({ m: k % 2 ? 81 : 77, d: 4 * q, v: 0.8, cut: 1 })));
+      if (kind === 'rise') { swell(kabaran, t, 16 * q, 0.9, 400, 6500); for (let x = 8; x < 16; x++) hit(davul, 'snare', t + x * q, 0.25 + (x - 8) * 0.07); }
+      n++;
+      return 16 * q;
+    },
+  };
+}
+
 // --- FERMAN: savaş davulları ve sert gitar ----------------------------------------------
 
 // state: 'plan' ordu kurulurken, 'war' savaşta. heat: çarpışmanın kızgınlığı, close: sona ne kadar yakın
@@ -360,4 +407,4 @@ function fermanPiece(kit, target) {
   };
 }
 
-export const PIECES = { menu: menuPiece, sumo: sumoPiece, pvp: pvpPiece, ferman: fermanPiece, durak: durakPiece };
+export const PIECES = { menu: menuPiece, sumo: sumoPiece, pvp: pvpPiece, ferman: fermanPiece, durak: durakPiece, derbi: derbiPiece };

@@ -8,6 +8,7 @@ Maç beklerken mahallede gezilir. Modu, Tab'da açılan lobide oda sahibi seçer
 - **PvP Arena:** İki takım, silahlar ve para. 6 tur alan takım kazanır.
 - **FERMAN:** Strateji. Özel birlik için gizli teklif verilir, herkes bir ordu kurar, yolunu çizer, savaşta emrini ulakla yollar. 4 savaş alan takım kazanır.
 - **SON DURAK:** Gece dolmuş yarışı. Yolcunu kap, son durağa ilk var. 5 seferin sonunda kasası en dolu olan kazanır.
+- **GECE DERBİSİ:** İki takım, bir top, bir hakem. Yasalar yalnızca hakem görürse işler. İlk 5 golü atan kazanır.
 
 ## Arkadaşlarla oynamak
 
@@ -51,7 +52,7 @@ Enter'a basınca sağ altta sohbet kutusu açılır, yine Enter gönderir, Esc k
 
 Tab'daki lobiden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosunda toplanır.
 
-- **Puanlar:** SUMO ve SON DURAK'ta ilk üç 4, 2, 1 puan alır. PvP ve FERMAN'da kazanan takımın her oyuncusu 3, her takımın en iyisi 1 puan daha alır. Gecenin son maçı iki kat sayılır.
+- **Puanlar:** SUMO ve SON DURAK'ta ilk üç 4, 2, 1 puan alır. PvP, FERMAN ve GECE DERBİSİ'nde kazanan takımın her oyuncusu 3, her takımın en iyisi 1 puan daha alır. Gecenin son maçı iki kat sayılır.
 - **Sıradaki oyun:** İlk modu oda sahibi seçer. Sonrakiler oylanır: herkesin bir oyu var, en çok oy alan mod oynanır, az önce oynanan mod da seçilebilir. Eşitlikte önde olanlar arasında kura çekilir. Oylama 30 saniye sürer, herkes oy verince beklemeden biter; botlar oy kullanmaz. Haritayı tablonun sonundaki oyuncu seçer, maçı yine oda sahibi başlatır.
 - **Takımlar:** Takımlı maçlardan önce puana göre dengelenir, lobide değiştirilebilir.
 - **Ayrılanlar:** Çıkan oyuncunun puanı durur, aynı adla dönerse geri alır. Oda sahibi geceyi erken bitirebilir.
@@ -59,7 +60,7 @@ Tab'daki lobiden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosu
 
 ## Yasalar
 
-Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları vardır: SUMO'da 12'şer, PvP Arena'da 12 ve 13, FERMAN'da 14 ve 12, SON DURAK'ta 12'şer. Aşağıdaki ödül ve cezalar SUMO dışında puan yerine parayla ödenir (1 puan, PvP'de 500₺, FERMAN'da 50₺, SON DURAK'ta 10₺).
+Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları vardır: SUMO'da 12'şer, PvP Arena'da 12 ve 13, FERMAN'da 14 ve 12, SON DURAK'ta 12'şer, GECE DERBİSİ'nde 12 ve 13. Aşağıdaki ödül ve cezalar SUMO dışında puan yerine parayla ödenir (1 puan, PvP'de 500₺, FERMAN'da 50₺, SON DURAK'ta ve GECE DERBİSİ'nde 10₺).
 
 - **Gizli madde:** Bazı yasaların kimi tetiklediği karalanır, yalnızca yazan bilir. Yasanın yanındaki "Tahmin et" ile her tur bir tahmin yapılır, ilk bilen 2 puan alır.
 - **Anayasa Mahkemesi:** Herkes maçta bir kez, başkasının yasasına "İtiraz et" ile dava açabilir. Oyu taraf olmayanlar verir (tarafsız insan yoksa botlar), 10 saniye sürer. Çoğunluk isterse yasa kalkar; yoksa davayı açan 2 puan kaybeder.
@@ -101,6 +102,17 @@ Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları v
 - **Yasa:** Son durağa en son varan yazar, herkesi bağlar. Örnek: "Kornaya basan havaya fırlar". Son seferde yasaların etkisi iki katına çıkar.
 - **Kalkış:** İlk seferde sıra kurayladır, sonrakilerde kasası dolu olan en arkadan kalkar.
 
+## GECE DERBİSİ
+
+- **Maç:** Yokuşspor ile İskelegücü, takım başına en çok dört kişi. Kaleciler oyunundur. İlk 5 golü atan kazanır; uzun süre gol olmazsa kaleler büyür.
+- **Hakem:** Sahada dolaşır, yalnızca önündeki ışığın içini görür. Görmediği yerde ne faul vardır ne yasa. Kayarak onu deviren, hakem ayağa kalkınca kırmızı kart görür.
+- **Kayma:** Topu söker, geç kalırsan rakibi devirir. Hakem gördüyse sarı kart; ikinci sarı kırmızıdır, 7 saniye dışarıda beklersin.
+- **VAR:** Hakemin kaçırdığını takımca bir kez geri sarabilirsin; hak her golde yenilenir.
+- **Meşale:** Atak yaptıkça tribün coşar. Dolunca atılan meşalenin dumanı hakemi ve kaleciyi kör eder.
+- **Yasa:** Golü yiyen takımdan topu en son kaptıran yazar, iki takımı da bağlar. Örnek: "Şut çeken hakemin gözünü bağlar". En çok beş yasa yürürlükte kalır, altıncısı en eskisini düşürür.
+- **Prim:** Gol 50, asist 30, top çalma ve şut kesme 10₺. Rüşvet ve dava bu paradan ödenir.
+- **Bağlantı:** Kopan oyuncunun yerini üç saniye sonra bot tutar, dönünce yerini geri alır.
+
 ## SUMO arenaları
 
 İlk tur düz arenada oynanır. Kalan turların yarısı kadarında farklı bir arena gelir, geri sayımda adı yazar:
@@ -115,7 +127,7 @@ Maçın başında cazgır meydana iner ve herkesi bir beyitle tanıtır, sonraki
 
 ## Müzik
 
-Müzik ilk tıklamada başlar. Lobide **Ses**, maçta **Ayarlar** düğmesinden (ya da **Esc** ile) müzik ve efektler ayrı ayrı kısılır, müzik seti değiştirilir. İki set var: **Mahalle** (klarnet, darbuka, saz) ve **Voltaj** (elektro gitar, synth, elektronik davul). Seçim yalnızca kendi bilgisayarını etkiler. SUMO müziği tribün coştukça hızlanır ve her yasada bir çalgı daha katılır. PvP Arena'da çatışma başlayınca susar gibi olur, mürekkep daraldıkça gerilir. FERMAN'ın iki sette de kendi parçası vardır. SON DURAK'ta Mahalle seti dolmuşun radyosudur, Voltaj seti gece otoyolu; ikisi de hızla açılır, son düzlükte hızlanır.
+Müzik ilk tıklamada başlar. Lobide **Ses**, maçta **Ayarlar** düğmesinden (ya da **Esc** ile) müzik ve efektler ayrı ayrı kısılır, müzik seti değiştirilir. İki set var: **Mahalle** (klarnet, darbuka, saz) ve **Voltaj** (elektro gitar, synth, elektronik davul). Seçim yalnızca kendi bilgisayarını etkiler. SUMO müziği tribün coştukça hızlanır ve her yasada bir çalgı daha katılır. PvP Arena'da çatışma başlayınca susar gibi olur, mürekkep daraldıkça gerilir. FERMAN'ın iki sette de kendi parçası vardır. SON DURAK'ta Mahalle seti dolmuşun radyosudur, Voltaj seti gece otoyolu; ikisi de hızla açılır, son düzlükte hızlanır. GECE DERBİSİ'nde tribünün marşı çalar: top ceza sahasına yaklaştıkça açılır, golde patlar.
 
 Menülerde farenin üstüne geldiği düğme ses verir. PvP mağazasındaki her silahın, FERMAN'daki her askerin kendi sesi vardır; çatışma sırasında panolar susar. Basınca da düğmenin işine göre ses gelir: para, damga, pusula, "olmaz". Mağaza, plan ve ihale biterken son beş saniye tıkırdar; canı azalan kendi kalbini duyar. Hepsi efektlerle birlikte kısılır.
 
@@ -178,6 +190,17 @@ SON DURAK:
 | Korna | E | Yok |
 | Yola dön (takılınca) | R | Yok |
 
+GECE DERBİSİ:
+
+| | Bilgisayar | Telefon |
+|---|---|---|
+| Koş | W A S D / oklar | Sol altı sürükle |
+| Yüzünü dön | Fare | Koştuğun yön |
+| Pas (kısa), şut (basılı tut) | Sol tuş | Sahaya dokun |
+| Kay | Boşluk | Sağ alttaki tuş |
+| Meşale | E | Göstergedeki yazıya dokun |
+| VAR | V | Göstergedeki yazıya dokun |
+
 ## Kod
 
 - `public/modes.js`: modların listesi, kart desteleri ve para birimi. Yeni mod buraya eklenir
@@ -212,7 +235,8 @@ SON DURAK:
 - `public/sefer/`: FERMAN'ın havası. `ride.js` camı minyatüre dönüşen dolmuş, `leaf.js` ve `folio.js` savaşın çizilen yaprağı, `tent.js` ve `edict.js` yasanın yazıldığı otağ ve ferman, `crier.js` tellal, `book.js` ve `plates.js` maç sonu kitabı, `figures.js` ortak çizimler, `air.js` ve `noises.js` sesleri
 - `public/durak/`: SON DURAK. Yarışın kuralları (`race.js`, `bus.js`, `rules.js`), yolu (`road.js`, `city.js`), bot şoför (`driver.js`), ağ biçimi ve tarayıcıdaki tahmini (`frames.js`, `mirror.js`), çizimi (`flat.js`, `flat-art.js`, `atlas.js`, `moments.js`), göstergesi (`hud.js`, `durak.css`), garajdan çıkış (`ride.js`), sesi ve radyosu (`noise.js`, `radyo.js`)
 - `public/durak-client.js`, `server/durak.js`: yarışın ekranı ve tuşları; maçın akışı, girdilerin sırası, seferin parası
-- `public/derbi/`: Gece Derbisi, henüz oyuna bağlı değil. Maçın kuralları (`rules.js`, `match.js`), bot futbolcu (`bot.js`), çizimi (`view.js`, `art.js`), göstergesi (`hud.js`, `derbi.css`), sesleri ve marşı (`noise.js`, `mars.js`)
+- `public/derbi/`: GECE DERBİSİ. Maçın kuralları (`rules.js`, `match.js`), bot futbolcu (`bot.js`), ağ biçimi ve tarayıcıdaki tahmini (`frames.js`, `mirror.js`), çizimi (`view.js`, `art.js`), göstergesi (`hud.js`, `derbi.css`), tünelden çıkış (`ride.js`), sesleri ve marşı (`noise.js`, `mars.js`)
+- `public/derbi-client.js`, `server/derbi.js`: maçın ekranı ve tuşları; akışı, primleri, bağlantısı kopanın yerini tutan bot. Girdilerin sırası SON DURAK ile ortaktır (`server/inbox.js`)
 - `public/journey.js`, `public/loops.js`, `public/backdrop.js`, `public/scribe.js`: iki modun havasında ortak olanlar; yolculuğun kabuğu, çevre sesi motoru, panonun arkasındaki sahne, paylaşılan görsellerin yazısı
 - `public/night.js`: PvP haritalarının zemini, duvarları, ışığı ve havası
 - `public/stamps.js`: kamera yaklaşırken yavaşlatmasın diye resim olarak hazır tutulan yazılar
@@ -222,7 +246,7 @@ SON DURAK:
 - `public/sound.js`: efektler; `public/cues.js`: menü, uyarı ve geçiş seslerinin tarifi; `public/buttons.js`: hangi düğmenin üstüne gelince ve basınca ne ses vereceği
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik ayarı
 - `ornekler/son-durak.html`: SON DURAK'ın yedi bot şoförle tek seferlik denemesi (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/son-durak.html). Oyunun `public/durak/` kodunu kullanır
-- `ornekler/gece-derbisi.html`: Gece Derbisi'nin botlarla oynanan örneği (http://localhost:3140/ornekler/gece-derbisi.html). `public/derbi/` kodunu kullanır
+- `ornekler/gece-derbisi.html`: GECE DERBİSİ'nin botlarla oynanan denemesi (http://localhost:3140/ornekler/gece-derbisi.html). Oyunun `public/derbi/` kodunu kullanır
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/muzik.html adresinde açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 - `ornekler/sesler.html`: efekt sesleri; tek tek ya da oyundaki sırasıyla dinlenir, aynı adresten açılır
 - `ornekler/han-muzik.html`: lobideki han için altı parça, iki ayrı ekip; tek tek dinlemek için

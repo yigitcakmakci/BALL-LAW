@@ -6,7 +6,7 @@ const FIGHT = ['countdown', 'playing', 'roundEnd'];
 // Bu düğmenin sesi: [ad, güç, hız]; sessizse null. mode, phase: gövdenin data- bilgileri
 export function soundOf(el, { mode, phase }) {
   const is = (name) => el.classList.contains(name), id = (el.dataset.key ?? '').split('-')[1];
-  if (mode === 'pvp' && FIGHT.includes(phase) && el.closest('#hud')) return null; // nişan alırken fare panoların üstünden geçer
+  if (['pvp', 'derbi'].includes(mode) && FIGHT.includes(phase) && el.closest('#hud')) return null; // nişan alırken fare panoların üstünden geçer
   if (is('ware')) return [`over-${id}`, el.disabled ? 0.7 : 1]; // parası yetmeyen de bakabilsin
   if (el.disabled) return null;
   if (is('play')) return [`tile-${el.dataset.mode}`];

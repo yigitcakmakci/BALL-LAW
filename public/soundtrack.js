@@ -4,10 +4,14 @@ import { makeKit, makeMaster } from './instruments.js';
 import * as mahalle from './music.js';
 import * as voltaj from './voltaj.js';
 import * as radyo from './durak/radyo.js';
+import * as mars from './derbi/mars.js';
 
 // Mahalle setinde yarışın parçası dolmuşun radyosudur
 mahalle.PIECES.durak = radyo.PIECES.yaris;
 mahalle.NEEDS.durak = radyo.NEEDS.yaris;
+// Derbinin parçası iki tribünün bandosudur
+mahalle.PIECES.derbi = mars.PIECES.derbi;
+mahalle.NEEDS.derbi = mars.NEEDS.derbi;
 const SETS = { mahalle, voltaj };
 const LEVEL = 0.45; // ses düzeyi 70 iken: efektlerin altında kalacak kadar
 const AHEAD = 0.2; // notalar bu kadar önceden sıraya konur (sn)
@@ -61,6 +65,9 @@ export function follow(name, values = {}, { hush = false, soon = null } = {}) {
   if ((now?.name !== name || now.set !== set) && prepare(name)) { stop(); start(name, values); }
   if (now?.name === name) { Object.assign(now.piece.p, values); if (soon) prepare(soon); }
 }
+
+// Çalan parçanın kaçıncı vuruşunda olduğumuz; tribün buna göre zıplar
+export const beat = () => now?.piece.beat?.(kit.ctx.currentTime) ?? null;
 
 function start(name, values) {
   const piece = SETS[set].PIECES[name](kit, master.input);

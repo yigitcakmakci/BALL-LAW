@@ -1,7 +1,6 @@
 // Oyun gecesi: birkaç maç, tek puan tablosu. Sıradaki mod oylanır, haritayı gecenin sonuncusu seçer.
 import { EVENING } from '../public/shared.js';
 import { MODES, ruleText } from '../public/modes.js';
-import { TEAMS } from '../public/pvp.js';
 
 // Bir maçın geceye yazdığı puanlar: oyuncu -> { points, won }. wins: takımlı modda takımların skoru
 export function matchPoints(players, wins = null) {
@@ -83,7 +82,7 @@ export class Evening {
     const deadly = [...history].sort((a, b) => b.kills - a.kills)[0];
     this.matches.push({
       mode, twice: twice > 1, map: MODES[mode].maps?.[match?.map && mode === 'pvp' ? match.map : room.map] ?? null,
-      winner: wins ? TEAMS[team] : winners.map((p) => p.name).join(', ') || '?', score: wins ? `${wins[team]} - ${wins[1 - team]}` : `${winners[0]?.score ?? 0}${mode === 'durak' ? '₺' : ' puan'}`,
+      winner: wins ? MODES[mode].teams[team] : winners.map((p) => p.name).join(', ') || '?', score: wins ? `${wins[team]} - ${wins[1 - team]}` : `${winners[0]?.score ?? 0}${mode === 'durak' ? '₺' : ' puan'}`,
       winners: winners.map((p) => p.name), laws: history.length,
       deadly: deadly?.kills ? { text: ruleText(deadly, mode), kills: deadly.kills, by: deadly.ownerName } : null,
     });

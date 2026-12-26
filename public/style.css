@@ -62,7 +62,8 @@ input::placeholder { color: #6d7b79; opacity: 1; }
 }
 [data-phase=home] #hud, [data-phase=lobby] #hud, [data-phase=final] #hud { visibility: hidden; }
 #bar { grid-area: bar; display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
-#round { font-weight: 800; font-size: 26px; }
+#round { font-weight: 800; font-size: 26px; white-space: pre; }
+#round.two { font-size: 19px; line-height: 1.12; } /* gecede kaçıncı maç olduğu üst satırda */
 #audio { display: flex; margin-right: -8px; }
 #audio button { background: none; border-color: transparent; color: var(--kagit); padding: 6px 8px; }
 #audio button:hover { background: var(--sumen-koyu); }
@@ -363,7 +364,7 @@ body { --ke: clamp(14px, 1.9vh, 21px); } /* göstergelerin ölçüsü: ekran bü
 }
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
   #bar { min-height: 34px; }
-  #round { font-size: 19px; }
+  #round { font-size: 19px; } #round.two { font-size: 14px; }
   #audio button { font-size: 15px; min-height: 34px; padding: 0 5px; }
   #scores li { min-height: 23px; font-size: 15px; gap: 6px; }
   #scores .ping { font-size: 12px; }

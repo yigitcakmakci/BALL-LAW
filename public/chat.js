@@ -12,14 +12,19 @@ export function createChat({ send, play, me, roomy }) {
   document.body.append(root);
 
   const shown = () => !form.hidden, bottom = () => { lines.scrollTop = lines.scrollHeight; };
-  // Maç dışı ekranlarda alttaki düğme satırının üstüne çıkar, "Maçı başlat"ı örtmez
-  function dodge() {
-    const foot = roomy() ? document.querySelector('#overlay :is(.foot, .again)') : null, r = foot?.getBoundingClientRect();
-    root.style.bottom = r?.height && r.right > innerWidth - root.offsetWidth - 20 ? `${Math.max(16, Math.round(innerHeight - r.top + 6))}px` : '';
+  // Maç dışı ekranlarda alttaki düğme satırının üstüne çıkar, "Maçı başlat"ı örtmez.
+  // Maç sonunda üstü puan tablosudur; orada kapalı kutuya düğme satırı yer açar
+  function dodge(opening = shown()) {
+    const foot = roomy() ? document.querySelector('#overlay :is(.foot, .again)') : null, aside = !opening && foot?.matches('.again'), gap = foot?.matches('.or') ? 'paddingRight' : 'marginRight';
+    root.style.bottom = ''; if (foot) foot.style[gap] = '';
+    const r = foot?.getBoundingClientRect(), t = talk.getBoundingClientRect();
+    if (!r?.height) return;
+    if (aside) { if (r.right > t.left - 8 && r.bottom > t.top) foot.style[gap] = `${Math.ceil(r.right - t.left + 8)}px`; }
+    else if (r.right > innerWidth - root.offsetWidth - 20) root.style.bottom = `${Math.max(16, Math.round(innerHeight - r.top + 6))}px`;
   }
-  addEventListener('resize', dodge);
-  function open() { dodge(); form.hidden = false; talk.hidden = true; root.classList.add('open'); box.focus(); bottom(); }
-  function close() { if (!shown()) return; form.hidden = true; talk.hidden = false; root.classList.remove('open'); box.blur(); bottom(); }
+  addEventListener('resize', () => dodge());
+  function open() { dodge(true); form.hidden = false; talk.hidden = true; root.classList.add('open'); box.focus(); bottom(); }
+  function close() { if (!shown()) return; form.hidden = true; talk.hidden = false; root.classList.remove('open'); box.blur(); bottom(); dodge(); }
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();

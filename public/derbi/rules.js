@@ -3,6 +3,7 @@ export const TICK = 1 / 60, FX = 900, FY = 540, CUT = 150; // sahanın yarı eni
 export const R = 25, BALL = 13, MOUTH = 260, BAR = 92, POST = 7, DEEP = 88, BOARD = 40; // oyuncu, top, kale ağzı, üst direk, direk, ağın derinliği, pano boyu
 export const BOX = { x: 250, y: 300 }, RING = 145; // ceza sahası (derinlik, yarı en), orta yuvarlak
 export const LAWS = 5, GOALS = 5, WAIT = 2.6, GROW = [45, 45, 38, 28]; // kaç golde biter; başlama vuruşundan önce bekleyiş; kaç saniye gol olmazsa kaleler büyür (takımdaki kişi sayısına göre)
+export const POINT = 10, PRIM = { gol: 50, asist: 30, calma: 10, blok: 10 }; // rüşvet ve davada 1 puanın karşılığı; oyuncunun kendi primi (₺)
 export const TEAMS = [{ name: 'Yokuşspor', color: '#ff7a1f', deep: '#8a3208', pale: '#ffe3c4' }, { name: 'İskelegücü', color: '#2f7dff', deep: '#0f2f7a', pale: '#d5e6ff' }];
 export const dirOf = (side) => (side ? -1 : 1);
 export const DERBI_WHO = {

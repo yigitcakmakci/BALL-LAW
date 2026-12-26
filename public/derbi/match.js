@@ -11,17 +11,19 @@ const FX_KEYS = ['dev', 'cuce', 'kayar', 'ters', 'barut', 'yapisik', 'forma', 'u
 
 export class Match {
   // crew: [{ id, name, color, bot, team }]
-  constructor({ crew, rules = [], seed = 1, score = [0, 0] }) {
-    this.rng = dice(seed); this.rules = rules; this.t = 0; this.tick = 0; this.events = []; this.phase = 'kickoff'; this.left = WAIT; this.live = 0; this.first = null; this.over = null;
+  // score, fire, first, at: maçın kaldığı yer (skor, tribünlerin coşkusu, topla başlayan takım, geçen süre)
+  constructor({ crew, rules = [], seed = 1, score = [0, 0], fire = [0, 0], first = null, at = 0, wait = WAIT }) {
+    this.rng = dice(seed); this.rules = rules; this.t = at; this.tick = 0; this.events = []; this.phase = 'kickoff'; this.left = wait; this.live = 0; this.first = first; this.over = null;
     const size = clamp(max(...[0, 1].map((i) => crew.filter((c) => c.team === i).length)), 1, 4); this.grade = [1.25, 0.95, 0.85, 0.8][size - 1]; this.wide = (size - 1) * 30; this.late = GROW[size - 1]; // tenha maçta kaleci daha iyi, kalabalıkta kale daha geniş
-    this.sides = [0, 1].map((i) => ({ score: score[i], fire: 0, video: 1, kale: 0 }));
+    this.sides = [0, 1].map((i) => ({ score: score[i], fire: fire[i], video: 1, kale: 0 }));
     const body = (c) => ({ x: 0, y: 0, vx: 0, vy: 0, a: 0, r: R, side: c.team, fx: {}, input: idle(), was: idle(), charge: 0, want: null, slide: 0, slid: 0, rest: 0, down: 0, frozen: 0, cards: 0, out: 0, lock: 0, held: 0, box: false, clean: false, ...c });
     this.players = crew.map((c) => body(c)); this.keepers = [0, 1].map((team) => ({ ...body({ id: -1 - team, name: 'Kaleci', team, bot: true }), keeper: true, r: 27, dive: 0, dvy: 0, seen: null, hold: 0 }));
     this.byId = new Map([...this.players, ...this.keepers].map((p) => [p.id, p])); this.bots = this.players.filter((p) => p.bot).map((p) => new Bot(this, p));
-    this.ref = { x: 0, y: -120, vx: 0, vy: 0, a: PI / 2, r: 23, down: 0, blind: 0, owes: null, show: null }; this.smokes = []; this.cool = new Map(); this.pending = null; this.film = []; this.blame = [null, null]; this.kicks = 0; this.stats = new Map(this.players.map((p) => [p.id, { goals: 0, saves: 0, steals: 0, falls: 0, cards: 0, shots: 0 }]));
+    this.ref = { x: 0, y: -120, vx: 0, vy: 0, a: PI / 2, r: 23, down: 0, blind: 0, owes: null, show: null }; this.smokes = []; this.cool = new Map(); this.pending = null; this.film = []; this.blame = [null, null]; this.kicks = 0; this.stats = new Map(this.players.map((p) => [p.id, { goals: 0, assists: 0, blocks: 0, steals: 0, falls: 0, cards: 0, shots: 0 }]));
     this.line();
   }
   say(type, more = {}) { this.events.push({ type, ...more }); }
+  reward() {} // gol, asist, top çalma ve blok; oyunda prim olur (server/derbi.js)
   mates(side) { return this.players.filter((p) => p.side === side); }
   get ball() { return this.balls[0]; }
   goalX(side) { return -dirOf(side) * FX; } // bu tarafın koruduğu kale
@@ -107,9 +109,10 @@ export class Match {
   free(b, p, vx, vy, lock) { Object.assign(b, { owner: null, vx, vy, spin: 0, last: p?.id ?? b.last, by: p?.side ?? b.by, shot: null, pass: null }); if (p) p.lock = lock; }
   take(b, p) {
     const from = b.owner === null ? null : this.byId.get(b.owner), { pass } = b;
-    if (pass && pass.side === p.side && pass.from !== p.id) { const q = this.byId.get(pass.from); this.cheer(p.side, 0.06); this.fire('pas', q); }
+    const fed = pass && pass.side === p.side && pass.from !== p.id; if (fed) { const q = this.byId.get(pass.from); this.cheer(p.side, 0.06); this.fire('pas', q); }
+    if (fed) b.feed = { from: pass.from, to: p.id, at: this.t }; else if (b.feed?.to !== p.id) b.feed = null; // golü bulursa asist sayılır
     Object.assign(b, { owner: p.id, vx: 0, vy: 0, vz: 0, z: 0, spin: 0, hot: 0, last: p.id, by: p.side, shot: null, pass: null }); p.held = 0; p.press = 0; p.guard = this.t + 0.5;
-    if (from && from.side !== p.side) { from.lock = 0.55; from.charge = 0; this.blame[from.side] = from.id; this.stats.get(p.id).steals++; this.cheer(p.side, 0.12); this.say('steal', { id: p.id, from: from.id }); this.fire('calan', p); this.fire('kaptiran', from); }
+    if (from && from.side !== p.side) { from.lock = 0.55; from.charge = 0; this.blame[from.side] = from.id; this.stats.get(p.id).steals++; this.reward(p, 'calma'); this.cheer(p.side, 0.12); this.say('steal', { id: p.id, from: from.id }); this.fire('calan', p); this.fire('kaptiran', from); }
     if (p.want && b.owner === p.id) { const { c } = p.want; p.want = null; this.kick(p, b, c, true); }
   }
   cheer(side, k) { const s = this.sides[side]; if (this.phase !== 'play') return; const was = s.fire; s.fire = min(1, s.fire + k); if (was < 1 && s.fire === 1) this.say('ready', { side }); }
@@ -151,9 +154,10 @@ export class Match {
     if (b.owner !== null) { const p = this.byId.get(b.owner); this.free(b, p, p.vx, p.vy, 0.5); } b.net = true; if (this.phase === 'play') this.goal(b, 1 - side);
   }
   goal(b, side) {
-    const p = this.byId.get(b.last), own = !p || p.side !== side; this.sides[side].score++; if (p && !own && !p.keeper) this.stats.get(p.id).goals++;
+    const p = this.byId.get(b.last), own = !p || p.side !== side; this.sides[side].score++; let assist = null;
+    if (p && !own && !p.keeper) { this.stats.get(p.id).goals++; this.reward(p, 'gol'); const { feed } = b, q = feed?.to === p.id && this.t - feed.at < 8 ? this.byId.get(feed.from) : null; if (q && q.side === side) { assist = q.id; this.stats.get(assist).assists++; this.reward(q, 'asist'); } }
     this.first = 1 - side; const lost = this.mates(1 - side).filter((q) => q.team === 1 - side), pool = lost.length ? lost : this.players.filter((q) => q.team === 1 - side), guilty = this.byId.get(this.blame[1 - side]); this.loser = pool.includes(guilty) ? guilty.id : pool[Math.floor(this.rng() * pool.length)]?.id ?? null;
-    this.scorer = { id: p?.keeper ? null : p?.id ?? null, side, own, speed: hypot(b.vx, b.vy), at: this.live }; this.phase = 'goal'; this.left = 3.4; this.pending = null; for (const s of this.sides) s.fire = min(s.fire, 1); this.say('goal', { ...this.scorer, x: b.x, y: b.y });
+    this.scorer = { id: p?.keeper ? null : p?.id ?? null, assist, side, own, speed: hypot(b.vx, b.vy), at: this.live }; this.phase = 'goal'; this.left = 3.4; this.pending = null; for (const s of this.sides) s.fire = min(s.fire, 1); this.say('goal', { ...this.scorer, x: b.x, y: b.y });
   }
   close() { this.balls.length = 1; this.blame = [null, null]; const win = this.sides.findIndex((s) => s.score >= GOALS); if (win >= 0) { this.phase = 'end'; this.over = { side: win }; this.say('end', { side: win }); } else { this.phase = 'law'; this.say('law?', { id: this.loser }); } }
   get point() { return this.sides.every((s) => s.score === GOALS - 1); } // altın gol: yasalar iki kat
@@ -171,14 +175,14 @@ export class Match {
   contest(b, all) {
     const { ref } = this, own = b.owner === null ? null : this.byId.get(b.owner); if (own?.keeper) return;
     if (own) { // ayaktaki top: rakibin gövdesi topa değerse çalınır, kayan söküp alır
-      if (own.fx.yapisik > 0) return; for (const q of all) { if (q.side === own.side || q.down > 0 || q.frozen > 0 || q.lock > 0) continue; const d = hypot(q.x - b.x, q.y - b.y); if (q.slide > 0 && d < q.r + BALL + 9) { q.clean = true; this.free(b, q, q.vx * 0.7, q.vy * 0.7, 0.1); own.lock = 0.55; own.charge = 0; this.blame[own.side] = own.id; this.stats.get(q.id).steals++; this.cheer(q.side, 0.12); this.say('steal', { id: q.id, from: own.id, slide: true }); this.fire('calan', q); this.fire('kaptiran', own); return; } if (q.slide <= 0 && d < q.r + BALL + 2 && this.t > (own.guard ?? 0)) { own.press = (own.press ?? 0) + TICK * 2; if (own.press > 0.26) { own.press = 0; this.take(b, q); return; } } } own.press = max(0, (own.press ?? 0) - TICK); return;
+      if (own.fx.yapisik > 0) return; for (const q of all) { if (q.side === own.side || q.down > 0 || q.frozen > 0 || q.lock > 0) continue; const d = hypot(q.x - b.x, q.y - b.y); if (q.slide > 0 && d < q.r + BALL + 9) { q.clean = true; this.free(b, q, q.vx * 0.7, q.vy * 0.7, 0.1); own.lock = 0.55; own.charge = 0; this.blame[own.side] = own.id; this.stats.get(q.id).steals++; this.reward(q, 'calma'); this.cheer(q.side, 0.12); this.say('steal', { id: q.id, from: own.id, slide: true }); this.fire('calan', q); this.fire('kaptiran', own); return; } if (q.slide <= 0 && d < q.r + BALL + 2 && this.t > (own.guard ?? 0)) { own.press = (own.press ?? 0) + TICK * 2; if (own.press > 0.26) { own.press = 0; this.take(b, q); return; } } } own.press = max(0, (own.press ?? 0) - TICK); return;
     }
     if (b.z > 58) return; const v = hypot(b.vx, b.vy);
     if (hypot(ref.x - b.x, ref.y - b.y) < ref.r + BALL && v > 120 && ref.down <= 0) { const dx = b.x - ref.x, dy = b.y - ref.y, d = hypot(dx, dy) || 1, n = (b.vx * dx + b.vy * dy) / d; if (n < 0) { b.vx -= (1.6 * n * dx) / d; b.vy -= (1.6 * n * dy) / d; b.shot = null; this.say('refball', { x: b.x, y: b.y }); } }
     let best = null, near = 9e9; for (const p of all) { if (p.down > 0 || p.frozen > 0 || p.lock > 0) continue; const d = hypot(p.x - b.x, p.y - b.y) - p.r; if (d < (v > 760 && b.by !== p.side ? BALL - 7 : BALL + 6) && d < near) { near = d; best = p; } } if (!best) return;
     if (best.slide > 0) { const a = atan2(best.vy, best.vx); this.free(b, best, cos(a) * 640, sin(a) * 640, 0.25); this.say('poke', { id: best.id, x: b.x, y: b.y }); return; }
     if (v > 760 && b.by !== best.side && !(best.fx.dev > 0)) { // sert şutun önüne yatan yalnızca saptırır
-      const dx = b.x - best.x, dy = b.y - best.y, d = hypot(dx, dy) || 1, n = (b.vx * dx + b.vy * dy) / d; if (n < 0) { b.vx -= (1.08 * n * dx) / d; b.vy -= (1.08 * n * dy) / d; b.vx *= 0.84; b.vy *= 0.84; b.n = ++this.kicks; best.lock = 0.12; this.cheer(best.side, 0.06); this.say('block', { id: best.id, x: b.x, y: b.y }); if (b.hot > 0) this.topple(best, null, b.vx, b.vy); } return;
+      const dx = b.x - best.x, dy = b.y - best.y, d = hypot(dx, dy) || 1, n = (b.vx * dx + b.vy * dy) / d; if (n < 0) { b.vx -= (1.08 * n * dx) / d; b.vy -= (1.08 * n * dy) / d; b.vx *= 0.84; b.vy *= 0.84; b.n = ++this.kicks; best.lock = 0.12; if (b.shot !== null) { this.stats.get(best.id).blocks++; this.reward(best, 'blok'); } this.cheer(best.side, 0.06); this.say('block', { id: best.id, x: b.x, y: b.y }); if (b.hot > 0) this.topple(best, null, b.vx, b.vy); } return;
     }
     this.take(b, best);
   }
@@ -217,7 +221,7 @@ export class Match {
     if (this.phase !== 'play' || p.keeper) return;
     for (const rule of this.rules) { if (rule.who !== who) continue; const key = `${rule.id}/${p.id}`; if ((this.cool.get(key) ?? -9) > this.t - 2.6) continue; this.cool.set(key, this.t); if (this.sees(x, y)) this.apply(p, rule); else this.miss({ kind: 'law', id: p.id, rule: rule.id, x, y }); }
   }
-  miss(e) { this.pending = { ...e, until: this.t + LATE, at: this.t, film: this.film.length }; this.say('miss', e); }
+  miss(e) { this.pending = { ...e, until: this.t + LATE, at: this.t }; this.say('miss', { ...e, at: this.t }); }
   apply(p, rule, video = false) {
     const k = this.point ? 2 : 1, { what } = rule, put = (key, sec) => { p.fx[key] = sec * k; }; this.say('law', { id: p.id, rule: rule.id, video, x: p.x, y: p.y }); if (!this.ref.show) this.ref.show = { kind: 'law', t: 0.9 };
     if (what === 'dev') { put('dev', 6); p.fx.cuce = 0; } else if (what === 'cuce') { put('cuce', 6); p.fx.dev = 0; } else if (what === 'kayar') put('kayar', 5); else if (what === 'ters') put('ters', 3); else if (what === 'barut') put('barut', 12); else if (what === 'yapisik') put('yapisik', 5);
@@ -232,14 +236,19 @@ export class Match {
   claim(team) { const e = this.pending; if (!e || e.until < this.t || this.phase !== 'play' || this.sides[team].video < 1) return null; const foe = this.byId.get(e.id).team !== team, good = e.kind === 'law' && GOOD.has(this.rules.find((r) => r.id === e.rule)?.what); return foe !== good ? e : null; }
   review(id) {
     const p = this.byId.get(id), e = p && this.claim(p.team); if (!e) return false;
-    this.sides[p.team].video--; this.phase = 'video'; this.left = REVIEW; this.tape = { e, by: id, side: p.team, frames: this.film.slice(max(0, this.film.length - 90)) }; this.pending = null; this.say('video', { by: id, side: p.team, ...e }); return true;
+    this.sides[p.team].video--; this.phase = 'video'; this.left = REVIEW; this.tape = { e, by: id, side: p.team, frames: this.cut(e) }; this.pending = null; this.say('video', { by: id, side: p.team, ...e }); return true;
   }
+  // Olayın biraz öncesinden biraz sonrasına kadar
+  cut(e) { return this.film.filter((f) => f.t > e.at - 1.4 && f.t < e.at + 0.45); }
   verdict() { const { e } = this.tape; this.phase = 'play'; this.tape = null; const p = this.byId.get(e.id); this.say('verdict', e); if (p.out > 0) return; if (e.kind === 'foul') this.punish(p, this.byId.get(e.on)); else this.apply(p, this.rules.find((r) => r.id === e.rule), true); }
   haze() {
     for (const s of this.sides) s.kale = max(0, s.kale - TICK);
     for (const s of this.smokes) { if (s.fly > 0) { if ((s.fly -= TICK) <= 0) this.say('smoke', { x: s.x, y: s.y, side: s.side }); continue; } s.left -= TICK; const grow = min(1, (SMOKE_T - s.left) / 0.7), fade = min(1, s.left / 1.2); s.r = SMOKE * (0.35 + 0.65 * grow) * (0.55 + 0.45 * fade); } this.smokes = this.smokes.filter((s) => s.left > 0);
     if (this.pending && this.pending.until < this.t) this.pending = null;
-    if (this.tick % 2 === 0) { this.film.push({ p: [...this.players, ...this.keepers].map((q) => [q.x, q.y, q.a, q.down > 0 ? 1 : q.slide > 0 ? 2 : q.out > 0 ? 3 : 0, q.r]), b: this.balls.map((q) => [q.x, q.y, q.z]), r: [this.ref.x, this.ref.y, this.ref.a, this.ref.down > 0 ? 1 : 0] }); if (this.film.length > 150) this.film.shift(); }
+    if (this.tick % 2 === 0) this.record();
+  }
+  record() {
+    this.film.push({ t: this.t, p: [...this.players, ...this.keepers].map((q) => [q.x, q.y, q.a, q.down > 0 ? 1 : q.slide > 0 ? 2 : q.out > 0 ? 3 : 0, q.r]), b: this.balls.map((q) => [q.x, q.y, q.z]), r: [this.ref.x, this.ref.y, this.ref.a, this.ref.down > 0 ? 1 : 0] }); if (this.film.length > 180) this.film.shift();
   }
   // Tribünün meşalesi: takımın coşkusu dolunca imlecin olduğu yere atılır, dumanı hakemin ve kalecinin önünü keser
   flare(id, x, y) { const p = this.byId.get(id), s = p && this.sides[p.team]; if (!s || s.fire < 1 || this.phase !== 'play') return false; s.fire = 0; const tx = clamp(x, -FX + 20, FX - 20), ty = clamp(y, -FY + 20, FY - 20); this.smokes.push({ x: tx, y: ty, from: { x: this.goalX(p.team) * 1.12, y: clamp(ty, -200, 200) }, side: p.team, fly: 0.75, left: SMOKE_T, r: 0 }); this.say('flare', { id, x: tx, y: ty, side: p.team }); return true; }

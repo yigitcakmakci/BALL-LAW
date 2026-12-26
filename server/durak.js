@@ -5,13 +5,13 @@ import { Race } from '../public/durak/race.js';
 import { POINT } from '../public/durak/rules.js';
 import { encodeTrip, openKeys } from '../public/durak/frames.js';
 import { frameId } from '../public/wire.js';
+import { Inbox } from './inbox.js';
 const { hypot, floor, max, round } = Math;
 
 const TRIPS = 5; // bir maç kaç sefer
 const SEND = 2; // kaç adımda bir kare: saniyede 30
 const RANGE = 2100; // bundan uzaktaki araç yollanmaz; en geniş ekranda görünenden biraz fazla
 const IDLE = 0.4; // bu kadar süre girdi gelmezse ayak gazdan çekilir (sn)
-const STACK = 5; // sırada bundan çok girdi birikirse eskileri atlanır, yoksa direksiyon hep geriden gelir
 const ALL = new Set(['law', 'finish', 'lead', 'swap', 'over', 'folk', 'riders', 'train']); // uzakta olsa da herkese giden olaylar
 const packed = (r) => (r.sour ? [r.skin, r.to, 1] : [r.skin, r.to]);
 
@@ -19,27 +19,19 @@ export class Trip extends Race {
   falls = []; order = [];
   constructor(options) {
     super(options);
-    this.inbox = new Map(this.buses.filter((b) => !b.bot).map((b) => [b.id, { list: [], queued: 0, ack: 0, idle: 0, low: Infinity, at: 0 }]));
+    this.inbox = new Map(this.buses.filter((b) => !b.bot).map((b) => [b.id, new Inbox(63, 48)])); // atlanan girdideki korna ve gaz basışı kaybolmaz
     this.news = { folk: new Set(), riders: new Set() };
     for (const b of this.buses) b.alive = true;
   }
 
-  // k: ilk adımın numarası, list: her adımda basılı tuşlar (frames.js, packKeys)
-  command(id, k, list) {
-    const q = this.inbox.get(id); if (!q || !Number.isInteger(k) || k < 0 || k > 4e9 || !Array.isArray(list)) return;
-    list.slice(0, 10).forEach((c, i) => { if (k + i > q.queued && Number.isInteger(c)) { q.queued = k + i; q.list.push({ n: k + i, k: c & 63 }); } });
-    if (q.list.length > 60) q.list.splice(0, q.list.length - 60);
-  }
+  command(id, k, list) { this.inbox.get(id)?.push(k, list); } // tuşların biçimi: frames.js, packKeys
   setInput(id) { const b = this.byId.get(id); if (b && !b.bot) { b.input = openKeys(0); this.inbox.get(id).list = []; } } // bağlantısı kopan
   punish(id) { const b = this.byId.get(id); if (b?.done === null) b.fx.flip = 3; } // ihbar cezası
 
   step() {
     for (const [id, q] of this.inbox) {
-      // Sıra uzun süre hiç boşalmıyorsa bir girdi fazladan işlenir, gecikme birikmez
-      q.low = Math.min(q.low, q.list.length); if (this.t - q.at > 1.5) { if (q.low > 1 && q.low < Infinity) q.list.shift(); q.low = Infinity; q.at = this.t; }
-      let held = 0; while (q.list.length > STACK) held |= q.list.shift().k & 48; // atlanan girdideki korna ve gaz basışı kaybolmasın
-      const c = q.list.shift();
-      if (c) { q.ack = c.n; q.idle = 0; this.input(id, openKeys(c.k | held)); } else if ((q.idle += TICK) > IDLE) this.input(id, openKeys(0));
+      const k = q.next(this.t, TICK);
+      if (k !== null) this.input(id, openKeys(k)); else if (q.idle > IDLE) this.input(id, openKeys(0));
     }
     super.step();
   }
