@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GATE, JUNCTION, Race, lampOf, roadOf, trainOf } from '../public/durak/race.js';
 import { SEATS, TANK } from '../public/durak/bus.js';
+import { Aim } from '../public/durak/aim.js';
 import { DURAK_WHAT, DURAK_WHO, FARE, PRIZE } from '../public/durak/rules.js';
 import { City } from '../public/durak/city.js';
 
@@ -70,6 +71,16 @@ test('her yasa etkisi çalışır ve kendiliğinden biter', () => {
 test('direksiyonu bırakan yola hizalanır; sıkışan yola dönebilir', () => {
   const r = alone(), b = r.buses[0]; put(r, b, 6000, 0, 600); b.a += 0.35; r.input(1, GO); run(r, 1.4); assert.ok(Math.abs(turn(b.a - b.ra)) < 0.12, `${turn(b.a - b.ra)}`);
   put(r, b, 9000, 170); b.a += 2.4; r.input(1, STAY); run(r, 0.1); r.back(1); assert.ok(Math.abs(b.off) < 40 && Math.abs(b.a - r.road.at(b.s).a) < 1e-6);
+});
+
+test('2D tuşları: dolmuş nereye bakarsa baksın basılan yöne gider', () => {
+  const go = (keys, sec, { nose = 0, off = 31, f = 0, fx = {} } = {}) => { const r = alone(), b = r.buses[0], aim = new Aim(); put(r, b, 6000, off, f); b.a += nose; b.vx = Math.cos(b.a) * f; b.vy = Math.sin(b.a) * f; r.step(); Object.assign(b.fx, fx); const from = b.s; run(r, sec, () => r.input(1, { boost: false, horn: false, ...aim.read(b, keys) })); return { ds: b.s - from, dy: b.off - off, nose: turn(b.a - b.ra), v: Math.hypot(b.vx, b.vy) }; };
+  for (const nose of [0, 1.6, -1.6, 3, -3]) { const q = go({ right: true }, 2.5, { nose }); assert.ok(q.ds > 200 && Math.abs(q.nose) < 0.3, `burun ${nose}: ${q.ds}, ${q.nose}`); }
+  for (const off of [-190, 190]) { const q = go({ right: true }, 2, { nose: Math.sign(off) * 1.5, off }); assert.ok(q.ds > 150, `duvara dayalı ${off}: ${q.ds}`); }
+  for (const [k, z] of [['up', -1], ['down', 1]]) for (const right of [false, true]) for (const f of [0, 500]) { const q = go({ [k]: true, right }, 1, { f, off: 0 }); assert.ok(q.dy * z > 30, `${k} ${right} ${f}: ${q.dy}`); assert.ok(q.ds > 0); }
+  assert.ok(go({ left: true }, 1.5).ds < -60); assert.ok(go({ left: true }, 1.5, { nose: 3 }).ds < -60); assert.ok(go({ left: true, up: true }, 1.6).dy < -20);
+  const flip = go({ up: true, right: true }, 1, { f: 400, off: 0, fx: { flip: 3 } }); assert.ok(flip.dy > 30, `ters direksiyon ${flip.dy}`);
+  assert.deepEqual(new Aim().read(alone().buses[0], {}), { gas: false, brake: false, steer: 0 });
 });
 
 test('birinci varınca süre işler, yolda kalanlar yerlerine göre dizilir', () => {
