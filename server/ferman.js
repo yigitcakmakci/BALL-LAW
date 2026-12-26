@@ -25,6 +25,13 @@ export class FermanMatch {
   purse(p) { return Math.floor(p.money / POINT); }
   pay(p, points) { p.money = Math.max(0, p.money + points * POINT); }
   join(p) { Object.assign(p, { money: 0, vets: [] }); } // parasını sonraki savaşta alır
+  // Dolu odada botun yerine geçen, kasasını ve gazilerini alır; savaş başlamadıysa ordusu da onundur
+  adopt(p, bot) {
+    Object.assign(p, { money: bot.money, vets: bot.vets });
+    if (!['tender', 'plan'].includes(this.room.phase)) return;
+    for (const m of [this.shares, this.riders, this.refill, this.plans, this.tender.bids]) if (m.has(bot.id)) { m.set(p.id, m.get(bot.id)); m.delete(bot.id); }
+    if (this.tender.result?.holder === bot.id) this.tender.result.holder = p.id;
+  }
 
   // Komutan işaret koyabiliyorsa haritanın sınırları. İki takım da kendini solda gördüğü için yer çevrilmez.
   marking(p) { return ['plan', 'countdown', 'playing'].includes(this.room.phase) && this.shares.has(p.id) ? [0, 0, W, H] : null; }

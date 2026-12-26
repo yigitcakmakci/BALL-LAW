@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Match } from '../public/derbi/match.js';
-import { DERBI_WHAT, DERBI_WHO, FX, FY, GOALS, LAWS, WAIT, lawText } from '../public/derbi/rules.js';
+import { BALL, DERBI_WHAT, DERBI_WHO, FX, FY, GOALS, LAWS, WAIT, lawText } from '../public/derbi/rules.js';
 import { NEEDS, PIECES } from '../public/derbi/mars.js';
 
 const crewOf = (n, bot = false) => Array.from({ length: n * 2 }, (_, i) => ({ id: i + 1, name: `T${i}`, color: i, bot, team: i % 2 }));
@@ -84,4 +84,20 @@ for (const n of [1, 3, 4]) test(`${n}'e ${n} botlu maç: sayılar sağlam, kimse
 test('marşın her ölçüsü sekiz sekizliktir ve müzik hiç ses açmadan yürür', () => {
   const none = () => {}, strip = () => ({ vol: 1, level: { gain: { setTargetAtTime: none } } }), sung = [], kit = { desk: () => ({ strip, level: none, pump: none }), hit: none, pluck: none, reed: (s, name, t, notes) => sung.push(notes.reduce((a, x) => a + x.d, 0)), saws: none, swell: none }, piece = PIECES.derbi(kit, null); piece.p.heat = 0.8; let t = 1;
   for (let i = 0; i < 64; i++) { sung.length = 0; const len = piece.step(t); assert.ok(sung.length, 'boru ya da tuba çalar'); for (const d of sung) assert.ok(Math.abs(d - len) < 0.02 || d < len, `${i}. ölçü`); const was = piece.beat(t + len / 2); assert.ok(Math.abs(was - (i * 4 + 2)) < 0.1); t += len; } assert.ok(NEEDS.derbi.hits.length);
+});
+
+test('bot VAR istediği anda çizgiyi geçen top ağda takılı kalmaz', () => {
+  const m = new Match({ crew: [{ id: 1, team: 0, bot: false }, { id: 2, team: 1, bot: false }], rules: [], seed: 3, wait: 0 }); m.phase = 'play'; m.left = 0;
+  const b = m.ball; Object.assign(b, { x: FX + BALL * 0.55, y: 0, z: 0, vx: 900, vy: 0, vz: 0, owner: null, last: 1 }); for (const k of m.keepers) k.y = 400;
+  m.bots = [{ step() { if (m.phase !== 'play' || m.asked) return; m.asked = true; m.phase = 'video'; m.left = 0.1; m.tape = { e: { id: 1, kind: 'foul', on: 2 } }; m.punish = () => {}; } }];
+  m.step(); assert.equal(m.phase, 'video'); assert.ok(!b.net, 'oyun o adımda durur');
+  for (let i = 0; i < 60 && m.phase !== 'goal'; i++) m.step(); assert.equal(m.phase, 'goal'); assert.deepEqual(m.sides.map((s) => s.score), [1, 0]);
+});
+
+test('sahada iki top varken kaleci elindeki topu bırakır, öbürünü değil', () => {
+  const m = new Match({ crew: [{ id: 1, team: 0, bot: false }, { id: 2, team: 1, bot: false }], rules: [], seed: 3, wait: 0 }); m.phase = 'play'; m.left = 0;
+  const k = m.keepers[0], held = m.ball, other = m.fresh(-FX + 30, 300); other.life = 0.5; m.balls.push(other);
+  Object.assign(held, { owner: k.id, x: k.x + 34, y: k.y, vx: 0, vy: 0 }); k.hold = 0.75;
+  for (let i = 0; i < 60; i++) m.step();
+  assert.equal(held.owner, null); assert.ok(held.x > k.x + 100, 'sahaya atıldı'); assert.equal(m.balls.length, 1);
 });

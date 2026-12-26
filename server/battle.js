@@ -67,6 +67,7 @@ export class Battle {
     const p = this.byId.get(id);
     if (!p || !Number.isInteger(k) || k < 0 || k > 4e9 || !Array.isArray(list)) return;
     p.heard = this.tick;
+    p.stand = false; // girdisi gelen, yerini bottan geri alır
     list.slice(0, 10).forEach((c, i) => {
       if (k + i <= p.queued || !Array.isArray(c) || c.length < 4 || !c.slice(0, 4).every(Number.isFinite)) return;
       const l = Math.max(1, hypot(c[0], c[1]));
@@ -79,7 +80,7 @@ export class Battle {
     if (p.inbox.length > 24) p.inbox.splice(0, p.inbox.length - 24);
   }
 
-  setInput(id) { const p = this.byId.get(id); if (p) { p.inbox = []; p.heard = -IDLE_AFTER; } } // bağlantı koptu
+  setInput(id) { const p = this.byId.get(id); if (p) { p.inbox = []; p.heard = -IDLE_AFTER; p.stand = true; } } // bağlantı koptu: dönene kadar yerine bot oynar
   punish(id) { const p = this.byId.get(id); if (p?.alive) p.reverse = Math.max(p.reverse, ticks(4)); }
 
   // --- ana döngü --------------------------------------------------------------
@@ -126,7 +127,7 @@ export class Battle {
   // Oyuncunun sıradaki girdisini işler. Bağlantı dalgalanınca biriken girdiler ikişer ikişer eritilir.
   live(p) {
     this.age(p);
-    if (p.bot) return this.act(p, think(this, p));
+    if (p.bot || p.stand) return this.act(p, think(this, p));
     p.credit = Math.min(15, p.credit + 1);
     let n = p.inbox.length > 4 ? 2 : 1;
     if (!p.inbox.length) {

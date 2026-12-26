@@ -72,10 +72,10 @@ function connect(first) {
     if (sock !== ws) return;
     direct?.close();
     direct = null;
-    if (e.code === 4001) { leave('Oyun başka bir sekmede açıldı.'); return; }
+    if (e.code === 4001) { leave('Oyun başka bir sekmede açıldı.', true); return; }
     if (!me) { homeError ||= 'Sunucuya ulaşılamadı. Linki atan kişinin oyunu açık mı?'; renderHome(); return; }
     document.body.classList.add('offline');
-    if (++retry > 20) { leave('Bağlantı koptu.'); return; }
+    if (++retry > 20) { leave('Bağlantı koptu.', true); return; }
     setTimeout(() => connect({ t: 'join', code: me.code, token: me.token, name: savedName() }), Math.min(400 * retry, 3000));
   };
 }
@@ -102,7 +102,12 @@ const steer = () => pvp.active() || (['ferman', 'durak', 'derbi'].includes(room?
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 const savedName = () => localStorage.getItem('ad') ?? '';
 
-function leave(message = '') {
+const seatIn = (box) => { try { return JSON.parse(box.getItem('oda')); } catch { return null; } };
+// Odadaki yerini unut; başka sekmenin yeri durur
+function forget(any = false) { if (any || seatIn(localStorage)?.token === me?.token) localStorage.removeItem('oda'); }
+
+function leave(message = '', keep = false) {
+  if (!keep) forget();
   const old = ws;
   ws = null;
   old?.close();
@@ -126,7 +131,7 @@ function leave(message = '') {
 function receive(m) {
   if (m.t === 'joined') {
     me = { id: m.id, token: m.token, code: m.code };
-    sessionStorage.setItem('oda', JSON.stringify(me));
+    for (const box of [sessionStorage, localStorage]) box.setItem('oda', JSON.stringify(me)); // ikincisi, sekme kapanırsa diye
     history.replaceState(null, '', `?oda=${m.code}`);
     document.body.classList.remove('offline');
     waiting.length = 0;
@@ -140,7 +145,8 @@ function receive(m) {
     direct?.close();
     direct = isLocal ? null : directLink({ signal: (s) => viaTunnel({ t: 'rtc', ...s }), message: incoming });
     direct?.start();
-  } else if (m.t === 'rtc') direct?.receive(m);
+  } else if (m.t === 'home') { ws.close(); ws = null; forget(true); } // eski yeri tutulmuyor, davet ekranında kalır
+  else if (m.t === 'rtc') direct?.receive(m);
   else if (m.t === 'yol') {
     renderer.resync(); // iki yolun gecikmesi farklı
     pvp.view.resync();
@@ -166,6 +172,7 @@ function receive(m) {
 const outside = (r) => ['lobby', 'final'].includes(r.phase); // maç dışı ekranlar
 function setRoom(m) {
   const prev = room;
+  m.all = [...m.players, ...m.gone]; // tur sürerken çıkanın da adı ve rengi bilinsin
   room = m;
   endsAt = m.left == null ? 0 : m.at + m.left;
   onRoom(prev);
@@ -215,11 +222,11 @@ const opening = (m) => (m.evening ? { title: `${m.evening.no}. maç`, note: `${M
 // --- arena ------------------------------------------------------------------------
 
 const renderer = new Renderer($('arena'), $('stage'), { onEvent, onCheer: (p) => play('cheer', p) });
-const bearer = (id) => { const p = room?.players.find((q) => q.id === id); return { name: p?.name ?? '?', color: COLORS[p?.color ?? 7].hex }; };
+const bearer = (id) => { const p = room?.all.find((q) => q.id === id); return { name: p?.name ?? '?', color: COLORS[p?.color ?? 7].hex }; };
 const pvp = createPvp({
   face: bearer,
   room: () => room, me: () => me, send, toast, flashLaw, lawText: (r) => lawText(r), nameOf: (id) => nameOf(id), heading: () => heading,
-  teamOf: (id) => room?.players.find((p) => p.id === id)?.team, reportButton: (p) => reportButton(p), pad: stickPad, left: () => Math.max(0, endsAt - performance.now()),
+  teamOf: (id) => room?.all.find((p) => p.id === id)?.team, reportButton: (p) => reportButton(p), pad: stickPad, left: () => Math.max(0, endsAt - performance.now()),
 });
 const ferman = createFerman({
   face: bearer,
@@ -233,7 +240,7 @@ const derbi = createDerbi({ room: () => room, me: () => me, send, flashLaw, name
 const sheet = () => { if (room.phase === 'roundEnd') show(derbi.ended && room.derbi.sheet ? 'cetvel' : '', derbi.ended && room.derbi.sheet ? derbi.sheet() : null); };
 
 const cazgir = renderer.guest = createCazgir({
-  room: () => room, me: () => me?.id, left: () => Math.max(0, endsAt - performance.now()), send, crowd: renderer.crowd, player: (id) => room.players.find((p) => p.id === id) ?? { name: '?', color: 7 },
+  room: () => room, me: () => me?.id, left: () => Math.max(0, endsAt - performance.now()), send, crowd: renderer.crowd, player: (id) => room.all.find((p) => p.id === id) ?? { name: '?', color: 7 },
 });
 
 // Modların ekrandaki sözleri
@@ -338,7 +345,7 @@ function paint(now, dt) {
     tickTimers(now);
   } else if (camp) return;
   else if (room && !outside(room)) {
-    renderer.draw(now, dt, { room, meId: me?.id });
+    renderer.draw(now, dt, { room, guests: room.all, meId: me?.id });
     tickTimers(now);
   } else renderer.draw(now, dt, { room: null, meId: null, guests: room?.players ?? [], party: room?.phase === 'final', dark: room?.mode === 'pvp' });
   if (!room) renderer.rehearse(now);
@@ -386,7 +393,7 @@ function tickTimers(now) {
 // --- girdiler ------------------------------------------------------------------------
 
 const myself = () => room?.players.find((p) => p.id === me?.id);
-const nameOf = (id) => room?.players.find((p) => p.id === id)?.name ?? '?';
+const nameOf = (id) => room?.all.find((p) => p.id === id)?.name ?? '?';
 
 const walk = setupInput({
   enabled: () => (room?.phase === 'lobby' ? town.roaming() : room?.mode !== 'ferman' && (!['durak', 'derbi'].includes(room?.mode) || matchMedia('(pointer: coarse)').matches) && ['playing', 'countdown', 'roundEnd'].includes(room?.phase)),
@@ -1001,9 +1008,12 @@ function toast(text, kind = 'ok') {
 
 // --- açılış: sayfa yenilendiyse aynı oyuncu olarak geri dön -------------------------------
 
-const stored = JSON.parse(sessionStorage.getItem('oda') ?? 'null');
-const wanted = new URLSearchParams(location.search).get('oda');
-if (stored && (!wanted || wanted.toUpperCase() === stored.code)) {
+const wanted = new URLSearchParams(location.search).get('oda'), here = (box) => { const r = seatIn(box); return r && (!wanted || wanted.toUpperCase() === r.code) ? r : null; };
+const stored = here(sessionStorage), kept = here(localStorage);
+if (stored) {
   me = stored;
   connect({ t: 'join', code: stored.code, token: stored.token, name: savedName() });
-} else renderHome();
+} else {
+  renderHome();
+  if (kept) connect({ t: 'join', code: kept.code, token: kept.token, name: savedName(), back: true }); // sekmesi kapanan, yeri duruyorsa puanıyla döner
+}

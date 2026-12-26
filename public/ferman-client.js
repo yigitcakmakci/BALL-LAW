@@ -179,7 +179,7 @@ export function createFerman(app) {
   function rebuild() {
     if (!planning()) return;
     war = new War({ armies: [[...army.map((u) => ({ ...u, owner: me() })), ...allies()], []], seed: 1, land: land() });
-    for (const u of war.units) if (u.owner !== me()) { u.tag = true; u.mark = COLORS[room().players.find((p) => p.id === u.owner)?.color ?? 7].hex; }
+    for (const u of war.units) if (u.owner !== me()) { u.tag = true; u.mark = COLORS[room().all.find((p) => p.id === u.owner)?.color ?? 7].hex; }
   }
   // Emirsiz bölük varken Hazırım'a basılınca bir kez sorar
   function remind() {
@@ -641,7 +641,7 @@ export function createFerman(app) {
       war = front.show(now, dt, land(), f, (e) => HEAR[e[0]]?.(e));
       if (!mustered && war.units.length) { mustered = true; unled.start(war.units.filter((u) => u.owner === me()), before); }
       unled.tick(war.units);
-      const crowd = r.players.filter((p) => p.team === self()?.team).length > 1, team = new Map(r.players.map((p) => [p.id, p]));
+      const crowd = r.players.filter((p) => p.team === self()?.team).length > 1, team = new Map(r.all.map((p) => [p.id, p]));
       for (const u of war.units) { u.tag = !u.side && u.owner !== me(); u.mark = crowd && team.has(u.owner) ? COLORS[team.get(u.owner).color].hex : null; }
       if (phase === 'playing') { warmUp(dt); footsteps(dt); }
       if ((slow += dt) > 0.12) { slow = 0; if (FIGHT.includes(phase)) { score(); ranks(); hint(); squadBox(); } }

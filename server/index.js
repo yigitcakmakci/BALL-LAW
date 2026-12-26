@@ -123,20 +123,25 @@ export function createGame({ roomOptions = {} } = {}) {
       if (player) return room.handle(player, m);
 
       if (m.t !== 'create' && m.t !== 'join') return;
+      const name = cleanText(m.name ?? '', 14);
       if (m.t === 'create') {
         room = newRoom();
         if (!room) return fail('Sunucu dolu, biraz sonra tekrar dene.');
       } else {
         room = rooms.get(String(m.code ?? '').toUpperCase());
-        if (!room) return fail('Bu kodla açık bir oda yok.');
-        const old = m.token && room.players.find((p) => p.token === m.token);
+        const home = () => { room = null; send(JSON.stringify({ t: 'home' })); };
+        if (!room) return m.back ? home() : fail('Bu kodla açık bir oda yok.');
+        const mine = m.token && room.players.find((p) => p.token === m.token);
+        // back: sekmesi kapanan oyuncunun yeni sayfası soruyor. Yeri duruyor ve boşsa oturur, yoksa davet ekranında kalır
+        if (m.back && (!mine || mine.connected)) return home();
+        // Başka tarayıcıdan aynı adla gelen de kopmuş olan yerine döner
+        const old = mine ?? room.players.find((p) => !p.bot && !p.connected && p.name === name);
         if (old) {
           old.takeover?.();
-          player = room.reconnect(m.token, link);
+          player = room.reconnect(old.token, link);
         }
       }
       if (!player) {
-        const name = cleanText(m.name ?? '', 14);
         if (!name) { room = null; return fail('Önce adını yaz.'); }
         player = room.addPlayer(name, { ...link, color: Number.isInteger(m.color) ? m.color : null });
         if (!player) { room = null; return fail('Oda dolu (en fazla 8 kişi).'); }

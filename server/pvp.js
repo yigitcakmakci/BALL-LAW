@@ -21,8 +21,9 @@ export class PvpMatch {
     for (const p of room.players) Object.assign(p, { money: MONEY.start, kit: {}, deaths: 0, shots: 0, hits: 0 });
   }
 
+  standIns = true; // çıkanın yerine bot gelir
   get battle() { return this.room.arena; }
-  active(team) { return this.room.players.filter((p) => p.connected && p.team === team); }
+  crew(team) { return this.room.players.filter((p) => p.team === team); } // kopan da sahadadır, yerine bot oynar
   // Bundan sonra kesinlikle tur kalmıyor mu?
   lastRound() { return this.wins.every((w) => w === WIN_ROUNDS - 1); }
 
@@ -41,22 +42,23 @@ export class PvpMatch {
 
   prepare() {
     const { room } = this;
-    room.evenTeams();
-    if (!this.active(0).length || !this.active(1).length) return room.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
+    room.evenTeams({ held: true });
+    if (room.lonely || !this.crew(0).length || !this.crew(1).length) return room.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
     this.ready.clear();
     this.bought.clear();
     this.before.clear();
-    const list = [...this.active(0), ...this.active(1)];
+    const list = [...this.crew(0), ...this.crew(1)];
     for (const p of list) {
       this.before.set(p.id, { ...p.kit });
       this.bought.set(p.id, {});
-      if (p.bot) this.shop(p);
+      if (p.bot || !p.connected) this.shop(p);
     }
     room.tour = (room.tour + 1) % 256;
     room.arena = new Battle({
       map: this.map, rng: room.rng, power: this.lastRound() ? 2 : 1, rules: room.rules.filter((r) => r.who),
       players: list.map((p) => ({ id: p.id, team: p.team, bot: p.bot, kit: p.kit })),
     });
+    for (const p of list) if (!p.connected) room.arena.setInput(p.id);
     room.setPhase('buy', room.timing.buy + (room.round === 1 && room.rode ? room.timing.ride : 0), () => this.countdown());
     room.sync();
     this.send(true);

@@ -52,12 +52,15 @@ test('oda kurma, katılma, aynı ad, yanlış kod ve dolu oda', () => withGame({
   b.send({ t: 'bot', add: true }); // sahip değil, sayılmaz
   for (let i = 0; i < 6; i++) a.send({ t: 'bot', add: true });
   await a.until((x) => x.room.players.length === 8);
+  const more = [];
+  for (let i = 0; i < 6; i++) { more.push(await c({ t: 'join', name: `Kişi ${i}`, code: a.me.code })); await more[i].until((x) => x.room); } // her birine bir bot yer açar
+  await a.until((x) => x.room.players.length === 8 && !x.room.players.some((p) => p.bot));
   const extra = await c({ t: 'join', name: 'Fazla', code: a.me.code });
   assert.match((await extra.until((x) => x.msgs.find((m) => m.t === 'error'))).text, /dolu/);
 
   b.send({ t: 'leave' });
   await a.until((x) => x.room.players.length === 7, 'çıkan oyuncu hemen silinir');
-  a.send({ t: 'leave' });
+  for (const x of [a, ...more]) x.send({ t: 'leave' });
   const late = await c({ t: 'join', name: 'Geç', code: a.me.code });
   await late.until((x) => x.msgs.find((m) => m.t === 'error'), 'insansız oda kapanır');
 }));

@@ -133,7 +133,7 @@ test('botlarla bütün maç gazeteye kadar gider, sonra klasik mod eskisi gibi b
   g.room.close();
 });
 
-test('takımı boşalan maç dengelenir, tek kişi kalınca lobiye döner', () => {
+test('takımı boşalan yere bot geçer, tek insan kalınca lobiye döner', () => {
   const g = makeRoom(['Ayşe', 'Barış', 'Can']), [a, b, c] = g.people;
   a.say({ t: 'mode', mode: 'pvp' });
   a.p.team = 0; b.p.team = 1; c.p.team = 0;
@@ -144,7 +144,7 @@ test('takımı boşalan maç dengelenir, tek kişi kalınca lobiye döner', () =
   if (g.room.phase === 'picking') g.room.enactRandom();
   for (let i = 0; i < 5 && g.room.phase !== 'buy'; i++) g.next();
   assert.equal(g.room.phase, 'buy');
-  assert.deepEqual([a.p.team, c.p.team].sort(), [0, 1]);
+  assert.deepEqual(g.room.players.map((p) => [p.team, p.bot]), [[0, false], [0, false], [1, true]]);
   g.room.remove(c.p);
   g.next(); g.next();
   if (g.room.phase === 'playing') lose(g, 1 - a.p.team);

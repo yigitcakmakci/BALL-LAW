@@ -77,6 +77,7 @@ export class Room {
     this.getLink = getLink;
     this.onEmpty = onEmpty;
     this.players = [];
+    this.gone = []; // tur sürerken çıkanlar: topları tur bitene kadar arenada kalır, adları görünsün
     this.talk = []; // sohbetin son mesajları
     this.quits = new Set(); // maçı bozmak isteyenler
     this.nextPlayerId = 1;
@@ -131,7 +132,9 @@ export class Room {
   host() { return this.humans().find((p) => p.connected) ?? null; }
   find(id) { return this.players.find((p) => p.id === id); }
 
-  addPlayer(name, { bot = false, send = null, frame = null, pace = null, path = null, near = false, color = null } = {}) {
+  addPlayer(name, { bot = false, send = null, frame = null, pace = null, path = null, near = false, color = null, team = null } = {}) {
+    const spare = bot ? null : this.spareBot();
+    if (spare) this.remove(spare);
     if (this.players.length >= MAX_PLAYERS) return null;
     let unique = name;
     for (let i = 2; this.players.some((p) => p.name === unique); i++) unique = `${name} ${i}`;
@@ -140,7 +143,7 @@ export class Room {
       token: randomUUID(),
       name: unique,
       color: this.freeColor(),
-      team: Number(this.players.filter((p) => p.team === 0).length > this.players.filter((p) => p.team === 1).length),
+      team: spare?.team ?? team ?? Number(this.crowd(0) > this.crowd(1)),
       bot,
       send,
       frame, // kare gönderimi; yoksa send kullanılır
@@ -163,10 +166,24 @@ export class Room {
     };
     this.players.push(player);
     this.match?.join(player);
+    if (spare) this.match?.adopt?.(player, spare);
     this.evening?.seat(player, this.players);
     if (color !== null) this.takeColor(player, color); // geçen seferki rengi boşsa onu ver
     this.sync();
+    if (spare) for (const p of this.humans()) this.tell(p, p === player ? `Oda doluydu, ${spare.name} yerini sana bıraktı.` : `${unique} geldi, ${spare.name} ona yer açtı.`);
     return player;
+  }
+
+  crowd(team) { return this.players.filter((p) => p.team === team).length; }
+  // Çıkanların yerini tutan botlar dışında kimsesi kalmayan maç sürmez
+  get lonely() { return this.players.filter((p) => !p.sub).length < 2; }
+
+  // Gelen insana yer açacak bot. Maçtan çıkanın yerini tutan hemen kalkar, öbürleri yalnızca oda doluysa: önce kalabalık takımdan, yasa yazan en son
+  spareBot() {
+    const bots = this.players.filter((p) => p.bot), sub = bots.findLast((p) => p.sub);
+    if (sub || this.players.length < MAX_PLAYERS) return sub ?? null;
+    const last = (p) => (this.pick?.by === p.id || this.court?.by === p.id ? 9 : 0) - this.crowd(p.team);
+    return bots.reverse().sort((a, b) => last(a) - last(b))[0] ?? null;
   }
 
   freeColor() { return COLORS.findIndex((_, i) => !this.players.some((p) => p.color === i)); }
@@ -208,19 +225,25 @@ export class Room {
     this.sync();
   }
 
-  // Bir takım boşaldıysa öbüründen, varsa bot, geçer
-  evenTeams() {
-    const team = (t) => this.players.filter((p) => p.connected && p.team === t);
+  // Bir takım boşaldıysa ya da fark gap'i aştıysa kalabalıktan, varsa bot, öbürüne geçer. held: kopanlar da yerinde sayılır
+  evenTeams({ gap = Infinity, held = false } = {}) {
+    const team = (t) => this.players.filter((p) => (held || p.connected) && p.team === t);
     for (const t of [0, 1]) {
-      const crowd = team(1 - t);
-      if (team(t).length || crowd.length < 2) continue;
-      (crowd.findLast((p) => p.bot) ?? crowd.at(-1)).team = t;
+      for (let few = team(t), crowd = team(1 - t); few.length ? crowd.length - few.length > gap : crowd.length > 1; few = team(t), crowd = team(1 - t)) (crowd.findLast((p) => p.bot) ?? crowd.at(-1)).team = t;
     }
   }
 
-  addBot() {
+  addBot(team = null) {
     const name = BOT_NAMES.find((n) => !this.players.some((p) => p.name === n)) ?? 'Bot';
-    return this.addPlayer(name, { bot: true });
+    return this.addPlayer(name, { bot: true, team });
+  }
+
+  // Takımlı maçtan çıkanın yerini maç bitene kadar bot tutar; takımı eksik kalmıyorsa ya da tek kişi kaldıysa gerek yok
+  standIn(p) {
+    if (p.bot || !this.running || !this.match?.standIns || this.players.length < 2 || this.crowd(p.team) >= this.crowd(1 - p.team)) return;
+    const bot = this.addBot(p.team);
+    bot.sub = true;
+    for (const q of this.humans()) this.tell(q, `${p.name} çıktı, yerine ${bot.name} geçti.`);
   }
 
   removeBot() {
@@ -248,11 +271,7 @@ export class Room {
     clearTimeout(p.dropTimer);
     p.dropTimer = setTimeout(() => this.remove(p), wait);
     p.dropTimer.unref?.();
-    // Yasayı yazacak kişi koptuysa herkesi bekletme
-    if (this.phase === 'picking' && this.pick.by === p.id) {
-      this.pick.total = this.timing.botPick;
-      this.setPhase('picking', this.timing.botPick, () => this.enactRandom());
-    }
+    this.hurryPick(p);
     if (this.checkHalt()) return;
     this.checkPoll();
     this.sync();
@@ -261,12 +280,23 @@ export class Room {
     this.ferman?.checkYield();
   }
 
+  // Yasayı yazacak kişi gittiyse herkesi bekletme
+  hurryPick(p) {
+    if (this.phase !== 'picking' || this.pick.by !== p.id) return;
+    this.pick.total = this.timing.botPick;
+    this.setPhase('picking', this.timing.botPick, () => this.enactRandom());
+  }
+
   remove(p) {
     clearTimeout(p.dropTimer);
+    this.arena?.setInput(p.id, 0, 0);
+    if (this.running) this.gone.push({ id: p.id, name: p.name, color: p.color, team: p.team, bot: p.bot });
     this.players = this.players.filter((q) => q !== p);
     this.dropOffer(p);
     this.quits.delete(p.id);
     if (!this.humans().length) return this.close();
+    if (!p.bot) this.hurryPick(p);
+    this.standIn(p);
     this.checkPoll();
     this.sync();
     this.checkCourt();
@@ -294,6 +324,7 @@ export class Room {
     if (p !== this.host() || (this.phase !== 'lobby' && this.phase !== 'final')) return;
     if (this.evening && (this.phase === 'final' || this.evening.waiting)) return; // gecede her maçtan önce mod oylanır
     if (this.players.filter((q) => q.connected).length < 2) return;
+    if (this.phase === 'final' && MODES[this.mode].teams) this.evenTeams({ gap: 1 }); // lobiye uğranmadığı için takımları kimse düzeltemez
     if (!this.hall || this.phase === 'final') return this.begin(); // gazeteden "tekrar oyna" beklemeden başlar
     if (this.hall.bus) return;
     this.hall.launch(this.mode);
@@ -390,6 +421,8 @@ export class Room {
     this.setPhase('lobby');
     this.arena = null;
     this.match = null;
+    this.gone = [];
+    this.players = this.players.filter((p) => !p.sub); // maçtan çıkanların yerini tutan botlar
     this.round = 0;
     this.rules = [];
     this.pick = null;
@@ -460,6 +493,7 @@ export class Room {
   nextRound() {
     this.round++;
     this.pick = null;
+    this.gone = [];
     this.prepare();
   }
 
@@ -569,7 +603,8 @@ export class Room {
     if (!rule) return;
     rule.kills++;
     const owner = this.find(rule.owner);
-    if (rule.owner === id) { if (owner) owner.ownGoals++; } else if (owner) owner.score++;
+    // Puanı ancak yazan hâlâ arenadaysa verir: yoksa her tur bilerek ilk düşüp yasa biriktiren kazanır
+    if (rule.owner === id) { if (owner) owner.ownGoals++; } else if (owner && this.arena.byId.get(owner.id)?.alive) owner.score++;
   }
 
   // --- hayalet bahsi --------------------------------------------------------
@@ -1082,6 +1117,7 @@ export class Room {
         path: p.path?.() ?? null, appealed: p.appealed, guessed: p.guessRound === this.round,
         in: !!this.arena?.byId.has(p.id), alive: !!this.arena?.byId.get(p.id)?.alive, bet: bet(p.id),
       })),
+      gone: this.gone,
       arena: this.arena && { shape: this.arena.shape, spin: this.arena.spin },
       rules: this.rules.map(rule),
       newRule: this.newRule && rule(this.newRule),

@@ -20,7 +20,7 @@ const KEYS = {
 };
 const RULES = [
   ['Hareket', 'WASD ya da ok tuşları', 'Sol altı sürükle'], ['Atıl', 'Boşluk tuşu', 'Sağ alttaki tuş'],
-  ['Puan', 'Son kalan 3, ikinci 1. Yasan birini düşürürse 1 puan daha.'],
+  ['Puan', 'Son kalan 3, ikinci 1. Sen arenadayken yasan birini düşürürse 1 puan daha.'],
   ['Yasalar', 'Karalanmış yasayı ilk çözen puan alır. Beğenmediğin yasaya maçta bir kez dava açabilirsin.'],
   ['Rüşvet', 'Yasa yazılırken bir karta dokun, yazana puan teklif et.'],
   ['Düşünce', 'Hayalet olup it ve sıradaki düşecek kişiye bahis oyna.'],
@@ -41,7 +41,8 @@ export function createLobby(app) {
   let mode = MODES[localStorage.getItem('mod')] ? localStorage.getItem('mod') : 'klasik'; // kurulacak odanın modu
   let call = null; // davet linkindeki oda: { code, card }; card yoksa oda kapanmış
   let manual = false; // link kopyalanamadı, elle seçilecek
-  let sure = 0; // "Geceyi bitir" ilk ne zaman basıldı; ikinci basış onaydır
+  let sure = -1e9; // "Geceyi bitir" ilk ne zaman basıldı; ikinci basış onaydır
+  let risky = -1e9; // takımlar dengesizken "Maçı başlat"a ilk ne zaman basıldı
 
   // --- giriş ------------------------------------------------------------------------
 
@@ -157,8 +158,20 @@ export function createLobby(app) {
     if (!p) return null;
     return h(free ? 'button' : 'span', { class: `team t${p.team}`, ...(free && { type: 'button', key: `takim-${r.id}`, title: 'Karşı takıma geçir', onclick: () => app.send({ t: 'team', id: r.id }) }) }, MODES[room.mode].teams[p.team]);
   }
+  // Takımlar arasında birden çok fark varsa [az, çok]
+  function lopsided(room) {
+    if (!MODES[room.mode].teams || room.evening?.waiting) return null;
+    const n = [0, 1].map((t) => room.players.filter((p) => p.team === t).length).sort((a, b) => a - b);
+    return n[1] - n[0] > 1 ? n : null;
+  }
+  function begin() {
+    if (!lopsided(app.room()) || performance.now() - risky < 4000) { risky = -1e9; return app.send({ t: 'start' }); }
+    risky = performance.now();
+    app.redraw();
+    setTimeout(() => { if (app.room()?.phase === 'lobby') app.redraw(); }, 4050);
+  }
   function endNight() {
-    if (performance.now() - sure < 4000) { sure = 0; return app.send({ t: 'dawn' }); }
+    if (performance.now() - sure < 4000) { sure = -1e9; return app.send({ t: 'dawn' }); }
     sure = performance.now();
     app.redraw();
     setTimeout(() => { if (app.room()?.phase === 'lobby') app.redraw(); }, 4050);
@@ -171,6 +184,7 @@ export function createLobby(app) {
     const keys = (matchMedia('(pointer: coarse)').matches && KEYS[room.mode].phone) || KEYS[room.mode].desk;
     const night = underway(room), e = room.evening, waiting = !!e?.waiting, chooses = waiting || (host && !night);
     const pressed = waiting ? e.votes.find(([id]) => id === app.me().id)?.[1] : room.mode, votes = (id) => (waiting ? e.votes.filter(([, m]) => m === id).length : 0);
+    const odd = lopsided(room), crowded = odd && room.players.filter((p) => p.team === self?.team).length === odd[1];
     if ($('paint').matches(':popover-open')) queueMicrotask(paint);
 
     return h('section', { class: `form lobby${night ? ' night-lobby' : ''}` },
@@ -190,16 +204,18 @@ export function createLobby(app) {
           ? TEAMS.map((name, t) => h('div', { class: 'side' }, h('h3', {}, name), seats(room.players.filter((p) => p.team === t), 4, self?.team !== t)))
           : [h('h3', {}, `${room.players.length} / ${MAX_PLAYERS} kişi`), seats(room.players, MAX_PLAYERS)]),
         h('div', {}, waiting ? pointsNote() : maps())),
-      !night && h('ul', { class: 'keys' }, keys.map(([caps, text]) => h('li', {}, caps.map((k) => h('kbd', {}, k)), text))),
+      !night && !odd && h('ul', { class: 'keys' }, // uyarı tuşların yerine çıkar: panel uzarsa yapışık alt satırın arkasında kalırdı
+        keys.map(([caps, text]) => h('li', {}, caps.map((k) => h('kbd', {}, k)), text))),
+      odd && h('p', { class: 'warn', role: 'status' }, `Takımlar dengesiz: ${odd[0]} kişiye karşı ${odd[1]} kişi.${host ? ' Takımları karıştır ya da bir oyuncuya tıklayıp karşıya geçir.' : crowded ? ' Karşı takıma geçebilirsin.' : ''}`),
       h('div', { class: 'foot' },
         host && [act('bot+', 'Bot ekle', null, { disabled: room.players.length >= MAX_PLAYERS, onclick: () => app.send({ t: 'bot', add: true }) }),
           act('bot-', 'Bot çıkar', null, { disabled: !room.players.some((p) => p.bot), onclick: () => app.send({ t: 'bot' }) }),
           team && !waiting && act('karistir', 'Takımları karıştır', null, { onclick: () => app.send({ t: 'shuffle' }) }),
           night && act('gece-bitir', performance.now() - sure < 4000 ? 'Emin misin? Yine bas' : 'Geceyi bitir', null, { onclick: endNight })],
         host
-          ? h('button', { type: 'button', class: 'primary', key: 'start', disabled: ready < 2 || waiting || room.leaving, onclick: () => app.send({ t: 'start' }) }, room.leaving ? 'Dolmuş yolda' : waiting ? `Oylama sürüyor, ${e.votes.length} / ${votersOf(room).length}` : ready < 2 ? 'En az 2 kişi gerekli' : e ? `${e.final ? 'Son maçı' : `${e.no}. maçı`} başlat` : 'Maçı başlat')
+          ? h('button', { type: 'button', class: 'primary', key: 'start', disabled: ready < 2 || waiting || room.leaving, onclick: begin }, room.leaving ? 'Dolmuş yolda' : waiting ? `Oylama sürüyor, ${e.votes.length} / ${votersOf(room).length}` : ready < 2 ? 'En az 2 kişi gerekli' : odd && performance.now() - risky < 4000 ? 'Emin misin? Yine bas' : e ? `${e.final ? 'Son maçı' : `${e.no}. maçı`} başlat` : 'Maçı başlat')
           : h('p', { class: 'wait' }, night ? (waiting && !pressed ? 'Oynamak istediğin moda tıkla.' : `Maçı ${boss} başlatacak.`) : `Modu ve haritayı ${boss} seçiyor, maçı o başlatacak.`)));
   }
 
-  return { home, view, invite, reset() { manual = false; sure = 0; } };
+  return { home, view, invite, reset() { manual = false; sure = risky = -1e9; } };
 }

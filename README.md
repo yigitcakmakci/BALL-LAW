@@ -22,7 +22,7 @@ Herkes rengini lobide kendi topuna tıklayıp ya da boyacının kazanına girip 
 
 ## Mahalle
 
-Oda kurulunca herkes havuzun başında belirir. Hareket ve atılma SUMO'dakiyle aynıdır, **E** yakındaki şeyi kullanır, **Tab** lobiyi açar.
+Oda kurulunca herkes havuzun başında belirir. Hareket ve atılma SUMO'dakiyle aynıdır, **E** yakındaki şeyi kullanır, **Tab** lobiyi açar. Kamera dışarıda uzaktan bakar, bir binaya ya da mahzene girince yaklaşır.
 
 - **Dolmuş:** Oda sahibi maçı başlatınca gelir, 15 saniye bekler, herkes binerse hemen kalkar. Binmeyeni kapısından içeri çeker. Yola çıktıktan sonra mod ve takımlar değişmez. Gazeteden "Tekrar oyna" denirse dolmuş beklenmez.
 - **Kırık Mühür Hanı:** İki müzisyen takımı altı parça çalar. İstek kutusundan şarkı seçilir, duvardaki çalgılar 1-8 tuşlarıyla çalınır, pistte halay kurulur, masada bilek güreşi yapılır.
@@ -35,6 +35,13 @@ Gün yavaşça döner, akşam olunca lambalar yanar. Hanın müziği uzaktan bo�
 ## Maçı bozmak
 
 Maç sırasında **Ayarlar**'da (ya da **Esc** ile) **Maçı boz** vardır. Oda sahibi maçı hemen bozar. Öbürleri ister; bağlı oyuncuların yarısından çoğu isterse maç yine bozulur, botlar sayılmaz. Bozulan maç sayılmaz, herkes mahalleye döner. Oyun gecesinde sıradaki mod yeniden oylanır.
+
+## Kopanlar ve sonradan gelenler
+
+- **Geri dönüş:** Bağlantısı kopan ya da sekmesini kapatan, linki yeniden açınca aynı yerine ve puanına döner. Tarayıcı değiştirdiyse aynı adı yazması yeter.
+- **Yerine bot:** PvP ve GECE DERBİSİ'nde kopanı dönene kadar bot oynatır; biri tamamen çıkar ve takımı eksik kalırsa yerine maç sonuna kadar bot geçer.
+- **Dolu oda:** Oda botlarla doluysa gelen arkadaşa bir bot yer açar.
+- **Dengesiz takımlar:** Takımlar arasında birden çok fark varsa lobi uyarır, maç ancak ikinci basışta başlar.
 
 ## Son vuruş tekrarı
 
@@ -111,7 +118,6 @@ Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları v
 - **Meşale:** Atak yaptıkça tribün coşar. Dolunca atılan meşalenin dumanı hakemi ve kaleciyi kör eder.
 - **Yasa:** Golü yiyen takımdan topu en son kaptıran yazar, iki takımı da bağlar. Örnek: "Şut çeken hakemin gözünü bağlar". En çok beş yasa yürürlükte kalır, altıncısı en eskisini düşürür.
 - **Prim:** Gol 50, asist 30, top çalma ve şut kesme 10₺. Rüşvet ve dava bu paradan ödenir.
-- **Bağlantı:** Kopan oyuncunun yerini üç saniye sonra bot tutar, dönünce yerini geri alır.
 
 ## SUMO arenaları
 

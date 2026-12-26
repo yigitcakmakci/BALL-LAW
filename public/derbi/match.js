@@ -58,6 +58,7 @@ export class Match {
     if (this.phase === 'goal' && (this.left -= TICK) <= 0) return this.close();
     if (this.phase === 'play') { this.live += TICK; if (this.live > this.late && this.live - TICK <= this.late) this.say('grow'); }
     for (const b of this.bots) b.step(TICK);
+    if (this.phase === 'video') return; // bot VAR istedi: oyun o an durur, yoksa bu adımda çizgiyi geçen top gol sayılmadan ağda kalır
     for (const p of this.players) this.move(p);
     for (const k of this.keepers) this.guard(k);
     this.referee(); this.touch();
@@ -257,8 +258,9 @@ export class Match {
 
   guard(k) {
     const d = dirOf(k.team), half = this.mouth(k.team) / 2, line = -d * (FX - 36), b = [...this.balls].filter((q) => !q.net && q.away <= 0).sort((p, q) => d * p.x - d * q.x)[0] ?? this.ball, sleep = k.fx.uyku > 0; if (sleep) k.fx.uyku -= TICK;
-    if (k.hold > 0) { // topu tutuyor, sonra en boştaki arkadaşına atar
-      b.x = k.x + d * 34; b.y = k.y; b.z = 12; k.y += (0 - k.y) * 0.02; if ((k.hold -= TICK) <= 0) { let best = null, top = -9e9; for (const p of this.mates(k.team)) { if (p.out > 0 || p.down > 0) continue; const space = min(400, ...this.mates(1 - k.team).filter((q) => q.out <= 0).map((q) => hypot(q.x - p.x, q.y - p.y))), v = space - abs(hypot(p.x - k.x, p.y - k.y) - 420) * 0.35 + (p.bot ? 0 : 60); if (v > top) { top = v; best = p; } } const a = best ? atan2(best.y + best.vy * 0.3 - k.y, best.x + best.vx * 0.3 - k.x) : d > 0 ? 0 : PI, D = best ? hypot(best.x - k.x, best.y - k.y) : 500; this.free(b, null, cos(a) * clamp(D * 1.3 + 250, 450, 950), sin(a) * clamp(D * 1.3 + 250, 450, 950)); b.z = 14; b.vz = 190; b.last = k.id; b.by = k.team; k.lock = 0.6; this.say('throwout', { side: k.team }); } return;
+    const held = this.balls.find((q) => q.owner === k.id); // sahada iki top varken kaleye yakın olan, elindeki olmayabilir
+    if (!held) k.hold = 0; else { // topu tutuyor, sonra en boştaki arkadaşına atar
+      held.x = k.x + d * 34; held.y = k.y; held.z = 12; k.y += (0 - k.y) * 0.02; if ((k.hold -= TICK) <= 0) { let best = null, top = -9e9; for (const p of this.mates(k.team)) { if (p.out > 0 || p.down > 0) continue; const space = min(400, ...this.mates(1 - k.team).filter((q) => q.out <= 0).map((q) => hypot(q.x - p.x, q.y - p.y))), v = space - abs(hypot(p.x - k.x, p.y - k.y) - 420) * 0.35 + (p.bot ? 0 : 60); if (v > top) { top = v; best = p; } } const a = best ? atan2(best.y + best.vy * 0.3 - k.y, best.x + best.vx * 0.3 - k.x) : d > 0 ? 0 : PI, D = best ? hypot(best.x - k.x, best.y - k.y) : 500; this.free(held, null, cos(a) * clamp(D * 1.3 + 250, 450, 950), sin(a) * clamp(D * 1.3 + 250, 450, 950)); held.z = 14; held.vz = 190; held.last = k.id; held.by = k.team; k.lock = 0.6; this.say('throwout', { side: k.team }); } return;
     }
     k.lock = max(0, k.lock - TICK); const v = hypot(b.vx, b.vy), coming = b.owner === null && b.vx * -d > 150 && v > 300, far = abs(line - b.x), blind = !sleep && this.foggy(k.x, k.y, b.x, b.y); let want = clamp(b.y * (0.24 + 0.34 * clamp(1 - far / 1100, 0, 1)), -half + 30, half - 30), speed = 215;
     if (coming) {
