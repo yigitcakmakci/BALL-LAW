@@ -586,7 +586,7 @@ function pickView() {
     h('i', { class: 'timer', 'data-timer': pick.total }),
     h('header', {}, face(author, { look: [0, 1] }), h('div', {},
       h('h2', {}, mine ? `${talk().writer} Yasayı sen yazıyorsun.` : `Yasayı yazan: ${author?.name ?? '?'}`),
-      h('p', { class: 'lead' }, mine ? `Bir "kim", bir "ne olur" kartı seç. Yasa ${talk().binds} bağlar.` : 'Yazarken etkilemeye çalış, damgadan sonra tek yol mahkeme.'))),
+      h('p', { class: 'lead' }, mine ? `Bir "kim", bir "ne olur" kartı seç. Yasa ${talk().binds} bağlar.` : `Yazarken etkilemeye çalış, ${room.ferman ? 'tuğradan' : 'damgadan'} sonra tek yol mahkeme.`))),
     pick.secret && h('p', { class: 'warn' }, mine
       ? `Gizli madde: "kim" kısmını senden başkası göremeyecek. İlk çözen ${worth(GUESS_POINTS)} alır, belli etme.`
       : `Gizli madde: kimi tetiklediği karalanacak. Oyunda ilk çözen ${worth(GUESS_POINTS)} alır.`),
