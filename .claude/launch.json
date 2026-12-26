@@ -3,6 +3,6 @@
   "configurations": [
     { "name": "oyun", "runtimeExecutable": "node", "runtimeArgs": ["server/index.js"], "port": 3131 },
     { "name": "muzik", "runtimeExecutable": "node", "runtimeArgs": ["ornekler/sun.js"], "port": 3140 },
-    { "name": "gerilim", "runtimeExecutable": "node", "runtimeArgs": ["ornekler/gerilim.js"], "port": 3141 }
+    { "name": "sefer", "runtimeExecutable": "node", "runtimeArgs": ["ornekler/sefer.js"], "port": 3141 }
   ]
 }

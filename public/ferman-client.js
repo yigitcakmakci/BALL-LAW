@@ -11,6 +11,11 @@ import { Miniature } from './ferman/look-miniature.js';
 import { Table } from './ferman/look-table.js';
 import { Front } from './ferman/front.js';
 import { sketch } from './ferman/scenery.js';
+import { field, prepareField } from './sefer/air.js';
+import { book, drawTome } from './sefer/book.js';
+import { cry } from './sefer/crier.js';
+import { decreed, edict } from './sefer/edict.js';
+import { folio, ratio } from './sefer/folio.js';
 import { warm } from './ferman/noise.js';
 import { chooserOf } from './evening.js';
 import { checkNow, onWipe } from './vault.js';
@@ -67,6 +72,8 @@ export function createFerman(app) {
   let army = [], mates = new Map(), before = null; // planım, arkadaşlarımınki, geçen savaştaki ordum
   let war = null, demo = null, stage = ''; // çizilen savaş; stage: ekranın hangi savaşın hangi evresinde olduğu
   let chosen = null, buying = null, moving = null, drawing = null, pointer = null, said = '', holder = -1, heat = 0, stride = 0, slow = 0, seat = 0, posting = 0;
+  const flags = { up: [], down: null, at: 0 }; // ordunun sancakları
+  let tread = 0; // görünen askerlerin ne kadarı yürüyor
   const folds = {}; // yan panolar: elle açılıp kapananlar
 
   const money = () => (info()?.money ?? 0) - costs(army);
@@ -131,7 +138,7 @@ export function createFerman(app) {
       let run = runs.get(v);
       if (run?.key !== key) runs.set(v, (run = { key, steps: v.stage(yard.w, yard.h, yard.pad), done: false }));
       if (!run.done) {
-        const end = performance.now() + (expected ? 14 : v !== want ? 4 : camping() || view === v ? 12 : 26);
+        const end = performance.now() + (expected ? 14 : v !== want ? 4 : camping() || view === v ? 12 : $('ride') ? 7 : 26);
         do run.done = run.steps.next().done; while (!run.done && performance.now() < end);
         if (run.done && v === want && !expected && !app.busy()) wear(v);
         return run.done;
@@ -321,6 +328,7 @@ export function createFerman(app) {
   function footsteps(dt) {
     if ((stride += dt) < 0.46) return;
     stride = 0;
+    tread = min(1, war.units.reduce((a, u) => a + (u.side && u.hidden ? 0 : u.men.filter((m) => m.hp > 0 && hypot(m.vx, m.vy) > 16).length), 0) / 130);
     const going = war.units.filter((u) => u.men.some((m) => hypot(m.vx, m.vy) > 16)).sort((a, b) => b.live - a.live);
     for (const [name, list, vol] of [['hoof', going.filter((u) => u.type === 'horse'), 0.34], ['march', going.filter((u) => !['horse', 'spy'].includes(u.type)), 0.2]]) list.slice(0, 2).forEach((u) => noise(name, u.cx, vol * (0.55 + u.live / 20), { gap: 0 }));
     for (const u of war.units) if (u.type === 'builder' && u.live && u.busy) noise('hammer', u.cx, 0.3, { gap: 0.4 });
@@ -484,7 +492,7 @@ export function createFerman(app) {
     again.hidden = !before; wipe.disabled = !army.length;
     go.setAttribute('aria-pressed', String(!!self()?.ready));
     news.hidden = !(plan || selling()) || (!r.newRule && !f.final);
-    if (!news.hidden) news.replaceChildren(...[f.final && h('b', {}, 'Karar savaşı: kazanan maçı alır, yasaların etkisi iki kat. '), r.newRule && h('b', {}, 'Yeni yasa: '), ...(r.newRule ? app.lawText(r.newRule) : [])].filter(Boolean));
+    if (!news.hidden) cry(news, `${r.round}${r.newRule?.id}${r.newRule?.hidden}${f.final}`, [h('b', {}, 'Duyduk duymadık demeyin! '), f.final && 'Bu, karar savaşıdır: kazanan maçı alır, yasalar iki kat işler. ', r.newRule && 'Yeni yasa: ', r.newRule && h('strong', {}, ...app.lawText(r.newRule), '.')].filter(Boolean), selling());
     for (const [type, card] of cards) { card.setAttribute('aria-pressed', String(buying === type)); card.classList.toggle('dear', money() < TROOPS[type].price); }
     if (plan) countdown();
     squadBox(); veterans();
@@ -500,16 +508,16 @@ export function createFerman(app) {
   const seal = button('Zarfı kapat', () => { post(); app.send({ t: 'ready' }); }, 'go'), face = h('canvas'), range = h('input', { type: 'range', min: '0', step: '10', 'aria-label': 'Zarfa koyduğun para' }), mine = h('strong'), pot = h('p', { class: 'pot' }), crew = h('ul');
   const about = [h('h2'), h('p'), h('p')], less = button('−', () => nudge(-10)), more = button('+', () => nudge(10)), form = h('div', { class: 'stake' }, less, range, more, mine);
   less.setAttribute('aria-label', '10₺ azalt'); more.setAttribute('aria-label', '10₺ artır');
-  let sealed = new Map(), stake = 0, sending = 0;
+  let pledged = new Map(), stake = 0, sending = 0;
   const nudge = (n) => { stake = max(0, min(info().tender.max, stake + n)); staked(); };
   const post = () => { clearTimeout(sending); if (sending && selling()) app.send({ t: 'bid', amount: stake }); sending = 0; };
-  function staked() { sealed.set(me(), stake); if (!sending) sending = setTimeout(post, 150); envelope(); }
+  function staked() { pledged.set(me(), stake); if (!sending) sending = setTimeout(post, 150); envelope(); }
   range.addEventListener('input', () => { unlock(); stake = +range.value; staked(); });
   function envelope() { // takımın ortak zarfı
-    const { tender: { floor: base, max: top } } = info(), sum = [...sealed.values()].reduce((a, n) => a + n, 0), locked = !!self()?.ready || !playing();
+    const { tender: { floor: base, max: top } } = info(), sum = [...pledged.values()].reduce((a, n) => a + n, 0), locked = !!self()?.ready || !playing();
     range.max = top; range.value = stake; range.disabled = locked; less.disabled = locked || !stake; more.disabled = locked || stake >= top;
     mine.textContent = `${stake}₺`;
-    crew.replaceChildren(...[...sealed].filter(([id]) => id !== me()).map(([id, n]) => h('li', {}, dot(room().players.find((p) => p.id === id)?.color ?? 7), h('b', {}, app.nameOf(id)), `${n}₺`)));
+    crew.replaceChildren(...[...pledged].filter(([id]) => id !== me()).map(([id, n]) => h('li', {}, dot(room().players.find((p) => p.id === id)?.color ?? 7), h('b', {}, app.nameOf(id)), `${n}₺`)));
     pot.textContent = !sum ? `Takımınızın zarfı boş. Taban fiyat ${base}₺` : sum < base ? `Zarfınızda ${sum}₺ var, taban fiyata ${base - sum}₺ eksik` : `Zarfınızda ${sum}₺ var`;
     pot.classList.toggle('low', sum > 0 && sum < base);
   }
@@ -534,7 +542,7 @@ export function createFerman(app) {
     seal.setAttribute('aria-pressed', String(!!self()?.ready));
     envelope(); countdown();
   }
-  function bids(list) { if (!selling()) return; sealed = new Map(list.map(([id, n]) => [id, id === me() && sending ? stake : n])); envelope(); }
+  function bids(list) { if (!selling()) return; pledged = new Map(list.map(([id, n]) => [id, id === me() && sending ? stake : n])); envelope(); }
 
   // --- oda bilgisi ------------------------------------------------------------------------
 
@@ -551,7 +559,7 @@ export function createFerman(app) {
     if (selling()) {
       if (fresh) { army = []; mates = new Map(); view?.clear(); front.reset(); scars.length = 0; war = null; stake = info().tender.bids.find(([id]) => id === me())?.[1] ?? 0; sending = 0; lot.dataset.key = ''; }
       if (!war || war.land !== land()) war = new War({ armies: [[], []], seed: 1, land: land() });
-      sealed = new Map(info().tender.bids.map(([id, n]) => [id, id === me() ? stake : n]));
+      pledged = new Map(info().tender.bids.map(([id, n]) => [id, id === me() ? stake : n]));
     }
     if (planning()) {
       mates = new Map(info().plans.filter((p) => p.id !== me()).map((p) => [p.id, p.units]));
@@ -565,10 +573,20 @@ export function createFerman(app) {
       chosen = buying = moving = drawing = null; said = ''; pointer = null;
       if (r.phase === 'countdown') { clearTimeout(posting); posting = 0; before = army.length ? army : null; total = info().stock; spent = info().riders < total; mounts = []; holder = -1; heat = 0; rows = []; play('horn'); }
       if (r.phase === 'playing') play('shout', 0.5);
+      if (r.phase === 'tender' || r.phase === 'plan') Object.assign(flags, { up: [], down: null });
+      else if (r.phase !== 'countdown') flags.up = [0, 0, 0].map((v, i) => flags.up[i] ?? v); // savaşın ortasında katılan
+      if (r.phase === 'roundEnd') Object.assign(flags, { down: r.last.winner === team ? 1 : 0, at: performance.now() });
     }
     if (!planning() && !selling() && !war) war = front.war;
     if (FIGHT.includes(r.phase) && !total) total = info().stock; // savaşın ortasında katılan
     refresh();
+  }
+  // Savaşın başı: rakam yerine üç kös vuruşu. Her vuruşta bir sıra sancak kalkar
+  const BEATS = [[0.56, 1.04], [0.68, 1], [0.84, 0.84]];
+  function beats(left, el) {
+    const n = min(3, floor((3000 - left) / 1000) + 1);
+    for (let i = flags.up.length; i < n; i++) { flags.up.push(performance.now()); if (left < 2900 - i * 1000 - 500) continue; play('kos', ...BEATS[i]); play('sancak', 0.8, 1); }
+    [...el.children].forEach((q, i) => q.classList.toggle('on', i < n));
   }
   function plan({ id, units }) { if (planning()) { mates.set(id, units); refresh(); } } // arkadaşın planı değişti
 
@@ -580,6 +598,7 @@ export function createFerman(app) {
     const r = room(), { phase } = r, f = info();
     warm();
     prepare();
+    field(f.map, { camp: !FIGHT.includes(phase), tread: phase === 'playing' ? tread : 0, hush: phase === 'roundEnd' });
     if (planning() || selling()) countdown();
     else {
       war = front.show(now, dt, land(), f, (e) => HEAR[e[0]]?.(e));
@@ -594,7 +613,7 @@ export function createFerman(app) {
     if (kind && pointer) { const spot = pointer[0] <= ZONE + 20 && settle(pointer, moving ?? -1), [x, y] = spot || pointer; ghost = { type: kind, ok: !!spot, men: new War({ armies: [[{ type: kind, x, y }], []], land: land() }).men }; }
     const u = planning() && chosen !== null ? war.units[chosen] : null, reach = u && (TROOPS[u.type].range ?? TROOPS[u.type].aura), [ex, ey] = u?.path.at(-1) ?? [u?.x, u?.y];
     if (reach) ranges = [{ x: ex, y: ey, r: reach }]; else if (ghost && TROOPS[kind].range) ranges = [{ x: ghost.men[0].u.x, y: ghost.men[0].u.y, r: TROOPS[kind].range }];
-    view.draw({ war, planning: planning() || selling(), quiet: selling(), offers: phase === 'playing' && playing() ? forSale : null, drawing, chosen, ghost, now, dt, reveal: war.open, eta, ranges, generals: generals(!FIGHT.slice(0, 2).includes(phase) && !planning() && !selling()) });
+    view.draw({ war, planning: planning() || selling(), quiet: selling(), offers: phase === 'playing' && playing() ? forSale : null, drawing, chosen, ghost, now, dt, reveal: war.open, eta, ranges, generals: generals(!FIGHT.slice(0, 2).includes(phase) && !planning() && !selling()), flags });
     drawMarks(now);
   }
 
@@ -640,25 +659,33 @@ export function createFerman(app) {
         (plan || sale) && !p.bot ? h('em', {}, p.late ? 'sonraki savaşta' : sale ? (p.ready ? 'zarfı kapattı' : 'düşünüyor') : p.ready ? 'hazır' : 'kuruyor') : h('strong', { title: 'vurduğu / kaybettiği asker' }, `${p.score}/${p.deaths}`))))])];
   }
 
+  const writing = (author, who, what, secret) => edict({ n: room().round, author, who, what, secret }), sealed = (rule, law) => decreed({ n: room().round - (room().phase === 'tender' ? 1 : 0), author: rule.ownerName, secret: rule.secret }, law);
+
+  const closing = (rank, best, parts) => book({ room: room(), rank, best }, parts);
+  const picture = (best) => ({ draw: drawTome, file: 'savas-kitabi', tome: { tales: info().tales, wins: info().wins, best, laws: room().history } });
+
   function result(trial) {
     const { last, players } = room(), f = info(), us = self()?.team ?? 0, them = 1 - us, won = last.winner === us, done = f.wins.some((w) => w >= WIN_WARS), of = ([a, b]) => `${a} / ${b}`;
     const row = (text, list, fmt = String) => [h('dt', {}, text), h('dd', { class: `t${us}` }, fmt(list[us])), h('dd', { class: `t${them}` }, fmt(list[them]))];
-    return h('div', { class: 'slip result tablet' },
+    const page = min(520, innerWidth * 0.42, ($('stage').clientHeight - 58) / ratio); // yaprak, panoların arasına sığsın
+    return h('div', { class: 'slip result tablet' }, last.tale && page > 170 && folio(last.tale, round(page)), h('div', { class: 'reckoning' },
       h('b', {}, `${won ? 'Savaş sizin' : 'Savaş onların'}: ${f.wins[us]} - ${f.wins[them]}`),
       h('p', {}, WHY[last.why][won ? 0 : 1]),
       h('dl', {}, h('dt'), h('dd', {}, 'Siz'), h('dd', {}, 'Düşman'), ...row('Mührü tuttuğu süre', last.hold, (n) => `${n} sn`), ...row('Düşen asker', last.fallen, of), ...row('Dağılan bölük', last.routs), ...row('Yerine varan ulak', last.riders, of), ...row('Gazi olan bölük', last.vets)),
       !done && playing() && h('p', {}, `Savaş payın ${f.spoils}₺. Yasaya rüşvet de verebilirsin, sonraki orduna da ekleyebilirsin.`),
-      h('span', {}, done ? `Maçı ${TEAMS[last.winner]} aldı.` : `${trial ? 'Önce mahkeme toplanıyor. ' : ''}Yasayı yazacak: ${players.find((p) => p.id === last.loser)?.name ?? '?'}.`));
+      h('span', {}, done ? `Maçı ${TEAMS[last.winner]} aldı.` : `${trial ? 'Önce mahkeme toplanıyor. ' : ''}Yasayı yazacak: ${players.find((p) => p.id === last.loser)?.name ?? '?'}.`)));
   }
 
   return {
-    active, draw, camp, ahead, fits: shown, onRoom, plan, bids, mapPicker: () => mapPicker(app), scores, result, how, mood, fold, front,
+    active, draw, camp, ahead, fits: shown, beats, writing, sealed, closing, picture,
+    rest() { field(null); if (room()?.phase === 'lobby' && room().mode === 'ferman') prepareField(room().map); }, // savaşın dışındaki kareler
+    onRoom, plan, bids, mapPicker: () => mapPicker(app), scores, result, how, mood, fold, front,
     frame: (snap) => front.push(snap),
     mark(m) { marks.add(m); playAt(m.foe ? 'beacon-foe' : 'beacon', { vol: 1, pan: max(-0.8, min(0.8, (m.x - W / 2) / (W / 2))) }); },
     resync: () => front.resync(),
     reset() { marks.clear(); front.reset(); front.tour = null; stage = ''; },
     look: () => choice,
     setLook(id) { choice = id; localStorage.setItem('ferman-gorunum', id); },
-    get view() { return view; }, get army() { return army; }, get war() { return war; }, // denemek ve ölçmek için
+    flags, get view() { return view; }, get army() { return army; }, get war() { return war; }, // denemek ve ölçmek için
   };
 }

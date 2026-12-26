@@ -29,7 +29,7 @@ export const TIMING = {
   planNext: 75_000,
   tender: 22_000, // FERMAN ihalesi; herkes zarfını kapatınca beklenmez
   tenderShow: 5000, // zarflar açılınca
-  warEnd: 8000,
+  warEnd: 9500, // savaşın minyatürü bu sırada çizilir
   pick: 20_000,
   pickBlank: 30000, // boş kart yazı yazmayı gerektiriyor
   botPick: 3500,

@@ -3,9 +3,11 @@ import { ADA, H, SEAL, TENTS, W, ZONE, detour } from './land.js';
 import { RAISE, TROOPS } from './war.js';
 import { grain, place } from './scenery.js';
 import { drop, guard, store } from '../vault.js';
+import { banner, turban } from '../sefer/figures.js';
 const { PI, cos, sin, hypot, atan2, min, max, floor, ceil, round, abs } = Math;
 const TAU = PI * 2, INK = '#1c2430', FONT = '"Barlow Condensed", "Arial Narrow", sans-serif';
-const HUES = [{ name: 'İktidar', body: '#7448e0', deep: '#4b2ba0', pale: '#ddd0fb' }, { name: 'Muhalefet', body: '#e2463b', deep: '#a9231a', pale: '#fbd3cf' }];
+const POSTS = [[104, 424, 0], [52, 330, 1], [52, 704, 1], [58, 196, 2], [58, 842, 2]]; // sancakların yeri ve kaçıncı vuruşta kalktığı
+export const HUES = [{ name: 'İktidar', body: '#7448e0', deep: '#4b2ba0', pale: '#ddd0fb' }, { name: 'Muhalefet', body: '#e2463b', deep: '#a9231a', pale: '#fbd3cf' }];
 export const SIDES = [...HUES]; // solda hep biz varız
 export function sitAt(team) { SIDES[0] = HUES[team]; SIDES[1] = HUES[1 - team]; } // hangi takımın gözünden
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -260,12 +262,28 @@ export class View {
     if (chosen) this.text(T.name, x, top - (u.fee || u.oath ? 28 : u.rank ? 20 : 11) * k, 16, INK, { weight: 800, halo: 'rgba(235,241,222,.92)' });
   }
 
+  // Ordunun arkasındaki sancaklar: her kös vuruşunda bir sıra kalkar, savaşı kaybedeninkiler devrilir. Yerleri hep aynıdır, düşmanın nereye kurulduğunu ele vermez.
+  // flags: { up: üç sıranın kalktığı anlar, down: kaybeden taraf, at: devrildiği an }
+  banners({ up, down, at }, now) {
+    const { ctx: c } = this, ease = (v) => { const k = max(0, min(1, v)) - 1; return 1 + 2.4 * k * k * k + 1.4 * k * k; };
+    for (const s of [0, 1]) POSTS.forEach(([x, y, beat], i) => {
+      const k = up[beat] === undefined ? 0 : calm.matches ? 1 : ease((now - up[beat]) / 420), fall = s === down ? ease((now - at - 250 - i * 130) / 620) : 0;
+      if (k <= 0) return;
+      c.save(); c.translate(s ? W - x : x, y);
+      c.fillStyle = 'rgba(12,16,24,.28)'; c.beginPath(); c.ellipse(0, 1, 11, 4, 0, 0, TAU); c.fill();
+      c.rotate((s ? 1 : -1) * fall * 1.42); c.scale(1, k);
+      banner(c, 0, 0, 84, SIDES[s], { flip: s ? -1 : 1, k: 0.86, now: calm.matches || fall ? 0 : now + i * 700 });
+      c.restore();
+    });
+  }
+
   // Çadırının yanında savaşı izleyen komutanlar: oyuncuların kendi topları
   general(g, i, n, now) {
     const { ctx: c } = this, { x: tx, y: ty } = TENTS[g.side], y = ty + 62 + i * 38 - (n > 3 ? 20 : 0), x = tx + (g.side ? 6 : -6), hop = g.sad ? 0 : abs(sin(now / 210 + i * 1.7)) * (g.glad ? 9 : 1.6), r = 13, d = g.side ? -1 : 1;
     c.save(); c.translate(x, y); c.fillStyle = 'rgba(12,16,24,.3)'; c.beginPath(); c.ellipse(0, r * 0.8, r, r * 0.45, 0, 0, TAU); c.fill(); c.translate(0, -hop);
     c.fillStyle = g.color; c.strokeStyle = this.tone.ink ?? 'rgba(20,24,32,.7)'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.stroke();
     for (const e of [-1, 1]) { const ex = e * r * 0.36 + d * r * 0.22; c.fillStyle = '#fff'; c.beginPath(); c.arc(ex, -1, r * 0.3, 0, TAU); c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(ex + d * r * 0.12, g.sad ? 1 : -1, r * 0.16, 0, TAU); c.fill(); }
+    turban(c, r, SIDES[g.side].body);
     c.restore();
     this.text(g.name, x + d * 19, y, 15, '#fff', { align: g.side ? 'right' : 'left', weight: 800, halo: 'rgba(24,18,30,.85)' });
   }
@@ -312,7 +330,7 @@ export class View {
   }
 
   // scene: { war, plan, drawing, chosen, ghost, now, dt, mix, reveal }
-  draw({ war, planning, drawing, chosen, ghost, now, dt, mix = 1, reveal = false, offers = null, quiet = false, ranges = [], eta, tags: tagged = true, generals = [] }) {
+  draw({ war, planning, drawing, chosen, ghost, now, dt, mix = 1, reveal = false, offers = null, quiet = false, ranges = [], eta, tags: tagged = true, generals = [], flags = null }) {
     const { ctx: c } = this;
     this.notes = [];
     if (this.seat !== SIDES[0]) { if (this.seat) { this.sheets.clear(); this.restain(); } this.seat = SIDES[0]; } // takım değişti, topların rengi de
@@ -327,6 +345,7 @@ export class View {
     for (const b of war.bridges) if (!this.broad(b)) this.bridge(b);
     this.seal(planning ? null : war, now);
     for (const w of war.walls) this.fence(w);
+    if (flags) this.banners(flags, now);
     TENTS.forEach((p, s) => this.tent(p, s, now));
     for (const s of [0, 1]) generals.filter((g) => g.side === s).forEach((g, i, all) => this.general(g, i, all.length, now));
     const dark = this.land.sight && !reveal && !planning ? 1 : 0; // plan yaparken arazi görünür, savaş başlayınca karanlık çöker

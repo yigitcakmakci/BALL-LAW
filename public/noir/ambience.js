@@ -1,14 +1,11 @@
-// PvP'nin çevre sesi: her haritanın kendi gecesi, bozuk lambaların vızıltısı ve dolmuşun motoru. Döngüler dosyadan
-// gelmez, boş anlarda azar azar hesaplanır. Silah seslerinin yönünü örtmesin diye hepsi çok kısıktır.
-import { context, isMuted, outlet, playAt } from '../sound.js';
-import { makeTools } from '../instruments.js';
+// PvP'nin çevre sesi: her haritanın kendi gecesi, bozuk lambaların vızıltısı ve dolmuşun motoru. Silah seslerinin
+// yönünü örtmesin diye hepsi çok kısıktır.
+import { SLICE, addLoops, air, loop, need, work } from '../loops.js';
+import { context, isMuted, playAt } from '../sound.js';
 
-const { random, sin, tanh, floor, exp, min, max, abs, PI } = Math, TAU = PI * 2, any = (a, b) => a + random() * (b - a);
-const SLICE = 2.5; // karede en çok bu kadar hesap (ms)
+const { random, sin, tanh, floor, min, abs, PI } = Math, TAU = PI * 2, any = (a, b) => a + random() * (b - a);
 
-// Uzunluk (sn) ve doldurma. Her yield, hesabın bölünebileceği bir yerdir. Uçları kendiliğinden birleştirilir
-function* air(d, q, fn) { for (let i = 0; i < d.length; i++) { d[i] += fn(random() * 2 - 1, i / q.SR); if (i % 6000 === 5999) yield; } }
-const LOOPS = {
+addLoops({
   yagmur: [7, function* (d, q) {
     const a = q.biquad('hp', 900), b = q.biquad('lp', 5200), low = q.biquad('lp', 420);
     yield* air(d, q, (x, t) => b(a(x)) * (0.3 + 0.05 * sin(TAU * t * 2 / 7)) + low(x) * 0.22);
@@ -42,59 +39,22 @@ const LOOPS = {
     let j = 0;
     yield* air(d, q, (x, t) => { j += (x - j) * 0.002; return edge(top(tanh(sin(TAU * 100 * t) * 9 + x * 0.15))) * (0.7 + j * 9); });
   }],
-  motor: [2, function* (d, q) {
-    const low = q.biquad('lp', 260), rattle = q.biquad('bp', 1400, 1.5);
-    yield* air(d, q, (x, t) => tanh((sin(TAU * 41 * t) + 0.6 * sin(TAU * 82 * t + 1) + 0.4 * sin(TAU * 123 * t + 0.4)) * 1.4) * (0.55 + 0.12 * sin(TAU * 20.5 * t)) + low(x) * 0.8 + rattle(x) * 0.09 * abs(sin(TAU * 10.5 * t)));
-  }],
   cizirti: [2, function* (d, q) {
     const a = q.biquad('bp', 2600, 0.6); let g = 0, want = 0;
     yield* air(d, q, (x, t) => { if (random() < 0.0009) want = random() < 0.45 ? any(0.25, 1) : 0.08; g += (want - g) * 0.01; return a(x) * g + (random() < 0.0012 ? any(-0.9, 0.9) : 0) + sin(TAU * 1900 * t + 3 * sin(TAU * 7 * t)) * 0.05 * g; });
   }],
-};
+});
 // Haritanın gecesi: döngüsü, düzeyi ve arada bir uzaktan gelenler. Düzeyler tüfek sesinin 15 dB altına göre ölçüldü
 const NIGHTS = {
   adliye: ['salon', 0.115, ['siren', 'gicirti']], arsiv: ['depo', 0.095, ['gicirti']], meydan: ['yagmur', 0.105, ['gok']],
   metro: ['tunel', 0.1, ['tren', 'damla']], matbaa: ['makine', 0.105, ['buhar']], liman: ['deniz', 0.11, ['duduk', 'samandira']],
 };
 
-const ready = new Map(), jobs = [];
-function* build(name, ctx) {
-  const [seconds, fill] = LOOPS[name], rate = ctx.sampleRate / 2, n = floor(seconds * rate), over = floor(0.3 * rate), raw = new Float32Array(n + over), q = makeTools(rate);
-  yield* fill(raw, q);
-  const b = ctx.createBuffer(1, n, rate), d = b.getChannelData(0);
-  let top = 1e-9;
-  for (let i = 0; i < n; i++) { const k = i / over; d[i] = i < over ? raw[i] * k + raw[n + i] * (1 - k) : raw[i]; top = max(top, abs(d[i])); } // sonu başına karışır, ek yeri duyulmaz
-  for (let i = 0; i < n; i++) d[i] /= top;
-  ready.set(name, b);
-}
-const asked = new Set();
-function need(name) {
-  if (ready.has(name) || asked.has(name)) return ready.has(name);
-  asked.add(name);
-  jobs.push(build(name, context()));
-  return false;
-}
-function work(ms) { const end = performance.now() + ms; while (jobs.length && performance.now() < end) if (jobs[0].next().done) jobs.shift(); }
 // Maçtan önce hazırlık: yolculuğun sesleri ve seçili haritanın gecesi
 export function prepareNight(map) {
   if (!context()) return;
   for (const name of ['motor', 'cizirti', 'viz', ...(NIGHTS[map] ? [NIGHTS[map][0]] : [])]) need(name);
   work(SLICE);
-}
-
-// Bir döngüyü iki kulağa ayrı yerinden çalar: tek kayıt geniş duyulur
-function loop(name, wide = 0.75) {
-  while (!ready.has(name)) { need(name); work(50); }
-  const ctx = context(), g = ctx.createGain(), lp = ctx.createBiquadFilter(), buf = ready.get(name), src = [];
-  g.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 9000; lp.Q.value = 0.4;
-  for (const side of wide ? [-1, 1] : [0]) {
-    const s = ctx.createBufferSource(), p = ctx.createStereoPanner();
-    s.buffer = buf; s.loop = true; p.pan.value = side * wide;
-    s.connect(p).connect(lp); s.start(0, side > 0 ? buf.duration * 0.47 : 0); src.push(s);
-  }
-  lp.connect(g).connect(outlet());
-  const set = (to, tau = 0.4) => g.gain.setTargetAtTime(to, ctx.currentTime, tau);
-  return { src, lp, set, end(tau = 0.4) { set(0, tau); for (const s of src) s.stop(ctx.currentTime + tau * 6); }, cut: (hz, tau = 0.4) => lp.frequency.setTargetAtTime(hz, ctx.currentTime, tau) };
 }
 
 let now = null, buzz = null, next = 0;

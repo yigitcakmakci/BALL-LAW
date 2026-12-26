@@ -82,6 +82,7 @@ Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları v
 - **Paralı asker:** Ucuz ve güçlüdür, kişi başı en çok 2 bölük. Düşmanınkine tıklayıp son verilen paranın 40₺ fazlası gönderilir; keseyi ulak götürür. Varırsa bölük o anda taraf değiştirir ve 8 saniye yeniden satılmaz, ulak vurulursa para düşmana kalır. Bunun için planda para ayırmak gerekir.
 - **Zafer:** Mührü toplam 35 saniye tutan ya da düşman ordusunu dağıtan kazanır. Süre biterse mührü daha uzun tutan, eşitlikte geriye daha değerli ordu bırakan alır.
 - **Gaziler:** En az yarısı sağ kalan bölük, sonraki savaşa yıldızlı ve yarı fiyatına gelir.
+- **Savaş kitabı:** Her savaş bitince minyatürü çizilir: kazanan, harita, ordular ve düşen asker sayısı o savaşın kaydından gelir. Maç sonunda bu yapraklar bir kitap olur; karşı sayfalarında savaşın dökümü ve yasası durur, tamamı tek görsel olarak paylaşılır. Sayfalar okla, sağ ve sol tuşlarıyla ya da alttaki küçük resimlerle çevrilir.
 - **Yasa:** Kaybeden takımda en çok kayıp veren yazar, iki orduyu da bağlar. Örnek: "Mühre basan takviye alır".
 - **Haritalar:** Sekiz tane; seçilmezse karışık sırayla oynanır, bitmeden yinelenmez. Minyatür: Ada, Boğaz (geniş su, üç köprü), Bozkır (açık ova), Karakış (donmuş gölde kayılır). Gece masası: Geçit (askerlerin görmediği düşman gelmez), Hisar (dört burç), Kumullar (ortada tepe), Karaorman. Ayarlardaki "Görünüm" yalnızca kendi ekranını değiştirir, fazladan düşman göstermez.
 - Ekranda herkes kendini solda görür.
@@ -180,6 +181,8 @@ FERMAN fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükten sürükl
 - `public/art/`: kart, mod, silah ve oyuncu resimleri; hepsi kodla çizilir. Yeni kart eklenince `cards.js` içine sahnesi de yazılır (`test/art.test.js` eksik olanı söyler)
 - `public/crowd.js`, `public/scenery.js`: SUMO'nun seyircileri ve arenaların çevresi
 - `public/noir/`: PvP'nin havası. `ride.js` tünelden geçen dolmuş, `outside.js` haritaların çevresi, `scene.js` olay yeri, `desk.js` ve `report.js` yasanın yazıldığı masa, `dossier.js` maç sonu dosyası, `ambience.js` ve `noises.js` sesleri
+- `public/sefer/`: FERMAN'ın havası. `ride.js` camı minyatüre dönüşen dolmuş, `leaf.js` ve `folio.js` savaşın çizilen yaprağı, `tent.js` ve `edict.js` yasanın yazıldığı otağ ve ferman, `crier.js` tellal, `book.js` ve `plates.js` maç sonu kitabı, `figures.js` ortak çizimler, `air.js` ve `noises.js` sesleri
+- `public/journey.js`, `public/loops.js`, `public/backdrop.js`, `public/scribe.js`: iki modun havasında ortak olanlar; yolculuğun kabuğu, çevre sesi motoru, panonun arkasındaki sahne, paylaşılan görsellerin yazısı
 - `public/night.js`: PvP haritalarının zemini, duvarları, ışığı ve havası
 - `public/stamps.js`: kamera yaklaşırken yavaşlatmasın diye resim olarak hazır tutulan yazılar
 - `public/instruments.js`, `public/music.js`, `public/voltaj.js`: çalgılar, Mahalle ve Voltaj setlerinin besteleri; hepsi kodla üretilir, ses dosyası yoktur
@@ -190,7 +193,7 @@ FERMAN fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükten sürükl
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/muzik.html adresinde açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 - `ornekler/sesler.html`: efekt sesleri; tek tek ya da oyundaki sırasıyla dinlenir, aynı adresten açılır
 - `ornekler/han-muzik.html`: lobideki han için altı parça, iki ayrı ekip; tek tek dinlemek için
-- `ornekler/gerilim.js`: PvP'yi dolmuştan maç sonuna, botlarla ve sahneden sahneye atlayarak deneme (`node ornekler/gerilim.js`, http://localhost:3141). Oyunun kendisini çalıştırır
+- `ornekler/sefer.js`: FERMAN'ı dolmuştan maç sonuna, botlarla ve sahneden sahneye atlayarak deneme (`node ornekler/sefer.js`, http://localhost:3141). Oyunun kendisini çalıştırır
 - `ornekler/ferman.html`: FERMAN'ın bilgisayara karşı tek savaşlık, yasasız denemesi. Oyunun `public/ferman/` kodunu kullanır
 - `ornekler/ferman-tarz.html`: FERMAN için üç görsel tarzı (minyatür, canlı maket, gece masası) aynı savaş üstünde gösteren karşılaştırma sayfası
 

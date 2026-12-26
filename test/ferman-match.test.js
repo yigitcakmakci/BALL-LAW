@@ -460,3 +460,33 @@ test('ölümüne diren emri ulakla gider, takım görür, o bölük gazi olmaz',
   assert.deepEqual(a.p.vets.map((v) => v.type), ['shield']);
   g.room.close();
 });
+
+test('mahalleden gelinince yolculuk ihaleye eklenir, savaşın kaydı tutulur ve maç sonunda hepsi verilir', () => {
+  const g = makeRoom(['Ayşe', 'Barış', 'Can']), { room } = g, [a] = g.people, spans = [], step = room.setPhase;
+  room.setPhase = function (phase, ms, next) { spans.push([phase, ms]); step.call(this, phase, ms, next); };
+  a.say({ t: 'start' });
+  const { tender, ride, warEnd } = room.timing;
+  assert.deepEqual(spans.at(-1), ['tender', tender + ride]);
+  toPlan(g); g.next(); if (room.phase === 'countdown') g.next();
+  assert.equal(room.phase, 'playing');
+  battle(room);
+  assert.deepEqual(spans.at(-1), ['roundEnd', warEnd]);
+  const { tale } = room.last, shown = a.view.last.tale;
+  assert.deepEqual([tale.n, tale.map, tale.winner, tale.why], [1, 'ada', room.last.winner, room.last.why]);
+  assert.deepEqual(shown, tale, 'herkes aynı yaprağı görür');
+  assert.equal(a.view.ferman.tales, null, 'kitap maç sonuna kadar kapalı');
+  for (const s of [0, 1]) {
+    assert.equal(tale.armies[s].reduce((n, [, , total]) => n + total, 0), room.last.fallen[s][1], 'yapraktaki ordu savaştaki kadar');
+    assert.equal(tale.armies[s].reduce((n, [, left]) => n + left, 0), room.last.fallen[s][1] - room.last.fallen[s][0]);
+    assert.equal(tale.chiefs[s].length, room.players.filter((p) => p.team === s).length);
+  }
+  assert.equal(tale.chiefs.flat().reduce((n, c) => n + c.kills, 0), room.players.reduce((n, p) => n + p.score, 0));
+  pickLaw(g);
+  assert.deepEqual([room.phase, spans.at(-1)[1]], ['tender', tender], 'yol yalnızca ilk savaşta');
+  room.finish();
+  assert.deepEqual(a.view.ferman.tales.map((t) => t.n), [1]);
+  a.say({ t: 'start' }); // kitaptan tekrar oyna: herkes zaten yerinde
+  assert.deepEqual(spans.at(-1), ['tender', tender]);
+  assert.equal(room.match.tales.length, 0, 'yeni maçın kitabı boş başlar');
+  room.close();
+});

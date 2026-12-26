@@ -12,7 +12,7 @@ const between = (v, lo, hi) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v
 
 export class FermanMatch {
   constructor(room) {
-    Object.assign(this, { room, wins: [0, 0], ready: new Set(), plans: new Map(), shares: new Map(), riders: new Map(), refill: new Map(), synced: 0, tender: null });
+    Object.assign(this, { room, wins: [0, 0], ready: new Set(), plans: new Map(), shares: new Map(), riders: new Map(), refill: new Map(), felled: new Map(), tales: [], synced: 0, tender: null });
     const mix = (list) => { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(room.rng() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; };
     this.maps = mix(Object.keys(MAPS)); // sırayla oynanıyorsa haritaların sırası
     this.lots = mix([...RARE]); // ihaleye çıkacak birlikler, sırayla
@@ -37,7 +37,7 @@ export class FermanMatch {
     const teams = [this.active(0), this.active(1)];
     if (!teams[0].length || !teams[1].length) return room.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
     this.map = this.mapAt(room.round);
-    for (const m of [this.ready, this.plans, this.shares, this.riders, this.refill]) m.clear();
+    for (const m of [this.ready, this.plans, this.shares, this.riders, this.refill, this.felled]) m.clear();
     const most = Math.max(...teams.map((t) => t.length)), pot = potFor(most);
     for (const team of teams) {
       for (const p of team) {
@@ -64,7 +64,7 @@ export class FermanMatch {
       const crew = this.active(team), want = floor * (0.8 + room.rng() * 1.1);
       for (const p of crew) if (p.bot) this.tender.bids.set(p.id, Math.min(this.limit(p), Math.floor(Math.min(want / crew.length, p.money * 0.4) / 10) * 10));
     }
-    room.setPhase('tender', room.timing.tender, () => this.openBids());
+    room.setPhase('tender', room.timing.tender + (room.round === 1 && room.rode ? room.timing.ride : 0), () => this.openBids());
     room.sync();
   }
   limit(p) { return Math.floor(p.money / 20) * 10; } // zarfa en çok parasının yarısı girer, ordusuz kalan olmasın
@@ -270,7 +270,7 @@ export class FermanMatch {
     for (const { by, of, rule } of field.kills.splice(0)) {
       const hunter = room.find(by), victim = room.find(of);
       if (victim) victim.deaths++;
-      if (hunter && hunter.team !== victim?.team) { hunter.score++; room.note(by, 'pushed'); }
+      if (hunter && hunter.team !== victim?.team) { hunter.score++; this.felled.set(by, (this.felled.get(by) ?? 0) + 1); room.note(by, 'pushed'); }
       else if (hunter && victim) room.note(by, 'friendly');
       room.note(of, 'fell');
       if (rule) { rule.kills++; if (rule.owner === of) { const o = room.find(of); if (o) o.ownGoals++; } }
@@ -317,12 +317,21 @@ export class FermanMatch {
       winner, why, loser: order[0], hold: field.hold.map(Math.floor), fallen: [0, 1].map((s) => [dead(s), all(s)]), routs: field.tally.map((q) => q.routs), riders: field.tally.map((q) => [q.delivered, q.sent]),
       vets: [0, 1].map((s) => room.players.filter((p) => p.team === s).reduce((a, p) => a + p.vets.length, 0)),
     };
+    room.last.tale = this.tale(room.last, left);
+    this.tales.push(room.last.tale);
     room.setPhase('roundEnd', room.timing.warEnd, () => {
       clearInterval(room.loop);
       if (this.wins[winner] >= WIN_WARS) room.finish();
       else room.hearCases(() => room.startPick(order));
     });
     room.sync();
+  }
+
+  // Savaşın kaydı: minyatür yaprağı (public/sefer/leaf.js) buna bakılarak çizilir, maç sonunda yapraklar kitap olur
+  tale({ winner, why, hold, fallen }, left) {
+    const { room } = this, armies = [0, 1].map((s) => { const sum = {}; for (const u of room.arena.units) if (u.home === s) { const q = (sum[u.type] ??= [u.type, 0, 0]); q[1] += left(u); q[2] += u.men.length; } return Object.values(sum); });
+    const chiefs = [0, 1].map((s) => room.players.filter((p) => p.team === s && this.plans.has(p.id)).map((p) => ({ name: p.name, color: p.color, bot: p.bot, kills: this.felled.get(p.id) ?? 0 })));
+    return { key: `${Date.now().toString(36)}${room.round}`, n: room.round, map: this.map, winner, why, hold, fallen, armies, chiefs };
   }
 
   spoils(team) { return shareOf(SPOILS, Math.max(1, this.room.players.filter((p) => p.team === team && this.plans.has(p.id)).length)); }
@@ -337,6 +346,7 @@ export class FermanMatch {
       vets: viewer.vets ?? [], in: this.shares.has(viewer.id), riders: field?.rights.get(viewer.id) ?? this.riders.get(viewer.id) ?? 0,
       stock: this.riders.get(viewer.id) ?? 0, refill: this.refill.get(viewer.id) ?? 0, due: field?.due.get(viewer.id) ?? null, vow: !!field?.sworn(team, viewer.id), // yeni ulağın geleceği savaş saniyesi
       next: this.mapAt(room.round + 1), // tarayıcı zeminini önceden hazırlasın
+      tales: room.phase === 'final' ? this.tales : null,
       tender: room.phase === 'tender' ? { type: this.tender.type, floor: this.tender.floor, bids: this.bidsOf(team), result: this.tender.result, max: this.limit(viewer) } : null,
       plans: plan ? room.players.filter((p) => p.team === team && this.plans.has(p.id)).map((p) => ({ id: p.id, units: this.plans.get(p.id) })) : null,
       paths: field ? Object.fromEntries(field.units.filter((u) => u.home === team && u.path.length).map((u) => [u.id, tidy(u.path)])) : {},

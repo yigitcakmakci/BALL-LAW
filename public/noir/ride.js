@@ -1,5 +1,6 @@
 // PvP'ye giden yol, dolmuşun arka koltuğundan: tünele girilir, radyo susar, lambalar biter. Karanlıkta yalnızca gözler
 // kalır, sonra farlar yer tabelasını yakalar. Beş saniye sürer, tıklayınca ya da tuşa basınca geçilir.
+import { journey } from '../journey.js';
 import { COLORS } from '../shared.js';
 import { glow } from '../night.js';
 import { play, playAt } from '../sound.js';
@@ -21,50 +22,19 @@ const SEATS = [[-0.4, 0.8, 0.115, 1], [0.41, 0.81, 0.115, 1], [-0.235, 0.7, 0.08
 
 // riders: öbür oyuncular { color, bot }, me: benim rengim, place: yerin adı, note: tur
 export function ride({ riders, me, place, note }, apply) {
-  const canvas = Object.assign(document.createElement('canvas'), { id: 'ride' }), ctx = canvas.getContext('2d');
-  const hint = Object.assign(document.createElement('p'), { id: 'ride-skip', textContent: 'Geçmek için tıkla' });
-  document.body.append(canvas, hint);
-  const fit = () => { const k = min(devicePixelRatio || 1, 1.5); canvas.width = innerWidth * k; canvas.height = innerHeight * k; ctx.setTransform(k, 0, 0, k, 0, 0); };
-  fit();
-  addEventListener('resize', fit);
-  const motor = engine(), start = performance.now(), crew = riders.slice(0, SEATS.length).map((p, i) => ({ ...p, hex: COLORS[p.color].hex, seat: SEATS[i], blink: 3.5 + i * 0.13 + (i % 3) * 0.17 }));
-  let lamp = 0, stage = 0, done = false;
+  const motor = engine(), crew = riders.slice(0, SEATS.length).map((p, i) => ({ ...p, hex: COLORS[p.color].hex, seat: SEATS[i], blink: 3.5 + i * 0.13 + (i % 3) * 0.17 }));
+  let lamp = 0, stage = 0;
   radio(ENTER, SILENT);
-
-  return new Promise((resolve) => {
-    const skip = (e) => { if (performance.now() - start > 350 && !e.repeat) { e.preventDefault?.(); finish(); } };
-    addEventListener('pointerdown', skip);
-    addEventListener('keydown', skip);
-    async function finish() {
-      if (done) return;
-      done = true;
-      removeEventListener('pointerdown', skip);
-      removeEventListener('keydown', skip);
-      removeEventListener('resize', fit);
-      ctx.fillStyle = '#05070a'; ctx.fillRect(0, 0, innerWidth, innerHeight);
-      motor.stop();
-      radio();
-      play('door');
-      await new Promise((r) => setTimeout(r, 60));
-      apply();
-      resolve();
-      hint.remove();
-      canvas.animate({ opacity: [1, 0] }, { duration: 420, delay: 160, easing: 'ease-out', fill: 'forwards' });
-      setTimeout(() => canvas.remove(), 600);
-    }
-    function step(now) {
-      if (done) return;
-      const t = (now - start) / 1000;
-      if (t >= CUT || document.hidden) return finish();
+  return journey({
+    until: CUT, end: '#05070a',
+    tick(t) {
       while (LAMPS[lamp] < gone(t) + 1) { playAt('pass', { vol: 0.5, pan: lamp % 2 ? 0.5 : -0.5, dip: 1 }); lamp++; }
       if (stage === 0 && t > ENTER) { stage = 1; motor.tunnel(); }
       if (stage === 1 && t > SIGN) { stage = 2; motor.brake(CUT - SIGN); play('brake'); }
-      paint(ctx, innerWidth, innerHeight, t, { crew, me: COLORS[me].hex, place, note });
-      hint.style.opacity = min(0.7, max(0, t - 0.8));
-      requestAnimationFrame(step);
-    }
-    step(start);
-  });
+    },
+    paint: (ctx, w, h, t) => paint(ctx, w, h, t, { crew, me: COLORS[me].hex, place, note }),
+    leave() { motor.stop(); radio(); play('door'); },
+  }, apply);
 }
 
 // Bir ânın resmi. t: saniye

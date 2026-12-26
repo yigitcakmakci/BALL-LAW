@@ -1,39 +1,11 @@
 // Sorgu masası: tutanak burada yazılır, dosya burada kapanır. Ekranın arkasında duran tek bir tuvaldir.
+import { backdrop } from '../backdrop.js';
 import { pick } from '../night.js';
 
 const TAU = Math.PI * 2, { sin, cos, max, min, floor } = Math;
-let canvas = null, size = '', whole = false, timer = 0;
 
-// scene: 'picking', 'final' ya da boş. linger: damga inerken masa bir süre daha durur, sonra çekilir (ms)
-export function desk(scene, linger = 0) {
-  const on = !!scene;
-  if (!on && !canvas) return false;
-  if (!canvas) {
-    canvas = Object.assign(document.createElement('canvas'), { id: 'desk' });
-    document.getElementById('overlay').before(canvas);
-    addEventListener('resize', () => { if (canvas.classList.contains('on')) paint(); });
-    canvas.addEventListener('contextrestored', () => { size = ''; paint(); });
-  }
-  const was = canvas.classList.contains('on') && !timer;
-  if (on) {
-    clearTimeout(timer); timer = 0;
-    whole = scene === 'final';
-    paint();
-    canvas.className = 'on';
-    return !was;
-  }
-  if (!was) return false;
-  const leave = () => { timer = 0; canvas.classList.remove('on'); setTimeout(() => { if (!timer) canvas.classList.remove('hold'); }, 240); };
-  if (linger) { canvas.classList.add('hold'); timer = setTimeout(leave, linger); } else leave();
-  return false;
-}
-
-function paint() {
-  const w = innerWidth, h = innerHeight, k = min(2, devicePixelRatio || 1), c = canvas.getContext('2d');
-  if (size === `${w}x${h}x${k}${whole}`) return;
-  size = `${w}x${h}x${k}${whole}`;
-  canvas.width = w * k; canvas.height = h * k;
-  c.setTransform(k, 0, 0, k, 0, 0);
+export const desk = backdrop('desk', (c, w, h, scene) => {
+  const whole = scene === 'final';
   wood(c, w, h);
   const mid = w / 2, wide = min(620, w / 2 - 14), pad = whole ? wide * 2 + 44 : 446; // altlık: tutanağın ya da bütün dosyanın altında
   // Yazı altlığı
@@ -50,7 +22,7 @@ function paint() {
   const lx = mid - wide + 200, g = c.createRadialGradient(lx, h * 0.34, 60, lx + w * 0.16, h * 0.46, max(w * 0.68, h * 0.9));
   g.addColorStop(0, 'rgba(255,206,130,.2)'); g.addColorStop(0.28, 'rgba(120,80,40,.05)'); g.addColorStop(0.62, 'rgba(5,5,8,.52)'); g.addColorStop(1, 'rgba(3,4,7,.93)');
   c.fillStyle = g; c.fillRect(0, 0, w, h);
-}
+});
 
 function wood(c, w, h) {
   c.fillStyle = '#3a271b'; c.fillRect(0, 0, w, h);

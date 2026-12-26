@@ -72,10 +72,6 @@
 #orders i.used { background: linear-gradient(90deg, #b07d22 calc(var(--k, 0) * 100%), rgb(120 112 104 / .55) 0); color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000; }
 #orders i.used::after { display: none; }
 #orders span { margin-left: 8px; font-size: 19px; color: var(--sec); font-variant-numeric: tabular-nums; white-space: nowrap; }
-#decree { position: absolute; top: calc(var(--ust, 80px) + 8px); left: 50%; transform: translateX(-50%); max-width: min(760px, 92vw); padding: 5px 16px; background: #fbf1d8; color: #241c2b; border: 2px solid #a3271b; border-radius: 3px; font-size: 19px; text-align: center; text-wrap: balance; }
-#decree b { color: #a3271b; font-weight: 800; }
-#decree .redacted { background: #241c2b; }
-
 #dock { position: absolute; left: 12px; right: 12px; bottom: calc(var(--alt, 150px) + 10px); display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; }
 #dock.top { bottom: auto; top: calc(var(--ust, 80px) + 54px); flex-direction: column; }
 #prompt { padding: 6px 16px; border-radius: var(--yuva); background: rgb(22 16 26 / .9); color: #fff; font-size: 20px; text-align: center; text-wrap: balance; }
@@ -189,7 +185,7 @@
 /* Savaşın sonucu: çarpışmanın son anları görünsün diye biraz sonra gelir */
 .tablet { width: min(520px, 94vw); max-width: none; padding: 16px 24px 18px; display: grid; gap: 7px; background: #fbf1d8; color: #241c2b; border: 4px solid var(--kenarlik); border-radius: 4px; box-shadow: 0 0 0 3px #241c2b, 0 18px 50px rgb(0 0 0 / .5); animation-delay: 1s; }
 .tablet b { font-size: 38px !important; line-height: 1 !important; color: #241c2b; }
-.tablet > span { color: #241c2b; }
+.tablet span { color: #241c2b; }
 .tablet dl { display: grid; grid-template-columns: 1fr auto auto; gap: 0 22px; text-align: left; }
 .tablet :is(dt, dd) { padding: 3px 0; border-bottom: 1px solid rgb(36 28 43 / .25); }
 .tablet dd { text-align: right; font-weight: 800; min-width: 74px; }

@@ -3,6 +3,7 @@ import { token } from '../art/lobby.js';
 import { h } from '../dom.js';
 import { today } from '../gazette.js';
 import { TEAMS } from '../pvp.js';
+import { scribe } from '../scribe.js';
 import { COLORS } from '../shared.js';
 
 const tally = (p) => `${p.score} düşürdü, ${p.deaths} düştü`;
@@ -47,8 +48,7 @@ function compose(c, { code, rank, gazette, dossier: d }, height) {
   c.fillStyle = '#b6955f'; c.fillRect(0, 0, W, height);
   c.fillStyle = '#a18150'; c.fillRect(0, 0, W, 34);
   c.shadowColor = 'rgba(30,18,6,.55)'; c.shadowBlur = 18; c.shadowOffsetY = 6; c.fillStyle = PAPER; c.fillRect(28, 52, W - 56, height - 80); c.shadowColor = 'transparent';
-  const lines = (text, width) => { const out = ['']; for (const word of text.split(' ')) { const next = out.at(-1) ? `${out.at(-1)} ${word}` : word; if (c.measureText(next).width <= width || !out.at(-1)) out[out.length - 1] = next; else out.push(word); } return out; };
-  const write = (text, x, y, size, { width = INNER, face = SANS, weight = 600, color = INK, lead = size * 1.2, align = 'left' } = {}) => { c.font = `${weight} ${size}px ${face}`; c.fillStyle = color; c.textAlign = align; c.textBaseline = 'top'; const all = lines(text, width); all.forEach((l, i) => c.fillText(l, x, y + i * lead)); return y + all.length * lead; };
+  const write = scribe(c, { width: INNER });
   let y = 92;
   if (d.photo) { c.save(); c.translate(W - PAD - 170, y + 116); c.rotate(0.035); c.shadowColor = 'rgba(30,18,6,.5)'; c.shadowBlur = 14; c.fillStyle = '#fbfaf5'; c.fillRect(-182, -120, 364, 240); c.shadowColor = 'transparent'; c.drawImage(d.photo, -170, -108, 340, 213); c.restore(); }
   y = write('OLAY DOSYASI', PAD, y, 64, { face: TYPE, weight: 700, lead: 74 }) + 6;
