@@ -3,7 +3,7 @@
 import { context, outlet } from './sound.js';
 import { makeTools } from './instruments.js';
 
-const { random, sin, tanh, floor, max, abs, PI } = Math, TAU = PI * 2;
+const { random, sin, tanh, floor, max, min, abs, PI } = Math, TAU = PI * 2;
 export const SLICE = 2.5; // karede en çok bu kadar hesap (ms)
 const LOOPS = {};
 // list: { ad: [uzunluk (sn), doldurma] }. Doldurmadaki her yield, hesabın bölünebileceği bir yerdir. Uçları kendiliğinden birleştirilir
@@ -30,13 +30,13 @@ export function need(name) {
 export function work(ms) { const end = performance.now() + ms; while (jobs.length && performance.now() < end) if (jobs[0].next().done) jobs.shift(); }
 
 // Bir döngüyü iki kulağa ayrı yerinden çalar: tek kayıt geniş duyulur
-export function loop(name, wide = 0.75) {
+export function loop(name, wide = 0.75, pan = 0) { // pan: sesin geldiği yan
   while (!ready.has(name)) { need(name); work(50); }
   const ctx = context(), g = ctx.createGain(), lp = ctx.createBiquadFilter(), buf = ready.get(name), src = [];
   g.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 9000; lp.Q.value = 0.4;
   for (const side of wide ? [-1, 1] : [0]) {
     const s = ctx.createBufferSource(), p = ctx.createStereoPanner();
-    s.buffer = buf; s.loop = true; p.pan.value = side * wide;
+    s.buffer = buf; s.loop = true; p.pan.value = max(-1, min(1, side * wide + pan));
     s.connect(p).connect(lp); s.start(0, side > 0 ? buf.duration * 0.47 : 0); src.push(s);
   }
   lp.connect(g).connect(outlet());

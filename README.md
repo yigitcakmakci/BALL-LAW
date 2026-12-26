@@ -212,6 +212,7 @@ SON DURAK:
 - `public/sefer/`: FERMAN'ın havası. `ride.js` camı minyatüre dönüşen dolmuş, `leaf.js` ve `folio.js` savaşın çizilen yaprağı, `tent.js` ve `edict.js` yasanın yazıldığı otağ ve ferman, `crier.js` tellal, `book.js` ve `plates.js` maç sonu kitabı, `figures.js` ortak çizimler, `air.js` ve `noises.js` sesleri
 - `public/durak/`: SON DURAK. Yarışın kuralları (`race.js`, `bus.js`, `rules.js`), yolu (`road.js`, `city.js`), bot şoför (`driver.js`), ağ biçimi ve tarayıcıdaki tahmini (`frames.js`, `mirror.js`), çizimi (`flat.js`, `flat-art.js`, `atlas.js`, `moments.js`), göstergesi (`hud.js`, `durak.css`), garajdan çıkış (`ride.js`), sesi ve radyosu (`noise.js`, `radyo.js`)
 - `public/durak-client.js`, `server/durak.js`: yarışın ekranı ve tuşları; maçın akışı, girdilerin sırası, seferin parası
+- `public/derbi/`: Gece Derbisi, henüz oyuna bağlı değil. Maçın kuralları (`rules.js`, `match.js`), bot futbolcu (`bot.js`), çizimi (`view.js`, `art.js`), göstergesi (`hud.js`, `derbi.css`), sesleri ve marşı (`noise.js`, `mars.js`)
 - `public/journey.js`, `public/loops.js`, `public/backdrop.js`, `public/scribe.js`: iki modun havasında ortak olanlar; yolculuğun kabuğu, çevre sesi motoru, panonun arkasındaki sahne, paylaşılan görsellerin yazısı
 - `public/night.js`: PvP haritalarının zemini, duvarları, ışığı ve havası
 - `public/stamps.js`: kamera yaklaşırken yavaşlatmasın diye resim olarak hazır tutulan yazılar
@@ -221,6 +222,7 @@ SON DURAK:
 - `public/sound.js`: efektler; `public/cues.js`: menü, uyarı ve geçiş seslerinin tarifi; `public/buttons.js`: hangi düğmenin üstüne gelince ve basınca ne ses vereceği
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik ayarı
 - `ornekler/son-durak.html`: SON DURAK'ın yedi bot şoförle tek seferlik denemesi (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/son-durak.html). Oyunun `public/durak/` kodunu kullanır
+- `ornekler/gece-derbisi.html`: Gece Derbisi'nin botlarla oynanan örneği (http://localhost:3140/ornekler/gece-derbisi.html). `public/derbi/` kodunu kullanır
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/muzik.html adresinde açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 - `ornekler/sesler.html`: efekt sesleri; tek tek ya da oyundaki sırasıyla dinlenir, aynı adresten açılır
 - `ornekler/han-muzik.html`: lobideki han için altı parça, iki ayrı ekip; tek tek dinlemek için

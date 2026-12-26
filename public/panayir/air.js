@@ -6,7 +6,7 @@ import { context, isMuted, playAt } from '../sound.js';
 const { random, sin, floor, min, max, abs, PI } = Math, TAU = PI * 2, any = (a, b) => a + random() * (b - a);
 
 // Aynı anda konuşan insanlar: her biri kendi perdesinde hece hece mırıldanır. rate: saniyedeki hece, hold: hecenin ne kadarı sesli
-function* murmur(d, { SR }, voices, low, high, rate, hold) {
+export function* murmur(d, { SR }, voices, low, high, rate, hold) {
   for (let v = 0; v < voices; v++) {
     const base = any(low, high), loud = any(0.4, 1);
     let ph = random(), hz = base, want = base, amp = 0, on = false, left = 0;
@@ -20,7 +20,7 @@ function* murmur(d, { SR }, voices, low, high, rate, hold) {
   }
 }
 // Ağzın biçimi: tek tek sesler seçilmesin diye üç geniş süzgeç
-const mouth = (d, q, list) => { const f = list.map(([hz, k, a]) => [q.biquad('bp', hz, k), a]); for (let i = 0; i < d.length; i++) { const x = d[i]; let y = 0; for (const [b, a] of f) y += b(x) * a; d[i] = y; } };
+export const mouth = (d, q, list) => { const f = list.map(([hz, k, a]) => [q.biquad('bp', hz, k), a]); for (let i = 0; i < d.length; i++) { const x = d[i]; let y = 0; for (const [b, a] of f) y += b(x) * a; d[i] = y; } };
 
 // Yoldaki ezgi: dokuz sekizlik iki ölçü, hicaz. [nota (la: 0), kaç sekizlik]
 const CALL = [[7, 2], [5, 1], [4, 1], [5, 2], [4, 1], [1, 1], [0, 1], [4, 1], [5, 1], [7, 1], [8, 1], [7, 1], [5, 1], [4, 3]], EIGHTH = 0.3;
