@@ -428,9 +428,10 @@ export function makeMaster(ctx, volume = 1) {
   glue.threshold.value = -20; glue.ratio.value = 2.5; glue.attack.value = 0.012; glue.release.value = 0.2; glue.knee.value = 12;
   stop.threshold.value = -5; stop.ratio.value = 20; stop.attack.value = 0.002; stop.release.value = 0.09; stop.knee.value = 0;
   g.gain.value = volume;
-  const dip = ctx.createGain(), wall = ctx.createBiquadFilter();
+  const dip = ctx.createGain(), wall = ctx.createBiquadFilter(), thin = ctx.createBiquadFilter(), gate = ctx.createGain();
   wall.type = 'lowpass'; wall.frequency.value = 20000; wall.Q.value = 0.5;
-  glue.connect(stop).connect(wall).connect(dip).connect(g).connect(ctx.destination);
+  thin.type = 'highpass'; thin.frequency.value = 10; thin.Q.value = 0.5;
+  glue.connect(stop).connect(wall).connect(thin).connect(gate).connect(dip).connect(g).connect(ctx.destination);
   // Yasa yazılırken müzik yan odadan gelir gibi boğuklaşır
   const soft = (on) => wall.frequency.setTargetAtTime(on ? 480 : 20000, ctx.currentTime, on ? 0.12 : 0.3);
   // Önemli bir ses duyulunca müzik bir an geri çekilir. Hafif bir ses, süren derin inişi bozmaz.
@@ -443,5 +444,16 @@ export function makeMaster(ctx, volume = 1) {
     dip.gain.setTargetAtTime(to, t, 0.006);
     dip.gain.setTargetAtTime(1, until, 0.15);
   };
-  return { input: glue, gain: g, duck, soft };
+  // Müzik küçük bir radyodan gelir; from ile until arasında (sn) kesile kesile kaybolur. Değer verilmezse eski hâline döner.
+  const radio = (from, until) => {
+    const t = ctx.currentTime, on = from !== undefined;
+    gate.gain.cancelScheduledValues(t);
+    thin.frequency.setTargetAtTime(on ? 480 : 10, t, 0.05);
+    wall.frequency.setTargetAtTime(on ? 2600 : 20000, t, 0.05);
+    if (!on) { gate.gain.setTargetAtTime(0, t, 0.02); gate.gain.setTargetAtTime(1, t + 0.7, 0.08); return; }
+    gate.gain.setTargetAtTime(1, t, 0.02);
+    for (let at = from; at < until;) { const u = (at - from) / (until - from), off = 0.03 + Math.random() * 0.16 * (0.4 + u); gate.gain.setTargetAtTime(0.05, t + at, 0.006); gate.gain.setTargetAtTime(0.95 - 0.5 * u, t + at + off, 0.008); at += off + 0.08 + Math.random() * 0.3 * (1.15 - u); }
+    gate.gain.setTargetAtTime(0, t + until, 0.006);
+  };
+  return { input: glue, gain: g, duck, soft, radio };
 }

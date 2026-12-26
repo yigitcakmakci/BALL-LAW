@@ -11,6 +11,9 @@ import { dot, h } from './dom.js';
 import { chooserOf } from './evening.js';
 import { play, playAt } from './sound.js';
 import { Marks } from './marks.js';
+import { night, prepareNight } from './noir/ambience.js';
+import { dossier, drawDossier } from './noir/dossier.js';
+import { report, signed } from './noir/report.js';
 
 const $ = (id) => document.getElementById(id);
 const HOW = { frag: 'el bombası', law: 'yasa bombası', dash: 'çarparak', zone: 'mürekkepte kaldı' };
@@ -110,6 +113,8 @@ export function createPvp(app) {
       case 'k': playAt('shield', from(e[2], e[3])); break;
       case 'f': fallen(e, id); break;
       case 'r': if (e[4] > 1) play('chain', e[4]); app.flashLaw(e[1]); break;
+      case 'lamp': playAt('breaker', { ...from(e[1], e[2]), dip: 1 }); break; // tur başında yanan lamba
+      case 'photo': playAt('shutter', { vol: 0.8, pan: Math.max(-0.6, Math.min(0.6, e[1] / 1100)), dip: 1 }); break;
     }
   }
 
@@ -136,6 +141,31 @@ export function createPvp(app) {
     if (!on || !(me?.hp > 0 && me.hp <= LOW)) beats = 0;
     else if (now > nextBeat) { nextBeat = now + 950; play('heart', beats++ < 3 ? 1 : 0.5); }
   }
+
+  // Takımından tek kişi kaldıysa müzik susar: geriye yağmur, lambalar ve ayakta kalan kalır
+  let hinted = 0;
+  function alone() {
+    const room = app.room(), team = mine()?.team, squad = room.players.filter((p) => p.in && p.team === team), up = squad.filter((p) => p.alive);
+    const last = room.phase === 'playing' && squad.length > 1 && up.length === 1;
+    if (last && up[0].id === app.me()?.id && hinted !== room.round) { hinted = room.round; app.toast('Takımından bir tek sen kaldın.', 'solo'); }
+    if (!last && room.phase !== 'playing') hinted = 0;
+    return last;
+  }
+  const STREET = ['countdown', 'playing', 'roundEnd'];
+
+  // Tur bitince delillerin dökümü: kim kimi neyle düşürdü
+  const evidence = () => view.marks.map((m) => ({ n: m.n, id: m.id, by: m.by, how: GUNS[m.how]?.name ?? HOW[m.how] ?? 'kaza' }));
+
+  // Tutanak: yasa masada yazılır (noir/report.js)
+  const venue = () => MAPS[app.room().pvp?.map] ?? '';
+  const facts = (by) => ({ no: `${app.room().code}/${app.room().round}`, place: venue(), falls: view.marks.length || null, author: by, photo: view.photo?.url });
+  let paper = null;
+  const typing = (by, who, what, secret) => { paper = facts(by); return report({ ...paper, who, what, secret }); };
+  const sealed = (rule, law) => signed(paper ?? facts(rule.ownerName), law, rule.secret);
+
+  // Maçın sonu: olay dosyası ve paylaşılacak görseli
+  const closing = (rank, best, parts) => dossier({ room: app.room(), rank, best, place: venue(), photo: view.photo?.url }, parts);
+  const picture = (best) => ({ draw: drawDossier, file: 'olay-dosyasi', dossier: { place: venue(), photo: view.photo?.canvas, wins: app.room().pvp.wins, best, rounds: String(app.room().round), laws: app.room().history } });
 
   // --- can, mermi ve eşyalar ---------------------------------------------------------
 
@@ -185,7 +215,7 @@ export function createPvp(app) {
   }
 
   return {
-    caption, goal: WIN_ROUNDS, active, input, view, pilot, scores, shopView, mapPicker: () => mapPicker(app), how, live,
+    alone, evidence, typing, sealed, closing, picture, caption, goal: WIN_ROUNDS, active, input, view, pilot, scores, shopView, mapPicker: () => mapPicker(app), how, live,
     mapName: () => MAPS[app.room()?.pvp?.map],
     frame(snap) { view.push(snap); pilot.frame(snap); },
     // Müziğin havası: alışverişte gergin, çatışmada sessiz, mürekkep daraldıkça sıkışır
@@ -194,19 +224,22 @@ export function createPvp(app) {
       if (phase === 'playing' && left > 0) return { state: 'ink', close: Math.min(1, left) };
       return { state: LIVE.includes(phase) ? 'fight' : 'buy' };
     },
-    draw(now, dt) {
+    // Maç dışında: ses kesilir, PvP seçiliyse yolun ve haritanın sesleri hazırlanır
+    rest() { night(null); if (app.room()?.phase === 'lobby' && app.room().mode === 'pvp') prepareNight(app.room().map); },
+    draw(now, dt, survey = false) {
       const room = app.room();
       view.setMap(room.pvp.map);
       pilot.map = view.map;
       input.state.x = app.heading()[0]; input.state.y = app.heading()[1];
       pilot.update(dt, live(), view.bodies.filter((b) => b.id !== app.me()?.id && app.teamOf(b.who) !== mine()?.team));
-      view.draw(now, dt, { room, meId: app.me()?.id, pilot, pointer: input.state.pointer ?? (matchMedia('(pointer: coarse)').matches ? null : { x: innerWidth / 2 + 100, y: innerHeight / 2 }) });
+      view.draw(now, dt, { room, left: app.left(), survey, meId: app.me()?.id, pilot, pointer: input.state.pointer ?? (matchMedia('(pointer: coarse)').matches ? null : { x: innerWidth / 2 + 100, y: innerHeight / 2 }) });
       if (LIVE.includes(room.phase) || room.phase === 'countdown') {
         const { x, y, s } = view.view, b = view.box;
         if (!(pilot.me?.flash > 25)) marks.draw(view.ctx, now, { s, ox: x + view.cam.x, oy: y + view.cam.y, k: view.dpr, box: { left: b.left, top: b.top, right: b.left + b.width, bottom: b.top + b.height, floor: (px) => kit.floor(px, b.top + b.height) }, life: MARK.pvp, who: app.face });
       } else marks.clear();
       renderKit();
       alarms(now);
+      night(room.pvp.map, { near: !STREET.includes(room.phase) ? 0.3 : alone() ? 2.2 : 1, lamp: STREET.includes(room.phase) ? view.hum(now) : null });
     },
     rehearse: (now) => view.rehearse(now),
     mark(m) { marks.add(m); playAt(m.foe ? 'beacon-foe' : 'beacon', { vol: 1, pan: from(m.x, m.y).pan }); },

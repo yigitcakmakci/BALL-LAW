@@ -31,6 +31,8 @@ export function yieldTo(k) {
   share = k;
   master?.gain.gain.setTargetAtTime(loudness(), kit.ctx.currentTime, 0.25);
 }
+// Dolmuşun radyosu (noir/ride.js)
+export const radio = (from, until) => master?.radio(from, until);
 export const musicLevel = () => level;
 export function setMusicLevel(v) {
   level = v;

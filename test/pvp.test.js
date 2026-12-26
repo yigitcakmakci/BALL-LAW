@@ -175,3 +175,21 @@ test('takım işaretini yalnızca takım görür; düşen koyamaz, art arda bas�
   assert.equal(d.marks.length, 0, 'düşen işaret koyamaz');
   g.room.close();
 });
+
+test('mahalleden gelinince yolculuk alışverişe eklenir, tur sonunda olay yerine süre kalır', () => {
+  const game = makeRoom(['Ayşe', 'Barış', 'Can', 'Derya']), { room } = game, spans = [], step = room.setPhase;
+  room.setPhase = function (phase, ms, next) { spans.push([phase, ms]); step.call(this, phase, ms, next); };
+  room.handle(room.players[0], { t: 'mode', mode: 'pvp' });
+  room.begin();
+  const { buy, ride, crime, roundEndPlain } = room.timing;
+  assert.deepEqual(spans.at(-1), ['buy', buy + ride]);
+  room.match.countdown();
+  game.next();
+  lose(game, 0);
+  assert.ok(spans.find(([phase]) => phase === 'roundEnd')[1] >= roundEndPlain + crime);
+  const later = spans.filter(([phase]) => phase === 'buy').at(-1);
+  if (room.round > 1) assert.equal(later[1], buy, 'yol yalnızca ilk turda');
+  room.finish();
+  room.begin(); // gazeteden tekrar oyna: herkes zaten yerinde
+  assert.deepEqual(spans.at(-1), ['buy', buy]);
+});

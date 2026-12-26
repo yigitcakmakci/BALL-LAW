@@ -7,6 +7,7 @@ let loud = () => {}; // müzik, önemli seslerin altında bir an geri çekilir
 
 export const context = () => (ctx?.state === 'running' ? ctx : null);
 export const onLoud = (fn) => { loud = fn; };
+export const outlet = () => main; // sürekli çalan çevre sesleri de efekt düzeyine uyar
 
 export const isMuted = () => muted;
 export function setMuted(v) {

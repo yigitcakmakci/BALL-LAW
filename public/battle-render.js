@@ -3,15 +3,18 @@ import { F_HIDE } from './shared.js';
 import { MAPS, loadMap, ray } from './maps.js';
 import { DASH_COOL, F_BOUNCE, F_JAM, F_RELOAD, F_REVEAL, GUNS, PVP_WHAT, TEAMS, VISION, ZONE_START, angleOf, spreadOf } from './pvp.js';
 import { Renderer } from './render.js';
-import { guard } from './vault.js';
-import { BRASS, FOE, FRIEND, NIGHT, PALE, drawAir, drawBlocks, drawLamps, glow, lampsOf, paintFloor } from './night.js';
+import { drop, guard } from './vault.js';
+import { BRASS, FOE, FRIEND, NIGHT, PALE, drawAir, drawBlocks, drawLamps, glow, lampsOf, paintFloor, works } from './night.js';
+import { drawOutside, paintOutside } from './noir/outside.js';
+import { chalk, pop, tape, tent } from './noir/scene.js';
 
 const INK = '#0a0e14', STEEL = '#b9c6d2', FIRE = '255,190,90';
 const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif', TYPE = '"Courier Prime", "Courier New", monospace';
 const TAU = Math.PI * 2;
 const VIEW_AREA = 1420 * 900; // ekran ne olursa olsun haritanın bu kadarı görünür, büyük ekran avantaj sağlamaz
 const MASK = 0.5; // görüş maskesi yarı çözünürlükte
-const { hypot, cos, sin, atan2, min, max } = Math;
+const PHOTO = { w: 640, h: 400, at: 1.9 }; // olay yerinin fotoğrafı ve çekildiği an (sn)
+const { hypot, cos, sin, atan2, min, max, floor } = Math;
 
 export class BattleView extends Renderer {
   tone = { line: PALE, halo: INK, note: '#d3c4ff', shade: 'rgba(0,0,0,.4)', fuse: BRASS, blast: '255,140,90' };
@@ -26,6 +29,9 @@ export class BattleView extends Renderer {
     this.watch = 0; // ölünce izlenen takım arkadaşı
     this.seenShapes = new Map();
     this.bodies = [];
+    this.dark = 0; // tur başındaki elektrik kesintisi
+    this.rise = 0; // olay yerine yukarıdan bakış: 0 oyundaki yakınlık, 1 bütün harita
+    this.photo = null; // son turun olay yeri fotoğrafı: { canvas, url }
   }
 
   setMap(id) {
@@ -36,14 +42,16 @@ export class BattleView extends Renderer {
     this.labels = labelsFor(this.map);
     this.lamps = lampsOf(this.map);
     this.ground = paintFloor(this.map, this.lamps);
+    this.surround();
     this.seenShapes.clear();
     this.reset();
   }
+  surround() { if (this.bare) return; drop(this.outside?.canvas); this.outside = paintOutside(this.map); }
 
   // Provanın adımları: her harita önce boş, sonra dostu düşmanıyla
   rehearsal() {
     const mask = document.createElement('canvas');
-    const stunt = this.stunt({ map: null, mask, maskCtx: mask.getContext('2d'), seenShapes: new Map(), eye: { x: 0, y: 0 }, lean: { x: 0, y: 0 } });
+    const stunt = this.stunt({ map: null, bare: true, outside: null, lit: new Set([0]), marks: [], mask, maskCtx: mask.getContext('2d'), seenShapes: new Map(), eye: { x: 0, y: 0 }, lean: { x: 0, y: 0 } });
     const ball = { x: 0, y: 0, r: 26, flags: 0, a: 0, gun: 'pistol', hp: 60, cd: 0 };
     const own = { ...ball, id: 1, vx: 0, vy: 0, dashCd: 0, heat: 0, jam: 0, reload: 0, flash: 0 };
     const cast = { R: 300, t: ZONE_START, players: [{ ...ball, id: 1, who: 1 }, { ...ball, id: 2, who: 2, x: 90 }], decoys: [], bombs: [], bullets: [{ who: 2, x: 60, y: 40, a: 0 }], nades: [{ kind: 0, x: 40, y: 60 }], smokes: [[0, 120, 100, 1]] };
@@ -69,10 +77,14 @@ export class BattleView extends Renderer {
     this.noises = [];
     this.lights = []; // namlu ve patlama ışıkları: { x, y, r, rgb, a, t, life }
     this.focus = null;
+    this.marks = []; // düşenler, sırasıyla: { n, id, by, how, x, y, seen }
+    this.lit = new Set(); // yanan lambalar
+    this.rise = 0;
+    this.survey = 0; // olay yerine kaç saniyedir bakılıyor
     if (this.map) this.inkCtx.clearRect(-this.map.w / 2, -this.map.h / 2, this.map.w, this.map.h);
   }
 
-  repaint() { super.repaint(); if (this.map) this.ground = paintFloor(this.map, this.lamps); }
+  repaint() { super.repaint(); if (this.map) { this.ground = paintFloor(this.map, this.lamps); this.surround(); } }
   turn() { this.angle = 0; this.inkCtx.setTransform(1, 0, 0, 1, this.ink.width / 2, this.ink.height / 2); }
 
   index(snap) {
@@ -129,16 +141,83 @@ export class BattleView extends Renderer {
     } else if (type === 'q') this.rings.push({ x: e[1], y: e[2], from: 10, to: 260, color: '#ffffff', life: 0.35, t: 0, w: 26 });
     else if (type === 'n') this.noises.push({ x: e[1], y: e[2], t: 0 });
     else if (type === 'f') {
-      const [, id, x, y, , , , vx, vy] = e, old = this.trail.get(id);
-      if (old && hypot(old.x - x, old.y - y) < 200) {
-        this.fallers.push({ id, x, y, vx, vy, r: old.r, t: 0 });
-        this.splat(x, y, this.color(id), 14);
-      }
+      const [, id, x, y, by, , how, vx, vy] = e, old = this.trail.get(id), seen = !!old && hypot(old.x - x, old.y - y) < 200;
+      const mark = { n: this.marks.length + 1, id, by, how, x, y, r: old?.r ?? 24, seen };
+      this.marks.push(mark);
+      if (seen) { this.fallers.push({ id, x, y, vx, vy, r: old.r, t: 0 }); this.outline(mark); }
     } else if (type === 'r') {
       const [, , id, what, depth] = e, p = at(id);
       if (p) this.pops.push({ id, x: p[0], y: p[1], text: PVP_WHAT[what].shout + (depth > 1 ? ` ×${depth}` : ''), size: 13 + depth * 3, t: 0 });
     } else if (type === 'w' || type === 'k' || type === 'v') return super.event(e, snap);
     this.onEvent(e);
+  }
+
+  outline(m) { this.splat(m.x, m.y, this.color(m.id), 14); chalk(this.inkCtx, m.x, m.y, m.r, m.n); }
+
+  // Tur başı: lambalar kendi takımımın yanından başlayıp karşıya doğru, saniyede bir öbek yanar; sonuncusu turu başlatır
+  power(phase, left, team, dt) {
+    const dim = phase === 'buy' || phase === 'countdown';
+    if (this.lamps.team !== team) {
+      const [q] = this.map.spawns[team], far = (l) => hypot(l.x - q.x, l.y - q.y);
+      this.lamps.team = team;
+      this.lamps.turn = this.lamps.map((l, i) => i).sort((a, b) => far(this.lamps[a]) - far(this.lamps[b]));
+    }
+    const { turn } = this.lamps, n = turn.length;
+    if (!dim) { if (this.lit.size < n) turn.forEach((i) => this.lit.add(i)); this.dark = max(0, this.dark - dt * (this.dark > 0.55 ? 9 : 3.4)); return; }
+    this.dark = phase === 'buy' ? 0.84 : 0.93;
+    if (phase === 'countdown') turn.forEach((i, k) => {
+      const group = min(3, floor((k / n) * 4)), at = (3 - group) * 1000 - ((k % (n / 4)) | 0) * 75;
+      if (group < 3 && left <= at && !this.lit.has(i)) { this.lit.add(i); this.onEvent(['lamp', this.lamps[i].x, this.lamps[i].y]); }
+    });
+  }
+
+  // Yanmayan lambaların altı görünmez; kendi çevremiz bir adım kadar seçilir
+  drawBlackout(own) {
+    const { ctx, maskCtx: c, mask, view, map } = this;
+    if (this.dark < 0.02) return;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = 'copy';
+    c.fillStyle = 'rgba(0,0,0,0)';
+    c.fillRect(0, 0, mask.width, mask.height);
+    c.globalCompositeOperation = 'source-over';
+    c.setTransform(MASK * view.s, 0, 0, MASK * view.s, (view.x + this.cam.x) * MASK, (view.y + this.cam.y) * MASK);
+    c.fillStyle = `rgba(3,5,9,${this.dark})`;
+    c.fillRect(-map.w / 2, -map.h / 2, map.w, map.h + 21);
+    c.globalCompositeOperation = 'destination-out';
+    const hole = (x, y, r, a) => { const g = c.createRadialGradient(x, y, 10, x, y, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(0.55, `rgba(0,0,0,${a * 0.72})`); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); };
+    for (const i of this.lit) hole(this.lamps[i].x, this.lamps[i].y + 120, 340, 1);
+    if (own) hole(own.x, own.y, 190, 0.62);
+    c.globalCompositeOperation = 'source-over';
+    ctx.drawImage(mask, 0, 0, mask.width / MASK, mask.height / MASK);
+  }
+
+  // En yakın bozuk lambanın vızıltısı: { vol, pan }
+  hum(now) {
+    let best = null;
+    this.lamps?.forEach((l, i) => { const d = hypot(l.x - (this.focus?.x ?? 0), l.y - (this.focus?.y ?? 0)); if (l.bad && this.lit.has(i) && d < 560 && !(best?.d < d)) best = { d, l, i }; });
+    return best && works(best.l, best.i, now) ? { vol: (1 - best.d / 560) ** 2, pan: max(-0.8, min(0.8, (best.l.x - this.focus.x) / 500)) } : null;
+  }
+
+  // Delil işaretleri. Tur sürerken yalnızca gözümüzün önünde düşenler; bitince hepsi, sırayla ve flaşla
+  drawMarks(over) {
+    const { ctx } = this, up = this.survey, size = max(34, 27 / this.view.s);
+    if (over) for (const m of this.marks) if (!m.seen) { m.seen = true; this.outline(m); }
+    if (!up) { for (const m of this.marks) if (m.seen) tent(ctx, m.x + 30, m.y + 16, m.n, 34); return; }
+    const last = this.marks.at(-1), step = min(0.2, 1.2 / this.marks.length);
+    if (last) tape(ctx, last.x, last.y, max(0, min(1, (up - 0.35) / 0.8)), max(22, 11 / this.view.s));
+    this.marks.forEach((m, i) => {
+      const age = up - 0.55 - i * step;
+      tent(ctx, m.x + 30, m.y + 16, m.n, size, max(0, min(1, age / 0.16 + 1e-3)));
+      if (age >= 0 && !m.shot) { m.shot = true; this.onEvent(['photo', m.x, m.y, m.n]); }
+      pop(ctx, m.x, m.y, age);
+    });
+  }
+
+  // Olay yeri yukarıdan görünürken bir kare saklanır: tutanağa ve dosyaya iliştirilir
+  snap() {
+    const { map, view, dpr, canvas } = this, k = view.s * dpr, w = min(map.w * k, canvas.width), h = min(w * PHOTO.h / PHOTO.w, canvas.height), photo = Object.assign(document.createElement('canvas'), { width: PHOTO.w, height: PHOTO.h });
+    photo.getContext('2d').drawImage(canvas, view.x * dpr - w / 2, view.y * dpr - h / 2, w, h, 0, 0, PHOTO.w, PHOTO.h);
+    photo.toBlob((b) => { if (this.photo?.url) URL.revokeObjectURL(this.photo.url); this.photo = b && { canvas: photo, url: URL.createObjectURL(b) }; }, 'image/jpeg', 0.86);
   }
 
   // Geçici ışık
@@ -153,7 +232,8 @@ export class BattleView extends Renderer {
   }
 
   // pilot: kendi oyuncumuzun öngörülen durumu. pointer: { x, y } fare ya da null (dokunmatik)
-  draw(now, dt, { room, meId, pilot, pointer }) {
+  // left: ekranın kapanmasına kalan süre (ms), survey: tekrar bitti, olay yerine bakılıyor
+  draw(now, dt, { room, meId, pilot, pointer, left = 0, survey = false }) {
     const { ctx, view } = this;
     this.meId = meId;
     const mine = room.players.find((p) => p.id === meId), myTeam = mine?.team ?? 0, rerun = !!this.shot;
@@ -172,6 +252,8 @@ export class BattleView extends Renderer {
       }];
     }
     const mates = s ? s.players.filter((p) => team.get(p.id) === myTeam) : [];
+    if (!rerun) this.power(room.phase, left, myTeam, dt);
+    this.survey = survey ? this.survey + dt : 0;
     if (rerun) this.aimShot(s); else this.look(dt, own, mates, pointer);
     this.moveCamera(dt);
 
@@ -188,7 +270,9 @@ export class BattleView extends Renderer {
     ctx.translate(this.view.x + this.cam.x, this.view.y + this.cam.y);
     ctx.scale(this.view.s, this.view.s);
     this.seen = [...this.toWorld(-10, -30), ...this.toWorld(this.w + 10, this.h + 10)];
+    if (this.outside) drawOutside(ctx, this.outside, this.map, this.seen, now);
     this.drawWalls(now, dt);
+    if (!this.survey) this.drawMarks(room.phase === 'roundEnd');
     if (s) {
       this.bodies = [...s.decoys, ...s.players].sort((a, b) => a.y - b.y);
       this.drawFallers(dt);
@@ -200,6 +284,8 @@ export class BattleView extends Renderer {
       if (!rerun) for (const q of pilot.shots) this.drawBullet(q.x, q.y, atan2(q.dy, q.dx), this.color(meId));
       this.drawSmokes(s.smokes, own);
       this.drawFx(dt);
+      if (this.survey) this.drawMarks(true); // yukarıdan bakarken ayakta kalanlar numaraları örtmesin
+      if (this.dark > 0) { ctx.restore(); this.drawBlackout(own); ctx.save(); ctx.translate(this.view.x + this.cam.x, this.view.y + this.cam.y); ctx.scale(this.view.s, this.view.s); }
       for (const p of this.bodies) {
         const friend = team.get(p.who) === myTeam;
         if (p.flags & F_HIDE && !friend) continue;
@@ -210,8 +296,9 @@ export class BattleView extends Renderer {
       if (own) this.drawStings(dt, own);
     }
     ctx.restore();
+    if (this.survey > PHOTO.at && !this.taken) { this.taken = true; this.snap(); } else if (!this.survey) this.taken = false;
     drawAir(ctx, this.map, view, this.w, this.h, now);
-    if (own && ['playing', 'countdown', 'roundEnd'].includes(room.phase)) this.drawAim(own, pointer);
+    if (own && !this.survey && ['playing', 'countdown', 'roundEnd'].includes(room.phase)) this.drawAim(own, pointer);
     if (own?.flash > 0) {
       ctx.globalAlpha = min(1, own.flash / 45);
       ctx.fillStyle = '#f3f6f5';
@@ -246,9 +333,12 @@ export class BattleView extends Renderer {
     this.lean.y += (ly - this.lean.y) * k;
     if (own || hypot(this.eye.x - target.x, this.eye.y - target.y) > 900) this.eye = { ...this.focus };
     else { this.eye.x += (target.x - this.eye.x) * k; this.eye.y += (target.y - this.eye.y) * k; }
-    this.view.s = s;
-    this.view.x = cx - (this.eye.x + this.lean.x) * s;
-    this.view.y = cy - (this.eye.y + this.lean.y) * s;
+    // Tur bitince kamera yükselir, bütün olay yeri görünür. Altta sonuç kâğıdına yer kalır
+    this.rise = this.survey ? min(1, this.rise + dt / 0.75) : 0;
+    const up = this.rise ** 2 * (3 - 2 * this.rise), whole = min((b.width - 24) / this.map.w, (b.height - 200) / (this.map.h + 40)), z = s * (whole / s) ** up;
+    this.view.s = z;
+    this.view.x = cx - (this.eye.x + this.lean.x) * z * (1 - up);
+    this.view.y = cy - (this.eye.y + this.lean.y) * z * (1 - up) - 100 * up;
   }
 
   drawFloor(room, myTeam) {
@@ -335,7 +425,7 @@ export class BattleView extends Renderer {
   drawWalls(now, dt) {
     const { ctx, map } = this;
     drawBlocks(ctx, map, this.seen);
-    drawLamps(ctx, this.lamps, map, now);
+    drawLamps(ctx, this.lamps, map, now, this.lit);
     this.lights = this.lights.filter((l) => (l.t += dt) < l.life);
     ctx.globalCompositeOperation = 'lighter';
     for (const l of this.lights) glow(ctx, l.x, l.y, l.r, l.rgb, l.a * (1 - l.t / l.life));

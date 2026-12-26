@@ -57,7 +57,7 @@ export class PvpMatch {
       map: this.map, rng: room.rng, power: this.lastRound() ? 2 : 1, rules: room.rules.filter((r) => r.who),
       players: list.map((p) => ({ id: p.id, team: p.team, bot: p.bot, kit: p.kit })),
     });
-    room.setPhase('buy', room.timing.buy, () => this.countdown());
+    room.setPhase('buy', room.timing.buy + (room.round === 1 && room.rode ? room.timing.ride : 0), () => this.countdown());
     room.sync();
     this.send(true);
   }
@@ -188,7 +188,7 @@ export class PvpMatch {
     const order = [...inLost, ...battle.order.filter((id) => !inLost.includes(id)), ...left.map((b) => b.id)];
     room.note(order[0], 'first');
     room.last = { winner: won, loser: order[0] };
-    room.setPhase('roundEnd', room.epilogue(), () => {
+    room.setPhase('roundEnd', room.epilogue() + room.timing.crime, () => {
       clearInterval(room.loop);
       if (this.wins[won] >= WIN_ROUNDS) room.finish();
       else room.hearCases(() => room.startPick(order));

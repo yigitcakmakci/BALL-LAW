@@ -32,7 +32,7 @@ Gün yavaşça döner, akşam olunca lambalar yanar. Hanın müziği uzaktan bo�
 
 ## Son vuruş tekrarı
 
-SUMO ve PvP'de turu bitiren an, tur sonunda herkesin ekranında birkaç saniye yavaş çekimde bir daha oynar. Tur bir düşüşle değil süreyle bittiyse tekrar yoktur.
+SUMO ve PvP'de turu bitiren an, tur sonunda herkesin ekranında birkaç saniye yavaş çekimde bir daha oynar. Tur bir düşüşle değil süreyle bittiyse tekrar yoktur. PvP'de ardından kamera yükselir: düşenlerin tebeşir izi ve numaralı işaretleri bütün haritada görünür, altta kimin kimi neyle düşürdüğü yazar.
 
 ## Takım işareti
 
@@ -179,6 +179,7 @@ FERMAN fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükten sürükl
 - `public/screens.css`: bütün panoların görünümü. Düzen üç modda aynıdır, renk ve çerçeve moda göre değişir
 - `public/art/`: kart, mod, silah ve oyuncu resimleri; hepsi kodla çizilir. Yeni kart eklenince `cards.js` içine sahnesi de yazılır (`test/art.test.js` eksik olanı söyler)
 - `public/crowd.js`, `public/scenery.js`: SUMO'nun seyircileri ve arenaların çevresi
+- `public/noir/`: PvP'nin havası. `ride.js` tünelden geçen dolmuş, `outside.js` haritaların çevresi, `scene.js` olay yeri, `desk.js` ve `report.js` yasanın yazıldığı masa, `dossier.js` maç sonu dosyası, `ambience.js` ve `noises.js` sesleri
 - `public/night.js`: PvP haritalarının zemini, duvarları, ışığı ve havası
 - `public/stamps.js`: kamera yaklaşırken yavaşlatmasın diye resim olarak hazır tutulan yazılar
 - `public/instruments.js`, `public/music.js`, `public/voltaj.js`: çalgılar, Mahalle ve Voltaj setlerinin besteleri; hepsi kodla üretilir, ses dosyası yoktur
@@ -189,6 +190,7 @@ FERMAN fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükten sürükl
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/muzik.html adresinde açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 - `ornekler/sesler.html`: efekt sesleri; tek tek ya da oyundaki sırasıyla dinlenir, aynı adresten açılır
 - `ornekler/han-muzik.html`: lobideki han için altı parça, iki ayrı ekip; tek tek dinlemek için
+- `ornekler/gerilim.js`: PvP'yi dolmuştan maç sonuna, botlarla ve sahneden sahneye atlayarak deneme (`node ornekler/gerilim.js`, http://localhost:3141). Oyunun kendisini çalıştırır
 - `ornekler/ferman.html`: FERMAN'ın bilgisayara karşı tek savaşlık, yasasız denemesi. Oyunun `public/ferman/` kodunu kullanır
 - `ornekler/ferman-tarz.html`: FERMAN için üç görsel tarzı (minyatür, canlı maket, gece masası) aynı savaş üstünde gösteren karşılaştırma sayfası
 

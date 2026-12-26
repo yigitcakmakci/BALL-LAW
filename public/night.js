@@ -4,7 +4,7 @@ import { onWipe, store } from './vault.js';
 
 const TAU = Math.PI * 2;
 const { cos, sin, min, max, floor } = Math;
-const pick = (i, k) => { const v = sin(i * 127.1 + k * 311.7) * 43758.5453; return v - floor(v); };
+export const pick = (i, k) => { const v = sin(i * 127.1 + k * 311.7) * 43758.5453; return v - floor(v); };
 
 export const NIGHT = '#0a0e14'; // harita dışı
 export const PALE = '#e8edf0'; // karanlıkta yazı ve çizgi
@@ -269,17 +269,18 @@ export function glow(ctx, x, y, r, rgb, a) {
 }
 
 // Lambaların kendisi; bozuk olanlar titrer
-export function drawLamps(ctx, lamps, map, now) {
+export const works = (l, i, now) => { const t = now / 1000 + i * 3.7; return !l.bad || (sin(t * 2.1) + sin(t * 7.3) > -0.3 && sin(t * 31) > -0.9); };
+// lit: tur başında yanmış olanların sırası; yoksa hepsi yanıktır
+export function drawLamps(ctx, lamps, map, now, lit = null) {
   const { lamp } = LOOKS[map.id];
   ctx.globalCompositeOperation = 'lighter';
   for (const [i, l] of lamps.entries()) {
-    const t = now / 1000 + i * 3.7, on = !l.bad || (sin(t * 2.1) + sin(t * 7.3) > -0.3 && sin(t * 31) > -0.9);
-    if (!on) continue;
+    if ((lit && !lit.has(i)) || !works(l, i, now)) continue;
     if (l.bad) glow(ctx, l.x, l.y + 90, 190, lamp, 0.24);
     glow(ctx, l.x, l.y + 4, 44, lamp, 0.8);
   }
   ctx.globalCompositeOperation = 'source-over';
-  for (const l of lamps) { ctx.fillStyle = '#0d1219'; ctx.fillRect(l.x - 17, l.y - 5, 34, 7); ctx.fillStyle = `rgb(${lamp})`; ctx.fillRect(l.x - 12, l.y + 2, 24, 4); }
+  for (const [i, l] of lamps.entries()) { ctx.fillStyle = '#0d1219'; ctx.fillRect(l.x - 17, l.y - 5, 34, 7); ctx.fillStyle = lit && !lit.has(i) ? '#39434f' : `rgb(${lamp})`; ctx.fillRect(l.x - 12, l.y + 2, 24, 4); }
 }
 
 // Hava: Meydan'da yağmur, Liman'da pus, içeride ışıkta süzülen toz. Ekran koordinatında, kamerayla birlikte kayar.

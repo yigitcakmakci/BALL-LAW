@@ -18,10 +18,12 @@ const BOT_NAMES = ['Bot Nuri', 'Bot Şükran', 'Bot Cemal', 'Bot Perihan', 'Bot 
 
 export const TIMING = {
   curtain: 900, // maç başında inen perde kadar ek süre
+  ride: 5000, // PvP'ye dolmuşla gelinirken geçilen tünel; alışverişe eklenir
   countdown: 3000,
   countdownWithRule: 5500,
   roundEnd: 6800, // turun sonu ve son vuruşun tekrarı
   roundEndPlain: 3800, // tekrarlanacak bir vuruş yoksa
+  crime: 1700, // PvP'de tekrardan sonra olay yerine bakılan ek süre
   buy: 25_000, // PvP alışverişi; herkes hazırsa beklenmez
   plan: 100_000, // FERMAN'da ilk ordunun kurulması
   planNext: 75_000,
@@ -279,6 +281,7 @@ export class Room {
   begin() {
     if (this.hall && this.phase === 'lobby' && this.players.filter((q) => q.connected).length < 2) return this.backToLobby('Yeterli oyuncu kalmadı, dolmuş geri döndü.');
     clearInterval(this.loop);
+    this.rode = this.phase === 'lobby'; // dolmuşla mı gelindi, gazeteden mi başlandı
     this.round = 0;
     this.rules = [];
     this.history = [];

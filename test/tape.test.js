@@ -70,5 +70,5 @@ test('süre dolup biten turda tekrar yoktur, ekran eski süresinde kalır', () =
   const { room, clips, lasts } = play('pvp', (r, step) => { r.arena.over = true; r.arena.winner = 0; step(1); });
   assert.equal(room.phase, 'roundEnd');
   assert.equal(clips.length, 0);
-  assert.equal(lasts, room.timing.roundEndPlain);
+  assert.equal(lasts, room.timing.roundEndPlain + room.timing.crime);
 });

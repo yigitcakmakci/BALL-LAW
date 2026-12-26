@@ -229,9 +229,10 @@ test('gerçek bağlantıyla: mahalleye girilir, yürünür, sonradan gelen harit
     const b = await join({ t: 'join', name: 'Barış', code: a.me.code });
     const where = () => a.last.p.find((p) => p.id === b.me.id);
     await until(() => b.me && where() && b.news?.seals.length === SEALS, 'katılma');
-    const from = where().y;
+    Object.assign([...game.rooms.values()][0].hall.byId.get(b.me.id), { x: 1900, y: 930 }); // doğduğu yer rastgele, önünde bank olabilir; açıklığa alınır
+    await until(() => Math.abs(where().y - 930) < 20, 'açıklık');
     b.send({ t: 'in', x: 0, y: 1, s: 1 });
-    await until(() => where().y > from + 60, 'yürüme');
+    await until(() => where().y > 990, 'yürüme');
     b.ws.close();
     await until(() => !where(), 'ayrılan görünmez');
   } finally { for (const ws of open) ws.close(); game.close(); }

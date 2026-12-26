@@ -95,8 +95,9 @@ function paint(ctx, { code, rounds, edition, gazette, rank }) {
   return Math.ceil(y + PAD);
 }
 
-const png = async (data) => { const c = await drawGazette(data); return new Promise((ok) => c.toBlob(ok, 'image/png')); };
-const fileName = (data) => `resmi-gazete-${data.code}.png`;
+// data.draw: gazete yerine başka bir belge (noir/dossier.js)
+const png = async (data) => { const c = await (data.draw ?? drawGazette)(data); return new Promise((ok) => c.toBlob(ok, 'image/png')); };
+const fileName = (data) => `${data.file ?? 'resmi-gazete'}-${data.code}.png`;
 
 export const canCopy = () => typeof ClipboardItem !== 'undefined' && !!navigator.clipboard?.write;
 // Bazı tarayıcılar panoya ancak tıklama anında yazdırır, bu yüzden görselin kendisi değil sözü verilir
