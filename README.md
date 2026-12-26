@@ -95,7 +95,9 @@ Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları v
 - **İki adalı (Boğaz):** Oyuncular iki adaya bölünür, aradaki köprü dardır. En az 4 kişi gerekir.
 - **Dönen (lunapark):** Zemin üstündekileri, bombaları ve buz izlerini sürükler, dışa doğru savurur.
 
-Tribündeki her seyirci bir oyuncuyu tutar ve onun renginde atkı takar. Çarpışmalar sürdükçe heyecanlanırlar; tuttukları düşünce üzülürler.
+Tribündeki her seyirci bir oyuncuyu tutar ve onun renginde atkı takar. Çarpışmalar sürdükçe heyecanlanırlar; tuttukları düşünce üzülürler. Düşeni yakalayıp tur bitene kadar elden ele taşırlar.
+
+Maçın başında cazgır meydana iner ve herkesi bir beyitle tanıtır, sonraki turlarda yeni yasayı ilan eder. Maçtaki herkes **boşluğa** basarsa tanıtım geçilir.
 
 ## Müzik
 
@@ -180,6 +182,7 @@ FERMAN fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükten sürükl
 - `public/screens.css`: bütün panoların görünümü. Düzen üç modda aynıdır, renk ve çerçeve moda göre değişir
 - `public/art/`: kart, mod, silah ve oyuncu resimleri; hepsi kodla çizilir. Yeni kart eklenince `cards.js` içine sahnesi de yazılır (`test/art.test.js` eksik olanı söyler)
 - `public/crowd.js`, `public/scenery.js`: SUMO'nun seyircileri ve arenaların çevresi
+- `public/panayir/`: SUMO'nun havası. `mani.js` cazgırın beyitleri (yenisi buraya eklenir), `cazgir.js` tanıtım ve yasa ilanı, `ride.js` bayraklı panayır yolu, `carry.js` düşenin tribünde elden ele taşınması, `figures.js` çizimler, `air.js` ve `noises.js` sesleri
 - `public/noir/`: PvP'nin havası. `ride.js` tünelden geçen dolmuş, `outside.js` haritaların çevresi, `scene.js` olay yeri, `desk.js` ve `report.js` yasanın yazıldığı masa, `dossier.js` maç sonu dosyası, `ambience.js` ve `noises.js` sesleri
 - `public/sefer/`: FERMAN'ın havası. `ride.js` camı minyatüre dönüşen dolmuş, `leaf.js` ve `folio.js` savaşın çizilen yaprağı, `tent.js` ve `edict.js` yasanın yazıldığı otağ ve ferman, `crier.js` tellal, `book.js` ve `plates.js` maç sonu kitabı, `figures.js` ortak çizimler, `air.js` ve `noises.js` sesleri
 - `public/journey.js`, `public/loops.js`, `public/backdrop.js`, `public/scribe.js`: iki modun havasında ortak olanlar; yolculuğun kabuğu, çevre sesi motoru, panonun arkasındaki sahne, paylaşılan görsellerin yazısı

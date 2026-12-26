@@ -17,6 +17,7 @@ const PHOTO = { w: 640, h: 400, at: 1.9 }; // olay yerinin fotoğrafı ve çekil
 const { hypot, cos, sin, atan2, min, max, floor } = Math;
 
 export class BattleView extends Renderer {
+  stands = false;
   tone = { line: PALE, halo: INK, note: '#d3c4ff', shade: 'rgba(0,0,0,.4)', fuse: BRASS, blast: '255,140,90' };
 
   constructor(canvas, stage, options) {

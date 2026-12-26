@@ -23,12 +23,12 @@ function drummer(c, size, t, live) { // t: konuşmaya başlayalı geçen süre (
   stick(66, 48, 0.2 + hit * 0.75, 26, 3.4, true); stick(52, 88, -0.5 - tick * 0.35, 13, 2, false);
 }
 
-// Kelimeleri tek tek görünür yapar
-function spoken(nodes, from) {
+// Kelimeleri tek tek görünür yapar. from: ilk kelimenin gecikmesi, gap: kelimelerin arası (ms)
+export function spoken(nodes, from, gap = 150) {
   let i = 0;
   const each = (node) => {
-    if (node.nodeType !== 3) { if (node.classList?.contains('redacted')) { node.classList.add('word'); node.style.animationDelay = `${from + i++ * 150}ms`; } else [...node.childNodes].forEach(each); return; }
-    node.replaceWith(...node.textContent.split(/(\s+)/).filter(Boolean).map((w) => (/^\s+$/.test(w) ? w : h('span', { class: 'word', style: { 'animation-delay': `${from + i++ * 150}ms` } }, w))));
+    if (node.nodeType !== 3) { if (node.matches?.('.redacted, .whole')) { node.classList.add('word'); node.style.animationDelay = `${from + i++ * gap}ms`; } else [...node.childNodes].forEach(each); return; }
+    node.replaceWith(...node.textContent.split(/(\s+)/).filter(Boolean).map((w) => (/^\s+$/.test(w) ? w : h('span', { class: 'word', style: { 'animation-delay': `${from + i++ * gap}ms` } }, w))));
   };
   nodes.forEach(each);
 }

@@ -47,7 +47,7 @@ async function player(port, first, { mute = false } = {}) {
 }
 
 async function withGame(fn) {
-  const game = createGame({ roomOptions: { town: false, timing: { countdown: 200 } } });
+  const game = createGame({ roomOptions: { town: false, timing: { countdown: 200, parade: 0 } } });
   await new Promise((r) => game.http.listen(0, '127.0.0.1', r));
   const all = [];
   const join = async (...a) => { const p = await player(game.http.address().port, ...a); all.push(p); return p; };

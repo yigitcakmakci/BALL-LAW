@@ -27,6 +27,8 @@ export function createReplay(app) {
     while (lengthOf(t - clip.at, end - clip.at) > room && t < clip.at - 300) t += 50; // geç geldiyse başı kırpılır
     if (lengthOf(t - clip.at, end - clip.at) > room) return stop();
     eye = view.twin((e) => sound(e));
+    const still = clip.frames.find((f) => f.n >= t).p.map((p) => p[0]); // o an daha düşmemiş olanlar
+    eye.carry.join(view.carry, still);
     for (const f of clip.frames) { if (f.n < t) f.done = true; eye.index(f); }
     Object.assign(eye, { snaps: clip.frames, shot: { ids: [clip.id, clip.by], near: 0, from: t }, side: app.side?.() });
     const [title, note] = app.caption(clip);

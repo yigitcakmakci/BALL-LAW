@@ -8,7 +8,8 @@ import { stamp } from './stamps.js';
 import { onWipe, store } from './vault.js';
 import { Crowd } from './crowd.js';
 import { drawHall } from './night.js';
-import { SLOGANS, drawGround, paperBoat, paperHull, seatOf, strawRope } from './scenery.js';
+import { Carry } from './panayir/carry.js';
+import { SLOGANS, drawGround, laneOf, paperBoat, paperHull, seatOf, strawRope } from './scenery.js';
 
 const PAPER = '#f3f6f5';
 const STAMP = '#4b2ba0';
@@ -21,6 +22,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 export class Renderer {
   // Oyuncu çemberi, yazı ve yazının dış çizgisi; PvP karanlık zemine göre değiştirir
+  stands = true; // çevrede tribün var: düşen elden ele taşınır
   tone = { line: INK, halo: PAPER, note: STAMP, shade: 'rgba(28,36,48,.18)', fuse: INK, blast: '28,36,48' };
 
   constructor(canvas, stage, { onEvent, onCheer }) {
@@ -34,6 +36,7 @@ export class Renderer {
     this.view = { x: 0, y: 0, s: 1 };
     this.zoom = ARENA_R * 1.1;
     this.tour = null; // çizilen karelerin arenası
+    this.guest = null; // meydana çıkan cazgır (panayir/cazgir.js)
     this.cam = { x: 0, y: 0, vx: 0, vy: 0 }; // çarpınca hafifçe esneyen kamera
     this.reset();
     onWipe(() => this.repaint());
@@ -51,6 +54,7 @@ export class Renderer {
     this.delay ??= 70; // bağlantı ölçümü turlar arasında korunur
     this.trail = new Map(); // id -> son çizilen konum ve bakış yönü
     this.fallers = [];
+    this.carry = new Carry((id) => this.onEvent(['catch', id]));
     this.pops = [];
     this.rings = [];
     this.bits = [];
@@ -287,7 +291,7 @@ export class Renderer {
       const [, id, x, y, killer, , vx, vy] = e;
       this.crowd.fall(id, x, y, killer);
       const old = this.trail.get(id);
-      this.fallers.push({ id, x, y, vx, vy, r: old?.r ?? 27, t: 0 });
+      if (this.stands) this.carry.add(id, x, y, vx, vy); else this.fallers.push({ id, x, y, vx, vy, r: old?.r ?? 27, t: 0 });
     } else if (type === 'r') {
       const [, , id, what, depth] = e;
       const p = at(id);
@@ -365,6 +369,8 @@ export class Renderer {
       this.view.s *= 1 + 0.65 * close;
       this.view.x -= at.x * this.view.s * close; this.view.y -= at.y * this.view.s * close;
     }
+    const lean = s && this.guest?.lean(s, dt);
+    if (lean) { this.view.s *= 1 + 0.1 * lean.k; this.view.x -= lean.x * this.view.s * 0.2 * lean.k; this.view.y -= lean.y * this.view.s * 0.2 * lean.k; }
     this.moveCamera(dt);
 
     ctx.save();
@@ -372,14 +378,18 @@ export class Renderer {
     ctx.scale(this.view.s, this.view.s);
 
     this.drawAround(now, dt, R, room, names, party);
-    this.drawFallers(dt);
     if (R > 1) this.drawArena(R, room, s ? s.t * 1000 : 0);
+    if (this.carry.list.length) {
+      this.carry.update(dt, laneOf(this.shape, R), this.crowd.fans, room?.phase === 'roundEnd');
+      this.carry.draw(ctx, (id) => this.color(id), (id, x, y) => this.label(id === meId ? `▼ ${names.get(id) ?? ''}` : names.get(id) ?? '', x, y - 9, id === meId ? 15 : 13, INK, id === meId ? 800 : 600));
+    }
 
     if (s) {
       const bodies = [...s.decoys, ...s.players].sort((a, b) => a.y - b.y);
       for (const b of s.bombs) this.drawBomb(b);
       this.drawRopes(s);
       for (const p of bodies) this.track(p, dt);
+      this.guest?.draw(ctx, s, { shape: this.shape, now, color: (id) => this.color(id) });
       for (const p of bodies) this.drawBody(p, now, p.id === meId);
       this.drawFx(dt);
       for (const p of bodies) if (!(p.flags & F_HIDE) || p.id === meId) this.drawName(p, names.get(p.who) ?? '', p.id === meId);
@@ -589,6 +599,7 @@ export class Renderer {
       ctx.fillStyle = this.tone.shade;
       ctx.beginPath(); ctx.ellipse(0, r * 0.3, r, r * 0.92, 0, 0, TAU); ctx.fill();
     }
+    if (p.lift) ctx.translate(0, -p.lift); // cazgır çağırınca zıplar
 
     if (mine) {
       ctx.strokeStyle = this.tone.line;

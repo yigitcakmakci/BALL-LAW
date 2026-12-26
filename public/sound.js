@@ -97,9 +97,10 @@ const SOUNDS = {
 
 // Önceden hesaplanıp bellekten çalınan sesler. list: { ad: [saniye, doldur(d, aletler), kaç çeşit, güç, kaba] }
 // kaba: tizi olmayan sesler yarı sıklıkta hesaplanır, yarı sürede hazır olur
-// lazy: kısacık sesler bu sıraya girmez. Boş anlarda tek tek hazırlanır, yetişmeyen ilk çalınışta hesaplanır
+// lazy: kısacık sesler bu sıraya girmez. Boş anlarda tek tek hazırlanır, yetişmeyen ilk çalınışta hesaplanır.
+// of: sesin modu, o mod seçiliyken sırada öne geçer
 const waiting = [], idle = [];
-export function addClips(list, { lazy = false } = {}) {
+export function addClips(list, { lazy = false, of = null } = {}) {
   const all = Object.entries(list).map(([name, [seconds, fill, kinds, vol, coarse]]) => {
     const ready = [];
     SOUNDS[name] = (v = 1, rate = 0.95 + Math.random() * 0.1) => {
@@ -120,7 +121,7 @@ export function addClips(list, { lazy = false } = {}) {
       for (let i = 0; i < n; i++) d[i] *= Math.min(1, (n - i) / 400) / top;
       ready.push(b);
     };
-    return { make, kinds, ready };
+    return { make, kinds, ready, of };
   });
   if (lazy) idle.push(...all); else for (let k = 0; all.some((x) => x.kinds > k); k++) waiting.push(...all.filter((x) => x.kinds > k).map((x) => x.make)); // önce her sesten birer tane
 }
@@ -132,8 +133,9 @@ export function warmClips(ms = 2) {
 }
 
 // Boş bir anda çağrılır, kısa seslerden birini hazırlar
-export function prepareNext() {
-  if (context()) idle.find((c) => c.ready.length < c.kinds)?.make();
+export function prepareNext(mode) {
+  const mine = (c) => c.of === mode;
+  if (context()) (idle.find((c) => mine(c) && !c.ready.length) ?? idle.find((c) => mine(c) && c.ready.length < c.kinds) ?? idle.find((c) => c.ready.length < c.kinds))?.make();
 }
 
 // Müziğin ineceği düzey (1: hiç inmez)

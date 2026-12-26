@@ -4,6 +4,7 @@ import { APPEAL_COST, BET_POINTS, BRIBE_MAX, COLORS, EVENING, GUESS_POINTS, MARK
 import { MODES, ruleText, worth } from '../public/modes.js';
 import { encode, frameId, withEvents } from '../public/wire.js';
 import { SHAPES } from '../public/shapes.js';
+import { verses } from '../public/panayir/mani.js';
 import { encodeTown } from '../public/town/frames.js';
 import { Arena, TICK } from './arena.js';
 import { Evening } from './evening.js';
@@ -18,7 +19,9 @@ const BOT_NAMES = ['Bot Nuri', 'Bot Şükran', 'Bot Cemal', 'Bot Perihan', 'Bot 
 
 export const TIMING = {
   curtain: 900, // maç başında inen perde kadar ek süre
-  ride: 5000, // PvP'ye dolmuşla gelinirken geçilen tünel; alışverişe eklenir
+  ride: 5000, // maça dolmuşla gelinirken geçen yol; alışverişe, ihaleye ya da SUMO'nun sayımına eklenir
+  parade: 5500, // SUMO'nun başında cazgırın herkesi tanıtması en çok bu kadar sürer
+  verse: 1700, // bir beyit
   countdown: 3000,
   countdownWithRule: 5500,
   roundEnd: 6800, // turun sonu ve son vuruşun tekrarı
@@ -83,6 +86,8 @@ export class Room {
     this.bets = new Map(); // hayalet -> { on, at, pays, won }
     this.newRule = null;
     this.last = null;
+    this.parade = null; // cazgırın tanıtımı
+    this.past = {}; // geçen SUMO maçından cazgırın aklında kalanlar
     this.cases = []; // sırada bekleyen davalar
     this.court = null; // görülen dava
     this.reports = new Map();
@@ -290,6 +295,7 @@ export class Room {
     this.cases = [];
     this.court = null;
     this.shapes = this.drawShapes();
+    this.parade = null;
     for (const q of this.players) Object.assign(q, { score: 0, wins: 0, ownGoals: 0, deeds: {}, played: 0, appealed: false, guessRound: 0 });
     this.gazette = null;
     this.match = MATCHES[this.mode] ? new MATCHES[this.mode](this) : null;
@@ -432,9 +438,28 @@ export class Room {
       shape: active.length >= (SHAPES[shape].min ?? 0) ? shape : 'disc',
       rng: this.rng,
     });
-    this.setPhase('countdown', (this.newRule ? this.timing.countdownWithRule : this.timing.countdown) + (this.round === 1 ? this.timing.curtain : 0), () => this.play());
+    const opening = this.round === 1 && !this.newRule;
+    if (opening) this.introduce(active);
+    this.setPhase('countdown', (this.newRule ? this.timing.countdownWithRule : this.timing.countdown) + (opening ? this.parade.total + (this.rode ? this.timing.ride : this.timing.curtain) : 0), () => this.play());
     this.sync();
     this.sendFrame({ ...this.arena.snapshot(), still: true });
+  }
+
+  // Maçın başı: cazgır herkesi beyitlerle tanıtır (panayir/mani.js)
+  introduce(active) {
+    const list = verses(active, this.past, this.rng), total = Math.min(this.timing.parade, 800 + list.length * this.timing.verse);
+    this.parade = { total, verses: list, passed: { ride: new Set(), parade: new Set() } };
+  }
+
+  // Yolu bitiren ya da tanıtımı geçmek isteyen; bağlı herkes geçince sayım öne alınır
+  pass(p, of) {
+    const { parade, timing } = this;
+    if (this.phase !== 'countdown' || this.round !== 1 || !parade || !Object.hasOwn(parade.passed, of) || !this.arena.byId.has(p.id)) return;
+    const left = timing.countdown + (of === 'ride' ? parade.total : 0), now = this.phaseEndsAt - Date.now();
+    if (of === 'ride' ? !this.rode : now > timing.countdown + parade.total + 60) return; // yol bitmeden tanıtım geçilmez
+    parade.passed[of].add(p.id);
+    if (this.humans().every((q) => !q.connected || !this.arena.byId.has(q.id) || parade.passed[of].has(q.id)) && now > left) this.setPhase('countdown', left, () => this.play());
+    if (of === 'parade' || now > left) this.sync();
   }
 
   play() {
@@ -566,6 +591,10 @@ export class Room {
   finish() {
     this.arena = null;
     this.gazette = writeGazette(this);
+    if (!this.match) { // sonraki maçta cazgır bunu hatırlar
+      const best = (key) => { const [a, b] = [...this.players].sort((x, y) => key(y) - key(x)); return a && key(a) > (b ? key(b) : 0) ? a.id : null; };
+      this.past = { champ: best((q) => q.score), fallen: best((q) => q.deeds.fell ?? 0) };
+    }
     this.evening?.record(this);
     this.setPhase('final');
     this.sync();
@@ -904,6 +933,7 @@ export class Room {
         if (!this.match && this.phase === 'playing' && Number.isFinite(m.x) && Number.isFinite(m.y)) this.arena.ghostPush(p.id, m.x, m.y);
         break;
       case 'start': this.start(p); break;
+      case 'pass': this.pass(p, m.of); break;
       case 'lobby': if (p === this.host() && this.phase === 'final') this.onward(); break;
       case 'evening': if (p === this.host()) this.setEvening(m.goal); break;
       case 'dawn': if (p === this.host() && this.open && this.evening?.matches.length) this.closeEvening(); break;
@@ -1014,6 +1044,7 @@ export class Room {
         voted: court.jury.filter((id) => court.votes.has(id)), mine: court.votes.get(viewer.id) ?? null, result: court.result,
       },
       last: this.last,
+      parade: this.phase === 'countdown' && this.round === 1 && this.parade ? { total: this.parade.total, verses: this.parade.verses, passed: [...this.parade.passed.parade] } : null,
       notice: this.notice,
     };
   }

@@ -28,7 +28,8 @@ export class Crowd {
         skin: SKIN[Math.floor(pick(i, 2) * SKIN.length)], coat: COAT[Math.floor(pick(i, 3) * COAT.length)],
         hat: Math.floor(pick(i, 4) * 6), move: Math.floor(pick(i, 5) * 5), banner: !row && i % 13 === 6,
         temper: 0.65 + pick(i, 6) * 0.35, ph: pick(i, 7) * 9, big: 0.92 + pick(i, 8) * 0.2,
-        x: 0, y: 0, e: 0, up: 0, sad: 0, scare: 0, lookX: 0, lookY: 0,
+        x: 0, y: 0, e: 0, up: 0, sad: 0, scare: 0, hold: 0, reach: 0, // hold: düşeni başının üstünde tutuyor
+        lookX: 0, lookY: 0,
       };
     });
     this.heat = 0;
@@ -48,7 +49,7 @@ export class Crowd {
     this.lap = null; // Meksika dalgasının konumu
     this.partyLeft = 0;
     this.cheered = 0;
-    for (const f of this.fans) f.sad = f.scare = 0;
+    for (const f of this.fans) f.sad = f.scare = f.hold = 0;
   }
 
   // --- olaylar ---------------------------------------------------------------------
@@ -89,10 +90,16 @@ export class Crowd {
     for (const f of this.fans) {
       if (f.fan === id || f.home === id) { f.fan = id; f.sad = 2 + f.temper; }
       else if (f.fan === killer) f.e = 1;
-      if (hypot(f.x - x, f.y - y) < 170) f.scare = 1.1;
+      if (hypot(f.x - x, f.y - y) < 170) f.scare = 0.4;
     }
     this.cheered = 0;
     this.cheer(1);
+  }
+
+  // Cazgır birini tanıttı: taraftarı ayağa kalkar
+  salute(id) {
+    this.heat = min(1, this.heat + 0.09);
+    for (const f of this.fans) f.e = max(f.e, f.fan === id ? 1 : 0.35);
   }
 
   party(fan = null) {
@@ -133,6 +140,7 @@ export class Crowd {
       if (party && (this.partyFor === null || f.fan === this.partyFor || f.i % 3)) f.e = max(f.e, 0.9);
       if (f.sad > 0) f.sad -= dt;
       if (f.scare > 0) f.scare -= dt;
+      if (f.hold > 0) f.hold -= dt * 5;
       const want = f.sad > 0 ? 0.08 : max(0.1, f.e, this.heat * f.temper);
       f.up += (want - f.up) * rise;
       f.ph += dt * (1.6 + f.up * f.up * 13) * (calm.matches ? 0.25 : 1);
@@ -186,6 +194,7 @@ export class Crowd {
 // Ellerin yeri: [sol x, sol y, sağ x, sağ y]. u: heyecan, w: sallanma (-1..1)
 function hands(f, u, w) {
   if (f.scare > 0) return [-25, -12 + w * 3, 25, -12 - w * 3];
+  if (f.hold > 0) return [-15, 14 - f.reach, 15, 14 - f.reach];
   if (f.sad > 0) return [-14, -19, 14, -19];
   if (low(f)) return [-30, 6, 30, 6];
   if (f.banner) return [-24, -34 - u * 9 * (1 + w), 24, -34 - u * 9 * (1 + w)];
@@ -228,9 +237,9 @@ function drawFan(ctx, f, o, crowd) {
   ctx.moveTo(13, 9); ctx.quadraticCurveTo(25, mix(9, ry, 0.4), rx, ry);
   ctx.stroke();
 
-  const banner = f.banner && !sad && !scared && ((y) => drawBanner(ctx, crowd.slogan(f, o.name(f.fan)), y, w * u * 0.05));
+  const held = f.hold > 0, banner = f.banner && !sad && !scared && !held && ((y) => drawBanner(ctx, crowd.slogan(f, o.name(f.fan)), y, w * u * 0.05));
   if (banner) low(f) || banner((ly + ry) / 2 - 20);
-  else if (f.move === 3 && !sad && !scared) { // bayrak
+  else if (f.move === 3 && !sad && !scared && !held) { // bayrak
     ctx.strokeStyle = '#8a6a45'; ctx.lineWidth = 4;
     const lean = w * 9 * u, tx = rx + lean, ty = ry - 44;
     ctx.beginPath(); ctx.moveTo(rx - lean * 0.3, ry + 10); ctx.lineTo(tx, ty); ctx.stroke();

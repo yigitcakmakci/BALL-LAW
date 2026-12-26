@@ -1,5 +1,6 @@
 // SUMO'nun çevresi: her arena biçiminin kendi mekânı var. Hepsi dünya koordinatında, arenanın altına çizilir.
 //   disc: şenlik alanı, ring: çay bahçesi, twin: Boğaz, spin: lunapark
+import { isles, round } from './panayir/carry.js';
 import { HOLE, seals } from './shapes.js';
 
 const PAPER = '#f3f6f5', INK = '#1c2430', GOLD = '#e3b400';
@@ -29,6 +30,14 @@ export function seatOf(shape, R) {
   return (f) => { const a = f.seat * TAU, d = r + off(a, f); return [cos(a) * d, sin(a) * d]; };
 }
 
+// Düşenlerin taşındığı yol: ön sıradakilerin yeri
+export function laneOf(shape, R) {
+  const off = (a) => 46 + 32 * max(0, sin(a));
+  if (shape !== 'twin') return round(max(R, 250), off);
+  const [, [x, r]] = seals(shape, max(R, 330));
+  return isles(x, r + 10, off);
+}
+
 // o: { shape, R, now (sn), seen: [x0, y0, x1, y1], angle, heat }
 export function drawGround(ctx, o) {
   const [x0, y0, x1, y1] = o.seen;
@@ -54,7 +63,7 @@ function rays(ctx, n, turn, r, color) {
 }
 
 // Üçgen bayraklı ip: iki nokta arasında sarkar
-function bunting(ctx, ax, ay, bx, by, sag, now, k = 0) {
+export function bunting(ctx, ax, ay, bx, by, sag, now, k = 0) {
   const n = max(4, floor(Math.hypot(bx - ax, by - ay) / 52)), at = (t) => [ax + (bx - ax) * t, ay + (by - ay) * t + sin(t * Math.PI) * sag];
   ctx.strokeStyle = 'rgba(243,246,245,.8)';
   ctx.lineWidth = 3;
@@ -68,7 +77,7 @@ function bunting(ctx, ax, ay, bx, by, sag, now, k = 0) {
   }
 }
 
-function balloons(ctx, x, y, now, k) {
+export function balloons(ctx, x, y, now, k) {
   [[-30, -20, 0], [26, -34, 1], [0, -74, 2]].forEach(([dx, dy, i]) => {
     const bx = x + dx + sin(now * 0.9 + i + k) * 6, by = y + dy + cos(now * 0.7 + i * 2 + k) * 5;
     ctx.strokeStyle = 'rgba(243,246,245,.7)'; ctx.lineWidth = 2;

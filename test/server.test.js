@@ -7,7 +7,7 @@ import { Room, cleanText } from '../server/room.js';
 import { URL_PATTERN, waitUntil } from '../server/tunnel.js';
 import { decode } from '../public/wire.js';
 
-const FAST = { countdown: 20, countdownWithRule: 20, roundEnd: 20, pick: 5000, pickBlank: 5000, botPick: 20, botBribe: 20 };
+const FAST = { countdown: 20, parade: 0, countdownWithRule: 20, roundEnd: 20, pick: 5000, pickBlank: 5000, botPick: 20, botBribe: 20 };
 
 async function withGame(options, fn) {
   const game = createGame({ roomOptions: { town: false, ...options } }); // dolmuşu beklemeden başlasın

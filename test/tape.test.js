@@ -6,7 +6,7 @@ import { decodeTape, isTape } from '../public/wire.js';
 
 // Odayı gerçek zamanı beklemeden yürütür: runLoop'un yaptığını adım adım yapar
 function play(mode, end) {
-  const clips = [], frames = [], room = new Room('BANT', { rng: () => 0.4, timing: { curtain: 0 } });
+  const clips = [], frames = [], room = new Room('BANT', { rng: () => 0.4, timing: { curtain: 0, parade: 0 } });
   room.setPhase = function (phase, ms, next) { this.phase = phase; this.lasts = ms; this.next = next; };
   const loop = globalThis.setInterval;
   let tick;
