@@ -1,9 +1,9 @@
-// Yarıştaki olayların görüntüsü: kıvılcım, savrulan eşya, binen inen yolcu. 2D ve 3D görüntü bunu paylaşır, her biri kendi eliyle çizer.
+// Yarıştaki olayların görüntüsü: kıvılcım, savrulan eşya, binen inen yolcu. Çizimi flat.js yapar.
 import { C } from './atlas.js';
-import { hexed } from './models.js';
 import { COLORS } from '../shared.js';
 const { sin, cos, min, hypot, random, PI } = Math, TAU = PI * 2, any = (a, b) => a + random() * (b - a);
-export const PAINTS = COLORS.map((c) => hexed(c.hex)), RAINBOW = ['#ff3d9a', '#ffd23c', '#2de2e6', '#7be36b', '#b06bff', '#ff6a3d'].map(hexed);
+const hexed = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+const PAINTS = COLORS.map((c) => hexed(c.hex)), RAINBOW = ['#ff3d9a', '#ffd23c', '#2de2e6', '#7be36b', '#b06bff', '#ff6a3d'].map(hexed);
 
 export class Moments {
   bits = []; hops = []; junk = []; marks = []; tags = []; feel = new Map(); kick = 0;

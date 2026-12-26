@@ -1,10 +1,9 @@
-// Yarışın 2D görüntüsü: mahalledeki gibi hafif eğik üstten bakış. Yol ekranda hep soldan sağa akar, tabelalar düz okunur.
+// Yarışın görüntüsü: mahalledeki gibi hafif eğik üstten bakış. Yol ekranda hep soldan sağa akar, tabelalar düz okunur.
 // Resim gündüz renkleriyle çizilir; üstüne küçük bir ışık haritası çarpılır, ışık saçan ne varsa ondan sonra gelir.
 // Oyun durumunu yalnızca okur. Araçların çizilecek yeri X, Y, A alanlarındadır.
 import { INK, TAU, oval, panel, write } from '../town/art.js';
 import { C } from './atlas.js';
-import { CREAM, LIFT, atlas, ball, car, cone, dolmus, face, faceKey, ferry, glow, have, heightOf, hoop, rgba, roof, thing, tick, tint, tree, wallOf } from './flat-art.js';
-import { SEAT } from './models.js';
+import { CREAM, LIFT, SEAT, atlas, ball, car, cone, dolmus, face, faceKey, ferry, glow, have, heightOf, hoop, rgba, roof, thing, tick, tint, tree, wallOf } from './flat-art.js';
 import { Moments } from './moments.js';
 import { LANE, WALK, dice } from './road.js';
 import { GATE, JUNCTION, lampOf, trainOf } from './race.js';

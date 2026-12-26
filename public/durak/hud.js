@@ -1,10 +1,10 @@
-// Şoförün önündeki göstergeler: sıra, dikiz aynası, yasalar, hız, yolcular, harita.
+// Şoförün önündeki göstergeler: sıra, yasalar, hız, yolcular, harita.
 import { h, dot } from '../dom.js';
 import { COLORS } from '../shared.js';
 import { C, spriteAtlas } from './atlas.js';
 import { SEATS, TANK } from './bus.js';
 import { CLOSING, lawText } from './rules.js';
-const { max, min, floor, round, sin, abs, ceil, hypot } = Math;
+const { max, min, floor, round, abs, ceil } = Math;
 export const metres = (u) => round(u / 14), kmh = (v) => round(abs(v) * 0.2);
 const far = (u) => { const m = metres(u); return m >= 1000 ? `${(m / 1000).toFixed(1).replace('.', ',')} km` : `${m} m`; };
 
@@ -17,18 +17,16 @@ const EFFECT = { slick: ['Kayıyor', 3], flip: ['Direksiyon ters', 3], dark: ['F
 
 export class Hud {
   constructor(root, race, me, view) {
-    Object.assign(this, { race, me, view, pops: [], swing: { a: 0, v: 0, f: 0 }, last: {} });
+    Object.assign(this, { race, me, view, pops: [], last: {} });
     const $ = (cls, ...kids) => h('div', { class: cls }, ...kids);
     this.place = h('b'); this.list = h('ol'); this.rows = new Map();
     for (const b of race.buses) { const gap = h('i'), li = h('li', { class: b === me ? 'me' : '' }, dot(b.color), h('span', {}, b.name), gap); this.rows.set(b.id, { li, gap }); this.list.append(li); }
-    this.mirror = $('sd-mirror', h('span', { class: 'cam' }), h('span', { class: 'boncuk' }, h('i'), h('i'), h('b')));
     this.laws = $('sd-laws'); this.setLaws();
     this.needle = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); this.dial(); this.speed = h('b'); this.tank = $('sd-tank', ...Array.from({ length: TANK }, () => h('i', {}, h('u')))); this.cash = h('b'); this.seats = $('sd-seats', ...Array.from({ length: SEATS }, () => h('i')));
-    this.map = h('canvas', { width: 420, height: 300 }); this.left = h('span'); this.call = $('sd-call'); this.call.hidden = true; this.note = $('sd-note'); this.fx = $('sd-fx'); this.close = $('sd-close'); this.close.hidden = true; this.tags = $('sd-tags'); this.tag = new Map(race.buses.filter((b) => b !== me).map((b) => { const el = h('span', {}, dot(b.color), b.name); this.tags.append(el); return [b, el]; }));
+    this.map = h('canvas', { width: 420, height: 300 }); this.left = h('span'); this.call = $('sd-call'); this.call.hidden = true; this.note = $('sd-note'); this.fx = $('sd-fx'); this.close = $('sd-close'); this.close.hidden = true; this.back = h('p', { class: 'sd-ters' }, 'Ters yöndesin ', h('kbd', {}, 'R'), ' yola döndürür'); this.back.hidden = true; this.tags = $('sd-tags'); this.tag = new Map(race.buses.filter((b) => b !== me).map((b) => { const el = h('span', {}, dot(b.color), b.name); this.tags.append(el); return [b, el]; }));
     this.dash = $('sd-dash', $('sd-dial', this.needle, h('p', {}, this.speed, h('small', {}, 'km/sa'))), $('sd-side', h('p', { class: 'cash' }, this.cash, h('small', {}, 'yol parası')), h('div', { class: 'gaz' }, h('small', {}, 'Gaz'), this.tank, h('kbd', {}, 'Boşluk')), this.seats));
-    this.shade = $('sd-dark'); this.el = $('sd-hud', this.shade, this.tags, $('sd-rank', h('p', {}, this.place, h('span', {}, 'sırada')), this.list), this.mirror, this.laws, this.fx, this.dash, $('sd-map', this.map, this.left), this.call, this.note, this.close); root.append(this.el); this.route(); this.fit();
+    this.shade = $('sd-dark'); this.el = $('sd-hud', this.shade, this.tags, $('sd-rank', h('p', {}, this.place, h('span', {}, 'sırada')), this.list), this.laws, this.fx, this.dash, $('sd-map', this.map, this.left), this.call, this.note, this.close, this.back); root.append(this.el); this.route();
   }
-  fit() { const r = this.mirror.querySelector('.cam').getBoundingClientRect(); this.view.glassBox = { x: r.x, y: r.y, w: r.width, h: r.height }; }
   setLaws() { const { rules } = this.race; this.lawEls = new Map(rules.map((r) => [r.id, h('li', {}, lawText(r))])); this.laws.replaceChildren(h('h2', {}, 'Yolun yasası'), rules.length ? h('ol', {}, ...this.lawEls.values()) : h('p', {}, 'Henüz yasa yok. İlkini bu seferin sonuncusu yazar.')); }
   dial() {
     const pt = (v, r) => { const a = ((v / 200) * 250 - 215) * (Math.PI / 180); return [70 + Math.cos(a) * r, 70 + Math.sin(a) * r]; }, arc = (a, b, r) => { const [x, y] = pt(a, r), [X, Y] = pt(b, r); return `M${x} ${y}A${r} ${r} 0 ${((b - a) / 200) * 250 > 180 ? 1 : 0} 1 ${X} ${Y}`; };
@@ -71,10 +69,9 @@ export class Hud {
     set('left', me.done !== null ? 'Vardın' : `Son durağa ${far(max(0, race.road.finish - me.s))}`, (x) => { this.left.textContent = x; });
     const wait = race.closeAt !== null && !race.over ? max(0, ceil(race.closeAt - race.t)) : null; set('close', wait, (x) => { this.close.hidden = x === null; if (x !== null) this.close.replaceChildren(h('span', {}, 'Vapur kalkıyor'), h('b', {}, String(x))); this.close.style.setProperty('--k', (x ?? 0) / CLOSING); });
     const fx = Object.keys(EFFECT).filter((k) => me.fx[k] > 0); set('fx', fx.join(), () => this.fx.replaceChildren(...fx.map((k) => h('p', { key: k }, EFFECT[k][0], h('i'))))); for (const el of this.fx.children) el.lastChild.style.width = `${min(1, me.fx[el.dataset.key] / EFFECT[el.dataset.key][1]) * 100}%`; set('dark', me.fx.dark > 0, (x) => this.shade.classList.toggle('on', x));
-    // Boncuk, dolmuş savruldukça sallanır
-    const s = this.swing, acc = max(-1.4, min(1.4, (me.w ?? 0) * (me.f ?? 0) * 0.0022)), push = max(-1, min(1, ((me.f ?? 0) - s.f) / max(dt, 0.004) / 900)); s.f = me.f ?? 0; s.v += (-(s.a - acc) * 46 - s.v * 3.2 + push * 3) * dt; s.a = max(-1.1, min(1.1, s.a + s.v * dt)); this.mirror.lastChild.style.transform = `rotate(${(s.a * 38).toFixed(1)}deg)`;
+    // Ters yöne gidene hatırlatma
+    this.wrong = me.done === null && Math.cos(me.a - me.ra) < -0.2 && (me.f ?? 0) > 60 ? (this.wrong ?? 0) + dt : 0; set('wrong', this.wrong > 0.8, (x) => { this.back.hidden = !x; });
     const g = this.map.getContext('2d'); g.clearRect(0, 0, 420, 300); g.drawImage(this.base, 0, 0); for (const b of [...race.buses].sort((a, b) => (a === me) - (b === me))) { const [x, y] = this.at(b.X ?? b.x, b.Y ?? b.y), r = b === me ? 12 : 8; g.fillStyle = b === me ? '#fff' : '#17131f'; g.beginPath(); g.arc(x, y, r + 2.5, 0, 7); g.fill(); g.fillStyle = COLORS[b.color].hex; g.beginPath(); g.arc(x, y, r - 0.5, 0, 7); g.fill(); }
     for (const t of this.view.tags) { const el = this.tag.get(t.b); if (!el) continue; el.style.opacity = t.on ? (t.w > 1500 ? 0.55 : 1) : 0; if (t.on) el.style.transform = `translate(${t.x.toFixed(1)}px, ${t.y.toFixed(1)}px) translate(-50%, -100%) scale(${max(0.7, min(1.1, 520 / t.w)).toFixed(2)})`; }
-    void hypot; void sin;
   }
 }

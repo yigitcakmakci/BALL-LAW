@@ -7,6 +7,7 @@ import { COLORS } from '../shared.js';
 import { dice } from './road.js';
 const { sin, cos, min, max, floor, ceil, PI } = Math;
 
+export const SEAT = [[20, -9.5], [4, 10], [4, -10], [-14, 10], [-14, -10], [-31, 10], [-31, -10]]; // ilki şoför
 export const LIFT = 0.62, RES = 1.6; // yükseklik ekranda bu kadar yukarı kayar; saklanan resmin inceliği
 const CREAM = '#f6efdc', GLASS = '#93b7c6', LIT = '#ffdc8c', GLOW = 'rgba(255,184,92,';
 
