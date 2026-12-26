@@ -1,6 +1,7 @@
 // Yarışın parası, süreleri ve yasa kartları
 export const FARE = { stop: 15, end: 10, sour: 3 }; // istediği durakta inen, son durakta inen, durağını kaçıran (₺)
 export const PRIZE = [100, 75, 55, 40, 28, 18, 9, 0]; // varış sırasına göre ₺
+export const POINT = 10; // rüşvet ve davada 1 puanın karşılığı (₺)
 export const CLOSING = 25; // birinci varınca kalanların süresi (sn)
 export const DURAK_WHO = {
   korna: { text: 'Kornaya basan', hint: 'öndekiler kenara çekilirken' },

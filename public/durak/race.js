@@ -16,8 +16,8 @@ export const trainOf = (t) => { const p = (((t + 7) % TRAIN.span) + TRAIN.span) 
 
 export class Race {
   // crew: [{ id, name, color, bot }] ızgara sırasıyla. rules: [{ id, who, what, owner }]
-  constructor({ line = 'sahil', crew, rules = [], seed = 1, power = 1 } = {}) {
-    Object.assign(this, { road: roadOf(line), rng: dice(seed), t: -COUNT, tick: 0, events: [], rules, power, arrived: 0, closeAt: null, over: null, broken: 0, wreck: new Set() });
+  constructor({ line = 'sahil', crew, rules = [], seed = 1, power = 1, start = COUNT } = {}) {
+    Object.assign(this, { road: roadOf(line), rng: dice(seed), t: -start, tick: 0, events: [], rules, power, arrived: 0, closeAt: null, over: null, broken: 0, wreck: new Set() });
     const { road } = this;
     this.buses = crew.map((c, i) => {
       const row = floor(i / 4), p = road.at(road.grid0 - row * 150 - (i % 4) * 22, [31, 93, -31, -93][i % 4]);
@@ -163,11 +163,14 @@ export class Race {
     const gx = floor(b.x / 300), gy = floor(b.y / 300), c = cos(b.a), s = sin(b.a);
     if (b.fx.air > 0 || b.fx.ghost > 0) return;
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of this.piles.get(`${gx + i},${gy + j}`) ?? []) {
-      if (this.wreck.has(q.id)) continue;
+      if (this.gone(q)) continue;
       const dx = q.x - b.x, dy = q.y - b.y, ahead = dx * c + dy * s, side = dy * c - dx * s; if (abs(ahead) > 46 + q.r || abs(side) > 22 + q.r) continue;
-      this.wreck.add(q.id); b.vx *= 1 - q.drag; b.vy *= 1 - q.drag; this.say('smash', { id: b.id, prop: q.id, kind: q.kind, x: q.x, y: q.y, vx: b.vx, vy: b.vy });
+      this.topple(b, q); b.vx *= 1 - q.drag; b.vy *= 1 - q.drag; this.say('smash', { id: b.id, prop: q.id, kind: q.kind, x: q.x, y: q.y, vx: b.vx, vy: b.vy });
     }
   }
+
+  gone(q) { return this.wreck.has(q.id); }
+  topple(b, q) { this.wreck.add(q.id); }
 
   // --- yolcular ------------------------------------------------------------------------------------
 

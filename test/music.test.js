@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { makeKit, makeMaster } from '../public/instruments.js';
 import * as mahalle from '../public/music.js';
 import * as voltaj from '../public/voltaj.js';
+import * as radyo from '../public/durak/radyo.js';
 
 // Ses kartı yerine her çağrıyı denetleyen sahte bağlam: geçersiz sayı ve geçmişe nota yazmak hatadır
 function fakeAudio() {
@@ -44,7 +45,12 @@ const SCENES = [
   ...[[0, 0], [0.3, 2], [0.6, 5], [1, 9]].map(([heat, laws]) => ['sumo', { heat, laws }, 64]),
   ['pvp', { state: 'buy' }, 130], ['pvp', { state: 'fight' }, 60], ['pvp', { state: 'ink', close: 0 }, 60], ['pvp', { state: 'ink', close: 1 }, 60],
   ['ferman', { state: 'plan' }, 34], ['ferman', { state: 'war', heat: 0, close: 0 }, 50], ['ferman', { state: 'war', heat: 0.5, close: 0 }, 50], ['ferman', { state: 'war', heat: 1, close: 1 }, 50],
+  ...[[0.15, 0], [0.6, 0], [1, 1]].map(([heat, son]) => ['durak', { heat, son }, 40]),
 ];
+
+// Mahalle setinde yarışın parçası kendi dosyasından gelir (soundtrack.js de böyle bağlar)
+mahalle.PIECES.durak = radyo.PIECES.yaris;
+mahalle.NEEDS.durak = radyo.NEEDS.yaris;
 
 for (const [title, set] of [['Mahalle', mahalle], ['Voltaj', voltaj]]) {
 for (const [name, values, steps] of SCENES) {

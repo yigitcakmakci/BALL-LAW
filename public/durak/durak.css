@@ -1,11 +1,12 @@
 /* SON DURAK: gece dolmuş yarışı. Koyu erik rengi pano, kehribar ışık, krom kenar */
-#durak { --pano: #1b1524ee; --kenar: #57496b; --kehribar: #ffb545; --krem: #fff3dc; --soluk2: #b9a9c9; position: fixed; inset: 0; overflow: hidden; background: #120d1a; color: var(--krem); font: 600 17px/1.25 var(--yazi); user-select: none; }
+#durak, [data-mode=durak] { --pano: #1b1524ee; --kenar: #57496b; --kehribar: #ffb545; --krem: #fff3dc; --soluk2: #b9a9c9; }
+#durak { position: fixed; inset: 0; overflow: hidden; background: #120d1a; color: var(--krem); font: 600 17px/1.25 var(--yazi); user-select: none; }
 #durak canvas.yol { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 :where(#durak) :where(h1, h2, p, ol) { margin: 0; padding: 0; list-style: none; }
 #durak kbd { font: 800 13px/1 var(--yazi); padding: 4px 7px; border-radius: 5px; background: #0d0a13; border: 1px solid var(--kenar); border-bottom-width: 3px; color: var(--krem); }
 .sd-hud { position: absolute; inset: 0; pointer-events: none; }
-.sd-rank, .sd-laws, .sd-dash, .sd-map, .sd-call, .sd-close { position: absolute; }
-.sd-rank { left: 18px; top: 16px; width: 212px; }
+.sd-hud > :is(.sd-rank, .sd-laws, .sd-dash, .sd-map, .sd-call, .sd-close) { position: absolute; }
+.sd-hud > .sd-rank { left: 18px; top: 16px; width: 212px; }
 .sd-rank > p { display: flex; align-items: baseline; gap: 8px; font-size: 20px; color: var(--soluk2); text-shadow: 0 2px 4px #000; }
 .sd-rank > p b { font: 800 82px/.86 var(--yazi); color: var(--krem); letter-spacing: -2px; text-shadow: 0 4px 0 #00000080; }
 .sd-rank ol { margin-top: 8px; background: var(--pano); border-radius: 10px; padding: 6px; }
@@ -43,9 +44,41 @@
 .sd-garaj { left: 34px; top: 50%; transform: translateY(-50%); width: 372px; display: grid; gap: 15px; } .sd-garaj h1 { font: 800 66px/.86 var(--yazi); letter-spacing: -1px; color: #ff4d68; text-shadow: 0 0 22px #ff3d5a88; } .sd-garaj .hat { font-size: 18px; color: var(--soluk2); }
 .sd-duraklar { display: flex; justify-content: space-between; position: relative; padding-top: 16px !important; } .sd-duraklar::before { content: ""; position: absolute; left: 6px; right: 6px; top: 5px; height: 4px; background: var(--kehribar); } .sd-duraklar li { position: relative; font-size: 12.5px; color: var(--soluk2); } .sd-duraklar li::before { content: ""; position: absolute; top: -15px; left: 50%; margin-left: -5px; width: 6px; height: 6px; border-radius: 50%; background: #1b1524; border: 3px solid var(--kehribar); }
 .sd-keys { display: grid; grid-template-columns: auto 1fr; gap: 7px 12px; align-items: center; font-size: 16px; } .sd-keys span { white-space: nowrap; } .sd-renk { display: flex; gap: 7px; flex-wrap: wrap; } #durak .sd-renk button { width: 27px; height: 27px; padding: 0; border-radius: 50%; background: var(--c); box-shadow: none; border: 3px solid #0000; } #durak .sd-renk button[aria-pressed=true] { border-color: #fff; }
-.sd-son { inset: 0; display: grid; place-items: center; position: absolute; background: #0d081499; } .sd-fis { width: 430px; background: #fdf8ea; color: #2b2320; padding: 22px 26px 26px; font: 700 16px/1.45 var(--daktilo); box-shadow: 0 14px 40px #000b; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), 96% 100%, 92% calc(100% - 9px), 88% 100%, 84% calc(100% - 9px), 80% 100%, 76% calc(100% - 9px), 72% 100%, 68% calc(100% - 9px), 64% 100%, 60% calc(100% - 9px), 56% 100%, 52% calc(100% - 9px), 48% 100%, 44% calc(100% - 9px), 40% 100%, 36% calc(100% - 9px), 32% 100%, 28% calc(100% - 9px), 24% 100%, 20% calc(100% - 9px), 16% 100%, 12% calc(100% - 9px), 8% 100%, 4% calc(100% - 9px), 0 100%); }
+.sd-son { inset: 0; display: grid; place-items: center; position: absolute; background: #0d081499; } .sd-fis { width: min(520px, 94vw); background: #fdf8ea; color: #2b2320; padding: 22px 26px 26px; font: 700 16px/1.45 var(--daktilo); box-shadow: 0 14px 40px #000b; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), 96% 100%, 92% calc(100% - 9px), 88% 100%, 84% calc(100% - 9px), 80% 100%, 76% calc(100% - 9px), 72% 100%, 68% calc(100% - 9px), 64% 100%, 60% calc(100% - 9px), 56% 100%, 52% calc(100% - 9px), 48% 100%, 44% calc(100% - 9px), 40% 100%, 36% calc(100% - 9px), 32% 100%, 28% calc(100% - 9px), 24% 100%, 20% calc(100% - 9px), 16% 100%, 12% calc(100% - 9px), 8% 100%, 4% calc(100% - 9px), 0 100%); }
 .sd-fis h2 { font: 800 34px/1 var(--yazi); text-align: center; } .sd-fis > p { text-align: center; font-size: 14px; border-bottom: 2px dashed #b9a99a; padding-bottom: 9px !important; } .sd-fis table { width: 100%; border-collapse: collapse; margin: 9px 0; } .sd-fis td { padding: 2px 3px; } .sd-fis td + td + td { text-align: right; white-space: nowrap; } .sd-fis th { font-size: 12px; text-align: right; color: #7d6d60; } .sd-fis th:nth-child(2) { text-align: left; } .sd-fis tr.me { background: #ffe0a3; } .sd-fis tr.son { color: #b23a2e; } .sd-fis td .dot { border-color: #2b2320 !important; margin-right: 7px; vertical-align: -1px; } .sd-fis button { width: 100%; margin-top: 10px; }
 .sd-yaz { width: min(860px, 94vw); display: grid; gap: 14px; position: static; } .sd-yaz h2 { font: 800 32px/1 var(--yazi); } .sd-yaz .sira { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } #durak .sd-yaz .kart { background: #fdf3da; color: #2b1d16; text-align: left; padding: 14px 15px; display: grid; gap: 5px; box-shadow: 0 4px 0 #a8946d; font-size: 21px; line-height: 1.1; align-content: start; min-height: 84px; } #durak .sd-yaz .kart small { font: 600 15px/1.2 var(--yazi); color: #6b5548; } #durak .sd-yaz .kart[aria-pressed=true] { background: #b23a2e; color: #fff; box-shadow: 0 4px 0 #6f1d15; } #durak .sd-yaz .kart[aria-pressed=true] small { color: #ffd9cf; } .sd-yaz output { font: 700 21px/1.3 var(--daktilo); background: #fdf8ea; color: #2b2320; padding: 12px 16px; border-radius: 4px; min-height: 52px; }
 .sd-say { position: absolute; left: 50%; top: 17%; transform: translate(-50%, -50%); font: 800 120px/1 var(--yazi); text-shadow: 0 8px 0 #0007; pointer-events: none; } .sd-say.pat { animation: sd-pat .8s ease-out both; } @keyframes sd-pat { 0% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; } 18% { transform: translate(-50%, -50%); opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
 @media (max-width: 1080px) { .sd-rank { width: 178px; } .sd-laws { width: 200px; } .sd-dash { transform: scale(.85); transform-origin: 0 100%; } .sd-map { width: 180px; } }
+
+/* --- oyunun içinde: panoların rengi, sıra ve yasalar --- */
+[data-mode=durak] {
+  --sumen: #120d1a; --sumen-koyu: #2b2138; --perde: 18 13 26; --kagit: #1f182a; --murekkep: #fff3dc; --cizgi: #4a3d5c; --soluk: #b9a9c9;
+  --sari: #5d3f0c; --pembe: #7c2c3a; --istampa: #ffb545; --kirmizi: #ff7a66; --well: #120d1a; --edge: #57496b; --accent: #ffb545; --press: #a5630f; --on: #2a1804;
+}
+.hat { display: block; width: 100%; border-radius: 10px; margin: 4px 0; } .hat-not { font-size: 16px; line-height: 1.2; color: var(--soluk); }
+.izleyen :is(.sd-dash, .sd-call), :is([data-phase=picking], [data-phase=court], [data-phase=final]) .sd-hud { display: none; }
+[data-mode=durak] #scores:has(.sd-rank) { background: none; padding: 0; margin: 0 0 0 -12px; }
+[data-mode=durak] #hud { color: #fff3dc; } [data-mode=durak] #audio button { color: #fff3dc; border-color: transparent; }
+[data-mode=durak]:is([data-phase=countdown], [data-phase=playing]) #toasts { bottom: 178px; } [data-mode=durak]:is([data-phase=countdown], [data-phase=playing]) #chat { bottom: 214px; } /* göstergenin ve haritanın üstünde */
+#scores .sd-rank > p { padding: 6px 0 0 12px; } #scores .sd-rank > p b { flex: none; }
+#scores .sd-rank li { min-height: 0; border: 0; font-size: 17px; gap: 7px; }
+#scores .sd-rank li em { display: contents; } #scores .sd-rank li button { min-height: 22px; padding: 0 7px; font-size: 14px; }
+#scores .sd-rank .ping { font-size: 13px; color: inherit; opacity: .7; } #scores .sd-rank .ping.slow { color: #ff8a7a; opacity: 1; }
+[data-mode=durak] :is(.sd-say) { top: 31%; }
+[data-mode=durak] .toast { background: #2b2138; color: #fff3dc; border-radius: 10px; }
+[data-mode=durak] .toast:is(.coin, .solved) { background: #ffb545; color: #2a1804; } [data-mode=durak] .toast.report { background: #7c2c3a; } [data-mode=durak] .toast.guilty { background: #c8322b; }
+/* Yasalar ve yeni yasa, camın kenarına iliştirilmiş kâğıttır */
+[data-mode=durak] :is(#laws, .decree, .paper) { --kagit: #fdf3da; --murekkep: #2b1d16; --soluk: #6b5548; --cizgi: #d9c9a4; --istampa: #b23a2e; --edge: #2b1d16; --well: #f1e3c0; }
+[data-mode=durak] #laws { padding: 8px 12px 10px; border-radius: 4px; max-height: 56dvh; box-shadow: 0 5px 14px #0008; } [data-mode=durak] #laws h2 { font-size: 20px; border-bottom: 2px solid #b23a2e; }
+[data-mode=durak] #laws li { grid-template-columns: auto 84px minmax(0, 1fr); gap: 0 8px; padding: 5px 2px; } [data-mode=durak] #laws b { font: 600 17px/1.12 var(--yazi); } [data-mode=durak] #laws .by { font-size: 15px; margin-top: 0; }
+[data-mode=durak] #laws p { padding-top: 6px; font-size: 17px; }
+/* Pano: üst kenarda hattın kendisi. Süre azaldıkça hat kısalır */
+[data-mode=durak] .form { border: 2px solid var(--edge); border-radius: 18px; padding-top: 34px; box-shadow: 0 14px 40px #000a; }
+[data-mode=durak] :is(.form::before, .timer) { content: ""; position: absolute; left: 18px; right: 18px; top: 8px; bottom: auto; height: 16px; background: radial-gradient(circle at 8px 8px, #fff 3.2px, #17131f 3.8px 6.4px, #0000 7px) 0 0 / calc((100% - 16px) / 9) 16px repeat-x, linear-gradient(#ffb545, #ffb545) 6px 6px / calc(100% - 12px) 4px no-repeat; }
+[data-mode=durak] .form:has(.timer)::before { opacity: .2; }
+[data-mode=durak] .fis-ekran { width: auto; }
+[data-phase=roundEnd][data-mode=durak] #overlay { background: #0d081466; }
+.play[data-mode=durak] span { background: #2b2138; color: #ffcf7a; }
+#curtain[data-mode=durak] { background: #1b1524; color: #ffb545; }
+@media (pointer: coarse) { [data-mode=durak] .sd-hud :is(.sd-dash, .sd-map) { transform: scale(.7); transform-origin: 0 0; bottom: auto; top: 8px; left: 170px; } [data-mode=durak] .sd-hud .sd-map { display: none; } }
 @media (prefers-reduced-motion: reduce) { .sd-note p, .sd-say.pat, .sd-laws li.hit { animation: none; } }

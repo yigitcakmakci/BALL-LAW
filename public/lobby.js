@@ -1,4 +1,4 @@
-// Giriş ekranı ve lobi. Üç modun düzeni aynıdır, görünümü değişir (screens.css).
+// Giriş ekranı ve lobi. Bütün modların düzeni aynıdır, görünümü değişir (screens.css).
 import { COLORS, MAX_PLAYERS } from './shared.js';
 import { MODES } from './modes.js';
 import { TEAMS } from './pvp.js';
@@ -8,14 +8,15 @@ import { poster, ring, token } from './art/lobby.js';
 import { play } from './sound.js';
 import { EVENING_RULE, ballots, eveningBar, pointsNote, standings, turnLine, underway, votersOf } from './evening.js';
 
-const $ = (id) => document.getElementById(id), HINT = { klasik: 'Rakibini mühürden aşağı it', pvp: 'İki takım, silah ve para', ferman: 'Ordunu kur, emri ulakla yolla' };
-const CALL = { klasik: "SUMO'ya", pvp: "PvP Arena'ya", ferman: "FERMAN'a" };
+const $ = (id) => document.getElementById(id), HINT = { klasik: 'Rakibini mühürden aşağı it', pvp: 'İki takım, silah ve para', ferman: 'Ordunu kur, emri ulakla yolla', durak: 'Yolcunu kap, son durağa ilk var' };
+const CALL = { klasik: "SUMO'ya", pvp: "PvP Arena'ya", ferman: "FERMAN'a", durak: "SON DURAK'a" };
 const PATHS = { dogrudan: ['doğrudan', 'Doğrudan bağlı'], tunel: ['tünelden', 'Tünelden bağlı'] };
 // Tek satırlık tarif. [tuşlar, ne yapar]; phone: dokunmatik ekranda
 const KEYS = {
   klasik: { desk: [[['W', 'A', 'S', 'D'], 'Hareket'], [['Boşluk'], 'Atıl'], [[], 'İlk düşen, oyuna yasa yazar']], phone: [[['Sol altı sürükle'], 'Hareket'], [['Sağ alttaki tuş'], 'Atıl']] },
   pvp: { desk: [[['W', 'A', 'S', 'D'], 'Hareket'], [['Sol tuş'], 'Ateş'], [['R'], 'Şarjör'], [['3', '4', '5'], 'Bombalar'], [['Boşluk'], 'Atıl'], [['F'], 'Takıma işaret']], phone: [[['Sol altı sürükle'], 'Hareket'], [['Sağ altı sürükle'], 'Nişan ve ateş']] },
   ferman: { desk: [[['Karta tıkla'], 'Asker kur'], [['Sürükle'], 'Yol çiz, emir ver'], [['F'], 'Takıma işaret'], [[], 'Ortadaki mührü 35 saniye tutan kazanır']] },
+  durak: { desk: [[['W'], 'Gaz'], [['A', 'D'], 'Direksiyon'], [['S'], 'Fren, geri'], [['Boşluk'], 'Gaza aban'], [['E'], 'Korna'], [['R'], 'Yola dön']], phone: [[['Sol altı sürükle'], 'Direksiyon, aşağısı fren'], [['Sağ alttaki tuş'], 'Gaza aban']] },
 };
 const RULES = [
   ['Hareket', 'WASD ya da ok tuşları', 'Sol altı sürükle'], ['Atıl', 'Boşluk tuşu', 'Sağ alttaki tuş'],

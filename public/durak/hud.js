@@ -16,17 +16,20 @@ export function face(skin) {
 const EFFECT = { slick: ['Kayıyor', 3], flip: ['Direksiyon ters', 3], dark: ['Farlar söndü', 6], flat: ['Lastik patladı', 4], giant: ['Dev oldu', 5], ghost: ['Hayalet', 4], loose: ['Fren boşaldı', 5], stuck: ['Korna takıldı', 5] };
 
 export class Hud {
-  constructor(root, race, me, view) {
-    Object.assign(this, { race, me, view, pops: [], last: {} });
+  // said: yasanın sözü (oyunda yasalar ve sıra odanın kendi panolarında durur), guest: yarışta değil, izliyor
+  constructor(root, race, me, view, { said = null, guest = false } = {}) {
+    Object.assign(this, { race, me, view, pops: [], last: {}, said: said ?? ((id) => lawText(race.rules.find((r) => r.id === id))) });
     const $ = (cls, ...kids) => h('div', { class: cls }, ...kids);
     this.place = h('b'); this.list = h('ol'); this.rows = new Map();
-    for (const b of race.buses) { const gap = h('i'), li = h('li', { class: b === me ? 'me' : '' }, dot(b.color), h('span', {}, b.name), gap); this.rows.set(b.id, { li, gap }); this.list.append(li); }
-    this.laws = $('sd-laws'); this.setLaws();
+    for (const b of race.buses) { const gap = h('i'), tool = h('em'), li = h('li', { class: b === me ? 'me' : '' }, dot(b.color), h('span', {}, b.name), !b.bot && h('small', { 'data-ping': b.id, class: 'ping' }), tool, gap); this.rows.set(b.id, { li, gap, tool }); this.list.append(li); }
+    this.laws = $('sd-laws'); if (!said) this.setLaws(); this.rank = $('sd-rank', h('p', {}, this.place, h('span', {}, 'sırada')), this.list);
     this.needle = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); this.dial(); this.speed = h('b'); this.tank = $('sd-tank', ...Array.from({ length: TANK }, () => h('i', {}, h('u')))); this.cash = h('b'); this.seats = $('sd-seats', ...Array.from({ length: SEATS }, () => h('i')));
     this.map = h('canvas', { width: 420, height: 300 }); this.left = h('span'); this.call = $('sd-call'); this.call.hidden = true; this.note = $('sd-note'); this.fx = $('sd-fx'); this.close = $('sd-close'); this.close.hidden = true; this.back = h('p', { class: 'sd-ters' }, 'Ters yöndesin ', h('kbd', {}, 'R'), ' yola döndürür'); this.back.hidden = true; this.tags = $('sd-tags'); this.tag = new Map(race.buses.filter((b) => b !== me).map((b) => { const el = h('span', {}, dot(b.color), b.name); this.tags.append(el); return [b, el]; }));
     this.dash = $('sd-dash', $('sd-dial', this.needle, h('p', {}, this.speed, h('small', {}, 'km/sa'))), $('sd-side', h('p', { class: 'cash' }, this.cash, h('small', {}, 'yol parası')), h('div', { class: 'gaz' }, h('small', {}, 'Gaz'), this.tank, h('kbd', {}, 'Boşluk')), this.seats));
-    this.shade = $('sd-dark'); this.el = $('sd-hud', this.shade, this.tags, $('sd-rank', h('p', {}, this.place, h('span', {}, 'sırada')), this.list), this.laws, this.fx, this.dash, $('sd-map', this.map, this.left), this.call, this.note, this.close, this.back); root.append(this.el); this.route();
+    this.shade = $('sd-dark'); this.el = $(`sd-hud${guest ? ' izleyen' : ''}`, this.shade, this.tags, !said && this.rank, !said && this.laws, this.fx, this.dash, $('sd-map', this.map, this.left), this.call, this.note, this.close, this.back); root.append(this.el); this.route();
   }
+  // Boş kart yasası varken listede ihbar düğmesi durur. button(id): düğme ya da boş
+  reports(button) { for (const [id, { tool }] of this.rows) { const b = button(id); if (!!b !== !!tool.firstChild) tool.replaceChildren(...(b ? [b] : [])); } }
   setLaws() { const { rules } = this.race; this.lawEls = new Map(rules.map((r) => [r.id, h('li', {}, lawText(r))])); this.laws.replaceChildren(h('h2', {}, 'Yolun yasası'), rules.length ? h('ol', {}, ...this.lawEls.values()) : h('p', {}, 'Henüz yasa yok. İlkini bu seferin sonuncusu yazar.')); }
   dial() {
     const pt = (v, r) => { const a = ((v / 200) * 250 - 215) * (Math.PI / 180); return [70 + Math.cos(a) * r, 70 + Math.sin(a) * r]; }, arc = (a, b, r) => { const [x, y] = pt(a, r), [X, Y] = pt(b, r); return `M${x} ${y}A${r} ${r} 0 ${((b - a) / 200) * 250 > 180 ? 1 : 0} 1 ${X} ${Y}`; };
@@ -44,7 +47,7 @@ export class Hud {
 
   hear(e) {
     const { race, me } = this, mine = e.id === me.id, name = (id) => race.byId.get(id)?.name;
-    if (e.type === 'law') { const el = this.lawEls.get(e.rule); if (el && (mine || race.byId.get(e.id) === race.first)) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); } if (mine) this.note1(lawText(race.rules.find((r) => r.id === e.rule)), 'yasa'); }
+    if (e.type === 'law') { const el = this.lawEls?.get(e.rule); if (el && (mine || race.byId.get(e.id) === race.first)) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); } if (mine) this.note1(this.said(e.rule), 'yasa'); }
     if (e.type === 'drop' && mine) this.note1(`+${e.pay} ₺`, 'para');
     if (e.type === 'close' && mine) this.note1('Sıyırdın', 'gaz');
     if (e.type === 'grab') { if (mine) this.note1(`${name(e.from)} yolcusunu sana kaptırdı`, 'para'); else if (e.from === me.id) this.note1(`${name(e.id)} yolcunu kaptı`, 'kotu'); }

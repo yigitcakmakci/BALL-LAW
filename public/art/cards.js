@@ -1,5 +1,6 @@
 // Her yasa kartının 160x96'lık küçük sahnesi. Yeni karta burada resim yazılmazsa test uyarır (test/art.test.js).
 import { BLUE, FLOOR, FOE, GREEN, INK, LAMP, MEADOW, ORANGE, PALE, PAPER, PINK, PLANKS, PURPLE, RED, RIM, STAMP, SUN, ball, bomb, burst, clock, coin, crate, dizzy, drops, eyes, fill, flag, flare, frag, g, ghost, gun, head, lamp, letter, line, oval, puff, rider, rush, seal, shout, soldier, spot, squad, star, svg, swirl, sword, tent, tree, whirl } from './parts.js';
+import { RACE } from './race.js';
 
 const HALL = PLANKS + lamp(80, 62), ICE = '#bfe3f7', crown = (x, y, s = 1) => fill(`M${x - 13 * s} ${y}l-2-${15 * s} ${8 * s} ${7 * s} ${7 * s}-${11 * s} ${7 * s} ${11 * s} ${8 * s}-${7 * s}-2 ${15 * s}z`, SUN, `stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"`);
 const gone = (x, y, r, color = '#7d8894') => dizzy(x, y, r, color);
@@ -86,6 +87,8 @@ export const SCENES = {
     wall: MEADOW + squad(42, 48, PURPLE, 1, 3, 2) + g('m-rise', [0, 1, 2, 3].map((i) => fill(`M${96 + (i % 2) * 6} ${6 + i * 20}h8l5 7v14l-5 3h-8l-5-3v-14z`, i % 2 ? '#a87443' : '#8b5a33', `stroke="${INK}" stroke-width="1.6"`)).join('') + line('M90 16l28 60M118 16L90 76', '#5b3a1c', 4)) + line('M150 48h-16', FOE, 4) + head(131, 48, 180, FOE, 8),
     jump: MEADOW + seal(104, 60, 44) + line('M22 74Q40 10 92 24', '#fff', 4, 'stroke-dasharray="4 8"') + ghost(22, 76, 11, '#5b4650') + g('m-land', fill('M84 0h40l10 62H74z', '#fff', 'opacity=".5"') + squad(104, 46, PURPLE, 1, 2, 2, false) + star(74, 30, 6) + star(136, 34, 6) + star(140, 60, 4)),
   },
+
+  durak: RACE,
 };
 
 const BLANK = `<rect width="160" height="96" fill="#fdfaf0"/>${line('M26 34h70M26 50h54M26 66h36', '#b9c2c0', 4)}${fill('M150 6Q104 16 88 66l-6 22 6-4 6-16Q134 58 150 6z', STAMP, `stroke="${INK}" stroke-width="1.6"`)}${line('M140 18Q108 40 92 72', '#fff', 1.6)}`;

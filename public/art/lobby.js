@@ -1,5 +1,6 @@
 // Mod afişleri, oyuncu topları, silah ve arena çizimleri, mahkeme ve kürsü.
 import { BLUE, FOE, INK, LAMP, ORANGE, PURPLE, RED, SUN, ball, burst, crate, dizzy, eyes, fill, flare, g, gun, head, line, oval, seal, spot, squad, star, svg, tulip } from './parts.js';
+import { RACE_POSTER } from './race.js';
 
 // Oyuncunun topu. Botun anteni var; kopan oyuncu soluktur
 export const token = (hex, { bot = false, look = [0.6, 0.2], sad = false, crown = false } = {}) => svg(`token/${hex}/${bot}/${look}/${sad}/${crown}`, '0 0 64 64', 'token', () => (bot ? line('M32 14V4', INK, 3) + spot(32, 5, 4.5, SUN, `stroke="${INK}" stroke-width="2"`) : '')
@@ -11,6 +12,7 @@ export const POSTERS = {
   klasik: `<rect width="320" height="120" fill="#23896a"/>${[-60, 20, 100, 180, 260, 340].map((x) => fill(`M160 130L${x} -10h40z`, '#1d7a5e')).join('')}${oval(160, 150, 150, 100, '#a6762b')}${oval(160, 145, 150, 99, '#ddb765')}${oval(160, 145, 140, 91, '#f6f8f7')}${line('M34 144A126 80 0 0 1 286 144', '#4b2ba0', 2)}${[[22, 66], [48, 40], [82, 24], [238, 24], [272, 40], [298, 66]].map(([x, y], i) => fan(x, y, ['#eec39a', '#c98d5e', '#f1d7a4'][i % 3], ['#3a2a22', '#d98a34', INK][i % 3], i % 2)).join('')}${g('m-left', ball(124, 84, 24, RED))}${g('m-right', ball(198, 78, 24, BLUE, -1, -0.4))}${g('m-pop', burst(161, 76, 18))}`,
   pvp: `<rect width="320" height="120" fill="#11161e"/>${[0, 30, 60, 90].map((y, i) => line(`M0 ${y}H320M${60 + i * 47} ${y}v30M${220 + i * 23} ${y}v30`, '#1d2430', 1.5)).join('')}<path d="M64 0h20l66 120H-6z" fill="${LAMP}" opacity=".2"/><path d="M246 0h20l50 120h-128z" fill="${LAMP}" opacity=".14"/><rect x="62" width="24" height="5" fill="${LAMP}"/><rect x="244" width="24" height="5" fill="${LAMP}"/>${crate(150, 40, 42)}${crate(150, 82, 42)}${g('m-tilt', gun(94, 72, '#9aa6b4', 30) + ball(80, 70, 24, ORANGE))}${g('m-pop', flare(126, 72))}${ball(236, 78, 24, '#8a35d1', -1)}${gun(190, 80, '#9aa6b4', 24)}<circle cx="236" cy="78" r="30" fill="none" stroke="#ff5a4d" stroke-width="3" stroke-dasharray="9 6"/>`,
   ferman: `<rect width="320" height="120" fill="#b4d27c"/>${[[20, 26, '#9fc4ea'], [66, 20, '#e58a78'], [116, 24, '#a99ae0'], [168, 18, '#7cc4ad'], [220, 24, '#efc35c'], [270, 20, '#9fc4ea'], [312, 26, '#e58a78']].map(([x, y, c]) => [1, 0.7, 0.4].map((k) => oval(x, y + 8, 34 * k, 28 * k, c, `stroke="${INK}" stroke-width="${k === 1 ? 1.6 : 0.7}"`)).join('')).join('')}<path d="M0 36H320V120H0Z" fill="#b4d27c"/>${seal(160, 80, 44)}${g('m-left', squad(78, 78, PURPLE, 1, 3, 2) + squad(38, 78, PURPLE, 1, 3, 1))}${g('m-right', squad(242, 78, FOE, -1, 3, 2) + squad(284, 78, FOE, -1, 3, 1))}${tulip(14, 108)}${tulip(306, 106, '#f7f2e6')}${tulip(132, 112)}`,
+  durak: RACE_POSTER,
 };
 export const poster = (mode) => svg(`poster/${mode}`, '0 0 320 120', 'poster', () => POSTERS[mode]);
 

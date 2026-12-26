@@ -3,7 +3,11 @@ import { context, onLoud } from './sound.js';
 import { makeKit, makeMaster } from './instruments.js';
 import * as mahalle from './music.js';
 import * as voltaj from './voltaj.js';
+import * as radyo from './durak/radyo.js';
 
+// Mahalle setinde yarışın parçası dolmuşun radyosudur
+mahalle.PIECES.durak = radyo.PIECES.yaris;
+mahalle.NEEDS.durak = radyo.NEEDS.yaris;
 const SETS = { mahalle, voltaj };
 const LEVEL = 0.45; // ses düzeyi 70 iken: efektlerin altında kalacak kadar
 const AHEAD = 0.2; // notalar bu kadar önceden sıraya konur (sn)
