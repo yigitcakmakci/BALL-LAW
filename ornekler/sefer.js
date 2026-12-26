@@ -66,7 +66,7 @@ game.http.on('request', (req, res) => {
   if (url.pathname === '/ornek/kapi.js') return give('text/javascript', page('sefer-kapi.js'));
   if (dir === 'ornek' && Object.hasOwn(STEPS, step)) {
     const room = game.rooms.get(url.searchParams.get('oda') ?? '');
-    if (room) STEPS[step](room, url.searchParams.get('harita'));
+    if (room && (step === 'basla' || room.ferman)) try { STEPS[step](room, url.searchParams.get('harita')); } catch (e) { console.error(step, e); } // lobiden başka moda geçildiyse düğmeler susar; bir düğme sunucuyu düşürmesin
     return res.writeHead(room ? 204 : 404).end();
   }
   serve(req, res);
