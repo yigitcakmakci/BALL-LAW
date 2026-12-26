@@ -134,6 +134,11 @@
 @media (prefers-reduced-motion: reduce) { #war .squad[data-state=shaky] { animation: none; } }
 #squad kbd { margin-left: 6px; min-width: 24px; padding: 3px 6px; color: #20160c; background: #fff7dc; border-color: #20160c; }
 #war .squad[data-state=gone] { opacity: .4; }
+/* Emirsiz bölükler: "Emir?" balonuyla aynı renk */
+#war .squad.unled { background: #ffcf4a; color: #20160c; } .squad.unled :is(span, em) { color: #20160c; }
+#war button.lost, #war button.lost:hover:not(:disabled) { background: transparent; color: #ffcf4a; box-shadow: inset 0 0 0 2px #ffcf4a; white-space: nowrap; }
+#war button.lost:hover:not(:disabled) { background: rgb(255 207 74 / .18); }
+#war #squad > button[aria-pressed=true], #war #squad > button[aria-pressed=true]:hover:not(:disabled) { background: var(--sec); color: #20160c; }
 #war .squad[aria-pressed=true] { outline: 3px solid var(--sec); }
 
 /* --- yan panolar: komutanlar ve anayasa --- */

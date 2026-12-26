@@ -245,6 +245,16 @@ export class View {
     c.fillStyle = '#c9281e'; c.beginPath(); c.arc(x + 8 * k, y - 29.5 * k, 3.6 * k, 0, TAU); c.fill();
     c.restore();
   }
+  // Emirsiz bölüğün başındaki soru: planda ve savaşın başında. at: sıçrattığı an (Hazırım'a basılınca)
+  plea(x, y, now, at = -9e9) {
+    const { ctx: c } = this, k = max(0.9, this.px), w = 56 * k, h = 23 * k, jump = (now - at) / 700, hop = calm.matches ? 0 : jump < 1 ? abs(sin(jump * PI * 2)) * 12 * (1 - jump) * k : (sin(now / 260 + x) * 0.5 + 0.5) * 3 * k;
+    c.save(); c.translate(x, y - hop); c.lineJoin = 'round';
+    c.beginPath(); c.roundRect(-w / 2, -h, w, h, 5 * k); c.moveTo(-7 * k, -1); c.lineTo(0, 8 * k); c.lineTo(7 * k, -1);
+    c.strokeStyle = INK; c.lineWidth = 4 * k; c.stroke(); c.fillStyle = '#ffcf4a'; c.fill();
+    this.text('Emir?', 0, -h * 0.47, 17, INK, { weight: 800 });
+    c.restore();
+  }
+
   badge(u, x, y, chosen, now = 0) { // bölüğün sayısı ve morali
     const { ctx: c } = this, k = max(0.85, this.px), T = TROOPS[u.type], shaky = !!u.shaky, w = (shaky ? 46 : 34) * k, h = 17 * k, top = y - (T.r > 15 ? 52 : 38) - h, hue = SIDES[u.side], routed = u.mode === 'rout';
     c.save();
@@ -330,7 +340,7 @@ export class View {
   }
 
   // scene: { war, plan, drawing, chosen, ghost, now, dt, mix, reveal }
-  draw({ war, planning, drawing, chosen, ghost, now, dt, mix = 1, reveal = false, offers = null, quiet = false, ranges = [], eta, tags: tagged = true, generals = [], flags = null }) {
+  draw({ war, planning, drawing, chosen, ghost, now, dt, mix = 1, reveal = false, offers = null, quiet = false, ranges = [], eta, pleas = null, tags: tagged = true, generals = [], flags = null }) {
     const { ctx: c } = this;
     this.notes = [];
     if (this.seat !== SIDES[0]) { if (this.seat) { this.sheets.clear(); this.restain(); } this.seat = SIDES[0]; } // takım değişti, topların rengi de
@@ -372,10 +382,15 @@ export class View {
       for (let n = 0; n < 3; n++) for (const a of tags) for (const b of tags) { const over = 38 * k - abs(a.x - b.x); if (a.u.id < b.u.id && over > 0 && abs(a.y - b.y) < 24 * k) { const s = (a.x - b.x || a.u.id - b.u.id) < 0 ? -1 : 1; a.x += (s * over) / 2; b.x -= (s * over) / 2; } }
       for (const q of tags) this.badge(q.u, q.x, q.y, chosen === q.u.id, now);
       for (const q of tags) if (q.u.fee && q.u.mode !== 'rout') this.price(q.u, q.x, q.y, !!offers?.(q.u));
+      for (const q of tags) if (pleas?.ids.has(q.u.id)) this.plea(q.x, q.y - (TROOPS[q.u.type].r > 15 ? 52 : 38) - (17 + 12 + (q.u.rank ? 16 : 0) + (q.u.fee ? 18 : 0) + (chosen === q.u.id ? 20 : 0)) * k, now);
     }
     if (planning) for (const u of war.units) { if (u.mark) { c.fillStyle = u.mark; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(u.x, u.y - 40, 8 * max(0.9, this.px * 0.8), 0, TAU); c.fill(); c.stroke(); } if (u.rank) this.text('★'.repeat(u.rank), u.x, u.y + 40, 16, '#ffd84d', { weight: 800, halo: 'rgba(28,20,34,.9)' }); }
     for (const q of this.cries) { q.t += dt; const k = q.t / 1.7; if (k < 1) { c.globalAlpha = min(1, (1 - k) * 3); this.text(q.text, q.x, q.y - k * 26, 21, q.color, { weight: 800, halo: 'rgba(28,20,34,.92)' }); c.globalAlpha = 1; } }
     this.cries = this.cries.filter((q) => q.t < 1.7);
+    if (planning && pleas) for (const u of war.units) {
+      if (pleas.stays.has(u.id)) this.text('yerinde duracak', u.x, u.y + (u.rank ? 60 : 44) * max(1, this.px * 0.8), 15, SIDES[0].deep, { weight: 800, halo: 'rgba(235,241,222,.92)' });
+      if (pleas.ids.has(u.id)) this.plea(u.x, u.y - 44 - (chosen === u.id ? 20 * max(1, this.px) : 0), now, pleas.at);
+    }
     if (planning && chosen != null && war.units[chosen]) this.text(TROOPS[war.units[chosen].type].name, war.units[chosen].x, war.units[chosen].y - 48, 17, INK, { weight: 800, halo: 'rgba(235,241,222,.92)' });
     if (drawing) this.arrow(drawing.from, drawing.points, '#e8a400', { alpha: 0.95, width: 8 });
     if (ghost) { c.globalAlpha = ghost.ok ? 0.75 : 0.35; for (const m of ghost.men) this.man(m, m.x, m.y, ghost.type, 0, ghost.ok ? 0.75 : 0.35); c.globalAlpha = 1; }
