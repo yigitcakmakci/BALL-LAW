@@ -6,7 +6,7 @@ import { Mirror } from '../public/town/mirror.js';
 import { decode, withEvents } from '../public/wire.js';
 import { encodeTown } from '../public/town/frames.js';
 import { BAR, CARD_TABLES, HAN, ROULETTE, reaches, roomAt } from '../public/town/plan.js';
-import { AID, BETTING, GRID, HOUSE_LAWS, ORDER, PURSE, SCREEN, SPINNING, SPOTS, WHEEL, atWheel, natural, seatId, spotAt, toneOf, worth } from '../public/town/luck.js';
+import { AID, BETTING, GRID, LIMIT, ORDER, PURSE, SCREEN, SPINNING, SPOTS, WHEEL, atWheel, natural, seatId, spotAt, toneOf, worth } from '../public/town/luck.js';
 
 const dice = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const folk = (n, bot = false) => Array.from({ length: n }, (_, i) => ({ id: i + 1, name: `P${i + 1}`, color: i, team: i % 2, bot }));
@@ -77,15 +77,15 @@ test('rulet: masanın başındaki fiş koyar, geri alır, topu attırır; top d�
   assert.deepEqual([luck.wheel.phase, luck.wheel.bets], ['open', []]);
 });
 
-test('21 sayımı: as 1 ya da 11, yasalar sınırı ve resimleri değiştirir', () => {
-  const sum = (text, law) => worth(cards(text), law).sum;
+test('21 sayımı: as 1 ya da 11, resimli kartlar 10 sayılır', () => {
+  const sum = (text) => worth(cards(text)).sum;
   assert.deepEqual([sum('A K'), sum('A A 9'), sum('A 9 5'), sum('K Q 5')], [21, 21, 15, 25]);
-  assert.deepEqual([sum('A A', 'sinir'), sum('A K 3', 'sinir'), sum('K Q 5', 'resim')], [12, 24, 7]);
-  assert.ok(natural(cards('A Q')) && !natural(cards('7 7 7')) && !natural(cards('A Q'), 'resim'));
+  assert.ok(natural(cards('A Q')) && !natural(cards('7 7 7')));
+  assert.equal(sum('A Q'), LIMIT);
   assert.equal(worth([card('10'), -1]).sum, 10, 'kapalı kart sayılmaz');
 });
 
-test('21: kartlar dağıtılır, kalan ve batan ödenir, kapalı kart kimseye gitmez, kaybeden yasa koyar', () => {
+test('21: kartlar dağıtılır, kalan ve batan ödenir, kapalı kart kimseye gitmez', () => {
   // P1 10+9 kalır; P2 10+6 çeker, 10 gelir; memur 10+8 durur
   const { hall, t, play, to } = seated(2, '10 J K 9 6 8 10');
   assert.ok(play(1, { do: 'bet', sum: 25 }) && play(2, { do: 'bet', sum: 50 }));
@@ -107,12 +107,8 @@ test('21: kartlar dağıtılır, kalan ve batan ödenir, kapalı kart kimseye gi
   assert.deepEqual([chips(hall, 1), chips(hall, 2)], [PURSE + 25, PURSE - 50]);
   assert.deepEqual(hall.luck.state().tables[0].house, [card('K'), card('8')], 'el bitince açılır');
   to('bet');
-  assert.deepEqual([t.pick.id, t.pick.list.length, new Set(t.pick.list).size], [2, 3, 3]);
-  const [law] = t.pick.list;
-  assert.equal(play(1, { do: 'law', law }), false, 'yasayı yalnızca en çok kaybeden koyar');
-  assert.equal(play(2, { do: 'law', law: 'uydurma' }), false);
-  assert.ok(play(2, { do: 'law', law }));
-  assert.equal(t.law, law);
+  assert.deepEqual([t.house, t.seats[0].cards, t.seats[1].stake], [[], [], 0], 'yeni el boş masayla başlar');
+  assert.ok(play(1, { do: 'bet', sum: 5 }) && !play(2, { do: 'law', law: 'sinir' }), 'masada yasa yoktur');
 });
 
 test('21: çift kartla tam sınır bir buçuk katını, ikiye katlama iki katını öder; berabere fişi geri verir', () => {
@@ -129,26 +125,10 @@ test('21: çift kartla tam sınır bir buçuk katını, ikiye katlama iki katın
   assert.deepEqual([1, 2, 3].map((id) => chips(hall, id)), [PURSE + 8, PURSE + 100, PURSE]);
 });
 
-test('21 yasaları: açık kart, iki kat, berabere, beş kart, memurun durması', () => {
-  const hand = (law, deck, hits = 0) => {
-    const { hall, t, play, to } = seated(1, deck);
-    t.law = law;
-    play(1, { do: 'bet', sum: 10 });
-    to('play');
-    const seen = hall.luck.state().tables[0].house;
-    for (let i = 0; i < hits; i++) play(1, { do: 'hit' });
-    hall.pressDash(1);
-    to('pay');
-    return { gain: chips(hall, 1) - PURSE, seen, house: t.house.length };
-  };
-  assert.deepEqual(hand('acik', '10 9 9 8').seen, cards('9 8'), 'memurun iki kartı da görünür');
-  assert.equal(hand('kat', '10 10 9 8').gain, 20);
-  assert.equal(hand('esit', '10 10 8 8').gain, 10);
-  assert.equal(hand('bes', '2 10 2 10 2 2 3', 3).gain, 10, 'beş kart, 20 yapan memuru yener');
-  const mola = hand('mola', '10 10 5 4');
-  assert.deepEqual([mola.gain, mola.house], [10, 2], 'memur 14\'te durur, 15 kazanır');
-  assert.equal(hand('sinir', '10 10 9 9 4 5', 1).gain, -10, 'memur 19\'da durmaz, 24 yapıp 23\'ü yener');
-  assert.equal(Object.keys(HOUSE_LAWS).length, 7);
+test('21: memur 17\'nin altında çeker, 17 ve üstünde durur', () => {
+  const hand = (deck) => { const { hall, t, play, to } = seated(1, deck); play(1, { do: 'bet', sum: 10 }); to('play'); hall.pressDash(1); to('pay'); return [chips(hall, 1) - PURSE, t.house.length]; };
+  assert.deepEqual(hand('10 10 8 7'), [10, 2]);
+  assert.deepEqual(hand('10 10 8 6 3'), [-10, 3]);
 });
 
 test('fişi biten hancıdan veresiye alır; fişi olan ve ortada fişi duran alamaz', () => {

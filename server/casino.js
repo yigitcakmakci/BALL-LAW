@@ -1,11 +1,11 @@
 // Hanın talih köşesinin sunucudaki hâli: rulet çarkı, iki 21 masası ve herkesin fişi. Kartı da topu da sunucu çeker;
 // kapalı kart, açılana kadar tarayıcıya hiç gitmez. Ortak kurallar public/town/luck.js'tedir.
 import { BAR, CARD_TABLES, ROULETTE } from '../public/town/plan.js';
-import { AID, BETTING, DEALING, HOUSE_LAWS, PAYING, PURSE, SHOWING, SPINNING, SPOTS, STAKES, THINKING, atWheel, chipsOf, limitOf, natural, seatId, seatOf, staked, worth } from '../public/town/luck.js';
+import { AID, BETTING, DEALING, HOUSE_STOP, LIMIT, PAYING, PURSE, SHOWING, SPINNING, SPOTS, STAKES, THINKING, atWheel, chipsOf, natural, seatId, seatOf, staked, worth } from '../public/town/luck.js';
 
 const { hypot, floor, ceil, min, round } = Math;
 const LAST = 8; // sıra tabelasında duran son sonuçlar
-const freshTable = () => ({ phase: 'bet', until: 0, house: [], law: null, pick: null, seats: [null, null, null, null] });
+const freshTable = () => ({ phase: 'bet', until: 0, house: [], seats: [null, null, null, null] });
 
 export class Casino {
   constructor(hall) {
@@ -32,7 +32,7 @@ export class Casino {
 
   // --- oyuncunun yaptıkları --------------------------------------------------------------
 
-  // do: bet | back | spin (rulet), bet | hit | double | law | rise (21). Yapıldıysa true
+  // do: bet | back | spin (rulet), bet | hit | double | rise (21). Yapıldıysa true
   play(id, m) {
     const p = this.hall.byId.get(id);
     if (!p?.alive || p.fly) return false;
@@ -41,7 +41,6 @@ export class Casino {
     if (m.do === 'bet') return this.ante(s, m.sum);
     if (m.do === 'hit') return this.hit(s);
     if (m.do === 'double') return this.double(s);
-    if (m.do === 'law') return this.enact(s, m.law);
     if (m.do === 'rise' && !this.busy(s)) { this.hall.rise(p); return true; }
     return false;
   }
@@ -87,7 +86,6 @@ export class Casino {
     const s = this.at(p), at = CARD_TABLES[s.table].seats[s.n];
     if (s.q?.stake && s.q.state !== 'bust' && s.t.phase !== 'pay') this.give(p.id, s.q.stake);
     s.t.seats[s.n] = null;
-    if (s.t.pick?.id === p.id) s.t.pick = null;
     Object.assign(p, { seat: null, y: at.y + 42, vx: 0, vy: 0 });
     if (s.t.phase === 'bet' && !s.t.seats.some((q) => q?.stake)) s.t.until = 0;
     this.dirty = true;
@@ -120,12 +118,6 @@ export class Casino {
     this.say('ante', q.id, q.stake);
     this.deal(t, q);
     if (q.state === 'play') q.state = 'stand';
-    return true;
-  }
-  enact({ t, q }, law) {
-    if (t.phase !== 'bet' || t.pick?.id !== q.id || !t.pick.list.includes(law)) return false;
-    t.law = law; t.pick = null;
-    this.say('house', this.tables.indexOf(t), law, q.id);
     return true;
   }
   aid(p) {
@@ -186,24 +178,24 @@ export class Casino {
   deal(t, q) {
     q.cards.push(this.draw(t));
     this.say('card', this.tables.indexOf(t), t.seats.indexOf(q));
-    const { sum } = worth(q.cards, t.law), top = limitOf(t.law);
-    if (sum > top) { q.state = 'bust'; this.say('bust', q.id); }
-    else if (sum === top || (t.law === 'bes' && q.cards.length >= 5)) q.state = 'stand';
+    const { sum } = worth(q.cards);
+    if (sum > LIMIT) { q.state = 'bust'; this.say('bust', q.id); }
+    else if (sum === LIMIT) q.state = 'stand';
   }
 
   cards(t, k) {
     const { hall } = this, now = hall.t, inn = t.seats.filter((q) => q?.stake);
     if (t.phase === 'bet') {
       if (!inn.length) return;
-      if (t.seats.every((q) => !q || q.stake) && !t.pick) t.until = min(t.until, now + 0.7); // herkes koydu, beklenmez
+      if (t.seats.every((q) => !q || q.stake)) t.until = min(t.until, now + 0.7); // herkes koydu, beklenmez
       if (now < t.until) return;
-      Object.assign(t, { phase: 'deal', until: now, pick: null, shoe: null, step: 0 });
+      Object.assign(t, { phase: 'deal', until: now, shoe: null, step: 0 });
       this.dirty = true;
     } else if (!inn.length && t.phase !== 'pay') { this.clear(t); return; } // herkes gitti
     if (t.phase === 'deal' && now >= t.until) {
       const all = inn.length + 1, i = t.step++, n = i % all;
       if (i >= all * 2) {
-        for (const q of inn) if (natural(q.cards, t.law)) q.state = 'stand';
+        for (const q of inn) if (natural(q.cards)) q.state = 'stand';
         Object.assign(t, { phase: 'play', until: now + THINKING }); this.dirty = true;
         return;
       }
@@ -217,18 +209,17 @@ export class Casino {
     } else if (t.phase === 'house' && now >= t.until) {
       t.until = now + 0.75;
       if (!t.open) { t.open = true; this.say('flip', k); return; }
-      const { sum } = worth(t.house, t.law), stop = t.law === 'mola' ? 14 : limitOf(t.law) - 4;
-      if (inn.some((q) => q.state === 'stand') && sum < stop) { t.house.push(this.draw(t)); this.say('card', k, -1); return; }
+      if (inn.some((q) => q.state === 'stand') && worth(t.house).sum < HOUSE_STOP) { t.house.push(this.draw(t)); this.say('card', k, -1); return; }
       this.pay(t, inn);
     } else if (t.phase === 'pay' && now >= t.until) this.clear(t);
   }
 
   pay(t, inn) {
-    const { law } = t, top = limitOf(law), house = worth(t.house, law).sum, ace = natural(t.house, law);
+    const house = worth(t.house).sum, ace = natural(t.house);
     for (const q of inn) {
-      const { sum } = worth(q.cards, law), nat = natural(q.cards, law), five = law === 'bes' && q.cards.length >= 5;
-      const how = q.state === 'bust' ? -1 : five ? 1 : nat !== ace ? (nat ? 1 : -1) : house > top || sum > house ? 1 : sum === house ? (law === 'esit' ? 1 : 0) : -1;
-      const gain = how > 0 ? ceil(q.stake * (nat ? 1.5 : 1)) * (law === 'kat' ? 2 : 1) : 0;
+      const { sum } = worth(q.cards), nat = natural(q.cards);
+      const how = q.state === 'bust' ? -1 : nat !== ace ? (nat ? 1 : -1) : house > LIMIT || sum > house ? 1 : sum === house ? 0 : -1;
+      const gain = how > 0 ? ceil(q.stake * (nat ? 1.5 : 1)) : 0;
       q.won = how > 0 ? gain : how * q.stake;
       if (how >= 0) this.give(q.id, q.stake + gain);
       this.settle(q.id, q.won, nat);
@@ -237,13 +228,9 @@ export class Casino {
     this.dirty = true;
   }
 
-  // Yeni el: en çok kaybeden, üç yasadan birini bu el için masaya koyar
   clear(t) {
-    const worst = t.phase === 'pay' ? t.seats.filter((q) => q?.won < 0).sort((a, b) => a.won - b.won)[0] : null;
-    const free = Object.keys(HOUSE_LAWS).filter((l) => l !== t.law);
-    const list = worst ? Array.from({ length: 3 }, () => free.splice(floor(this.hall.rng() * free.length), 1)[0]) : null;
     for (const q of t.seats) if (q) Object.assign(q, { stake: 0, cards: [], state: 'out', won: 0 });
-    Object.assign(t, { phase: 'bet', until: 0, house: [], law: null, open: false, pick: worst ? { id: worst.id, list } : null });
+    Object.assign(t, { phase: 'bet', until: 0, house: [], open: false });
     this.dirty = true;
   }
 
@@ -255,10 +242,9 @@ export class Casino {
       const p = q && hall.byId.get(q.id);
       if (!p?.bot || (q.next ?? 0) > hall.t) continue;
       q.next = hall.t + 0.7 + r() * 0.9;
-      if (t.pick?.id === q.id) this.enact({ t, q }, t.pick.list[floor(r() * 3)]);
       if (t.phase === 'bet' && !q.stake) {
         if (chipsOf(this, q.id) < STAKES[0] || !p.job || p.job.until < hall.t || hall.bus) hall.rise(p); else this.ante({ t, q }, STAKES[floor(r() * 3)]);
-      } else if (t.phase === 'play' && q.state === 'play') { const { sum, soft } = worth(q.cards, t.law); if (sum < limitOf(t.law) - (soft ? 3 : 5)) this.hit({ t, q }); else this.stand(p); }
+      } else if (t.phase === 'play' && q.state === 'play') { const { sum, soft } = worth(q.cards); if (sum < LIMIT - (soft ? 3 : 5)) this.hit({ t, q }); else this.stand(p); }
     }
   }
   // Botun gideceği yer: [x, y] ve varınca yapacağı
@@ -279,8 +265,8 @@ export class Casino {
       t: 'luck', at: at(this.hall.t),
       wheel: { phase: wheel.phase, until: at(wheel.until), n: wheel.phase === 'open' ? null : wheel.n, last: wheel.last, bets: wheel.bets },
       tables: this.tables.map((t) => ({
-        phase: t.phase, until: at(t.until), law: t.law, pick: t.pick, open: !!t.open || t.phase === 'pay' || t.law === 'acik',
-        house: t.house.map((c, i) => (i === 1 && !t.open && t.phase !== 'pay' && t.law !== 'acik' ? -1 : c)),
+        phase: t.phase, until: at(t.until), open: !!t.open || t.phase === 'pay',
+        house: t.house.map((c, i) => (i === 1 && !t.open && t.phase !== 'pay' ? -1 : c)),
         seats: t.seats.map((q) => q && { id: q.id, stake: q.stake, cards: q.cards, state: q.state, won: q.won }),
       })),
       purse: this.hall.players.map((p) => { const w = this.wallet(p.id); return [p.id, w.chips, w.broke]; }),

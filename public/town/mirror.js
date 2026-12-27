@@ -5,7 +5,7 @@ import { PITCH, BALL_R, roomAt } from './plan.js';
 import { SONGS, doorOf, offerFor } from './rules.js';
 import { seatId } from './luck.js';
 
-const quiet = () => ({ at: 0, wheel: { phase: 'open', until: 0, n: null, last: [], bets: [] }, tables: [0, 1].map(() => ({ phase: 'bet', until: 0, house: [], law: null, pick: null, open: false, seats: [null, null, null, null] })), purse: new Map() });
+const quiet = () => ({ at: 0, wheel: { phase: 'open', until: 0, n: null, last: [], bets: [] }, tables: [0, 1].map(() => ({ phase: 'bet', until: 0, house: [], open: false, seats: [null, null, null, null] })), purse: new Map() });
 
 const { min, max, hypot, cos, sin, PI } = Math;
 const MOVES = 120; // iki kare arasında bundan uzağa giden bir geçitten geçmiştir, arası çizilmez

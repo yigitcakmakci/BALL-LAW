@@ -7,7 +7,7 @@ import { ARM, BALL_R, BOARD, CANS, BAR, CARD_TABLES, CART, CELLAR, DEEP, FLOOR, 
 import { BOARDING, BUS, SEALS, SIP, SONGS } from './rules.js';
 import { CANOPY, FONT, SKYLINE, GLOW, INK, PAPER, ROOFS, ROOF_GLOW, SIDES, SPRITES, STAMP, TAU, TRUNK, TYPE, glass, oval, paintTile, panel, shape, write } from './art.js';
 import { tool } from './tools.js';
-import { HOUSE_LAWS, toneOf } from './luck.js';
+import { toneOf } from './luck.js';
 import { BOWL, TONES, laundry } from './corner.js';
 import { Felt, luckSpot } from './felt.js';
 
@@ -193,7 +193,6 @@ export class View {
       case 'even': if (mine) this.pop('BERABERE', at.x, at.y - 62, INK, 26, 1.5); break;
       case 'bust': this.pop('BATTI', at.x, at.y - 62, SIDES[1], 27); break;
       case 'aid': this.pop('VERESİYE', at.x, at.y - 62, '#17594a', 27); break;
-      case 'house': this.pop(HOUSE_LAWS[b].toLocaleUpperCase('tr'), at.x, at.y + 26, STAMP, 28, 2.6); break;
       default:
     }
   }

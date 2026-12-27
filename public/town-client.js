@@ -23,7 +23,7 @@ const SOUND = {
   d: ['dash', 0.4], h: ['hit', 0.8], tea: ['over-flash', 0.7], drank: ['copied', 0.6], spill: ['smoke', 0.5], kick: ['over-map', 0.8], goal: ['applause', 0.7], color: ['pick', 0.8], deny: ['denied', 0.5],
   bump: ['over-ferman', 0.5], say: ['chat', 0.5], quip: ['chat', 0.35], tool: ['over-card', 0.7], wish: ['copied', 0.9], link: ['vote', 0.6], sit: ['over-ferman', 0.5], push: ['over-map', 0.5], armready: ['ready', 0.8], armgo: ['ready', 1], armwin: ['applause', 0.8],
   pet: ['over-flash', 0.5], hiss: ['dash', 0.3], flap: ['smoke', 0.18], seal: ['stamp', 1], hidden: ['ready', 0.5], pass: ['over-ball', 0.9], launch: ['curtain-down', 0.8], horn: ['denied', 1], open: ['ready', 1], tick: ['over-card', 1], board: ['over-ball', 0.8], suck: ['iris', 1], leave: ['curtain-down', 0.9],
-  hop: ['pocket', 0.8], stake: ['bet', 0.9], unstake: ['bet', 0.6], ante: ['bet', 0.9], spin: ['roulette', 0.8], card: ['deal', 0.8], flip: ['deal', 1], win: ['payout', 1], lose: ['broke', 0.8], even: ['bet', 0.7], bust: ['broke', 1], chair: ['over-ferman', 0.5], stay: ['over-map', 0.5], aid: ['coin', 0.7], house: ['stamp', 0.7],
+  hop: ['pocket', 0.8], stake: ['bet', 0.9], unstake: ['bet', 0.6], ante: ['bet', 0.9], spin: ['roulette', 0.8], card: ['deal', 0.8], flip: ['deal', 1], win: ['payout', 1], lose: ['broke', 0.8], even: ['bet', 0.7], bust: ['broke', 1], chair: ['over-ferman', 0.5], stay: ['over-map', 0.5], aid: ['coin', 0.7],
 };
 const FAIR = new Set(['goal', 'launch', 'open', 'tick', 'suck', 'leave', 'hidden']), PLACED = new Set(['h', 'spill', 'kick', 'bump', 'hiss', 'flap']);
 
@@ -123,7 +123,7 @@ export function createTown(app) {
 
   // Talih köşesinin sesi handan dışarı çıkmaz, sahneye doğru söner; başkasının kazancı kendininkinden kısık duyulur
   function bet([kind, a], m, at) {
-    const s = SOUND[kind], mine = a === id() && !['card', 'flip', 'house', 'drop'].includes(kind);
+    const s = SOUND[kind], mine = a === id() && !['card', 'flip', 'drop'].includes(kind);
     if (!s || !m || roomAt(m.x, m.y) !== HAN) return;
     const near = mine ? 1 : Math.max(0, 1 - Math.hypot(at.x - m.x, at.y - m.y) / 760) * (['win', 'lose', 'bust'].includes(kind) ? 0.35 : 0.75);
     playAt(s[0], { vol: s[1] * near, pan: Math.max(-0.7, Math.min(0.7, (at.x - m.x) / 1100)), dip: 1 });

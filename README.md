@@ -26,7 +26,7 @@ Oda kurulunca herkes havuzun başında belirir. Hareket ve atılma SUMO'dakiyle 
 
 - **Dolmuş:** Oda sahibi maçı başlatınca gelir, 15 saniye bekler, herkes binerse hemen kalkar. Binmeyeni kapısından içeri çeker. Yola çıktıktan sonra mod ve takımlar değişmez. Gazeteden "Tekrar oyna" denirse dolmuş beklenmez.
 - **Kırık Mühür Hanı:** İki müzisyen takımı altı parça çalar. İstek kutusundan şarkı seçilir, duvardaki çalgılar 1-8 tuşlarıyla çalınır, pistte halay kurulur, masada bilek güreşi yapılır.
-- **Talih Köşesi:** Hanın batı köşesinde bir rulet, iki 21 masası durur. Rulete yanaşıp E'ye basınca ya da tabureye oturunca masanın ayrıntılı ekranı açılır. 21'de eli en çok kaybeden, sonraki elin yasasını seçer (sınır 24 olur, resimliler 1 sayılır, memurun kartları açılır...). Fişler yalnızca burada geçer, bitince hancı veresiye verir.
+- **Talih Köşesi:** Hanın batı köşesinde bir rulet, iki 21 masası durur. Rulete yanaşıp E'ye basınca ya da tabureye oturunca masanın ayrıntılı ekranı açılır. Fişler yalnızca burada geçer, bitince hancı veresiye verir.
 - **Kova Sahası:** Evrak topunu karşı kovaya sokan takımına sayı yazdırır.
 - **Çınaraltı:** Çayını dökmeden 9 saniyede içen kısa süre hızlanır.
 - **Kayıp mühürler:** Mahallede beş mühür saklıdır, biri mutlaka mahzendedir. Hepsi bulununca yenileri saklanır.

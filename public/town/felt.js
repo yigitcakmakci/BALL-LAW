@@ -3,7 +3,7 @@
 import { COLORS } from '../shared.js';
 import { stamp } from './prints.js';
 import { CARD_TABLES, HAN, ROULETTE } from './plan.js';
-import { GRID, HOUSE_LAWS, ORDER, PAYING, RANKS, SCREEN, SPINNING, SPOTS, WHEEL, limitOf, rankOf, suitOf, toneOf, worth } from './luck.js';
+import { GRID, HOUSE_STOP, LIMIT, ORDER, PAYING, RANKS, SCREEN, SPINNING, SPOTS, WHEEL, rankOf, suitOf, toneOf, worth } from './luck.js';
 import { INK, PAPER, STAMP, TAU, oval, panel, shape, write } from './art.js';
 import { BOWL, CLOTH, FELT, GOLD, TONES, moon, rack, shoe } from './corner.js';
 
@@ -155,8 +155,6 @@ export class Felt {
     const t = hall.luck.tables[k], { view } = this, face = view.gangs[`dealer${k}`].c;
     ctx.save(); ctx.translate(W / 2, 45); ctx.scale(1.3, 1.3); ctx.translate(-face.fans[0].x, -face.fans[0].y); face.draw(ctx, { ...view.figure, seen: [-9999, -9999, 9999, 9999], over: null }); ctx.restore(); // kâğıdı dağıtan
     ctx.drawImage(stamp(ctx, 'ekran|21', W, H, paintCards), 0, 0, W, H);
-    const picks = t.pick && t.pick.id !== me && hall.byId.get(t.pick.id)?.name;
-    write(ctx, picks ? `Yeni yasayı ${picks} seçiyor` : t.law ? `YASA: ${HOUSE_LAWS[t.law]}` : 'Yasa yok, sınır 21', W / 2, 195, 27, t.law && !picks ? '#ffe27a' : 'rgba(243,246,245,.62)');
     const place = ([dx, dy]) => [MOON.x + dx, MOON.y + dy], mark = (text, x, y, tone, px = 34) => outlined(ctx, text, x, y, px, tone), half = (n) => 31 + ((n - 1) / 2) * min(LARGE.step, LARGE.wide / n);
     t.seats.forEach((s, n) => {
       const [x, y] = place(LARGE.hands[n]), mine = s?.id === me;
@@ -165,13 +163,13 @@ export class Felt {
       if (s) outlined(ctx, mine ? 'Sen' : hall.byId.get(s.id)?.name ?? '', x, y + 60, 23, mine ? '#ffe27a' : PAPER);
     });
     this.deal(ctx, MOON, t, this.near[k], now, LARGE);
-    if (t.house.length) { const { sum } = worth(t.house, t.law), [x, y] = place(LARGE.house); mark(t.house.includes(-1) ? `${sum}+` : sum, x + half(t.house.length) + 28, y, sum > limitOf(t.law) ? '#ffb0a8' : '#f8dc6b'); }
+    if (t.house.length) { const { sum } = worth(t.house), [x, y] = place(LARGE.house); mark(t.house.includes(-1) ? `${sum}+` : sum, x + half(t.house.length) + 28, y, sum > LIMIT ? '#ffb0a8' : '#f8dc6b'); }
     t.seats.forEach((s, n) => {
       if (!s?.stake) return;
       const [x, y] = place(LARGE.hands[n]), edge = x + (s.cards.length ? half(s.cards.length) + 28 : 0);
       chips(ctx, edge, y + (s.cards.length ? 34 : 14), s.stake, toneFor(hall, s.id), { k: 1.15 });
       if (!s.cards.length) return;
-      const { sum } = worth(s.cards, t.law), paid = t.phase === 'pay';
+      const { sum } = worth(s.cards), paid = t.phase === 'pay';
       mark(paid && s.won ? (s.won > 0 ? `+${s.won}` : s.won) : sum, edge, y - 30, s.state === 'bust' || (paid && s.won < 0) ? '#ffb0a8' : paid && s.won > 0 ? '#9fe8b4' : PAPER);
     });
   }
@@ -197,10 +195,11 @@ function paintCards(c) {
   c.save(); c.translate(0, 6); moon(c, MOON); c.fillStyle = '#4a2a18'; c.fill(); c.lineWidth = 4; c.strokeStyle = INK; c.stroke(); c.restore();
   moon(c, MOON); c.fillStyle = '#7a4a2e'; c.fill(); c.stroke(); moon(c, MOON, 16); c.fillStyle = FELT; c.fill(); c.lineWidth = 3; c.strokeStyle = GOLD; c.stroke();
   c.save(); c.translate(MOON.x, MOON.y + 18); c.scale(1.3, 1.3); shoe(c, -270, 0); rack(c, 190, 4); c.restore();
+  write(c, `Memur ${HOUSE_STOP}'de durur. İlk iki kartta ${LIMIT}, bir buçuk kat kazandırır`, W / 2, 195, 23, 'rgba(243,246,245,.62)');
 }
 
 // Talih olayının handaki yeri; başka bir olaysa null
-const SOLO = new Set(['stake', 'unstake', 'win', 'lose', 'even', 'chair', 'ante', 'stay', 'bust', 'aid']), AT_TABLE = new Set(['card', 'flip', 'house']);
+const SOLO = new Set(['stake', 'unstake', 'win', 'lose', 'even', 'chair', 'ante', 'stay', 'bust', 'aid']), AT_TABLE = new Set(['card', 'flip']);
 export function luckSpot([kind, a], hall) {
   if (kind === 'spin' || kind === 'drop') return BOWL;
   if (AT_TABLE.has(kind)) return CARD_TABLES[a];

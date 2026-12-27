@@ -1,4 +1,4 @@
-// Hanın talih köşesinde sunucuyla tarayıcının birlikte kullandığı kurallar: rulet örtüsü, 21'in sayımı ve masa yasaları.
+// Hanın talih köşesinde sunucuyla tarayıcının birlikte kullandığı kurallar: rulet örtüsü, 21'in sayımı.
 // Masaları yürüten server/casino.js'tir. Fiş yalnızca mahallede geçer, maçlara karışmaz.
 import { BAR, CARD_TABLES, ROULETTE } from './plan.js';
 
@@ -33,25 +33,15 @@ export const spotAt = (x, y) => SPOTS.findIndex((q) => x >= q.x && x < q.x + q.w
 export const rankOf = (c) => c % 13, suitOf = (c) => Math.floor(c / 13);
 export const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 
-// En çok kaybeden, sonraki el için bunlardan birini masaya yasa yapar
-export const HOUSE_LAWS = {
-  acik: 'Memurun iki kartı da açıktır',
-  sinir: 'Sınır 21 değil 24\'tür',
-  resim: 'Resimli kartlar 1 sayılır',
-  kat: 'Kazanan iki katını alır',
-  esit: 'Berabere kalan kazanır',
-  bes: 'Batmadan 5 kart toplayan kazanır',
-  mola: 'Memur 14\'te durur',
-};
-export const limitOf = (law) => (law === 'sinir' ? 24 : 21);
-export function worth(cards, law) {
+export const LIMIT = 21, HOUSE_STOP = 17; // memur bu toplamda durur
+export function worth(cards) {
   let sum = 0, aces = 0;
-  for (const c of cards) { if (c < 0) continue; const r = rankOf(c); if (r === 0) aces++; sum += r === 0 ? 1 : r > 9 ? (law === 'resim' ? 1 : 10) : r + 1; }
-  const soft = aces > 0 && sum + 10 <= limitOf(law);
+  for (const c of cards) { if (c < 0) continue; const r = rankOf(c); if (r === 0) aces++; sum += r === 0 ? 1 : Math.min(r + 1, 10); }
+  const soft = aces > 0 && sum + 10 <= LIMIT;
   return { sum: soft ? sum + 10 : sum, soft };
 }
-// İlk iki kartla tam sınır
-export const natural = (cards, law) => cards.length === 2 && worth(cards, law).sum === limitOf(law);
+// İlk iki kartla 21
+export const natural = (cards) => cards.length === 2 && worth(cards).sum === LIMIT;
 
 // Rulet masasının başında mı
 export const atWheel = (p) => Math.hypot(Math.max(ROULETTE.x - p.x, 0, p.x - ROULETTE.x - ROULETTE.w), Math.max(ROULETTE.y - p.y, 0, p.y - ROULETTE.y - ROULETTE.h)) < 74;
