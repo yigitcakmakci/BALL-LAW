@@ -1,4 +1,5 @@
 // Oyunun müziği: sahneye uygun parçayı çalar, geçişleri yapar, oyuncunun müzik ayarını hatırlar.
+import { keep, onAdopt } from './prefs.js';
 import { context, onLoud } from './sound.js';
 import { makeKit, makeMaster } from './instruments.js';
 import * as mahalle from './music.js';
@@ -18,17 +19,23 @@ const AHEAD = 0.2; // notalar bu kadar önceden sıraya konur (sn)
 const SLICE = 3; // hazırlık her seferinde en çok bu kadar sürer (ms), oyun takılmasın
 
 // Müzik düğmesine hiç dokunmamış ama sesi kapatmış olana müzik de çalma
-let off = (localStorage.getItem('muziksiz') ?? localStorage.getItem('sessiz')) === '1';
-let set = localStorage.getItem('muzik-seti'), level = Number(localStorage.getItem('muzik-sesi') ?? 70);
-if (!Object.hasOwn(SETS, set)) set = 'mahalle';
-if (!(level >= 0 && level <= 100)) level = 70;
-let kit = null, master = null, now = null, hushed = false, share = 1;
+let off = false, set = 'mahalle', level = 70, kit = null, master = null, now = null, hushed = false, share = 1;
+function recall() {
+  off = (localStorage.getItem('muziksiz') ?? localStorage.getItem('sessiz')) === '1';
+  set = localStorage.getItem('muzik-seti');
+  level = Number(localStorage.getItem('muzik-sesi') ?? 70);
+  if (!Object.hasOwn(SETS, set)) set = 'mahalle';
+  if (!(level >= 0 && level <= 100)) level = 70;
+  master?.gain.gain.setTargetAtTime(loudness(), kit.ctx.currentTime, 0.03);
+}
+recall();
+onAdopt(() => { recall(); if (off) stop(); });
 const asked = new Set(), ready = new Set(), queue = [];
 
 export const isMusicOff = () => off;
 export function setMusicOff(v) {
   off = v;
-  localStorage.setItem('muziksiz', v ? '1' : '0');
+  keep('muziksiz', v ? '1' : '0');
   if (v) stop();
 }
 
@@ -44,7 +51,7 @@ export const radio = (from, until) => master?.radio(from, until);
 export const musicLevel = () => level;
 export function setMusicLevel(v) {
   level = v;
-  localStorage.setItem('muzik-sesi', String(v));
+  keep('muzik-sesi', String(v));
   master?.gain.gain.setTargetAtTime(loudness(), kit.ctx.currentTime, 0.03);
 }
 
@@ -52,7 +59,7 @@ export function setMusicLevel(v) {
 export const musicSet = () => set;
 export function setMusicSet(v) {
   set = v;
-  localStorage.setItem('muzik-seti', v);
+  keep('muzik-seti', v);
 }
 
 // Her karede çağrılır. name: çalacak parça, values: heyecan, yasa sayısı gibi değerleri.

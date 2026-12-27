@@ -1,4 +1,5 @@
 // SON DURAK'ın tarayıcı tarafı: direksiyon, kopya yarış (durak/mirror.js), görüntü, göstergeler ve sesler.
+import { keep, onAdopt } from './prefs.js';
 import { COUNT, roadOf, trainOf } from './durak/race.js';
 import { Mirror } from './durak/mirror.js';
 import { Flat } from './durak/flat.js';
@@ -28,7 +29,7 @@ export function createDurak(app) {
   let view = null, race = null, hud = null, noise = null, tour = null, eye = null, lastSay = null, spin = 0, tap = 0, slow = 0, seen = 0;
   const room = () => app.room(), live = () => ['countdown', 'playing'].includes(room()?.phase);
   const active = () => !!race && (!!room()?.durak || (room()?.phase === 'final' && room().mode === 'durak'));
-  const pick = Object.fromEntries(Object.entries(CHOICE).map(([k, { key, of }]) => { const v = localStorage.getItem(key); return [k, of[v] ? v : Object.keys(of)[0]]; }));
+  const saved = () => Object.fromEntries(Object.entries(CHOICE).map(([k, { key, of }]) => { const v = localStorage.getItem(key); return [k, of[v] ? v : Object.keys(of)[0]]; })), pick = saved();
   const face = () => { if (view) view.behind = pick.look === 'arka'; root.classList.toggle('arkadan', pick.look === 'arka'); };
   const road = () => { if (!view) { view = new Flat(canvas, roadOf('sahil'), new City(roadOf('sahil'))); face(); } return view; };
 
@@ -110,7 +111,9 @@ export function createDurak(app) {
       + r.stops.map((s) => { const [x, y] = at(s); return spot(x, y, s.last ? 8 : 5.5, '#fff', 'stroke="#17111f" stroke-width="2.5"') + (s.last ? spot(x, y, 4, '#e0312f') : '') + name(s, s.last ? 'İskele' : s.name, s.last ? [0, -14] : LABEL[s.name] ?? [0, -14], s.last); }).join('') + (([x, y]) => spot(x, y, 8, '#fff', 'stroke="#17111f" stroke-width="2.5"'))(at(all[0])) + name(all[0], 'Garaj', [2, 24], true));
   }
   // Tuş ve bakış seçimi: lobideki panoda ve Ses düğmesinin panosunda. Yalnızca kendi ekranını değiştirir
-  function choose(k, v) { pick[k] = v; localStorage.setItem(CHOICE[k].key, v); aim = new Aim(); face(); for (const b of $('wheel').querySelectorAll(`[name=${k}]`)) b.setAttribute('aria-pressed', String(b.value === v)); app.redraw(); }
+  function choose(k, v) { keep(CHOICE[k].key, v); chosen(); app.redraw(); }
+  function chosen() { Object.assign(pick, saved()); aim = new Aim(); face(); for (const b of $('wheel').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.value === pick[b.name])); }
+  onAdopt(chosen);
   const choices = (from) => Object.entries(CHOICE).filter(([k]) => k !== 'way' || !TOUCH.matches).flatMap(([k, { name, of }]) => [h('span', { key: `${from}-${k}` }, name),
     h('div', { key: `${from}-${k}-sec`, class: 'seg', role: 'group', 'aria-label': name }, Object.entries(of).map(([v, text]) => h('button', { type: 'button', name: k, value: v, key: `${from}-${v}`, 'aria-pressed': String(pick[k] === v), onclick: () => choose(k, v) }, text)))]);
   $('wheel').append(...choices('pano'), h('hr'));

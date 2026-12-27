@@ -7,9 +7,10 @@ import { SHAPES } from '../public/shapes.js';
 import { verses } from '../public/panayir/mani.js';
 import { encodeTown } from '../public/town/frames.js';
 import { Arena, TICK } from './arena.js';
-import { Evening } from './evening.js';
+import { Evening, matchPoints } from './evening.js';
 import { Hall } from './hall.js';
 import { Tape } from './tape.js';
+import { addMatch, card } from './accounts.js';
 import { writeEvening, writeGazette } from './gazette.js';
 import { PvpMatch } from './pvp.js';
 import { FermanMatch } from './ferman.js';
@@ -69,11 +70,12 @@ const STROLL = 2; // mahallede kaç adımda bir kare gider: saniyede 30
 
 export class Room {
   // town: lobi gezilen mahalledir ve maça dolmuşla gidilir; kapalıysa "başlat" maçı hemen başlatır (testler)
-  constructor(code, { town = false, timing = {}, rounds = ROUNDS, rng = Math.random, getLink = () => ({ url: null, pending: false }), onEmpty = () => {} } = {}) {
+  constructor(code, { town = false, timing = {}, rounds = ROUNDS, rng = Math.random, accounts = null, getLink = () => ({ url: null, pending: false }), onEmpty = () => {} } = {}) {
     this.code = code;
     this.timing = { ...TIMING, ...timing };
     this.rounds = rounds;
     this.rng = rng;
+    this.accounts = accounts;
     this.getLink = getLink;
     this.onEmpty = onEmpty;
     this.players = [];
@@ -132,7 +134,7 @@ export class Room {
   host() { return this.humans().find((p) => p.connected) ?? null; }
   find(id) { return this.players.find((p) => p.id === id); }
 
-  addPlayer(name, { bot = false, send = null, frame = null, pace = null, path = null, near = false, color = null, team = null } = {}) {
+  addPlayer(name, { bot = false, send = null, frame = null, pace = null, path = null, near = false, account = null, color = null, team = null } = {}) {
     const spare = bot ? null : this.spareBot();
     if (spare) this.remove(spare);
     if (this.players.length >= MAX_PLAYERS) return null;
@@ -150,6 +152,7 @@ export class Room {
       pace, // bağlantısının kaldırdığı kare sıklığı
       path, // yerel | tunel | dogrudan
       near, // sunucunun çalıştığı bilgisayardan mı bağlı
+      account: null, // hesabı (accounts.js); misafirde ve botta boş
       missed: [], // atlanan karelerde kalan olaylar
       connected: true,
       score: 0,
@@ -165,6 +168,7 @@ export class Room {
       dropTimer: null,
     };
     this.players.push(player);
+    this.bind(player, account);
     this.match?.join(player);
     if (spare) this.match?.adopt?.(player, spare);
     this.evening?.seat(player, this.players);
@@ -172,6 +176,17 @@ export class Room {
     this.sync();
     if (spare) for (const p of this.humans()) this.tell(p, p === player ? `Oda doluydu, ${spare.name} yerini sana bıraktı.` : `${unique} geldi, ${spare.name} ona yer açtı.`);
     return player;
+  }
+
+  // Hesabı olanın fişleri hesabında durur. Odadayken hesap açan misafir yerinde kalır, elindeki fişi de yeni hesabına geçer
+  bind(p, account) {
+    if (!account || p.account || this.players.some((q) => q.account === account)) return;
+    const luck = this.hall?.luck;
+    if (!account.used && luck?.purse.has(p.id)) Object.assign(account.purse, luck.purse.get(p.id));
+    Object.assign(account, { used: true });
+    p.account = account;
+    if (!this.players.some((q) => q !== p && q.name === account.name)) p.name = account.name;
+    if (luck) { luck.purse.set(p.id, account.purse); luck.dirty = true; }
   }
 
   crowd(team) { return this.players.filter((p) => p.team === team).length; }
@@ -304,6 +319,7 @@ export class Room {
   }
 
   close() {
+    this.hall?.luck.close(); // masadaki fişler sahibine döner
     this.closed = true; // sonradan kopan bağlantılar yeni evre başlatmasın
     clearTimeout(this.timer);
     clearInterval(this.loop);
@@ -485,6 +501,8 @@ export class Room {
   closeEvening() {
     this.evening.closed = true;
     this.evening.waiting = false;
+    const { matches } = this.evening, best = this.find(this.evening.standing()[0]?.id);
+    if (matches.length > 1 && this.humans().length > 1 && best?.account) best.account.nights++; // gecenin birincisi
     this.match = null;
     this.gazette = writeEvening(this.evening);
     this.setPhase('final');
@@ -673,9 +691,16 @@ export class Room {
       const best = (key) => { const [a, b] = [...this.players].sort((x, y) => key(y) - key(x)); return a && key(a) > (b ? key(b) : 0) ? a.id : null; };
       this.past = { champ: best((q) => q.score), fallen: best((q) => q.deeds.fell ?? 0) };
     }
+    this.register();
     this.evening?.record(this);
     this.setPhase('final');
     this.sync();
+  }
+
+  // Sicil: en az iki insanın sonuna kadar oynadığı maç hesaplara yazılır
+  register() {
+    const crew = this.humans().filter((p) => p.played), scored = matchPoints(this.players.filter((p) => p.played), this.match?.wins);
+    if (crew.length > 1) for (const p of crew) if (p.account) addMatch(p.account, this.mode, { won: !!scored.get(p.id)?.won, laws: this.history.filter((r) => r.owner === p.id).length });
   }
 
   // --- kural koyma ----------------------------------------------------------
@@ -1116,6 +1141,7 @@ export class Room {
         id: p.id, name: p.name, color: p.color, bot: p.bot, on: p.connected,
         score: p.score, wins: p.wins, team: p.team,
         ...(this.match && { deaths: p.deaths, ready: p.bot || this.match.ready.has(p.id), late: !!this.ferman && !this.ferman.shares.has(p.id), money: p.team === viewer.team ? p.money : null }),
+        ...(p.account && !this.running && { card: card(p.account) }),
         path: p.path?.() ?? null, appealed: p.appealed, guessed: p.guessRound === this.round,
         in: !!this.arena?.byId.has(p.id), alive: !!this.arena?.byId.get(p.id)?.alive, bet: bet(p.id),
       })),

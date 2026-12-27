@@ -1,0 +1,20 @@
+// Kişisel ayarlar tarayıcıda durur. Hesabı olanınki sunucuya da yazılır: link değişse, başka bilgisayardan girilse de geri gelir.
+const NUMBER = /^\d{1,3}$/, SWITCH = /^[01]$/, WORD = /^[a-z]{1,16}$/;
+const KEYS = {
+  renk: NUMBER, mod: WORD, sessiz: SWITCH, 'efekt-sesi': NUMBER, muziksiz: SWITCH, 'muzik-sesi': NUMBER, 'muzik-seti': WORD,
+  'ferman-gorunum': WORD, 'durak-tus': WORD, 'durak-bakis': WORD,
+};
+const readers = [];
+let changed = () => {};
+
+// Yalnızca bilinen ayarlar, beklenen biçimde
+export const cleanPrefs = (raw) => Object.fromEntries(Object.entries(KEYS).filter(([k, ok]) => typeof raw?.[k] === 'string' && ok.test(raw[k])).map(([k]) => [k, raw[k]]));
+
+export function keep(key, value) { localStorage.setItem(key, value); changed(); }
+export const myPrefs = () => cleanPrefs(Object.fromEntries(Object.keys(KEYS).map((k) => [k, localStorage.getItem(k)])));
+export const onKeep = (fn) => { changed = fn; };
+export const onAdopt = (fn) => { readers.push(fn); }; // hesaptan gelen ayarları yeniden okuyacak olan
+export function adopt(prefs) {
+  for (const [k, v] of Object.entries(cleanPrefs(prefs))) localStorage.setItem(k, v);
+  for (const fn of readers) fn();
+}

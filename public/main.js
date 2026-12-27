@@ -29,6 +29,8 @@ import { spoken } from './sefer/crier.js';
 import { curtain, enact, iris, part, stamping } from './curtain.js';
 import { scene, secret, strip } from './art/cards.js';
 import { bench, token } from './art/lobby.js';
+import { createAccount } from './account.js';
+import { onAdopt } from './prefs.js';
 import { dot, h } from './dom.js';
 import { Renderer } from './render.js';
 import { setupInput, stickPad } from './input.js';
@@ -131,6 +133,7 @@ function leave(message = '', keep = false) {
   sessionStorage.removeItem('oda');
   document.body.classList.remove('offline');
   renderHome();
+  if (account.me) account.refresh().then(() => { if (!room && !me) renderHome(); }); // sicili odada değişti
 }
 
 function receive(m) {
@@ -170,7 +173,7 @@ function receive(m) {
   else if (m.t === 'luck') town.casino(m);
   else if (m.t === 'ping') { pings = new Map(m.p); renderPings(); }
   else if (m.t === 'toast') { toast(m.text, m.kind); if (m.kind === 'guilty') play('guilty'); if (m.kind === 'solved') play('win'); if (m.kind === 'coin') play('coin'); }
-  else if (m.t === 'error') leave(m.text);
+  else if (m.t === 'error') { if (m.taken) account.way = 'giris'; leave(m.text); if (m.taken) $('pass')?.focus(); }
 }
 
 // --- ekran geçişleri -----------------------------------------------------------------
@@ -182,6 +185,7 @@ function setRoom(m) {
   room = m;
   endsAt = m.left == null ? 0 : m.at + m.left;
   onRoom(prev);
+  account.renew();
 }
 
 // Ekranı kökten değiştiren bilgi, geçiş hazır olunca işlenir. Sonradan gelenler de sırasını bekler
@@ -503,7 +507,7 @@ function greet(prev) {
   if (now.some((id) => !was.includes(id))) play('join'); else if (was.some((id) => !now.includes(id))) play('leave');
 }
 
-const clearView = () => { for (const id of ['tune', 'paint', 'guide']) $(id).hidePopover(); };
+const clearView = () => { for (const id of ['tune', 'paint', 'guide', 'sicil']) $(id).hidePopover(); };
 
 function onRoom(prev) {
   const phase = room.phase;
@@ -585,8 +589,7 @@ overlay.addEventListener('pointerdown', (e) => { if (e.target === overlay && roo
 // Ekranı yeniden kurarken yazılan metni ve odağı korur
 function show(name, view) {
   const active = document.activeElement?.dataset?.key;
-  const input = overlay.querySelector('input[data-key]:not([readonly])');
-  const keep = input && { key: input.dataset.key, value: input.value, pos: input.selectionStart };
+  const typed = [...overlay.querySelectorAll('input[data-key]:not([readonly])')].map((i) => ({ key: i.dataset.key, value: i.value, pos: i.selectionStart }));
   const scroll = overlay.scrollTop;
   const fresh = overlay.dataset.view !== name, old = overlay.firstElementChild;
   if (fresh && old && !quiet) part(old);
@@ -597,12 +600,13 @@ function show(name, view) {
   view.classList.toggle('enter', fresh && !quiet);
   if (fresh) { overlay.scrollTop = 0; return; }
   overlay.scrollTop = scroll;
-  const again = keep && overlay.querySelector(`input[data-key="${keep.key}"]`);
-  if (again) again.value = keep.value;
+  const same = (t) => overlay.querySelector(`input[data-key="${t.key}"]`);
+  for (const t of typed) { const i = same(t); if (i) i.value = t.value; }
   if (active) {
     const el = overlay.querySelector(`[data-key="${active}"]`);
     el?.focus({ preventScroll: true });
-    if (el && el === again) el.setSelectionRange(keep.pos, keep.pos);
+    const t = typed.find((q) => q.key === active);
+    if (el && t) el.setSelectionRange(t.pos, t.pos);
   }
 }
 
@@ -626,11 +630,20 @@ const town = createTown({
     chat.dodge();
   },
 });
+// Metin verilmezse ekrandaki uyarı yerinde kalır
+const again = (error = homeError) => { if (room) { if (town.shown) desk(); } else { homeError = error; renderHome(); } };
+const account = createAccount({
+  room: () => room, me: () => me, toast, forget: () => forget(true),
+  redraw: again,
+  rejoin: () => connect({ t: 'join', code: me.code, token: me.token, name: savedName() }),
+});
+onAdopt(() => renderAudio());
 const lobby = createLobby({
+  account,
   room: () => room, me: () => me, send, toast, isLocal, savedName,
   leave: () => iris(() => { send({ t: 'leave' }); history.replaceState(null, '', '/'); leave(); }),
   open: () => town.toggle(true),
-  redraw: (error = '') => { if (room) { if (town.shown) desk(); } else { homeError = error; renderHome(); } },
+  redraw: again,
   create: (name, mode) => join(name, { t: 'create', mode }), join: (name, code) => join(name, { t: 'join', code }),
   how: { pvp: () => pvp.how(), ferman: () => ferman.how(), durak: () => durak.how(), derbi: () => derbi.how() }, keys: { durak: () => durak.keyRow() }, maps: { pvp: () => pvp.mapPicker(), ferman: () => ferman.mapPicker(), durak: () => durak.mapPicker(), derbi: () => derbi.mapPicker() },
 });
@@ -1021,7 +1034,10 @@ const stored = here(sessionStorage), kept = here(localStorage);
 if (stored) {
   me = stored;
   connect({ t: 'join', code: stored.code, token: stored.token, name: savedName() });
+  account.refresh();
 } else {
+  // Geçen sefer hesapla girdiyse önce o sorulur ki giriş alanları bir an görünüp kaybolmasın
+  if (localStorage.getItem('hesap')) await Promise.race([account.refresh(), new Promise((r) => setTimeout(r, 900))]);
   renderHome();
   if (kept) connect({ t: 'join', code: kept.code, token: kept.token, name: savedName(), back: true }); // sekmesi kapanan, yeri duruyorsa puanıyla döner
 }

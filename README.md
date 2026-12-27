@@ -20,13 +20,23 @@ Siyah pencere açık kaldığı sürece oyun çalışır. Link her başlatışta
 
 Herkes rengini lobide kendi topuna tıklayıp ya da boyacının kazanına girip seçer, bir rengi yalnızca bir kişi alabilir.
 
+## Hesap
+
+Giriş ekranında **Misafir**, **Giriş yap** ve **Hesap aç** vardır. Misafir yalnızca adını yazar. Hesap için ad ve şifre yeter, e-posta istenmez.
+
+- **Saklananlar:** renk, ses ve kontrol ayarları, talih köşesindeki fişler ve sicil (maç, galibiyet, yazılan yasa, birinci bitirilen oyun gecesi). Bozulan maçlar ve tek insanın botlarla oynadıkları sicile yazılmaz.
+- **Ad:** Hesabı olan bir adı başkası kullanamaz. Büyük küçük harf, Türkçe harf ve boşluk farkı yeni ad sayılmaz.
+- **Sicil:** Lobideki **Sicil** düğmesi odadaki hesapları yan yana gösterir. Misafir de buradan, odadan çıkmadan hesap açabilir; elindeki fişler hesabına geçer. Şifre de buradan değişir.
+- **Oturum:** Davet linki değişince tarayıcı kimseyi tanıyamaz, o yüzden yeni linkte bir kez giriş yapılır. Aynı adreste kaldıkça giriş açık durur.
+- **Dosya:** Hesaplar oyunu açan bilgisayarda, `veri/hesaplar.json` içinde durur; şifrelerin kendisi değil özeti yazılır. Klasör git'e girmez, yedeklemek için kopyalaman yeter. Başka bir klasör için `VERI` ortam değişkeni verilir.
+
 ## Mahalle
 
 Oda kurulunca herkes havuzun başında belirir. Hareket ve atılma SUMO'dakiyle aynıdır, **E** yakındaki şeyi kullanır, **Tab** lobiyi açar. Kamera dışarıda uzaktan bakar, bir binaya ya da mahzene girince yaklaşır.
 
 - **Dolmuş:** Oda sahibi maçı başlatınca gelir, 15 saniye bekler, herkes binerse hemen kalkar. Binmeyeni kapısından içeri çeker. Yola çıktıktan sonra mod ve takımlar değişmez. Gazeteden "Tekrar oyna" denirse dolmuş beklenmez.
 - **Kırık Mühür Hanı:** İki müzisyen takımı altı parça çalar. İstek kutusundan şarkı seçilir, duvardaki çalgılar 1-8 tuşlarıyla çalınır, pistte halay kurulur, masada bilek güreşi yapılır.
-- **Talih Köşesi:** Hanın batı köşesinde bir rulet, iki 21 masası durur. Rulete yanaşıp E'ye basınca ya da tabureye oturunca masanın ayrıntılı ekranı açılır. Fişler yalnızca burada geçer, bitince hancı veresiye verir.
+- **Talih Köşesi:** Hanın batı köşesinde bir rulet, iki 21 masası durur. Rulete yanaşıp E'ye basınca ya da tabureye oturunca masanın ayrıntılı ekranı açılır. Fişler yalnızca burada geçer, bitince hancı veresiye verir. Hesabı olanın fişi bir dahaki oyuna kalır.
 - **Kova Sahası:** Evrak topunu karşı kovaya sokan takımına sayı yazdırır.
 - **Çınaraltı:** Çayını dökmeden 9 saniyede içen kısa süre hızlanır.
 - **Kayıp mühürler:** Mahallede beş mühür saklıdır, biri mutlaka mahzendedir. Hepsi bulununca yenileri saklanır.
@@ -233,6 +243,8 @@ GECE DERBİSİ:
 - `public/ferman-client.js`, `public/ferman.css`: FERMAN'ın plan ve savaş ekranı
 - `server/gazette.js`, `public/gazette.js`: maç sonu haberleri ve paylaşılan görsel
 - `server/index.js`, `server/tunnel.js`: web sunucusu ve davet linki
+- `server/accounts.js`, `server/desk.js`: hesapların saklanması, giriş ve şifre; tarayıcıdan gelen `/hesap/` istekleri
+- `public/account.js`, `public/prefs.js`: giriş alanı ve sicil panosu; tarayıcıda ve hesapta saklanan ayarların listesi
 - `server/direct.js`, `public/direct.js`: tünele uğramayan doğrudan bağlantı (`node-datachannel`, isteğe bağlı)
 - `public/wire.js`, `server/pace.js`: karelerin sıkışık ağ biçimi ve oyuncunun hattına göre kare sıklığı
 - `public/main.js`, `public/render.js`: ekranlar ve çizim

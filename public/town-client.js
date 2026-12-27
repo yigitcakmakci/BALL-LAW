@@ -1,5 +1,6 @@
 // Gezilen lobi: mahallenin ekranı, tuşları ve sesleri. Kuralları sunucuda işler (server/hall.js); Tab, asıl lobiyi açar.
 import { MODES } from './modes.js';
+import { keep } from './prefs.js';
 import { h } from './dom.js';
 import { playAt, warmClips } from './sound.js';
 import { FLOOR, GARAGE, HAN, MUHTAR, NOOK, PAINTER, PARK, PITCH, TOOLS, below, inside, roomAt } from './town/plan.js';
@@ -141,7 +142,7 @@ export function createTown(app) {
     for (const e of events) {
       view.event(e, mirror, id());
       hear(e, me);
-      if (e[0] === 'color' && e[1] === id()) localStorage.setItem('renk', String(e[2])); // sonraki odada da bu renkle girer
+      if (e[0] === 'color' && e[1] === id()) keep('renk', String(e[2])); // sonraki odada da bu renkle girer
       if (e[0] === 'note' && e[1] !== id() && me && roomAt(me.x, me.y) === HAN) strike(e[2], e[3], 0.7);
     }
     hop(me);

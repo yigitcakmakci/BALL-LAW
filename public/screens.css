@@ -8,7 +8,7 @@
 #overlay { position: fixed; inset: 0; overflow: auto; display: grid; place-items: safe center; padding: 16px; }
 :is([data-phase=picking], [data-phase=court]) #overlay { background: rgb(var(--perde) / .72); }
 [data-phase=buy] #overlay { background: rgb(var(--perde) / .45); }
-#overlay, #laws, #sheet, #guide { scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+#overlay, #laws, #sheet, #guide, #sicil { scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
 .form { position: relative; isolation: isolate; width: min(1080px, 100%); display: grid; gap: 14px; padding: 22px 24px 20px; border: 2px solid var(--edge); background: var(--kagit); color: var(--murekkep); }
 .form.enter { animation: rise .28s cubic-bezier(.2, .9, .3, 1.1); }
 .timer { position: absolute; inset: 0 0 auto; height: 10px; clip-path: inset(0 calc(100% - var(--left, 1) * 100%) 0 0); }
@@ -80,6 +80,19 @@ button.play:hover:not(:disabled) .poster { filter: none; }
 .home .call .poster { height: 170px; }
 .home .call b { font-size: 28px; }
 .field { display: grid; gap: 4px; }
+.hesap { display: grid; gap: 10px; }
+.note { font-size: 17px; line-height: 1.25; color: var(--soluk); text-wrap: pretty; }
+.secret { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.hesap.mine { grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 8px 10px; padding: 10px 12px 12px; background: var(--well); border-radius: var(--round); }
+.hesap.mine .token { width: 56px; height: 56px; }
+.hesap.mine b { display: block; font-weight: 800; font-size: 26px; line-height: 1.1; }
+.hesap.mine small { font-size: 17px; color: var(--soluk); }
+.hesap .acts { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#sicil h3 { font-weight: 800; font-size: 19px; }
+#sicil .modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+#sicil .modes li { padding: 6px 10px; background: var(--well); border-radius: var(--round); font-size: 17px; }
+#sicil .modes b { display: block; font-weight: 800; font-size: 19px; }
+#sicil summary { cursor: pointer; font-weight: 800; padding: 8px 0; }
 #code { text-transform: uppercase; }
 #code::placeholder { text-transform: none; }
 .call { display: grid; gap: 12px; }
@@ -132,12 +145,12 @@ kbd { font: 800 16px/1 var(--yazi); min-width: 28px; padding: 6px 7px; text-alig
 .evening p { flex: 1; min-width: 0; line-height: 1.12; }
 .evening b { display: block; font-weight: 800; font-size: 21px; }
 .evening span { font-size: 17px; color: var(--soluk); }
-:is(.evening, .secim) .seg { display: flex; border: 2px solid var(--edge); border-radius: var(--round); overflow: hidden; }
-:is(.evening, .secim) .seg button { min-height: 40px; padding: 2px 14px; border: 0; border-radius: 0; background: var(--kagit); font-weight: 800; white-space: nowrap; }
-:is(.evening, .secim) .seg button:hover { background: var(--well); }
-:is(.evening, .secim) .seg [aria-pressed=true], :is(.evening, .secim) .seg [aria-pressed=true]:hover { background: var(--istampa); color: var(--kagit); }
-:is(.evening, .secim) .seg button:focus-visible { outline-offset: -5px; }
-.secim .seg button { flex: 1; }
+:is(.evening, .secim, .hesap) .seg { display: flex; border: 2px solid var(--edge); border-radius: var(--round); overflow: hidden; }
+:is(.evening, .secim, .hesap) .seg button { min-height: 40px; padding: 2px 14px; border: 0; border-radius: 0; background: var(--kagit); font-weight: 800; white-space: nowrap; }
+:is(.evening, .secim, .hesap) .seg button:hover { background: var(--well); }
+:is(.evening, .secim, .hesap) .seg [aria-pressed=true], :is(.evening, .secim, .hesap) .seg [aria-pressed=true]:hover { background: var(--istampa); color: var(--kagit); }
+:is(.evening, .secim, .hesap) .seg button:focus-visible { outline-offset: -5px; }
+:is(.secim, .hesap) .seg button { flex: 1; }
 .steps { display: flex; gap: 8px; }
 .steps li { flex: 1; min-width: 0; min-height: 48px; display: grid; align-content: center; padding: 4px 12px; border: 2px dashed var(--cizgi); border-radius: var(--round); line-height: 1.1; color: var(--soluk); }
 .steps li > :is(b, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -179,7 +192,7 @@ kbd { font: 800 16px/1 var(--yazi); min-width: 28px; padding: 6px 7px; text-alig
 .dawn .steps { flex-wrap: wrap; }
 .dawn .steps li { flex: 1 1 30%; grid-template-columns: 62px minmax(0, 1fr); }
 .dawn .steps .poster { width: 62px; }
-#paint, #guide { margin: 0; inset: auto; border: 2px solid var(--edge); border-radius: calc(var(--round) * 1.4); background: var(--kagit); color: var(--murekkep); box-shadow: 0 8px 30px rgb(0 0 0 / .4); }
+#paint, #guide, #sicil { margin: 0; inset: auto; border: 2px solid var(--edge); border-radius: calc(var(--round) * 1.4); background: var(--kagit); color: var(--murekkep); box-shadow: 0 8px 30px rgb(0 0 0 / .4); }
 #paint { padding: 10px 12px 12px; }
 #paint:popover-open { display: grid; grid-template-columns: repeat(6, 44px); gap: 4px; }
 #paint h3 { grid-column: 1 / -1; font-weight: 800; font-size: 19px; }
@@ -188,10 +201,10 @@ kbd { font: 800 16px/1 var(--yazi); min-width: 28px; padding: 6px 7px; text-alig
 #paint .token { width: 40px; height: 40px; margin: auto; }
 #paint [aria-pressed=true] { box-shadow: 0 0 0 3px var(--istampa); }
 #paint .taken::after { content: ""; position: absolute; left: 2px; right: 2px; top: 50%; height: 3px; background: var(--murekkep); transform: rotate(-45deg); }
-#guide { inset: 0; margin: auto; width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 20px 24px; }
-#guide:popover-open { display: grid; gap: 14px; height: fit-content; }
-#guide::backdrop { background: rgb(var(--perde, 14 46 48) / .55); }
-#guide h2 { font-weight: 800; font-size: 28px; line-height: 1.1; }
+:is(#guide, #sicil) { inset: 0; margin: auto; width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 20px 24px; }
+:is(#guide, #sicil):popover-open { display: grid; gap: 14px; height: fit-content; }
+:is(#guide, #sicil)::backdrop { background: rgb(var(--perde, 14 46 48) / .55); }
+:is(#guide, #sicil) h2 { font-weight: 800; font-size: 28px; line-height: 1.1; }
 
 /* --- yasa kartları --- */
 .scene { display: block; }
@@ -439,6 +452,7 @@ svg [class^=m-] { transform-box: fill-box; transform-origin: center; }
 }
 /* Telefon */
 @media (max-width: 760px) {
+  #sicil :is(th, td):is(:nth-child(5), :nth-child(6)) { display: none; } /* ada yer kalsın */
   .form { padding-inline: 14px; }
   :is(.home, .half, .pick, .final) { grid-template-columns: minmax(0, 1fr); }
   .home h1 { font-size: 52px; }

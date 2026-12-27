@@ -1,4 +1,5 @@
 // FERMAN'ın tarayıcı tarafı: ihale, ordu kurma, yol çizme, savaşı izleyip ulakla emir ve kese gönderme.
+import { keep, onAdopt } from './prefs.js';
 import { COLORS, MARK } from './shared.js';
 import { Marks } from './marks.js';
 import { TEAMS } from './pvp.js';
@@ -70,7 +71,9 @@ export function createFerman(app) {
   const later = () => (camping() ? ((expected ?? room()).map ? null : charts[(sight + 1) % charts.length]) : planning() || selling() ? MAPS[info().next] : null); // zemini önceden hazırlanacak harita
   const front = new Front();
 
-  let choice = LOOKS[localStorage.getItem('ferman-gorunum')] ? localStorage.getItem('ferman-gorunum') : 'harita'; // kişisel görünüm
+  const savedLook = () => (LOOKS[localStorage.getItem('ferman-gorunum')] ? localStorage.getItem('ferman-gorunum') : 'harita');
+  let choice = savedLook(); // kişisel görünüm
+  onAdopt(() => { choice = savedLook(); });
   let army = [], mates = new Map(), before = null; // planım, arkadaşlarımınki, geçen savaştaki ordum
   let war = null, demo = null, stage = ''; // çizilen savaş; stage: ekranın hangi savaşın hangi evresinde olduğu
   let chosen = null, buying = null, moving = null, drawing = null, pointer = null, said = '', holder = -1, heat = 0, stride = 0, slow = 0, seat = 0, posting = 0;
@@ -730,7 +733,7 @@ export function createFerman(app) {
     resync: () => front.resync(),
     reset() { marks.clear(); front.reset(); front.tour = null; stage = ''; },
     look: () => choice,
-    setLook(id) { choice = id; localStorage.setItem('ferman-gorunum', id); },
+    setLook(id) { choice = id; keep('ferman-gorunum', id); },
     flags, get view() { return view; }, get army() { return army; }, get war() { return war; }, // denemek ve ölçmek için
   };
 }

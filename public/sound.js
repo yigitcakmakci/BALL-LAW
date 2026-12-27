@@ -1,8 +1,16 @@
 // Dosya gerektirmeyen, anlık üretilen sesler.
 import { makeTools } from './instruments.js';
+import { keep, onAdopt } from './prefs.js';
 let ctx = null, main = null, out = null;
-let muted = localStorage.getItem('sessiz') === '1', level = Number(localStorage.getItem('efekt-sesi') ?? 70), gain = null;
-if (!(level >= 0 && level <= 100)) level = 70;
+let muted = false, level = 70, gain = null;
+function recall() {
+  muted = localStorage.getItem('sessiz') === '1';
+  level = Number(localStorage.getItem('efekt-sesi') ?? 70);
+  if (!(level >= 0 && level <= 100)) level = 70;
+  gain?.gain.setTargetAtTime(loudness(), ctx.currentTime, 0.03);
+}
+recall();
+onAdopt(recall);
 let loud = () => {}; // müzik, önemli seslerin altında bir an geri çekilir
 
 export const context = () => (ctx?.state === 'running' ? ctx : null);
@@ -12,14 +20,14 @@ export const outlet = () => main; // sürekli çalan çevre sesleri de efekt dü
 export const isMuted = () => muted;
 export function setMuted(v) {
   muted = v;
-  localStorage.setItem('sessiz', v ? '1' : '0');
+  keep('sessiz', v ? '1' : '0');
 }
 
 const loudness = () => 0.35 * (level / 70) ** 2; // kulak farkı eşit duysun
 export const soundLevel = () => level;
 export function setSoundLevel(v) {
   level = v;
-  localStorage.setItem('efekt-sesi', String(v));
+  keep('efekt-sesi', String(v));
   gain?.gain.setTargetAtTime(loudness(), ctx.currentTime, 0.03);
 }
 

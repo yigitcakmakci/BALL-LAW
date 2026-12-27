@@ -5,6 +5,8 @@ import { extname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { WebSocketServer } from 'ws';
+import { Accounts } from './accounts.js';
+import { createDesk, sessionOf } from './desk.js';
 import { Direct } from './direct.js';
 import { Pacer } from './pace.js';
 import { Room, cleanText } from './room.js';
@@ -34,14 +36,17 @@ const invitation = (room) => room && {
 // Sunucunun çalıştığı bilgisayardaki tarayıcı mı? Tünelden gelenin adresi ve başlıkları farklıdır.
 const isNear = ({ socket, headers }) => /^(::ffff:)?127\.|^::1$/.test(socket.remoteAddress ?? '') && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(headers.host ?? '') && !headers['cf-ray'] && !headers['x-forwarded-for'];
 
-export function createGame({ roomOptions = {} } = {}) {
+// accounts: verilmezse hesaplar yalnızca bellekte durur
+export function createGame({ roomOptions = {}, accounts = new Accounts() } = {}) {
   // Dosyalar baştan belleğe alınır: oyun açıkken klasörde yapılan değişiklik oynayanları etkilemez.
   const files = new Map(listFiles(PUBLIC).map((f) => ['/' + relative(PUBLIC, f).split(sep).join('/'), { ext: extname(f), body: readFileSync(f) }]));
   const rooms = new Map();
+  const desk = createDesk(accounts);
   let link = { url: null, pending: false };
 
   const http = createServer((req, res) => {
     const path = new URL(req.url, 'http://x').pathname;
+    if (path.startsWith('/hesap/')) return void desk(req, res, path.slice(7));
     const card = path.startsWith('/oda/') && invitation(rooms.get(path.slice(5).toUpperCase()));
     if (card) {
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }).end(JSON.stringify(card));
@@ -71,7 +76,7 @@ export function createGame({ roomOptions = {} } = {}) {
     let code;
     do code = Array.from({ length: 4 }, () => CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)]).join('');
     while (rooms.has(code));
-    const room = new Room(code, { town: true, ...roomOptions, getLink: () => link, onEmpty: () => rooms.delete(code) });
+    const room = new Room(code, { town: true, ...roomOptions, accounts, getLink: () => link, onEmpty: () => rooms.delete(code) });
     rooms.set(code, room);
     return room;
   }
@@ -101,8 +106,8 @@ export function createGame({ roomOptions = {} } = {}) {
       else direct.fast(body);
     };
     const path = () => (direct.ready ? 'dogrudan' : req.headers['cf-ray'] ? 'tunel' : 'yerel');
-    const near = isNear(req), link = { send, frame, pace, path, near };
-    const fail = (text) => send(JSON.stringify({ t: 'error', text }));
+    const near = isNear(req), session = sessionOf(req), link = { send, frame, pace, path, near };
+    const fail = (text, more) => send(JSON.stringify({ t: 'error', text, ...more }));
 
     ws.on('message', (raw) => receive(raw));
     function receive(raw) {
@@ -123,27 +128,31 @@ export function createGame({ roomOptions = {} } = {}) {
       if (player) return room.handle(player, m);
 
       if (m.t !== 'create' && m.t !== 'join') return;
-      const name = cleanText(m.name ?? '', 14);
+      const account = accounts.bySession(session), name = account?.name ?? cleanText(m.name ?? '', 14);
+      // Hesabı olan adı başkası kullanamaz
+      const unfit = () => (!name ? ['Önce adını yaz.'] : !account && accounts.find(name) ? [`${accounts.find(name).name} adı bir hesaba ait. Seninse şifreni yaz, değilse başka bir ad seç.`, { taken: true }] : null);
       if (m.t === 'create') {
+        if (unfit()) return fail(...unfit());
         room = newRoom();
         if (!room) return fail('Sunucu dolu, biraz sonra tekrar dene.');
       } else {
         room = rooms.get(String(m.code ?? '').toUpperCase());
         const home = () => { room = null; send(JSON.stringify({ t: 'home' })); };
         if (!room) return m.back ? home() : fail('Bu kodla açık bir oda yok.');
-        const mine = m.token && room.players.find((p) => p.token === m.token);
+        const mine = (m.token && room.players.find((p) => p.token === m.token)) || (account && room.players.find((p) => p.account === account)) || null;
         // back: sekmesi kapanan oyuncunun yeni sayfası soruyor. Yeri duruyor ve boşsa oturur, yoksa davet ekranında kalır
         if (m.back && (!mine || mine.connected)) return home();
+        if (!mine && unfit()) { room = null; return fail(...unfit()); }
         // Başka tarayıcıdan aynı adla gelen de kopmuş olan yerine döner
-        const old = mine ?? room.players.find((p) => !p.bot && !p.connected && p.name === name);
+        const old = mine ?? room.players.find((p) => !p.bot && !p.connected && !p.account && p.name === name);
         if (old) {
           old.takeover?.();
+          if (account) room.bind(old, account);
           player = room.reconnect(old.token, link);
         }
       }
       if (!player) {
-        if (!name) { room = null; return fail('Önce adını yaz.'); }
-        player = room.addPlayer(name, { ...link, color: Number.isInteger(m.color) ? m.color : null });
+        player = room.addPlayer(name, { ...link, account, color: Number.isInteger(m.color) ? m.color : null });
         if (!player) { room = null; return fail('Oda dolu (en fazla 8 kişi).'); }
       }
       if (m.t === 'create' && m.mode) room.setUp({ t: 'mode', mode: m.mode });
@@ -172,7 +181,7 @@ export function createGame({ roomOptions = {} } = {}) {
   }, 10_000);
 
   return {
-    http, rooms,
+    http, rooms, accounts,
     setLink(url, pending = false) { link = { url, pending }; for (const r of rooms.values()) r.sync(); },
     close() {
       clearInterval(heartbeat);
@@ -180,6 +189,7 @@ export function createGame({ roomOptions = {} } = {}) {
       for (const ws of wss.clients) ws.terminate();
       wss.close();
       http.close();
+      accounts.close(); // odalar kapanırken masadaki fişler sahibine döndü
     },
   };
 }
@@ -195,7 +205,11 @@ export function listen(http, port, host, tries = 10) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const game = createGame();
+  const data = process.env.VERI ?? fileURLToPath(new URL('../veri/', import.meta.url)); // hesaplar burada durur
+  const game = createGame({ accounts: new Accounts(data, { log: (text) => console.log(`\n  ${text}`) }) });
+  // Pencere kapatılınca da son hâl yazılsın
+  process.on('exit', () => game.close());
+  for (const sign of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sign, () => process.exit(0));
   // Bu bilgisayara özel ek (varsa); depoda durmaz
   const extra = new URL('../yerel/ek.js', import.meta.url);
   if (existsSync(extra)) await import(extra.href).catch((e) => console.log(`\n  Yerel ek yüklenemedi: ${e.message}`));

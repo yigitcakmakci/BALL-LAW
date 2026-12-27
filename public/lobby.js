@@ -5,6 +5,7 @@ import { SHAPES } from './shapes.js';
 import { h } from './dom.js';
 import { poster, ring, token } from './art/lobby.js';
 import { play } from './sound.js';
+import { keep, onAdopt } from './prefs.js';
 import { EVENING_RULE, ballots, eveningBar, pointsNote, standings, turnLine, underway, votersOf } from './evening.js';
 
 const $ = (id) => document.getElementById(id), HINT = { klasik: 'Rakibini mühürden aşağı it', pvp: 'İki takım, silah ve para', ferman: 'Ordunu kur, emri ulakla yolla', durak: 'Yolcunu kap, son durağa ilk var', derbi: 'Hakemi kolla, golü at' };
@@ -30,15 +31,18 @@ const ICONS = {
   link: 'M8 12l4-4M6.500 9.500L4 12a3 3 0 0 0 4 4l2.500-2.500M13.500 10.500L16 8a3 3 0 0 0-4-4L9.500 6.500', door: 'M8 3H4v14h4M9 10h8M14 6.500l3.500 3.500-3.500 3.500',
   note: 'M7 15V4l9-2v11M7 15a2.500 2 0 1 1-5 0 2.500 2 0 0 1 5 0zM16 13a2.500 2 0 1 1-5 0 2.500 2 0 0 1 5 0z', book: 'M10 5C8 3 5 3 3 3.500v12C5 15 8 15 10 17c2-2 5-2 7-1.500v-12C15 3 12 3 10 5zM10 5v12',
 };
+ICONS.card = 'M2.500 5h15v10.500h-15zM5 13c.300-2 3.700-2 4 0M7 9.800a1.300 1.300 0 1 0 0-2.600 1.300 1.300 0 0 0 0 2.600zM12 8.500h3M12 11.500h3';
 const icon = (id) => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[id]}"/></svg>`; return t.content.firstChild; };
 const act = (key, text, id, props) => h('button', { type: 'button', class: 'act', key, ...props }, id && icon(id), text);
 export const soundButton = () => act('ses', 'Ses', 'note', { popovertarget: 'tune' });
 // [başlık, masaüstü, telefon] satırlarından kural listesi
 export const ruleList = (rows) => h('dl', { class: 'how' }, rows.flatMap(([k, desk, phone]) => [h('dt', {}, k), h('dd', phone ? { class: 'desk' } : {}, desk), phone && h('dd', { class: 'phone' }, phone)]));
 
-// app: { room(), me(), send(m), toast(), leave(), create(mode), join(code), redraw(), open(), isLocal, savedName(), how: { pvp, ferman }, maps: { pvp, ferman } }
+// app: { room(), me(), send(m), toast(), leave(), create(mode), join(code), redraw(), open(), isLocal, savedName(), account, how: { pvp, ferman }, maps: { pvp, ferman } }
 export function createLobby(app) {
-  let mode = MODES[localStorage.getItem('mod')] ? localStorage.getItem('mod') : 'klasik'; // kurulacak odanın modu
+  const { account } = app, savedMode = () => (MODES[localStorage.getItem('mod')] ? localStorage.getItem('mod') : 'klasik');
+  let mode = savedMode(); // kurulacak odanın modu
+  onAdopt(() => { mode = savedMode(); });
   let call = null; // davet linkindeki oda: { code, card }; card yoksa oda kapanmış
   let manual = false; // link kopyalanamadı, elle seçilecek
   let sure = -1e9; // "Geceyi bitir" ilk ne zaman basıldı; ikinci basış onaydır
@@ -54,20 +58,28 @@ export function createLobby(app) {
 
   function home(error) {
     const code = (new URLSearchParams(location.search).get('oda') ?? '').toUpperCase().slice(0, 4), card = code ? invited(code) : null, dead = code && card === null;
-    const go = (fn) => { const name = $('name').value.trim(); if (name) fn(name); else { app.redraw('Önce adını yaz.'); $('name').focus(); } };
+    const asking = account.way !== 'misafir', invites = code && !dead; // asking: önce giriş yapılacak ya da hesap açılacak
+    const go = async (fn) => {
+      if (account.me) return fn(account.me.name);
+      const name = $('name').value.trim(), wrong = (text, at) => { app.redraw(text); $(at)?.focus(); };
+      if (!name) return wrong('Önce adını yaz.', 'name');
+      if (!asking) return fn(name);
+      const fault = await account.enter(name);
+      if (fault) return fault.trim() && wrong(fault, 'pass');
+      if (invites) fn(account.me.name); else app.redraw('');
+    };
     const create = () => go((name) => app.create(name, mode)), join = () => go((name) => app.join(name, code || $('code').value.trim()));
     const other = () => { history.replaceState(null, '', '/'); call = null; app.redraw(); };
-    const tile = (id) => h('button', { type: 'button', class: 'play', key: `kur-${id}`, 'data-mode': id, 'aria-pressed': String(id === mode), onclick: () => { mode = id; localStorage.setItem('mod', id); app.redraw(); } }, poster(id), h('span', {}, h('b', {}, MODES[id].name), HINT[id]));
+    const tile = (id) => h('button', { type: 'button', class: 'play', key: `kur-${id}`, 'data-mode': id, 'aria-pressed': String(id === mode), onclick: () => { mode = id; keep('mod', id); app.redraw(); } }, poster(id), h('span', {}, h('b', {}, MODES[id].name), HINT[id]));
 
-    return h('form', { class: 'form home', onsubmit: (e) => { e.preventDefault(); if ((code && !dead) || $('code')?.value.trim()) join(); else create(); } },
+    return h('form', { class: 'form home', onsubmit: (e) => { e.preventDefault(); if (invites || $('code')?.value.trim()) join(); else create(); } },
       h('div', { class: 'col' },
         h('h1', {}, 'Kaybeden', h('br'), 'Kural Koyar'),
         h('p', { class: 'lead' }, 'Arkadaşlarınla kapış. Kaybeden, oyuna kalıcı bir yasa ekler.'),
-        h('div', { class: 'field' }, h('label', { for: 'name' }, 'Adın'),
-          h('input', { id: 'name', key: 'name', maxlength: 14, autocomplete: 'nickname', value: app.savedName(), required: true })),
+        account.home(app.savedName()),
         error && h('p', { class: 'error', role: 'alert' }, error),
-        code && !dead
-          ? [h('button', { type: 'submit', class: 'primary' }, `${code} odasına gir`), h('button', { type: 'button', class: 'plain', onclick: other }, 'Kendi odamı kurayım')]
+        asking && !invites ? h('button', { type: 'submit', class: 'primary' }, account.label()) : invites
+          ? [h('button', { type: 'submit', class: 'primary' }, asking ? `${account.label()}, ${code} odasına gir` : `${code} odasına gir`), h('button', { type: 'button', class: 'plain', onclick: other }, 'Kendi odamı kurayım')]
           : [h('button', { type: 'button', class: 'primary', onclick: create }, 'Oda kur'),
             h('div', { class: 'or' },
               h('input', { id: 'code', key: 'code', maxlength: 4, placeholder: 'Oda kodu', 'aria-label': 'Oda kodu', autocapitalize: 'characters', autocomplete: 'off' }),
@@ -107,7 +119,7 @@ export function createLobby(app) {
       const owner = room.players.find((p) => p.color === i), mine = owner?.id === app.me().id, taken = !!owner && !mine && !owner.bot;
       const label = c.name + (mine ? ', senin rengin' : taken ? `, ${owner.name} aldı` : '');
       return h('button', { type: 'button', key: `renk-${i}`, class: taken ? 'taken' : '', disabled: taken, 'aria-pressed': String(mine), 'aria-label': label, title: label,
-        onclick: () => { localStorage.setItem('renk', String(i)); app.send({ t: 'color', color: i }); box.hidePopover(); } }, token(c.hex));
+        onclick: () => { keep('renk', String(i)); app.send({ t: 'color', color: i }); box.hidePopover(); } }, token(c.hex));
     }));
     if (at?.startsWith('renk-')) box.querySelector(`[data-key="${at}"]`)?.focus();
   }
@@ -191,7 +203,7 @@ export function createLobby(app) {
       waiting && h('i', { class: 'timer', 'data-timer': e.time }),
       h('div', { class: 'top' }, h('h1', { class: 'code' }, h('small', {}, 'Oda'), room.code),
         act('copy', pending ? 'Link hazırlanıyor' : 'Davet linkini kopyala', 'link', { disabled: pending, onclick: () => copy(url) }), h('i', { class: 'gap' }),
-        soundButton(), act('kurallar', 'Bütün kurallar', 'book', { popovertarget: 'guide' }), act('cik', 'Çık', 'door', { onclick: () => app.leave() })),
+        soundButton(), act('sicil', 'Sicil', 'card', { popovertarget: 'sicil' }), act('kurallar', 'Bütün kurallar', 'book', { popovertarget: 'guide' }), act('cik', 'Çık', 'door', { onclick: () => app.leave() })),
       manual && h('input', { key: 'link', class: 'link', readonly: true, value: url, 'aria-label': 'Davet linki', onfocus: (e) => e.target.select() }),
       !base && h('p', { class: 'warn' }, pending ? 'Davet linki hazırlanıyor, bir dakika kadar sürebilir.' : 'Bu link yalnızca bu bilgisayarda açılır. Uzaktaki arkadaşların için oyunu baslat.bat ile aç.'),
       eveningBar(room, { host, send: app.send }),
