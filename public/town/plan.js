@@ -1,18 +1,22 @@
 // Mahallenin planı: yerler, engeller, gizli geçitler. Kurallar da çizim de buradan okur.
 // Mahzen, mahallenin altında ayrı bir bölgedir: aynı koordinatlarda, aşağıda durur.
-export const W = 4000, H = 2080, DEEP = 3400;
-export const TOWN = { x: 0, y: 0, w: W, h: H }, GROUND = { x0: 40, y0: 160, x1: 3960, y1: 2040 };
+// WEST ve W: sol ve sağ kenar. Kumarhane ile garaj sonradan batıya eklendi, bu yüzden orada x eksidir.
+export const WEST = -1560, W = 4000, H = 2080, DEEP = 3400;
+export const TOWN = { x: WEST, y: 0, w: W - WEST, h: H }, GROUND = { x0: WEST + 40, y0: 160, x1: 3960, y1: 2040 };
 const box = (x, y, w, h, tag = '') => ({ x, y, w, h, tag }), post = (x, y, r, tag = '') => ({ x, y, r, tag });
 
 // --- içine girilen binalar: girince çatısı kalkar. front: önden görünen duvarın boyu -------------
-export const HAN = { id: 'han', x: 120, y: 200, w: 1080, h: 700, front: 118, door: { x: 600, w: 170 }, side: { y: 712, h: 150 } };
+// side ve west: sağ ve sol duvardaki açıklık. Hanla kumarhane bitişiktir, aradaki geçit iki duvarı da deler
+const ARCH = { y: 520, h: 142 };
+export const HAN = { id: 'han', x: 120, y: 200, w: 1080, h: 700, front: 118, door: { x: 600, w: 170 }, side: { y: 712, h: 150 }, west: ARCH };
+export const LUCK = { id: 'talih', x: -1440, y: 200, w: 1560, h: 700, front: 118, door: { x: -190, w: 170 }, side: ARCH };
 export const MUHTAR = { id: 'muhtar', x: 1110, y: 1262, w: 470, h: 410, front: 104, door: { x: 1272, w: 150 } };
-export const ROOMS = [HAN, MUHTAR];
+export const ROOMS = [HAN, LUCK, MUHTAR];
 const WALL = 26, FACE = 96; // yan duvarın kalınlığı, içeriden görünen arka duvarın boyu
 export const floorOf = (b) => ({ x0: b.x + WALL, y0: b.y + FACE, x1: b.x + b.w - WALL, y1: b.y + b.h - WALL });
 const shell = (b) => [
-  box(b.x, b.y, b.w, FACE), box(b.x, b.y, WALL, b.h),
-  ...(b.side ? [box(b.x + b.w - WALL, b.y, WALL, b.side.y - b.y), box(b.x + b.w - WALL, b.side.y + b.side.h, WALL, b.y + b.h - b.side.y - b.side.h)] : [box(b.x + b.w - WALL, b.y, WALL, b.h)]),
+  box(b.x, b.y, b.w, FACE),
+  ...[[b.x, b.west], [b.x + b.w - WALL, b.side]].flatMap(([x, gap]) => (gap ? [box(x, b.y, WALL, gap.y - b.y), box(x, gap.y + gap.h, WALL, b.y + b.h - gap.y - gap.h)] : [box(x, b.y, WALL, b.h)])),
   box(b.x, b.y + b.h - WALL, b.door.x - b.x, WALL), box(b.door.x + b.door.w, b.y + b.h - WALL, b.x + b.w - b.door.x - b.door.w, WALL),
 ];
 
@@ -22,13 +26,24 @@ export const FLOOR = { x: 400, y: 446, w: 500, h: 282 }; // oyun pisti
 export const TIPS = post(962, 356, 24, 'kutu');
 export const TOOLS = [['saz', 'Bağlama'], ['klarnet', 'Klarnet'], ['keman', 'Keman'], ['davul', 'Darbuka']].map(([id, name], i) => ({ id, name, x: 192 + i * 62, y: 334 }));
 export const ARM = { x: 1000, y: 488, w: 92, h: 54, seats: [{ x: 962, y: 516 }, { x: 1130, y: 516 }] };
-export const TABLES = [box(196, 478, 128, 62), box(196, 640, 128, 62), box(966, 632, 128, 56)];
+export const TABLES = [box(196, 452, 128, 62), box(196, 668, 128, 62), box(966, 632, 128, 56)];
 export const HATCH = { x: 158, y: 776, w: 108, h: 84 }; // mahzene inen merdiven
 const BARRELS = [post(470, 836, 30), post(836, 836, 30), post(900, 842, 26)];
 
+// --- kumarhane: çark, bahis halısı, 21 masaları, vezne ------------------------------------------------
+export const WHEEL = post(-1249, 691, 132, 'çark'), GRID = { x: -1084, y: 560, cell: 62, row: 54 };
+// Masanın düz kenarı memurun önündedir; oyuncular yarım ayın çevresinde oturur
+export const CARD_TABLES = [-944, -514].map((x) => ({ x, y: 326, rx: 165, ry: 104, seats: [[-128, 98], [-46, 134], [46, 134], [128, 98]].map(([dx, dy]) => ({ x: x + dx, y: 326 + dy })) }));
+export const DESK = { ...box(-250, 296, 240, 54, 'vezne'), at: { x: -130, y: 388 } }, SOFA = box(-1396, 322, 212, 50, 'koltuk');
+export const PALMS = [post(58, 336, 24, 'saksı'), post(58, 838, 24, 'saksı'), post(-1384, 846, 22, 'saksı')];
+
+// --- garaj ve küçük park --------------------------------------------------------------------------
+export const GARAGE = { x: -1440, y: 1216, w: 900, h: 118 }, PARKED = [box(-1404, 1448, 356, 84, 'dolmuş'), box(-964, 1448, 356, 84, 'dolmuş')], TYRES = post(-1470, 1690, 30, 'lastik');
+export const PARK = { x: -470, y: 1236, w: 540, h: 430 }, LINE = [post(-400, 1430, 9, 'direk'), post(-110, 1430, 9, 'direk')];
+
 // --- meydan, çay bahçesi, boyacı, saha, bostan ------------------------------------------------------
 export const TOWER = box(1838, 318, 124, 74, 'kule'), FOUNTAIN = post(1900, 690, 104, 'havuz'), BOARD = box(1330, 286, 270, 26, 'pano'), CART = box(2230, 330, 150, 62, 'simit');
-export const SEATS = [box(1556, 566, 140, 40), box(2104, 566, 140, 40), box(1556, 830, 140, 40), box(2104, 830, 140, 40)];
+export const SEATS = [box(1556, 566, 140, 40), box(2104, 566, 140, 40), box(1556, 830, 140, 40), box(2104, 830, 140, 40), box(-330, 1580, 140, 40)];
 export const KIOSK = { x: 3040, y: 150, w: 380, h: 126 }, TEA = post(3230, 342, 64);
 export const PLANE = post(3580, 566, 64, 'çınar');
 export const TEA_TABLES = [[2790, 390], [2790, 660], [3060, 560], [3060, 770], [3340, 760], [3740, 300], [3740, 800]].map(([x, y]) => box(x, y, 104, 64, 'masa'));
@@ -37,10 +52,10 @@ export const CANS = Array.from({ length: 12 }, (_, i) => ({ x: 220 + (i % 6) * 1
 export const PITCH = { x: 1720, y: 1340, w: 1080, h: 540 }, GOAL = 96, BALL_R = 33;
 export const STAND = box(1960, 1926, 600, 44);
 export const WELL = post(3420, 1660, 54, 'kuyu'), SHED = box(3620, 1262, 240, 130), SCARE = post(3140, 1470, 16);
-export const HOUSES = [[120, 1740, 400, 270], [630, 1740, 380, 270], [1110, 1790, 470, 220]].map(([x, y, w, h]) => box(x, y, w, h, 'ev'));
-export const TREES = [[1400, 520], [2420, 520], [1400, 890], [2420, 890], [2560, 260], [3040, 1890], [3800, 1880], [1640, 1960], [2860, 1960], [3800, 640]].map(([x, y]) => post(x, y, 26, 'ağaç'));
+export const HOUSES = [[120, 1740, 400, 270], [630, 1740, 380, 270], [1110, 1790, 470, 220], [-1440, 1750, 420, 260], [-950, 1740, 380, 270], [-490, 1760, 460, 250]].map(([x, y, w, h]) => box(x, y, w, h, 'ev'));
+export const TREES = [[1400, 520], [2420, 520], [1400, 890], [2420, 890], [2560, 260], [3040, 1890], [3800, 1880], [1640, 1960], [2860, 1960], [3800, 640], [-410, 1610], [20, 1350], [20, 1630]].map(([x, y]) => post(x, y, 26, 'ağaç'));
 export const BEDS = [[2990, 1560, 220, 90], [2990, 1690, 220, 90], [3560, 1560, 260, 80], [3560, 1690, 260, 80], [3200, 1860, 300, 80]];
-export const ROAD = { y: 1000, h: 176 }, LAMPS = [[1290, 430], [1700, 960], [2110, 960], [2520, 430], [2700, 960], [3320, 960], [3850, 960], [960, 960], [300, 960], [1070, 1300], [1660, 1290], [2860, 1290], [1050, 1712], [3500, 1300]].map(([x, y]) => post(x, y, 9, 'lamba'));
+export const ROAD = { y: 1000, h: 176 }, LAMPS = [[1290, 430], [1700, 960], [2110, 960], [2520, 430], [2700, 960], [3320, 960], [3850, 960], [960, 960], [300, 960], [1070, 1300], [1660, 1290], [2860, 1290], [1050, 1712], [3500, 1300], [-1400, 960], [-860, 960], [-320, 960], [-500, 1300], [100, 1300]].map(([x, y]) => post(x, y, 9, 'lamba'));
 const FENCE = [box(2650, 170, 14, 270), box(2650, 650, 14, 290), box(2650, 926, 420, 14), box(3380, 926, 560, 14), box(2920, 1240, 14, 250), box(2920, 1690, 14, 330), box(2920, 1240, 360, 14), box(3470, 1240, 480, 14)];
 
 // --- mahzen: dolambaçlı koridorlar, hep aynı ---------------------------------------------------------
@@ -83,32 +98,34 @@ export const DOORS = [
 // --- kayıp mühürlerin saklanabileceği yerler -------------------------------------------------------------
 export const HIDES = [
   [570, 1990], [1052, 1950], [1650, 1700], [90, 1690], [2600, 1990], [3900, 1500], [3700, 1960], [2960, 1330], [3910, 200], [2700, 880], [3890, 880], [2460, 200],
-  [1260, 200], [1780, 230], [80, 940], [930, 780], [180, 590], [1500, 1600], [1230, 1600], [3330, 1980], [2320, 440],
+  [1260, 200], [1780, 230], [80, 940], [930, 780], [180, 590], [1500, 1600], [1230, 1600], [3330, 1980], [2320, 440], [-990, 1960], [-1490, 1290], [-560, 1620], [20, 1980], [-1150, 340],
 ].map(([x, y]) => ({ x, y })).concat([[4, 5], [7, 0], [10, 2], [2, 2]].map(([c, r]) => cellAt(c, r)));
 
 export const inside = (r, x, y, m = 0) => x > r.x + m && x < r.x + r.w - m && y > r.y + m && y < r.y + r.h - m;
 export const near = (c, x, y, m = 0) => Math.hypot(c.x - x, c.y - y) < c.r + m;
-export const roomAt = (x, y) => ROOMS.find((b) => x > b.x + 8 && x < b.x + b.w - 8 && y > b.y && y < b.y + b.h - 6) ?? null;
+export const roomAt = (x, y) => ROOMS.find((b) => x > b.x + (b.west ? 0 : 8) && x <= b.x + b.w - (b.side === ARCH ? 0 : 8) && y > b.y && y < b.y + b.h - 6) ?? null; // geçidin ortası da içeridir
+export const inArch = (x, y) => Math.abs(x - HAN.x) < 170 && y > ARCH.y - 60 && y < ARCH.y + ARCH.h + 60; // hanla kumarhane arasındaki geçitte mi
 export const below = (y) => y > H + 60; // mahzende mi
 
 export const BOXES = [
   ...ROOMS.flatMap(shell), STAGE, box(ARM.x, ARM.y, ARM.w, ARM.h, 'masa'), ...TABLES, box(1062, 296, 100, 22, 'dolap'),
   box(1230, 1404, 210, 52), box(1136, 1358, 84, 14), box(1480, 1358, 62, 180),
+  ...CARD_TABLES.flatMap((q) => [box(q.x - 150, q.y, 300, 58, 'masa'), box(q.x - 96, q.y + 58, 192, 36, 'masa')]), DESK, SOFA, box(GARAGE.x, GARAGE.y, GARAGE.w, GARAGE.h), ...PARKED,
   TOWER, BOARD, CART, ...SEATS, box(KIOSK.x, KIOSK.y, KIOSK.w, KIOSK.h), ...TEA_TABLES, box(PAINTER.x, PAINTER.y, PAINTER.w, PAINTER.h), STAND, SHED, ...HOUSES, ...FENCE, ...MAZE,
 ];
-export const POSTS = [TIPS, ...BARRELS, FOUNTAIN, PLANE, WELL, SCARE, ...TREES, ...LAMPS, ...KEGS];
+export const POSTS = [TIPS, ...BARRELS, WHEEL, ...PALMS, TYRES, ...LINE, FOUNTAIN, PLANE, WELL, SCARE, ...TREES, ...LAMPS, ...KEGS];
 export { BARRELS, FENCE };
 
 // Yakındaki engelleri hızlı bulmak için kaba ızgara
-const BIG = 200, GX = Math.ceil(W / BIG), shelves = Array.from({ length: GX * Math.ceil(DEEP / BIG) }, () => [[], []]);
-const file = (q, k, x0, y0, x1, y1) => { for (let x = Math.max(0, Math.floor((x0 - 80) / BIG)); x <= Math.min(GX - 1, Math.floor((x1 + 80) / BIG)); x++) for (let y = Math.max(0, Math.floor((y0 - 80) / BIG)); y <= Math.floor((y1 + 80) / BIG); y++) shelves[y * GX + x]?.[k].push(q); };
+const BIG = 200, GX = Math.ceil((W - WEST) / BIG), shelf = (x, y) => Math.floor(y / BIG) * GX + Math.floor((x - WEST) / BIG), shelves = Array.from({ length: GX * Math.ceil(DEEP / BIG) }, () => [[], []]);
+const file = (q, k, x0, y0, x1, y1) => { for (let x = Math.max(0, Math.floor((x0 - WEST - 80) / BIG)); x <= Math.min(GX - 1, Math.floor((x1 - WEST + 80) / BIG)); x++) for (let y = Math.max(0, Math.floor((y0 - 80) / BIG)); y <= Math.floor((y1 + 80) / BIG); y++) shelves[y * GX + x]?.[k].push(q); };
 for (const q of BOXES) file(q, 0, q.x, q.y, q.x + q.w, q.y + q.h);
 for (const c of POSTS) file(c, 1, c.x - c.r, c.y - c.r, c.x + c.r, c.y + c.r);
 
 // Daireyi engellerin ve duvarların dışına iter; çarptığı yüzeyi hit(nx, ny, engel) ile bildirir
 export function settle(b, r, hit) {
   const out = (nx, ny, d, what) => { b.x += nx * d; b.y += ny * d; hit?.(nx, ny, what); };
-  const [boxes, posts] = shelves[Math.floor(b.y / BIG) * GX + Math.floor(b.x / BIG)] ?? [[], []];
+  const [boxes, posts] = shelves[shelf(b.x, b.y)] ?? [[], []];
   for (const q of boxes) {
     const px = Math.max(q.x, Math.min(q.x + q.w, b.x)), py = Math.max(q.y, Math.min(q.y + q.h, b.y)), dx = b.x - px, dy = b.y - py, d = Math.hypot(dx, dy);
     if (d >= r) continue;
@@ -130,13 +147,13 @@ export function settle(b, r, hit) {
 }
 
 // --- botların yol bulması ----------------------------------------------------------------------------------
-const STEP = 40, COLS = W / STEP, ROWS = DEEP / STEP, BODY = 30;
+const STEP = 40, COLS = (W - WEST) / STEP, ROWS = DEEP / STEP, BODY = 30;
 const blocked = Uint8Array.from({ length: COLS * ROWS }, (_, i) => {
-  const at = { x: (i % COLS + 0.5) * STEP, y: (Math.floor(i / COLS) + 0.5) * STEP }, from = { ...at };
+  const at = { x: WEST + (i % COLS + 0.5) * STEP, y: (Math.floor(i / COLS) + 0.5) * STEP }, from = { ...at };
   settle(at, BODY); settle(at, BODY);
   return Math.hypot(at.x - from.x, at.y - from.y) > 14 ? 1 : 0;
 });
-const cell = (x, y) => Math.max(0, Math.min(ROWS - 1, Math.floor(y / STEP))) * COLS + Math.max(0, Math.min(COLS - 1, Math.floor(x / STEP)));
+const cell = (x, y) => Math.max(0, Math.min(ROWS - 1, Math.floor(y / STEP))) * COLS + Math.max(0, Math.min(COLS - 1, Math.floor((x - WEST) / STEP)));
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const fields = new Map();
 
@@ -177,10 +194,10 @@ export function heading(x, y, tx, ty) {
       for (const [dx, dy] of AROUND) { const j = (r + dy) * COLS + c + dx; if (c + dx >= 0 && c + dx < COLS && far[j] < far[next]) next = j; }
       if (next === i) break;
       i = next;
-      const cx = (i % COLS + 0.5) * STEP, cy = (Math.floor(i / COLS) + 0.5) * STEP;
+      const cx = WEST + (i % COLS + 0.5) * STEP, cy = (Math.floor(i / COLS) + 0.5) * STEP;
       if (!hop || clear(x, y, cx, cy)) best = i; else break;
     }
-    gx = (best % COLS + 0.5) * STEP; gy = (Math.floor(best / COLS) + 0.5) * STEP;
+    gx = WEST + (best % COLS + 0.5) * STEP; gy = (Math.floor(best / COLS) + 0.5) * STEP;
   }
   const dx = gx - x, dy = gy - y, d = Math.hypot(dx, dy) || 1;
   return [dx / d, dy / d];

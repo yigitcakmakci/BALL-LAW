@@ -7,6 +7,7 @@ import { ride as rollout } from './durak/ride.js';
 import { createDerbi } from './derbi-client.js';
 import { ride as walkout } from './derbi/ride.js';
 import { createTown } from './town-client.js';
+import { CLINKS } from './town/clinks.js';
 import { createChat } from './chat.js';
 import { hush, proclaim } from './filozof/filozof.js';
 import { isMotto } from './filozof/soz.js';
@@ -166,6 +167,7 @@ function receive(m) {
   else if (m.t === 'chat') { chat.add(m); if (!m.note) { town.said(m); if (room && isMotto(m.text)) proclaim(!outside(room)); } }
   else if (m.t === 'chats') chat.load(m.list);
   else if (m.t === 'town') town.news(m);
+  else if (m.t === 'luck') town.casino(m);
   else if (m.t === 'ping') { pings = new Map(m.p); renderPings(); }
   else if (m.t === 'toast') { toast(m.text, m.kind); if (m.kind === 'guilty') play('guilty'); if (m.kind === 'solved') play('win'); if (m.kind === 'coin') play('coin'); }
   else if (m.t === 'error') leave(m.text);
@@ -429,6 +431,7 @@ addClips(NOISES, { lazy: true, of: 'pvp' });
 addClips(CAMPAIGN, { lazy: true, of: 'ferman' });
 addClips(FAIR, { lazy: true, of: 'klasik' });
 addClips(CUES, { lazy: true });
+addClips(CLINKS, { lazy: true });
 watchHover(play);
 watchButtons(play, plays);
 setInterval(() => { if (!room || outside(room) || ['buy', 'tender', 'plan', 'picking'].includes(room.phase)) prepareNext(room?.mode); }, 200);

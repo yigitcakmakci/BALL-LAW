@@ -387,6 +387,7 @@ export class Room {
     const body = encodeTown(snap), id = frameId(snap);
     for (const p of this.players) if (p.send) this.deliver(p, body, id, snap.e, false);
     if (this.hall.isNews(snap.e)) this.broadcast(this.hall.news());
+    const luck = this.hall.luck.fresh(); if (luck) this.broadcast(luck);
     if (snap.e.some((e) => e[0] === 'color')) { // kazana girenin rengi odada da değişir
       for (const b of this.hall.players) { const p = this.find(b.id); if (p) p.color = b.color; }
       this.sync();
@@ -1004,6 +1005,7 @@ export class Room {
         else if (!this.match && this.phase === 'playing') this.arena.pressDash(p.id);
         break;
       case 'act': if (this.phase === 'lobby') this.hall?.act(p.id); break; // mahallede E
+      case 'luck': if (this.phase === 'lobby') this.hall?.luck.play(p.id, m); break; // kumarhanede fiş ve kart
       case 'song': if (this.phase === 'lobby' && this.hall?.request(p.id, m.id) === false) this.tell(p, 'Az önce istedin, biraz bekle.'); break;
       case 'note': if (this.phase === 'lobby' && Number.isInteger(m.n)) this.hall?.note(p.id, m.n); break;
       case 'ghost':
@@ -1073,7 +1075,7 @@ export class Room {
   // Sonradan gelen, son konuşulanları ve mahallenin durumunu görür
   recall(p) {
     p.send?.(JSON.stringify({ t: 'chats', list: this.talk }));
-    if (this.hall) p.send?.(JSON.stringify(this.hall.news()));
+    if (this.hall) for (const m of [this.hall.news(), this.hall.luck.state()]) p.send?.(JSON.stringify(m));
   }
 
   // --- giden mesajlar --------------------------------------------------------------

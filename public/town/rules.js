@@ -1,5 +1,6 @@
 // Mahallenin sunucuyla tarayıcının birlikte kullandığı kuralları. Hareketli kısmı server/hall.js'tedir.
 import { ARM, DOORS, FLOOR, TIPS, TOOLS, inside, near } from './plan.js';
+import { luckOffers } from './luck.js';
 
 export const SIP = 9; // bir bardak çay kaç saniye sürer
 export const SEALS = 5, BOARDING = 15; // saklı mühür sayısı, dolmuşun beklediği süre (sn)
@@ -18,6 +19,7 @@ export function tailFor(town, p) {
 export function offerFor(town, p) {
   if (!p?.alive || p.fly || p.aboard || town.bus?.phase === 'suck') return null;
   const { hypot } = Math, { arm, cats, chain, players } = town;
+  if (p.seat >= 2) return null; // 21 masasının kendi tuşları var
   if (p.seat !== null) return { kind: 'stand', text: 'Masadan kalk', x: p.x, y: p.y };
   if (p.tool !== null) return { kind: 'drop', text: 'Çalgıyı bırak', x: p.x, y: p.y };
   if (chain.includes(p.id)) return { kind: 'unlink', text: 'Halaydan çık', x: p.x, y: p.y };
@@ -27,6 +29,7 @@ export function offerFor(town, p) {
   ARM.seats.forEach((q, n) => { if (hypot(q.x - p.x, q.y - p.y) < 58 && arm.seats[n] === null) list.push({ kind: 'arm', n, text: 'Bilek güreşine otur', x: q.x, y: q.y }); });
   DOORS.forEach((q, n) => { if (!q.auto && hypot(q.x - p.x, q.y - p.y) < q.r) list.push({ kind: 'door', n, text: q.text, x: q.x, y: q.y }); });
   for (const c of cats) if (c.mood !== 'run' && hypot(c.x - p.x, c.y - p.y) < 74) list.push({ kind: 'cat', n: c.i, text: 'Kediyi sev', x: c.x, y: c.y });
+  if (town.luck) list.push(...luckOffers(town.luck, p));
   list.sort((a, b) => hypot(a.x - p.x, a.y - p.y) - hypot(b.x - p.x, b.y - p.y));
   if (list.length) return list[0];
   if (tailFor(town, p)) return { kind: 'link', text: 'Halaya katıl', x: p.x, y: p.y };

@@ -1,7 +1,8 @@
 // Mahallenin değişmeyen çizimi: zeminler, evler, binaların içi, mahzen. Kare kare çizilip saklanır (view.js).
 // Yüksek duran şeyler (ağaç, kule, direk, çatı) ayrı resimlerdir, oyuncularla sıraya girer.
 import { COLORS } from '../shared.js';
-import { ARM, BARRELS, BEDS, BOARD, CANS, CELLAR, DEEP, FENCE, FLOOR, FOUNTAIN, GOAL, H, HAN, HATCH, HOUSES, KIOSK, MAZE, MUHTAR, PAINTER, PITCH, ROAD, SEATS, SHED, STAGE, STAND, TABLES, TEA, TEA_TABLES, W, cellAt } from './plan.js';
+import { BUS } from './rules.js';
+import { ARM, BARRELS, BEDS, BOARD, CANS, CELLAR, DEEP, FENCE, FLOOR, FOUNTAIN, GOAL, H, HAN, HATCH, HOUSES, KIOSK, MAZE, MUHTAR, PAINTER, PITCH, ROAD, SEATS, SHED, STAGE, STAND, TABLES, TEA, TEA_TABLES, W, WEST, cellAt } from './plan.js';
 
 export const INK = '#1c2430', PAPER = '#f3f6f5', STAMP = '#4b2ba0', TAU = Math.PI * 2;
 export const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif', TYPE = '"Courier Prime", "Courier New", monospace';
@@ -28,8 +29,8 @@ export function panel(ctx, x, y, w, h, fill, { r = 0, line = 3, stroke = INK } =
 export const shade = (ctx, x, y, w, h, a = 0.16, r = 8) => { ctx.fillStyle = `rgba(38,34,20,${a})`; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); };
 export const oval = (ctx, x, y, a, b, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(x, y, a, b, 0, 0, TAU); ctx.fill(); };
 export const shape = (ctx, points, fill, line = 0) => { ctx.beginPath(); points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); if (line) { ctx.lineWidth = line; ctx.strokeStyle = INK; ctx.stroke(); } };
-const rows = (ctx, x, y, w, h, gap, color, line = 2) => { ctx.strokeStyle = color; ctx.lineWidth = line; ctx.beginPath(); for (let at = y + gap; at < y + h; at += gap) { ctx.moveTo(x, at); ctx.lineTo(x + w, at); } ctx.stroke(); };
-const cols = (ctx, x, y, w, h, gap, color, line = 2) => { ctx.strokeStyle = color; ctx.lineWidth = line; ctx.beginPath(); for (let at = x + gap; at < x + w; at += gap) { ctx.moveTo(at, y); ctx.lineTo(at, y + h); } ctx.stroke(); };
+export const rows = (ctx, x, y, w, h, gap, color, line = 2) => { ctx.strokeStyle = color; ctx.lineWidth = line; ctx.beginPath(); for (let at = y + gap; at < y + h; at += gap) { ctx.moveTo(x, at); ctx.lineTo(x + w, at); } ctx.stroke(); };
+export const cols = (ctx, x, y, w, h, gap, color, line = 2) => { ctx.strokeStyle = color; ctx.lineWidth = line; ctx.beginPath(); for (let at = x + gap; at < x + w; at += gap) { ctx.moveTo(at, y); ctx.lineTo(at, y + h); } ctx.stroke(); };
 
 export function glass(ctx, x, y, s = 1, left = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
@@ -41,11 +42,21 @@ export function glass(ctx, x, y, s = 1, left = 1) {
   ctx.restore();
 }
 
+// Dolmuşun gövdesi: gelen de garajdaki de bu
+export function vanBody(c, name, tone) {
+  c.translate(6, 12); const { w } = BUS, h = 78 + BUS.h - 14;
+  c.beginPath(); c.moveTo(0, 26); c.quadraticCurveTo(0, 0, 26, 0); c.lineTo(w - 62, 0); c.quadraticCurveTo(w - 34, 2, w - 22, 48); c.lineTo(w - 4, 78); c.quadraticCurveTo(w + 2, 84, w + 2, 96); c.lineTo(w + 2, h - 6); c.lineTo(0, h - 6); c.closePath(); c.fillStyle = '#f6efdc'; c.fill(); c.lineWidth = 4; c.strokeStyle = INK; c.stroke();
+  c.save(); c.clip(); c.fillStyle = tone; c.fillRect(0, h * 0.56, w + 6, 26); c.fillStyle = '#f2c230'; c.fillRect(0, h * 0.56 + 28, w + 6, 6); c.fillStyle = 'rgba(60,50,30,.16)'; c.fillRect(0, h - 26, w + 6, 24); c.restore();
+  for (let i = 0; i < 3; i++) if (i !== 1) panel(c, 16 + i * 62 + (i ? 78 : 0) - (i ? 62 : 0), 22, 66 + (i ? 0 : 38), 48, '#bfe0ea', { r: 6 }); shape(c, [[w - 92, 22], [w - 58, 22], [w - 36, 68], [w - 92, 68]], '#bfe0ea', 3);
+  panel(c, w - 14, h - 40, 14, 16, '#ffe7a0', { r: 4, line: 2.5 }); panel(c, 0, h - 42, 9, 18, '#d23c36', { r: 2, line: 2.5 });
+  write(c, name, 74, h * 0.56 + 14, 24, '#fff', { gap: 1 });
+}
+
 export const SKYLINE = 80; // 40'ın katı olmalı (view.fit): kuzey evlerinin damı: üst şeridin arkasında kalan pay
 
 // --- parçalar: [x, y, w, h, çizen]. Bir kareye değmeyen hiç çizilmez --------------------------------
 const parts = [];
-const add = (x, y, w, h, fn) => parts.push([x, y, w, h, fn]);
+export const add = (x, y, w, h, fn) => parts.push([x, y, w, h, fn]);
 export const GLOW = []; // geceleri yanan pencereler: [x, y, w, h]
 export function paintTile(ctx, x, y, w, h) {
   for (const [px, py, pw, ph, fn] of parts) if (px < x + w && px + pw > x && py < y + h && py + ph > y) { ctx.save(); fn(ctx, [x, y, x + w, y + h]); ctx.restore(); }
@@ -62,7 +73,7 @@ function cobble(ctx, [x0, y0, x1, y1], base, tones, bw = 54, bh = 34) {
     ctx.beginPath(); ctx.roundRect(x + 2 + pick(i, 2) * 3, r * bh + 2 + pick(i, 3) * 3, bw - 6 - pick(i, 4) * 4, bh - 6 - pick(i, 5) * 3, 9); ctx.fill();
   }
 }
-function lawn(ctx, [x0, y0, x1, y1], x, y, w, h, base = '#a5bb74') {
+export function lawn(ctx, [x0, y0, x1, y1], x, y, w, h, base = '#a5bb74') {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 18); ctx.fillStyle = base; ctx.fill(); ctx.clip();
   for (let gy = floor(max(y, y0) / 46); gy * 46 < min(y + h, y1); gy++) for (let gx = floor(max(x, x0) / 58); gx * 58 < min(x + w, x1); gx++) {
     const i = gy * 131 + gx, px = gx * 58 + pick(i, 1) * 50, py = gy * 46 + pick(i, 2) * 40, k = pick(i, 3);
@@ -71,7 +82,7 @@ function lawn(ctx, [x0, y0, x1, y1], x, y, w, h, base = '#a5bb74') {
     if (k > 0.9) { oval(ctx, px + 18, py, 4, 4, ['#fff', '#f5b5c6', '#f8dc6b'][i % 3 < 0 ? 0 : i % 3]); oval(ctx, px + 18, py, 1.6, 1.6, '#c98a3b'); }
   }
 }
-add(0, 0, W, H, (c, t) => cobble(c, t, '#c3b48f', ['#d3c5a2', '#cbbc97', '#dacdac']));
+add(WEST, 0, W - WEST, H, (c, t) => cobble(c, t, '#c3b48f', ['#d3c5a2', '#cbbc97', '#dacdac']));
 
 // Meydan: havuzun çevresinde halka halka taş
 add(1230, 150, 1400, 810, (c) => {
@@ -104,7 +115,7 @@ for (const b of BEDS) add(b[0] - 10, b[1] - 40, b[2] + 20, b[3] + 60, (c) => {
 });
 
 // Yol ve kaldırımlar
-add(0, ROAD.y - 30, W, ROAD.h + 60, (c, [x0, , x1]) => {
+add(WEST, ROAD.y - 30, W - WEST, ROAD.h + 60, (c, [x0, , x1]) => {
   const { y, h } = ROAD;
   c.fillStyle = '#e2dccb'; c.fillRect(x0, y - 24, x1 - x0, h + 48);
   cols(c, floor(x0 / 60) * 60, y - 24, x1 - x0 + 120, h + 48, 60, 'rgba(70,64,44,.25)');
@@ -112,7 +123,7 @@ add(0, ROAD.y - 30, W, ROAD.h + 60, (c, [x0, , x1]) => {
   c.fillStyle = INK; c.fillRect(x0, y - 3, x1 - x0, 3); c.fillRect(x0, y + h, x1 - x0, 3);
   for (let i = floor(x0 / 24); i * 24 < x1; i++) { c.fillStyle = pick(i, 9) > 0.5 ? '#737b86' : '#5b636e'; c.fillRect(i * 24 + pick(i, 7) * 20, y + 8 + pick(i, 8) * (h - 16), 7, 4); }
   c.fillStyle = '#f3e6bd'; for (let i = floor(x0 / 130); i * 130 < x1; i++) c.fillRect(i * 130, y + h / 2 - 4, 74, 8);
-  for (const zx of [1420, 2520, 680]) for (let i = 0; i < 6; i++) { c.fillStyle = PAPER; c.fillRect(zx, y + 9 + i * 28, 96, 16); } // yaya geçitleri
+  for (const zx of [1420, 2520, 680, -150]) for (let i = 0; i < 6; i++) { c.fillStyle = PAPER; c.fillRect(zx, y + 9 + i * 28, 96, 16); } // yaya geçitleri
 });
 // Durak
 add(1690, 1090, 480, 90, (c) => { c.strokeStyle = '#f2c230'; c.lineWidth = 6; c.setLineDash([20, 12]); c.strokeRect(1706, 1104, 440, 64); c.setLineDash([]); write(c, 'DURAK', 1932, 1138, 48, '#f2c230', { gap: 16 }); });
@@ -183,8 +194,8 @@ export function tiles(c, x, y, w, h, tone = ['#c4623e', '#b45435', '#d0724a']) {
   c.restore();
   panel(c, x, y, w, h, 'transparent', { r: 5 }); panel(c, x - 4, y + h / 2 - 7, w + 8, 14, tone[1], { r: 7 });
 }
-for (let x = 0, i = 0; x < W; i++) { // kuzeydeki sokak cepheleri
-  const w = 190 + floor(pick(i, 21) * 5) * 26, paint = front(x, 6, w, 152, i, {});
+for (const [from, to, seed] of [[0, W, 0], [WEST, 0, 200]]) for (let x = from, i = seed; x < to; i++) { // kuzeydeki sokak cepheleri
+  const left = to - x, wide = 190 + floor(pick(i, 21) * 5) * 26, w = to === W || left - wide > 180 ? wide : left, paint = front(x, 6, w, 152, i, {}); // batıdakiler eskilerin tam yanında biter
   const at = x; add(at - 6, -SKYLINE, w + 12, SKYLINE + 172, (c) => { shade(c, at, 150, w, 22, 0.2, 0); paint(c); tiles(c, at - 6, -110, w + 12, 134); });
   x += w;
 }
@@ -269,6 +280,8 @@ add(HAN.x - 10, HAN.y - 10, HAN.w + 20, HAN.h + 20, (c) => {
   for (let i = 0; i < 20; i++) for (const yy of [f.y + 33, f.y + f.h - 33]) shape(c, [[f.x + 30 + i * 23, yy], [f.x + 41 + i * 23, yy - 9], [f.x + 52 + i * 23, yy], [f.x + 41 + i * 23, yy + 9]], i % 2 ? '#f2c230' : '#f4ecd6');
   for (const [k, color] of [[0, '#23446b'], [14, '#f2c230'], [22, '#a32a26'], [44, '#f4ecd6'], [52, '#23446b']]) shape(c, [[f.x + 90 + k * 1.7, f.y + f.h / 2], [f.x + f.w / 2, f.y + 58 + k], [f.x + f.w - 90 - k * 1.7, f.y + f.h / 2], [f.x + f.w / 2, f.y + f.h - 58 - k]], color);
   c.strokeStyle = '#f4ecd6'; c.lineWidth = 3; c.beginPath(); for (let i = 0; i <= 24; i++) { const yy = f.y + 6 + i * 11.2; c.moveTo(f.x - 11, yy); c.lineTo(f.x, yy); c.moveTo(f.x + f.w, yy); c.lineTo(f.x + f.w + 11, yy); } c.stroke();
+  // Kumarhaneye geçit
+  panel(c, x - 4, HAN.west.y + 32, 190, 78, '#8d1f1c', { line: 0 }); c.fillStyle = '#f2c230'; for (const yy of [38, 100]) c.fillRect(x - 4, HAN.west.y + yy, 190, 4); c.fillRect(x + 182, HAN.west.y + 32, 4, 78); shape(c, [[x + 24, HAN.west.y + 71], [x + 42, HAN.west.y + 58], [x + 42, HAN.west.y + 84]], '#f2c230'); write(c, 'KUMARHANE', x + 112, HAN.west.y + 73, 28, '#f8ecd2', { gap: 1 });
   // Çalgı rafı, dolap, mahzen kapağı
   panel(c, 168, y + 76, 230, 10, '#6b3f26', { line: 2 });
   panel(c, 1060, y + 2, 104, 112, '#7a4a26'); c.fillStyle = '#17100c'; c.fillRect(1104, y + 14, 18, 94); shape(c, [[1066, y + 10], [1104, y + 16], [1104, y + 104], [1066, y + 110]], '#a5683a', 3); panel(c, 1122, y + 10, 38, 100, '#a5683a'); oval(c, 1097, y + 62, 3.5, 3.5, '#f2c230'); oval(c, 1129, y + 62, 3.5, 3.5, '#f2c230');
@@ -280,8 +293,8 @@ add(HAN.x - 10, HAN.y - 10, HAN.w + 20, HAN.h + 20, (c) => {
   write(c, 'BİLEK GÜREŞİ', ARM.x + ARM.w / 2, ARM.y - 34, 23, 'rgba(255,236,206,.85)', { gap: 1 });
   for (const q of BARRELS) barrel(c, q.x, q.y, q.r);
   // Alçak görünen yan ve ön duvarlar
-  c.fillStyle = '#4a2a18'; c.fillRect(x, y, 26, h); c.fillRect(x + w - 26, y, 26, HAN.side.y - y); c.fillRect(x + w - 26, HAN.side.y + HAN.side.h, 26, y + h - HAN.side.y - HAN.side.h); c.fillRect(x, y + h - 26, HAN.door.x - x, 26); c.fillRect(HAN.door.x + HAN.door.w, y + h - 26, x + w - HAN.door.x - HAN.door.w, 26);
-  c.fillStyle = '#7a4a2e'; c.fillRect(x + 5, y + 5, 16, h - 10); c.fillRect(x + w - 21, y + 5, 16, HAN.side.y - y - 8); c.fillRect(x + w - 21, HAN.side.y + HAN.side.h + 4, 16, y + h - HAN.side.y - HAN.side.h - 9); c.fillRect(x + 5, y + h - 21, HAN.door.x - x - 8, 16); c.fillRect(HAN.door.x + HAN.door.w + 4, y + h - 21, x + w - HAN.door.x - HAN.door.w - 9, 16);
+  c.fillStyle = '#4a2a18'; for (const [a, b] of [[y, HAN.west.y], [HAN.west.y + HAN.west.h, y + h]]) c.fillRect(x, a, 26, b - a); c.fillRect(x + w - 26, y, 26, HAN.side.y - y); c.fillRect(x + w - 26, HAN.side.y + HAN.side.h, 26, y + h - HAN.side.y - HAN.side.h); c.fillRect(x, y + h - 26, HAN.door.x - x, 26); c.fillRect(HAN.door.x + HAN.door.w, y + h - 26, x + w - HAN.door.x - HAN.door.w, 26);
+  c.fillStyle = '#7a4a2e'; c.fillRect(x + 5, y + 5, 16, HAN.west.y - y - 8); c.fillRect(x + 5, HAN.west.y + HAN.west.h + 4, 16, y + h - HAN.west.y - HAN.west.h - 9); c.fillRect(x + w - 21, y + 5, 16, HAN.side.y - y - 8); c.fillRect(x + w - 21, HAN.side.y + HAN.side.h + 4, 16, y + h - HAN.side.y - HAN.side.h - 9); c.fillRect(x + 5, y + h - 21, HAN.door.x - x - 8, 16); c.fillRect(HAN.door.x + HAN.door.w + 4, y + h - 21, x + w - HAN.door.x - HAN.door.w - 9, 16);
   panel(c, HAN.door.x + 14, y + h - 20, HAN.door.w - 28, 26, '#7d1717', { r: 3, line: 2 }); write(c, 'BUYRUN', HAN.door.x + HAN.door.w / 2, y + h - 6, 18, '#f4ecd6', { gap: 2 });
 });
 
@@ -306,7 +319,7 @@ add(MUHTAR.x - 10, MUHTAR.y - 10, MUHTAR.w + 20, MUHTAR.h + 20, (c) => {
 
 // --- mahzen ----------------------------------------------------------------------------------------------------------
 
-add(0, H + 40, W, DEEP - H, (c, [x0, y0, x1, y1]) => { c.fillStyle = '#0d0a10'; c.fillRect(x0, max(y0, H + 40), x1 - x0, y1 - max(y0, H + 40)); });
+add(WEST, H + 40, W - WEST, DEEP - H, (c, [x0, y0, x1, y1]) => { c.fillStyle = '#0d0a10'; c.fillRect(x0, max(y0, H + 40), x1 - x0, y1 - max(y0, H + 40)); });
 add(CELLAR.x - 10, CELLAR.y, CELLAR.w + 20, CELLAR.h + 20, (c, t) => {
   c.beginPath(); c.rect(CELLAR.x, CELLAR.y + 40, CELLAR.w, CELLAR.h - 40); c.clip();
   cobble(c, t, '#4d4552', ['#6f6674', '#665d6b', '#796f7d'], 70, 48);

@@ -1,8 +1,9 @@
 // Mahallenin kuralları: maç dışında oyuncuların gezdiği yer. Ağdan ve odadan habersizdir, onları room.js bağlar.
 // Hareket, atılma ve çarpışma SUMO'nun kendisidir, bu yüzden his birebir aynıdır.
-import { ARM, BALL_R, BOARD, CANS, DOORS, FLOOR, FOUNTAIN, GOAL, HAN, HIDES, MUHTAR, PITCH, SEATS, TEA, WELL, below, cellAt, heading, inside, near, roomAt, settle } from '../public/town/plan.js';
+import { ARM, BALL_R, BOARD, CANS, DOORS, FLOOR, FOUNTAIN, GOAL, HAN, HIDES, LUCK, MUHTAR, PITCH, SEATS, TEA, WELL, WEST, below, cellAt, heading, inside, near, roomAt, settle } from '../public/town/plan.js';
 import { BOARDING, BUS, SEALS, SIP, SONGS, doorOf, offerFor, tailFor } from '../public/town/rules.js';
 import { Arena, TICK } from './arena.js';
+import { Casino } from './casino.js';
 
 const { hypot, max, min, sin, cos, exp, abs, floor, round, PI } = Math;
 const BODY = 27;
@@ -31,6 +32,7 @@ export class Hall extends Arena {
     this.found = []; // son bulunan mühürler: { name, color }
     this.hide();
     this.bus = null; // { mode, x, phase: come | wait | suck | go, left }
+    this.luck = new Casino(this);
     this.spots = new Map(); // ayrılanların yeri: sayfayı yenileyen kaldığı yere döner
     for (const p of players) this.add(p);
   }
@@ -39,6 +41,7 @@ export class Hall extends Arena {
     const b = Object.assign(makeBody({ id, bot }), { name, color, team, job: null, ...this.fresh(), ...this.spots.get(id) });
     this.players.push(b);
     this.byId.set(id, b);
+    this.luck.dirty = true;
     return b;
   }
   fresh() {
@@ -49,6 +52,7 @@ export class Hall extends Arena {
     const p = this.byId.get(id);
     if (!p) return;
     this.leaveAll(p);
+    this.luck.leave(id);
     if (p.alive && !p.fly) this.spots.set(id, { x: p.x, y: p.y });
     this.players = this.players.filter((q) => q !== p);
     this.byId.delete(id);
@@ -68,7 +72,7 @@ export class Hall extends Arena {
   pressDash(id) {
     const p = this.byId.get(id);
     if (!p || p.fly || p.aboard) return;
-    if (p.seat !== null) { this.push(p); return; } // bilek güreşinde boşluk bastırır
+    if (p.seat !== null) { if (p.seat < 2) this.push(p); else this.luck.stand(p); return; } // bilek güreşinde boşluk bastırır, 21'de durdurur
     if (this.chain.includes(id)) this.unlink(id);
     super.pressDash(id);
   }
@@ -82,6 +86,9 @@ export class Hall extends Arena {
     if (o.kind === 'unlink') this.unlink(id);
     if (o.kind === 'tool') { p.tool = o.n; this.events.push(['tool', id, o.n]); }
     if (o.kind === 'arm') { p.seat = o.n; this.arm.seats[o.n] = id; this.arm.t = 0; this.events.push(['sit', id]); }
+    if (o.kind === 'chair') this.luck.sit(p, o.n);
+    if (o.kind === 'throw') this.luck.hurry(id);
+    if (o.kind === 'aid') this.luck.aid(p);
     if (o.kind === 'door') this.pass(p, o.n);
     if (o.kind === 'cat') { const c = this.cats[o.n]; Object.assign(c, { mood: 'follow', by: id, t: 22 }); this.events.push(['pet', id, o.n]); }
     if (o.kind === 'link') { this.chain.push(id); this.events.push(['link', id, this.chain.length]); }
@@ -143,6 +150,7 @@ export class Hall extends Arena {
   // --- bilek güreşi ------------------------------------------------------------------------
 
   rise(p) {
+    if (p.seat >= 2) { this.luck.rise(p); return; }
     this.arm.seats[p.seat] = null;
     p.seat = null; p.y += 34;
     if (this.arm.phase !== 'wait') this.events.push(['armoff']);
@@ -210,6 +218,7 @@ export class Hall extends Arena {
     this.rollBall();
     for (const b of this.alive()) if (!b.fly && b.seat === null) { settle(b, BODY, (nx, ny, what) => this.bump(b, nx, ny, what)); this.stand(b); }
     this.wrestle();
+    this.luck.step();
     this.music();
     this.animals();
     if (this.again && this.t > this.again) { this.hide(); this.events.push(['hidden']); }
@@ -343,7 +352,7 @@ export class Hall extends Arena {
 
   launch(mode) {
     if (this.bus) return;
-    this.bus = { mode, x: -BUS.w - 60, v: 760, phase: 'come', left: BOARDING };
+    this.bus = { mode, x: WEST - BUS.w - 60, v: 760, phase: 'come', left: BOARDING };
     this.events.push(['launch', mode]);
   }
   doorway() { return doorOf(this.bus); }
@@ -351,7 +360,7 @@ export class Hall extends Arena {
   drive() {
     const q = this.bus, [dx, dy] = this.doorway(), out = this.alive();
     if (q.phase === 'come') {
-      q.v = max(70, min(760, (BUS.stop - q.x) * 1.7));
+      q.v = max(70, min(q.x < -BUS.w ? 1300 : 760, (BUS.stop - q.x) * 1.7)); // batıdaki uzun yolu hızlı geçer
       q.x = min(BUS.stop, q.x + q.v * TICK);
       if (q.x >= BUS.stop) { q.phase = 'wait'; this.events.push(['open', q.mode]); }
     } else if (q.phase === 'wait') {
@@ -397,6 +406,7 @@ export class Hall extends Arena {
   }
   reopen() {
     this.bus = null;
+    this.luck.close();
     this.spots.clear();
     this.chain = [];
     Object.assign(this.arm, { seats: [null, null], phase: 'wait', t: 0, pos: 0 });
@@ -409,6 +419,7 @@ export class Hall extends Arena {
     if (b.thinkAt > this.t) return;
     b.thinkAt = this.t + 0.09 + this.rng() * 0.05;
     b.grip ??= this.rng();
+    if (b.seat >= 2) return; // 21'deki botu casino.js oynatır
     if (b.seat !== null) { if (this.arm.seats.includes(null) && this.arm.t > 16) this.rise(b); return; }
     if (this.bus?.phase === 'wait') { if (b.job?.kind !== 'bus') b.job = { kind: 'bus', until: 9e9, slow: b.grip > 0.86 }; }
     else if (!b.job || b.job.until < this.t) b.job = this.pickJob(b);
@@ -441,6 +452,7 @@ export class Hall extends Arena {
         break;
       }
       case 'arm': { const n = this.arm.seats.indexOf(null); if (n < 0) { b.job = null; break; } const q = ARM.seats[n]; if (go(q.x, q.y + 20, 40) && this.offer(b)?.kind === 'arm') this.act(b.id); break; }
+      case 'luck': if (!j.at) j.at = this.luck.errand(b); if (!j.at) b.job = null; else if (go(j.at.x, j.at.y, 16)) { j.at.go(); j.at = null; if (this.rng() < 0.3) b.job = null; } break;
       case 'deep': if (below(b.y)) { if (!j.x2) { const q = cellAt(floor(this.rng() * 11), floor(this.rng() * 6)); j.x2 = q.x; j.y2 = q.y; } if (go(j.x2, j.y2, 30)) j.x2 = 0; } else go(DOORS[0].x, DOORS[0].y, 10); break;
       default: if (go(j.x, j.y, 20) && j.line && !j.said) { j.said = true; this.say(b.id, j.line); }
     }
@@ -450,11 +462,11 @@ export class Hall extends Arena {
     const r = this.rng, t = this.t, dx = (r() - 0.5) * 50;
     if (below(b.y)) { const q = DOORS[r() < 0.5 ? 1 : 3]; return { kind: 'deep', until: t + 20, x2: q.x, y2: q.y }; }
     const doing = (k) => this.players.filter((p) => p !== b && p.bot && p.job?.kind === k).length, lonely = this.arm.seats.filter((q) => q !== null).length === 1, dancers = this.chain.length;
-    const list = [['arm', lonely ? 40 : doing('arm') < 2 ? 0.8 : 0, 34], ['dance', dancers ? 3.5 : doing('dance') ? 2 : 0.8, 40], ['ball', doing('ball') < 4 ? 2 : 0, 32], ['tea', b.tea ? 0 : 1.2, 40], ['chat', 2, 22], ['paint', 0.25, 30], ['deep', 0.35, 45]];
+    const list = [['arm', lonely ? 40 : doing('arm') < 2 ? 0.8 : 0, 34], ['dance', dancers ? 3.5 : doing('dance') ? 2 : 0.8, 40], ['ball', doing('ball') < 4 ? 2 : 0, 32], ['tea', b.tea ? 0 : 1.2, 40], ['chat', 2, 22], ['paint', 0.25, 30], ['deep', 0.35, 45], ['luck', doing('luck') < 3 ? 1.6 : 0, 70]];
     let at = r() * list.reduce((s, [, w]) => s + w, 0);
     const [kind, , long] = list.find(([, w]) => (at -= w) <= 0) ?? list[0], until = t + long * (0.7 + r() * 0.6);
     if (kind === 'paint') { const free = CANS.filter((_, i) => !this.players.some((p) => p.color === i)), can = free[floor(r() * free.length)]; return { kind, until, x: can.x, y: can.y }; }
-    if (kind === 'chat') { const q = [[1450, 420], [1900, 480], [2300, 700], [1650, 960], [2900, 480], [3200, 640], [1500, 690], [700, 780], [1340, 1560], [3300, 1500], [2300, 1290], [BOARD.x + 100, 370], [SEATS[0].x + 70, 660], [MUHTAR.x + 240, 1580]][floor(r() * 14)]; return { kind, until, x: q[0] + dx, y: q[1] + dx * 0.4, line: GOSSIP[floor(r() * GOSSIP.length)] }; }
+    if (kind === 'chat') { const q = [[1450, 420], [1900, 480], [2300, 700], [1650, 960], [2900, 480], [3200, 640], [1500, 690], [700, 780], [1340, 1560], [3300, 1500], [2300, 1290], [BOARD.x + 100, 370], [SEATS[0].x + 70, 660], [MUHTAR.x + 240, 1580], [LUCK.x + 1440, 460]][floor(r() * 15)]; return { kind, until, x: q[0] + dx, y: q[1] + dx * 0.4, line: GOSSIP[floor(r() * GOSSIP.length)] }; }
     return { kind, until, dx };
   }
 

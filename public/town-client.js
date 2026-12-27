@@ -2,15 +2,19 @@
 import { MODES } from './modes.js';
 import { h } from './dom.js';
 import { playAt, warmClips } from './sound.js';
-import { FLOOR, HAN, MUHTAR, PAINTER, PITCH, TOOLS, below, inside, roomAt } from './town/plan.js';
+import { FLOOR, GARAGE, HAN, LUCK, MUHTAR, PAINTER, PARK, PITCH, TOOLS, below, inside, roomAt } from './town/plan.js';
 import { SONGS } from './town/rules.js';
 import { Mirror } from './town/mirror.js';
 import { View } from './town/view.js';
 import { leaveHan, playHan, strike } from './town/band.js';
+import { createTable } from './town/table.js';
+import { FALLS, luckSpot } from './town/felt.js';
+import { SPINNING } from './town/luck.js';
 
 const $ = (id) => document.getElementById(id), BANDS = ['Han takımı', 'Orta Çağ hanı'];
 const PLACES = [
-  [(x, y) => below(y), 'Mahzen'], [(x, y) => roomAt(x, y) === HAN, 'Kırık Mühür Hanı'], [(x, y) => roomAt(x, y) === MUHTAR, 'Muhtarlık'],
+  [(x, y) => below(y), 'Mahzen'], [(x, y) => roomAt(x, y) === HAN, 'Kırık Mühür Hanı'], [(x, y) => roomAt(x, y) === LUCK, 'Talih Dairesi'], [(x, y) => roomAt(x, y) === MUHTAR, 'Muhtarlık'],
+  [(x, y) => x < GARAGE.x + GARAGE.w + 30 && y > GARAGE.y - 30, 'Garaj'], [(x, y) => x < PARK.x + PARK.w + 30 && y > PARK.y - 30, 'Park'],
   [(x, y) => x > 2650 && y < 940, 'Çınaraltı'], [(x, y) => y < PAINTER.y + 440 && y > PAINTER.y && x < 1040, 'Boyacı'], [(x, y) => inside(PITCH, x, y, -70), 'Kova Sahası'],
   [(x, y) => x > 2920 && y > 1240, 'Bostan'], [(x, y) => x > 1230 && x < 2630 && y < 970, 'Meydan'],
 ];
@@ -19,6 +23,7 @@ const SOUND = {
   d: ['dash', 0.4], h: ['hit', 0.8], tea: ['over-flash', 0.7], drank: ['copied', 0.6], spill: ['smoke', 0.5], kick: ['over-map', 0.8], goal: ['applause', 0.7], color: ['pick', 0.8], deny: ['denied', 0.5],
   bump: ['over-ferman', 0.5], say: ['chat', 0.5], quip: ['chat', 0.35], tool: ['over-card', 0.7], wish: ['copied', 0.9], link: ['vote', 0.6], sit: ['over-ferman', 0.5], push: ['over-map', 0.5], armready: ['ready', 0.8], armgo: ['ready', 1], armwin: ['applause', 0.8],
   pet: ['over-flash', 0.5], hiss: ['dash', 0.3], flap: ['smoke', 0.18], seal: ['stamp', 1], hidden: ['ready', 0.5], pass: ['over-ball', 0.9], launch: ['curtain-down', 0.8], horn: ['denied', 1], open: ['ready', 1], tick: ['over-card', 1], board: ['over-ball', 0.8], suck: ['iris', 1], leave: ['curtain-down', 0.9],
+  hop: ['pocket', 0.8], stake: ['bet', 0.9], unstake: ['bet', 0.6], ante: ['bet', 0.9], spin: ['roulette', 0.8], card: ['deal', 0.8], flip: ['deal', 1], win: ['payout', 1], lose: ['broke', 0.8], even: ['bet', 0.7], bust: ['broke', 1], chair: ['over-ferman', 0.5], stay: ['over-map', 0.5], aid: ['coin', 0.7], house: ['stamp', 0.7],
 };
 const FAIR = new Set(['goal', 'launch', 'open', 'tick', 'suck', 'leave', 'hidden']), PLACED = new Set(['h', 'spill', 'kick', 'bump', 'hiss', 'flap']);
 
@@ -27,6 +32,8 @@ export function createTown(app) {
   const canvas = $('town'), street = $('street'), mirror = new Mirror(), view = new View(canvas);
   const id = () => app.me()?.id, active = () => app.room()?.phase === 'lobby', touch = matchMedia('(pointer: coarse)');
   let shown = false; // Tab'daki lobi açık mı
+  const table = createTable({ send: app.send, mirror, me: () => mirror.byId.get(id()), touch });
+  let hopped = false; // top yuvaya düşerken seksek sesi bir kez çalar
   let learned = 0, dashed = 0; // 1 yürüdü, 2 atıldı, 4 bir şey kullandı
 
   // --- ekrandaki yazılar ---------------------------------------------------------------
@@ -39,7 +46,7 @@ export function createTown(app) {
   const use = h('button', { type: 'button', id: 'use', tabindex: -1, onpointerdown: (e) => { e.preventDefault(); act(); } }, 'Kullan');
   street.append(h('header', {},
     h('div', {}, h('div', { class: 'chip' }, code, place), h('button', { type: 'button', class: 'chip', onclick: () => app.invite() }, 'Davet et')),
-    hint, h('div', {}, door)), songs, notes, use);
+    hint, h('div', {}, door)), songs, notes, table.panel, use);
   street.addEventListener('click', () => { if (street.contains(document.activeElement)) document.activeElement.blur(); }); // boşluk tuşu düğmeye değil topa gitsin
 
   const PROMPT = [() => (touch.matches ? 'Sol altı sürükle: yürü. Sağdaki tuşlar: atıl, kullan' : 'WASD: yürü. Boşluk: atıl. E: kullan. Enter: yaz. Tab: lobi')];
@@ -51,6 +58,7 @@ export function createTown(app) {
     else if (bus?.phase === 'suck') text = 'Gelmeyenler kapıdan içeri çekiliyor';
     else if (!bus && p) {
       if (learned < 3) text = PROMPT[0]();
+      else if (p.seat >= 2) text = table.hint();
       else if (p.seat !== null) text = { wait: 'Karşına biri otursun', ready: 'Hazırlan', go: touch.matches ? 'Atıl tuşuna art arda bas!' : 'Boşluğa art arda bas!', done: '' }[arm.phase];
       else if (p.tool !== null) text = `${TOOLS[p.tool].name} sende. ${touch.matches ? 'Aşağıdaki tuşlarla' : '1-8 ile'} çal`;
       else if (i === 0) text = chain.length > 1 ? 'Halay başı sensin, gezdir' : 'Halay başı sensin, birinin katılmasını bekle';
@@ -60,12 +68,14 @@ export function createTown(app) {
       else if (below(p.y)) text = 'Yalnızca fenerinin aydınlattığını görürsün. Uzak köşedeki ip kuyuya çıkar';
       else if (inside(PITCH, p.x, p.y)) text = `Evrak topunu ${p.team ? 'soldaki' : 'sağdaki'} kovaya sok`;
       else if (roomAt(p.x, p.y) === HAN && inside(FLOOR, p.x, p.y)) text = 'Piste çıktın. E ile halay kur ya da zincire katıl';
+      else if (roomAt(p.x, p.y) === LUCK) text = table.tip(p);
       else if (room.players.length === 1) text = 'Davet linkini kopyala, arkadaşlarına at. Tab\'daki lobiden bot da ekleyebilirsin';
     }
     if (hint.textContent !== text) { hint.textContent = text; hint.hidden = !text; }
     const where = p ? PLACES.find(([is]) => is(p.x, p.y))?.[1] ?? 'Sokak' : 'Meydan';
     if (place.textContent !== where) place.textContent = where;
     notes.hidden = shown || !p || p.tool === null;
+    table.show(shown ? null : p);
     if (!songs.hidden && (shown || mirror.offer(p)?.kind !== 'tips')) songs.hidden = true;
   }
 
@@ -82,6 +92,7 @@ export function createTown(app) {
   function ask(i) { if (SONGS[i]) app.send({ t: 'song', id: SONGS[i].id }); songs.hidden = true; }
   function note(n) { const p = self(); if (p?.tool == null) return; app.send({ t: 'note', n }); mirror.strum(p.id); strike(p.tool, n); } // kendi sesini beklemeden duyar
   function act() {
+    if (roaming() && table.act()) { learned |= 4; return; }
     const kind = roaming() && mirror.offer(self())?.kind;
     if (!kind) return;
     learned |= 4;
@@ -93,17 +104,33 @@ export function createTown(app) {
     if (e.key === 'Escape') { if (shown && !document.querySelector(':popover-open')) toggle(false); songs.hidden = true; return; }
     if (shown || e.repeat) return;
     const n = /^(?:Digit|Numpad)([1-8])$/.exec(e.code)?.[1];
-    if (n && !songs.hidden) ask(n - 1); else if (n) note(n - 1);
+    if (n && !songs.hidden) ask(n - 1); else if (n && !table.digit(+n)) note(n - 1);
+    if (e.code === 'KeyQ') table.second();
     if (e.code === 'KeyE') act();
   });
 
   // --- sesler: yeri ve uzaklığı duyulur ---------------------------------------------------------
 
   function hear(e, m) {
+    const spot = luckSpot(e, mirror);
+    if (spot) { bet(e, m, spot); return; }
     const [kind, a, b, power] = e, s = SOUND[kind], put = PLACED.has(kind), p = put || typeof a !== 'number' ? null : mirror.byId.get(a), at = put ? { x: a, y: b } : kind === 'quip' ? mirror.clerks[a] : p, mine = a === id() && !put;
     if (!s || ((kind === 'deny' || kind === 'seal') && !mine) || (kind === 'd' && mine)) return;
     const far = at && m ? Math.hypot(at.x - m.x, at.y - m.y) : 0, near = FAIR.has(kind) || mine ? 1 : Math.max(0, 1 - far / 850) * 0.8;
     playAt(s[0], { vol: s[1] * near, pan: at && m ? Math.max(-0.7, Math.min(0.7, (at.x - m.x) / 1100)) : 0, dip: 1 }, kind === 'h' ? Math.min(1, power / 1400) : undefined);
+  }
+
+  // Kumarhanenin sesi salonun dışına az taşar; başkasının kazancı kendininkinden kısık duyulur
+  function bet([kind, a], m, at) {
+    const s = SOUND[kind], mine = a === id() && !['card', 'flip', 'house', 'drop'].includes(kind), away = !m || roomAt(m.x, m.y) !== LUCK;
+    if (!s || !m || (away && kind !== 'spin' && kind !== 'win')) return;
+    const near = mine ? 1 : Math.max(0, 1 - Math.hypot(at.x - m.x, at.y - m.y) / 1100) * (away ? 0.2 : ['win', 'lose', 'bust'].includes(kind) ? 0.35 : 0.75);
+    playAt(s[0], { vol: s[1] * near, pan: Math.max(-0.7, Math.min(0.7, (at.x - m.x) / 1100)), dip: 1 });
+  }
+  function hop(m) {
+    const { wheel: q } = mirror.luck, falling = q.phase === 'spin' && 1 - (q.until - mirror.t) / SPINNING > FALLS;
+    if (falling && !hopped && m) bet(['hop'], m, luckSpot(['spin'], mirror));
+    hopped = falling;
   }
 
   // --- her kare --------------------------------------------------------------------------------
@@ -116,7 +143,8 @@ export function createTown(app) {
       if (e[0] === 'color' && e[1] === id()) localStorage.setItem('renk', String(e[2])); // sonraki odada da bu renkle girer
       if (e[0] === 'note' && e[1] !== id() && me && roomAt(me.x, me.y) === HAN) strike(e[2], e[3], 0.7);
     }
-    view.draw(dt, now, mirror, id(), shown ? null : mirror.offer(me));
+    hop(me);
+    view.draw(dt, now, mirror, id(), shown ? null : table.name(mirror.offer(me)));
     advise(me);
     playHan(mirror, me);
     warmClips();
@@ -138,7 +166,7 @@ export function createTown(app) {
     draw, toggle, roaming,
     get shown() { return shown; },
     ahead: () => view.ahead(), // zemini önceden boyar; görünecek yer hazırsa true
-    push: (snap) => mirror.push(snap), news: (m) => mirror.news(m), resync: () => mirror.resync(),
+    push: (snap) => mirror.push(snap), news: (m) => mirror.news(m), casino: (m) => mirror.casino(m), resync: () => mirror.resync(),
     said: (m) => { if (active()) view.bubble(m.id, m.text); },
     deep: () => below(self()?.y ?? 0),
     moved() { learned |= 1; },

@@ -3,6 +3,9 @@
 import { newer } from '../wire.js';
 import { PITCH, BALL_R, roomAt } from './plan.js';
 import { SONGS, doorOf, offerFor } from './rules.js';
+import { seatId } from './luck.js';
+
+const quiet = () => ({ at: 0, wheel: { phase: 'open', until: 0, n: null, last: [], bets: [] }, tables: [0, 1].map(() => ({ phase: 'bet', until: 0, house: [], law: null, pick: null, open: false, seats: [null, null, null, null] })), purse: new Map() });
 
 const { min, max, hypot, cos, sin, PI } = Math;
 const MOVES = 120; // iki kare arasında bundan uzağa giden bir geçitten geçmiştir, arası çizilmez
@@ -19,6 +22,7 @@ export class Mirror {
 
   reset() {
     Object.assign(this, { snaps: [], late: [], offset: Infinity, shifted: 0, players: [], byId: new Map(), chain: [], puddles: [], bus: null, t: 0, clock: 0.52 });
+    this.luck = quiet(); this.dealt = []; // kumarhane: ekrandaki durum ve saati gelince görünecekler
     this.ball = { x: PITCH.x + PITCH.w / 2, y: PITCH.y + PITCH.h / 2, turn: 0, drop: 2 };
     this.arm = { phase: 'wait', pos: 0, t: 0, seats: [null, null] };
     this.cats = [0, 1, 2].map((i) => ({ i, x: -999, y: 0, vx: 0, vy: 0, fx: 1, mood: 'sit' }));
@@ -27,10 +31,13 @@ export class Mirror {
   resync() { this.late = []; this.shifted = 0; } // bağlantı yolu değişti
   news({ goals, seals, found, song }) { Object.assign(this, { goals, seals, found, song }); }
 
+  // Kumarhanenin durumu ayrı bir mesajla, yalnızca değişince gelir; karelerle aynı anda görünsün diye bekletilir
+  casino(m) { this.dealt.push({ ...m, purse: new Map(m.purse.map(([id, chips, broke]) => [id, { chips, broke }])) }); }
+
   // --- kareler ----------------------------------------------------------------------
 
   push(snap, now = performance.now()) {
-    if (this.tour !== null && snap.tour !== this.tour) { if (!newer(snap, this)) return; this.reset(); }
+    if (this.tour !== null && snap.tour !== this.tour) { if (!newer(snap, this)) return; const { dealt } = this; this.reset(); this.dealt = dealt; }
     this.tour = snap.tour;
     snap.byId = new Map(snap.p.map((p) => [p.id, p]));
     let i = this.snaps.length;
@@ -58,6 +65,8 @@ export class Mirror {
     const next = s[i + 1] ?? s[i], prev = s[i + 1] ? s[i] : s[i - 1] ?? s[i], span = next.n - prev.n, k = span > 0 ? max(0, (t - prev.n) / span) : 1;
     const far = max(MOVES, span * 2.2), secs = max(span, 1) / 1000;
     this.t = max(0, t) / 1000;
+    while (this.dealt.length && (this.dealt[0].at <= this.t || this.dealt.length > 40)) this.luck = this.dealt.shift();
+    const chairs = new Map(this.luck.tables.flatMap((q, table) => q.seats.map((s, i) => [s?.id, seatId(table, i)])));
     this.clock = next.clock;
 
     // o: çizilen nesne, a ve b: iki yanındaki kareler
@@ -72,6 +81,7 @@ export class Mirror {
       let o = this.byId.get(p.id);
       if (!o) this.byId.set(p.id, o = { id: p.id, size: 1 });
       const { x, y, fly, ...rest } = b;
+      if (rest.seat === null) rest.seat = chairs.get(p.id) ?? null;
       go(Object.assign(o, rest, { name: p.name, color: p.color, team: p.team, bot: p.bot }), a?.alive ? a : null, b);
       o.fly = fly && { t: blend(a?.fly?.k ?? 0, fly.k, min(1, k)) * 1.4, life: 1.4, turn: fly.turn };
       this.players.push(o);

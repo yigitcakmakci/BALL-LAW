@@ -3,7 +3,7 @@ import { context } from '../sound.js';
 import { makeKit, makeMaster } from '../instruments.js';
 import { isMusicOff, musicLevel, yieldTo } from '../soundtrack.js';
 import { PIECES, needsOf } from './pieces.js';
-import { DOORS, HAN, TOOLS, below, roomAt } from './plan.js';
+import { DOORS, HAN, LUCK, TOOLS, below, roomAt } from './plan.js';
 import { SONGS } from './rules.js';
 
 // Oyuncunun sekiz tuşu, çalan parçanın dizisine oturur: ne basarsa bassın yanlış ses çıkmaz
@@ -29,6 +29,7 @@ function stop() {
 function heard(me) {
   if (!me || me.fly || me.aboard) return 0;
   if (roomAt(me.x, me.y) === HAN) return 1;
+  if (roomAt(me.x, me.y) === LUCK) return 0.34 + 0.4 * Math.max(0, 1 - Math.hypot(HAN.x - me.x, HAN.west.y + 70 - me.y) / 900); // kumarhaneye geçitten taşar
   const spots = below(me.y) ? [DOORS[1]] : [{ x: HAN.door.x + 85, y: HAN.y + HAN.h }, { x: HAN.x + HAN.w, y: HAN.side.y + 75 }];
   const d = Math.min(...spots.map((q) => Math.hypot(q.x - me.x, q.y - me.y)));
   return 0.99 * Math.max(0, 1 - d / (below(me.y) ? 420 : 760)) ** 1.4;
