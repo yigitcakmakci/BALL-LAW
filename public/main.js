@@ -8,6 +8,8 @@ import { createDerbi } from './derbi-client.js';
 import { ride as walkout } from './derbi/ride.js';
 import { createTown } from './town-client.js';
 import { createChat } from './chat.js';
+import { hush, proclaim } from './filozof/filozof.js';
+import { isMotto } from './filozof/soz.js';
 import { createLobby, soundButton } from './lobby.js';
 import { watchButtons, watchHover } from './buttons.js';
 import { CUES } from './cues.js';
@@ -121,6 +123,7 @@ function leave(message = '', keep = false) {
   $('sheet').hidden = true;
   lobby.reset();
   chat.reset();
+  hush();
   town.reset();
   homeError = message;
   sessionStorage.removeItem('oda');
@@ -159,7 +162,7 @@ function receive(m) {
   } else if (m.t === 'plan') { if (room) ferman.plan(m); }
   else if (m.t === 'bid') { if (room) ferman.bids(m.bids); }
   else if (m.t === 'mark') { if (room?.pvp) pvp.mark(m); else if (room?.ferman) ferman.mark(m); else if (room?.derbi) derbi.mark(m); }
-  else if (m.t === 'chat') { chat.add(m); if (!m.note) town.said(m); }
+  else if (m.t === 'chat') { chat.add(m); if (!m.note) { town.said(m); if (room && isMotto(m.text)) proclaim(!outside(room)); } }
   else if (m.t === 'chats') chat.load(m.list);
   else if (m.t === 'town') town.news(m);
   else if (m.t === 'ping') { pings = new Map(m.p); renderPings(); }

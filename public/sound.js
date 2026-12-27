@@ -151,6 +151,21 @@ export function play(name, ...args) {
   SOUNDS[name]?.(...args);
 }
 
+// Hazır kayıt: indirip çözer, sonra çalar. Kayıt sürdükçe müzik geride durur; dönen işlev susturur
+export const record = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(url); return ctx.decodeAudioData(await r.arrayBuffer()); };
+export function playRecord(buffer, vol = 1) {
+  if (muted || !context()) return () => {};
+  const s = ctx.createBufferSource(), g = ctx.createGain(), hold = setInterval(() => { if (muted) stop(); else loud(0.25); }, 150);
+  const stop = () => { clearInterval(hold); s.onended = null; s.stop(); };
+  s.buffer = buffer;
+  g.gain.value = vol;
+  s.connect(g).connect(main);
+  s.onended = () => clearInterval(hold);
+  s.start();
+  loud(0.25);
+  return stop;
+}
+
 // Uzaktan ve yandan gelen ses. vol: 0..1, pan: -1 sol, 1 sağ
 export function playAt(name, { vol, pan, dip = 0.2 }, arg) { // dip: müzik ne kadar insin (1: inmesin)
   if (muted || !ctx || ctx.state !== 'running' || vol < 0.03) return;

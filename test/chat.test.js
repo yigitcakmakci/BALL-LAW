@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { WebSocket } from 'ws';
 import { Room } from '../server/room.js';
 import { createGame, listen } from '../server/index.js';
+import { LENGTH, WORDS, isMotto } from '../public/filozof/soz.js';
 
 function seat(room, name) {
   const got = [];
@@ -55,5 +56,19 @@ test('sonradan gelen son mesajları görür, tünelden gelen bu bilgisayarda say
   assert.deepEqual(near, [true, false, false]);
   assert.ok(!JSON.stringify(b.all).includes('"near"'), 'kimin hangi bilgisayarda olduğu yollanmaz');
   for (const ws of open) ws.terminate();
+  game.close();
+});
+
+test('filozof yalnızca kendi sözüyle çıkar, kelimeleri kayıttaki sırayla boyanır', async () => {
+  const motto = WORDS.map(([w]) => w).join(' ');
+  for (const text of [motto, `${motto}!`, motto.toLocaleUpperCase('tr'), motto.replaceAll(' ', '  ')]) assert.ok(isMotto(text), text);
+  for (const text of ['', '31', '31le başlayan', `bence ${motto}`, motto.slice(0, -1)]) assert.ok(!isMotto(text), text);
+  assert.ok(motto.length < 160, 'sohbete sığar');
+  let t = 0;
+  for (const [w, from, to, beats] of WORDS) { assert.ok(from >= t && to > from && beats > 0, w); t = to; }
+  assert.ok(t < LENGTH);
+  const game = createGame(), port = await listen(game.http, 0, '127.0.0.1'), r = await fetch(`http://127.0.0.1:${port}/filozof/ses.mp3`);
+  assert.equal(r.headers.get('content-type'), 'audio/mpeg');
+  assert.ok((await r.arrayBuffer()).byteLength > 50000);
   game.close();
 });

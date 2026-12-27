@@ -14,7 +14,7 @@ import { withEvents } from '../public/wire.js';
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8',
+  '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.mp3': 'audio/mpeg',
 };
 const CODE_LETTERS = 'ABCDEFGHJKLMNPRSTUVYZ'; // karışan harfler yok
 const MAX_ROOMS = 50;

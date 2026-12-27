@@ -1,0 +1,21 @@
+/* Sohbetteki söz yazılınca yukarıda çıkan heykel ve kitabe. Harfler okundukça eski yazıtlardaki gibi kırmızıya boyanır */
+#filozof { position: fixed; z-index: 7; inset: 0 0 auto; margin: 0 auto; width: 58em; max-width: calc(100vw - 24px); font-size: clamp(9px, min(.95vw, 1.7vh), 17px); display: grid; justify-items: center; pointer-events: none; animation: fz-in .3s cubic-bezier(.5, 0, .9, .6) both, fz-thud .3s .3s ease-out, fz-out .35s 9s ease-in forwards; }
+#filozof svg { width: 30em; margin-bottom: -1.2em; overflow: visible; }
+#filozof p { position: relative; width: 100%; padding: .42em .8em .48em; border: .1em solid #1c2430; border-radius: .16em; background: linear-gradient(#f2ecdd, #d9cfb8); box-shadow: inset 0 .1em 0 #fffdf5, inset 0 -.14em 0 #b5a98c, 0 .22em 0 rgb(8 20 24 / .35); font: 800 2.5em/1.04 var(--yazi); text-align: center; text-wrap: balance; color: #1c2430; }
+#filozof span { display: inline-block; color: #8d8268; text-shadow: 0 .03em 0 #fffdf5; animation: fz-word .26s var(--at) ease-out forwards; }
+/* Maçta sahayı kapatmasın: küçük heykel, tek satır */
+#filozof.small { width: max-content; font-size: clamp(9px, min(.6vw, 1.1vh), 12px); }
+#filozof.small svg { width: 20em; }
+#filozof.small p { font-size: 2em; padding: .2em .5em .28em; }
+#filozof .isin { transform-origin: 220px 130px; animation: fz-spin 40s linear infinite; }
+#filozof .pazu { transform-origin: 112px 132px; animation: fz-flex .55s .3s ease-out, fz-flex .55s 4.02s ease-out, fz-flex .55s 6.05s ease-out, fz-flex .8s 8.2s ease-out; }
+#filozof .kol { transform-origin: 150px 140px; animation: fz-pump .55s .3s ease-out, fz-pump .55s 4.02s ease-out, fz-pump .55s 6.05s ease-out, fz-pump .8s 8.2s ease-out; }
+#filozof .agiz { transform-origin: 220px 93px; transform: scaleY(.12); }
+@keyframes fz-in { from { transform: translateY(-110%); } }
+@keyframes fz-thud { 30% { transform: translateY(-3%); } }
+@keyframes fz-out { to { transform: translateY(-110%); } }
+@keyframes fz-word { 40% { color: #c8322b; transform: scale(1.12); } to { color: #a3271b; } }
+@keyframes fz-spin { to { transform: rotate(360deg); } }
+@keyframes fz-flex { 35% { transform: scale(1.16, 1.38); } }
+@keyframes fz-pump { 35% { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { #filozof, #filozof :is(.isin, .pazu, .kol) { animation: none; } #filozof span { animation-duration: 1ms; } }
