@@ -4,9 +4,11 @@ import { View } from './derbi/view.js';
 import { Hud } from './derbi/hud.js';
 import { Noise, readyLoops } from './derbi/noise.js';
 import { DERBI_WHAT, FX, GOALS, PRIM, TEAMS } from './derbi/rules.js';
+import { Marks } from './marks.js';
+import { MARK } from './shared.js';
 import { refereeSees } from './art/pitch.js';
 import { beat } from './soundtrack.js';
-import { context } from './sound.js';
+import { context, playAt } from './sound.js';
 import { dot, h } from './dom.js';
 const { min, max, abs, atan2, hypot, random, floor } = Math;
 
@@ -14,7 +16,7 @@ const $ = (id) => document.getElementById(id), TOUCH = matchMedia('(pointer: coa
 const WAYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'], CHANTS = ['HÜCUM', 'HAYDİ', 'BASKI', 'KOŞUN', 'YÜKLE', 'VUR'];
 const GUEST = { id: 0, team: 0, side: 0, rest: 0, cards: 0, fx: {} }; // sahada olmayan, maçı izler
 
-// app: { room(), me(), send(m), flashLaw(id), nameOf(id), heading(), reportButton(p), sheet() }
+// app: { room(), me(), send(m), flashLaw(id), nameOf(id), face(id), heading(), reportButton(p), sheet() }
 export function createDerbi(app) {
   const root = $('derbi'), canvas = root.querySelector('canvas');
   let field = null, m = null, hud = null, noise = null, tour = null, over = false, look = 0, slow = 0, seen = 0;
@@ -43,10 +45,18 @@ export function createDerbi(app) {
     const { x, y } = aim(); app.send({ t: 'flare', x: Math.round(x), y: Math.round(y) });
   }
   const video = () => { if (m.claim(m.own.team)) app.send({ t: 'var' }); };
+  // Takım işareti: F ya da tekerlek. İmleç bir rakibin üstündeyse onu işaretler
+  const marks = new Marks(), marked = () => playing() && room().phase !== 'roundEnd' && m.phase !== 'video';
+  function place() {
+    if (!field?.S || !marked()) return;
+    const { x, y } = field.world(mouse.x, mouse.y), far = (p) => hypot(p.X - x, p.Y - y), foe = m.players.filter((p) => p.side !== m.own.team && !(p.out > 0)).sort((a, b) => far(a) - far(b))[0], hit = !!foe && far(foe) < 58;
+    app.send({ t: 'mark', x: Math.round(hit ? foe.X : x), y: Math.round(hit ? foe.Y - foe.r : y), foe: hit }); // iğne rakibin yüzünü kapatmasın
+  }
+  addEventListener('mousedown', (e) => { if (e.button === 1 && marked()) { e.preventDefault(); place(); } });
   addEventListener('keydown', (e) => {
     if (!playing() || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea')) return;
     if (WAYS.includes(e.code)) { down.add(e.code); if (e.code === 'Space' && !e.repeat) slide = true; e.preventDefault(); }
-    if (e.repeat) return; if (e.code === 'KeyE') flare(); if (e.code === 'KeyV') video();
+    if (e.repeat) return; if (e.code === 'KeyE') flare(); if (e.code === 'KeyV') video(); if (e.code === 'KeyF') place();
   });
   addEventListener('keyup', (e) => down.delete(e.code));
   addEventListener('blur', () => { down.clear(); mouse.kick = false; });
@@ -65,7 +75,7 @@ export function createDerbi(app) {
   const said = (id) => { const r = room().rules.find((q) => q.id === id); return !r ? '' : r.hidden ? `Gizli madde: ${DERBI_WHAT[r.what].text}` : r.text; };
   function chant() { if (m.point) { view().say(0, 'SON', 4); view().say(1, 'GOL', 4); return; } const l = [...CHANTS]; for (const s of [0, 1]) view().say(s, l.splice(floor(random() * l.length), 1)[0], 2.6); }
   function build(info) {
-    tour = info.tour; over = false; down.clear(); mouse.kick = mouse.tap = slide = false; view().fresh();
+    tour = info.tour; over = false; down.clear(); mouse.kick = mouse.tap = slide = false; marks.clear(); view().fresh();
     m = new Mirror(info, { rules: room().rules, me: app.me().id, send: (k, v) => app.send({ t: 'c', k, v }) }); const me = m.own ?? GUEST; look = me.a ?? 0;
     hud?.end(); hud = new Hud(root, m, me, field, { said, guest: !m.own }); field.said = said; field.party = [0, 0]; field.woe = [0, 0];
     if (noise) Object.assign(noise, { m, me }); else noise = new Noise(m, me, field); chant();
@@ -80,10 +90,18 @@ export function createDerbi(app) {
     root.hidden = false; const { phase } = room(), me = m.own; root.classList.toggle('oyunda', playing());
     if (live()) m.update(dt, read); m.pose();
     for (const e of m.events.splice(0)) { field.hear(e, m); hud.hear(e); if (live()) noise.hear(e); if (e.type === 'law') app.flashLaw(e.rule); if (e.type === 'end') { over = true; app.sheet(); } }
-    field.beat = beat(); field.look(m, phase === 'final' ? null : me, dt); field.draw(m, me, dt, phase === 'playing' && me ? aim() : null); hud.update();
+    field.beat = beat(); field.look(m, phase === 'final' ? null : me, dt); field.draw(m, me, dt, phase === 'playing' && me ? aim() : null); drawMarks(phase); hud.update();
     if (context()) { readyLoops(); noise.calm = !live(); if (phase === 'final') noise.end(); else noise.update(dt); }
     // Yavaş bilgisayarda çözünürlük kendiliğinden düşer
     if (dt < 0.05 && !document.hidden) { slow = slow * 0.97 + dt * 0.03; if (++seen > 150 && slow > 0.0235 && field.quality > 0.55) { field.quality -= 0.15; seen = 0; } }
+  }
+
+  // VAR tekrarı ekranı kaplarken çizilmez; golden sonra silinir
+  function drawMarks(phase) {
+    if (!['countdown', 'playing'].includes(phase) || m.phase === 'goal') return marks.clear();
+    if (m.phase === 'video') return;
+    const { S, cam, w, h: tall, q } = field;
+    marks.draw(field.ctx, performance.now(), { s: S, ox: w / 2 - cam.x * S, oy: tall / 2 - cam.y * S, k: q, box: { left: 12, top: 40, right: w - 12, bottom: tall - 12 }, life: MARK.derbi, who: app.face, foe: 'rakip' });
   }
 
   // --- ekranlar ---
@@ -110,11 +128,13 @@ export function createDerbi(app) {
     ['Boşluk', 'Kayarsın. Topu söker, geç kalırsan rakibi devirirsin; hakem gördüyse sarı kart. İkinci sarı kırmızıdır, 7 saniye dışarıda beklersin.', 'Sağ alttaki tuş kaydırır'],
     ['Hakem', "Yasalar yalnızca ışığın içinde işler. Hakemin kaçırdığını V ile VAR'a götürebilirsin, her golde bir hakkınız var."],
     ['Meşale', 'Atak yaptıkça tribün coşar. Dolunca E ile imlecin olduğu yere meşale atılır: dumanı hakemi de kaleciyi de kör eder.'],
+    ['İşaret', 'F ya da tekerlek, imlecin olduğu yere yalnızca takımının gördüğü bir işaret koyar. Rakibin üstündeyse onu gösterir.', 'Telefonda yok'],
     ['Prim', `Gol ${PRIM.gol}₺, asist ${PRIM.asist}₺, top çalma ve şut kesme ${PRIM.calma}₺. Rüşvet ve dava bu paradan ödenir.`],
   ];
 
   return {
-    active, draw, onRoom, scores, sheet, how, mapPicker, frame(s) { if (m && s.tour === tour) m.frame(s); }, slide() { slide = true; },
+    active, draw, onRoom, scores, sheet, how, mapPicker, frame(s) { if (m && s.tour === tour) m.frame(s); },
+    mark(q) { if (!m || !field) return; marks.add(q); playAt(q.foe ? 'beacon-foe' : 'beacon', { vol: 1, pan: max(-0.8, min(0.8, (q.x - field.cam.x) / 900)) }); }, slide() { slide = true; },
     get ended() { return over; },
     // Müziğin havası: top kaleye yaklaştıkça ısınır, hangi tribün bastırıyorsa onun boruları öne çıkar
     mood() {
@@ -128,7 +148,7 @@ export function createDerbi(app) {
       const r = room(); if (!r || (r.phase === 'lobby' && m)) { hud?.end(); hud = null; m = null; tour = null; }
       if (r?.phase === 'lobby' && r.mode === 'derbi') { view(); if (context()) readyLoops(); }
     },
-    reset() { tour = null; m = null; },
+    reset() { tour = null; m = null; marks.clear(); },
     get match() { return m; }, get hud() { return hud; }, get view() { return field; }, get noise() { return noise; }, down, mouse,
   };
 }

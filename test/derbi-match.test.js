@@ -10,6 +10,7 @@ import { Bot } from '../public/derbi/bot.js';
 import { encodeDerby, openMove, packMove } from '../public/derbi/frames.js';
 import { Mirror } from '../public/derbi/mirror.js';
 import { FX, GOALS, POINT, PRIM, TICK, dice } from '../public/derbi/rules.js';
+import { Marks } from '../public/marks.js';
 import { decode, withEvents } from '../public/wire.js';
 
 const close = (a, b, d, what) => assert.ok(Math.abs(a - b) <= d, `${what}: ${a} yerine ${b}`);
@@ -109,4 +110,20 @@ test('oyun gecesinde takım puanı sayılır; gazete golcüyü ve hakemi anlatı
   const person = (id, name, team, score, deeds = {}) => ({ id, name, team, score, wins: 0, deaths: 0, ownGoals: 0, bot: false, deeds });
   const news = writeGazette({ mode: 'derbi', rng: () => 0, derbi: { wins: [5, 3] }, history: [{ who: 'sut', what: 'dev', kills: 14, owner: 1, ownerName: 'Ayşe' }], players: [person(1, 'Ayşe', 0, 190, { d_gol: 3, d_sut: 9 }), person(2, 'Can', 1, 60, { d_gol: 1, d_kart: 2, d_kirmizi: 1 }), person(3, 'Ece', 0, 90, { d_asist: 3 }), person(4, 'Efe', 1, 30, { d_dusme: 8, d_hakem: 2 })] });
   assert.match(JSON.stringify(news.lead), /Yokuşspor/); assert.doesNotMatch(JSON.stringify(news), /undefined|NaN|kurban/); assert.ok(news.items.length >= 3);
+});
+
+test('takım işareti derbide yalnızca takıma gider, saha dışına taşmaz, yasa yazılırken konmaz', () => {
+  const g = makeRoom(['Ayşe', 'Barış', 'Can', 'Ece'], 0), { room, people, next } = g, got = people.map(() => []); people.forEach((s, i) => { s.p.team = i % 2; const { send } = s.p; s.p.send = (d) => { if (typeof d === 'string' && JSON.parse(d).t === 'mark') got[i].push(JSON.parse(d)); else send(d); }; });
+  const [a, b] = people; a.say({ t: 'mark', x: 0, y: 0 }); assert.equal(got.flat().length, 0, 'lobide işaret yok');
+  a.say({ t: 'start' }); next(); assert.equal(room.phase, 'playing'); const team = (i) => people[i].p.team, mates = [0, 1, 2, 3].filter((i) => team(i) === team(0));
+  a.say({ t: 'mark', x: 99999, y: -40.4, foe: true }); for (const i of [0, 1, 2, 3]) assert.deepEqual(got[i], mates.includes(i) ? [{ t: 'mark', id: a.p.id, x: FX, y: -40, foe: true }] : []);
+  a.say({ t: 'mark', x: 1, y: 1 }); assert.equal(got[0].length, 1, 'hemen ardından bir daha konmaz');
+  room.match.derby.byId.get(b.p.id).out = 5; b.say({ t: 'mark', x: 5, y: 6 }); assert.equal(got[1].at(-1)?.id, b.p.id, 'kart gören de koyabilir');
+  score(room, a.p.id); next(); assert.equal(room.phase, 'picking'); a.p.markedAt = 0; const before = got.flat().length; a.say({ t: 'mark', x: 1, y: 1 }); assert.equal(got.flat().length, before); room.close?.();
+});
+
+test('işaretin yazısı moda göre: derbide rakip, savaşta düşman, boş yerde yalnızca ad', () => {
+  const said = [], ctx = new Proxy({ globalAlpha: 1, fillText: (t) => said.push(t) }, { get: (o, k) => o[k] ?? (() => {}), set: (o, k, v) => ((o[k] = v), true) }), marks = new Marks(), view = { s: 1, ox: 0, oy: 0, box: { left: 0, top: 0, right: 800, bottom: 600 }, life: 4, who: () => ({ name: 'Can', color: '#fff' }) };
+  marks.add({ id: 1, x: 400, y: 300, foe: true }, 0); marks.draw(ctx, 500, { ...view, foe: 'rakip' }); marks.draw(ctx, 500, view); marks.add({ id: 1, x: 400, y: 300, foe: false }, 0); marks.draw(ctx, 500, view); marks.draw(ctx, 4100, view);
+  assert.deepEqual(said, ['Can: rakip', 'Can: düşman', 'Can']); assert.equal(marks.list.length, 0, 'süresi dolan silinir');
 });

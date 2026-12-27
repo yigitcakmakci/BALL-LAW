@@ -16,7 +16,7 @@ const KEYS = {
   pvp: { desk: [[['W', 'A', 'S', 'D'], 'Hareket'], [['Sol tuş'], 'Ateş'], [['R'], 'Şarjör'], [['3', '4', '5'], 'Bombalar'], [['Boşluk'], 'Atıl'], [['F'], 'Takıma işaret']], phone: [[['Sol altı sürükle'], 'Hareket'], [['Sağ altı sürükle'], 'Nişan ve ateş']] },
   ferman: { desk: [[['Karta tıkla'], 'Asker kur'], [['Sürükle'], 'Yol çiz, emir ver'], [['F'], 'Takıma işaret'], [[], 'Ortadaki mührü 35 saniye tutan kazanır']] },
   durak: { desk: [[['W'], 'Gaz'], [['A', 'D'], 'Direksiyon'], [['S'], 'Fren, geri'], [['Boşluk'], 'Gaza aban'], [['E'], 'Korna'], [['R'], 'Yola dön']], phone: [[['Sol altı sürükle'], 'Direksiyon, aşağısı fren'], [['Sağ alttaki tuş'], 'Gaza aban']] },
-  derbi: { desk: [[['W', 'A', 'S', 'D'], 'Koş'], [['Sol tuş'], 'Kısa: pas, basılı: şut'], [['Boşluk'], 'Kay'], [['E'], 'Meşale'], [['V'], "VAR'a git"]], phone: [[['Sol altı sürükle'], 'Koş'], [['Sahaya dokun'], 'Pas, basılı tut: şut'], [['Sağ alttaki tuş'], 'Kay']] },
+  derbi: { desk: [[['W', 'A', 'S', 'D'], 'Koş'], [['Sol tuş'], 'Kısa: pas, basılı: şut'], [['Boşluk'], 'Kay'], [['E'], 'Meşale'], [['V'], "VAR'a git"], [['F'], 'Takıma işaret']], phone: [[['Sol altı sürükle'], 'Koş'], [['Sahaya dokun'], 'Pas, basılı tut: şut'], [['Sağ alttaki tuş'], 'Kay']] },
 };
 const RULES = [
   ['Hareket', 'WASD ya da ok tuşları', 'Sol altı sürükle'], ['Atıl', 'Boşluk tuşu', 'Sağ alttaki tuş'],
@@ -214,7 +214,7 @@ export function createLobby(app) {
           night && act('gece-bitir', performance.now() - sure < 4000 ? 'Emin misin? Yine bas' : 'Geceyi bitir', null, { onclick: endNight })],
         host
           ? h('button', { type: 'button', class: 'primary', key: 'start', disabled: ready < 2 || waiting || room.leaving, onclick: begin }, room.leaving ? 'Dolmuş yolda' : waiting ? `Oylama sürüyor, ${e.votes.length} / ${votersOf(room).length}` : ready < 2 ? 'En az 2 kişi gerekli' : odd && performance.now() - risky < 4000 ? 'Emin misin? Yine bas' : e ? `${e.final ? 'Son maçı' : `${e.no}. maçı`} başlat` : 'Maçı başlat')
-          : h('p', { class: 'wait' }, night ? (waiting && !pressed ? 'Oynamak istediğin moda tıkla.' : `Maçı ${boss} başlatacak.`) : `Modu ve haritayı ${boss} seçiyor, maçı o başlatacak.`)));
+          : h('p', { class: 'wait' }, night ? (waiting && !pressed ? 'Oynamak istediğin moda tıkla.' : `Maçı ${boss} başlatacak.`) : `${MODES[room.mode].maps ? 'Modu ve haritayı' : 'Modu'} ${boss} seçiyor, maçı o başlatacak.`)));
   }
 
   return { home, view, invite, reset() { manual = false; sure = risky = -1e9; } };

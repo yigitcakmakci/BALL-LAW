@@ -82,4 +82,4 @@ export const COLORS = [
 export const EVENING = { lengths: [3, 5], places: [4, 2, 1], win: 3, star: 1 };
 
 // Takım işareti: ekranda kaldığı süre (saniye) ve iki işaret arasındaki bekleme (ms)
-export const MARK = { pvp: 5, ferman: 9, cool: 900 };
+export const MARK = { pvp: 5, ferman: 9, derbi: 4, cool: 900 };

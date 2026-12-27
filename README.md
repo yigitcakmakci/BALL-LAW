@@ -49,7 +49,7 @@ SUMO ve PvP'de turu bitiren an, tur sonunda herkesin ekranında birkaç saniye y
 
 ## Takım işareti
 
-PvP ve FERMAN'da F tuşu ya da tekerleğe basmak, imlecin olduğu yere yalnızca kendi takımının gördüğü bir işaret koyar. İmleç görünen bir düşmanın üstündeyse işaret kırmızı olur; düşman yürürse işaret onu izlemez. Herkesin tek işareti olur, PvP'de 5, FERMAN'da 9 saniye sonra silinir. PvP'de düşen oyuncu işaret koyamaz. Botlar işaretlere bakmaz.
+PvP, FERMAN ve GECE DERBİSİ'nde F tuşu ya da tekerleğe basmak, imlecin olduğu yere yalnızca kendi takımının gördüğü bir işaret koyar. İmleç görünen bir düşmanın üstündeyse işaret kırmızı olur; düşman yürürse işaret onu izlemez. Herkesin tek işareti olur, PvP'de 5, FERMAN'da 9, GECE DERBİSİ'nde 4 saniye sonra silinir. PvP'de düşen oyuncu işaret koyamaz. Botlar işaretlere bakmaz.
 
 ## Sohbet
 
@@ -206,6 +206,7 @@ GECE DERBİSİ:
 | Kay | Boşluk | Sağ alttaki tuş |
 | Meşale | E | Göstergedeki yazıya dokun |
 | VAR | V | Göstergedeki yazıya dokun |
+| Takım işareti | F ya da tekerleğe basmak | Yok |
 
 ## Kod
 

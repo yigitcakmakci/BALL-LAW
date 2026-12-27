@@ -3,7 +3,7 @@
 import { Bot } from '../public/derbi/bot.js';
 import { encodeDerby, openMove } from '../public/derbi/frames.js';
 import { Match } from '../public/derbi/match.js';
-import { GOALS, POINT, PRIM, TICK } from '../public/derbi/rules.js';
+import { FX, FY, GOALS, POINT, PRIM, TICK } from '../public/derbi/rules.js';
 import { frameId } from '../public/wire.js';
 import { Inbox } from './inbox.js';
 const { floor, max, round } = Math;
@@ -76,7 +76,8 @@ export class DerbiMatch {
   purse(p) { return floor(p.score / POINT); }
   pay(p, points) { p.score = max(0, p.score + points * POINT); }
   join() {} setReady() {} checkReady() {}
-  marking() { return null; }
+  // Kart görüp dışarıda bekleyen de işaret koyabilir: sahada gizli bir şey yoktur
+  marking(p) { return ['countdown', 'playing'].includes(this.room.phase) && this.derby?.byId.has(p.id) ? [-FX, -FY, FX, FY] : null; }
 
   prepare() {
     const { room } = this, { timing } = room, first = room.round === 1;

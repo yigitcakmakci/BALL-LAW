@@ -158,7 +158,7 @@ function receive(m) {
     if (me) { enter(m); requestAnimationFrame(() => chat.dodge()); } // kimlik mesajından önce gelen ilk oda bilgisi atlanır; hemen ardından yenisi gelir
   } else if (m.t === 'plan') { if (room) ferman.plan(m); }
   else if (m.t === 'bid') { if (room) ferman.bids(m.bids); }
-  else if (m.t === 'mark') { if (room?.pvp) pvp.mark(m); else if (room?.ferman) ferman.mark(m); }
+  else if (m.t === 'mark') { if (room?.pvp) pvp.mark(m); else if (room?.ferman) ferman.mark(m); else if (room?.derbi) derbi.mark(m); }
   else if (m.t === 'chat') { chat.add(m); if (!m.note) town.said(m); }
   else if (m.t === 'chats') chat.load(m.list);
   else if (m.t === 'town') town.news(m);
@@ -235,7 +235,7 @@ const ferman = createFerman({
 });
 
 const durak = createDurak({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), heading: () => heading, reportButton: (p) => reportButton(p) });
-const derbi = createDerbi({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), heading: () => heading, reportButton: (p) => reportButton(p), sheet: () => sheet() });
+const derbi = createDerbi({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), face: bearer, heading: () => heading, reportButton: (p) => reportButton(p), sheet: () => sheet() });
 // Son golün sevincinden sonra maçın cetveli açılır
 const sheet = () => { if (room.phase === 'roundEnd') show(derbi.ended && room.derbi.sheet ? 'cetvel' : '', derbi.ended && room.derbi.sheet ? derbi.sheet() : null); };
 

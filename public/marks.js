@@ -1,4 +1,4 @@
-// Takım işareti: haritaya konan, yalnızca takımın gördüğü kısa süreli işaret. PvP ve FERMAN aynısını kullanır.
+// Takım işareti: haritaya konan, yalnızca takımın gördüğü kısa süreli işaret. PvP, FERMAN ve GECE DERBİSİ aynısını kullanır.
 import { MARK } from './shared.js';
 
 const TAU = Math.PI * 2, { min, max, abs, sin, atan2, hypot } = Math;
@@ -12,8 +12,8 @@ export class Marks {
   clear() { this.list = []; }
 
   // Dünya koordinatı ekranda x * s + ox noktasına düşer. box: işaretin görünür kalacağı alan, dışındakiler kenarda okla gösterilir.
-  // who(id): { name, color }
-  draw(ctx, now, { s, ox, oy, k = 1, box, life, who }) {
+  // who(id): { name, color }. foe: işaretlenen karşı oyuncuya ne denir
+  draw(ctx, now, { s, ox, oy, k = 1, box, life, who, foe = 'düşman' }) {
     this.list = this.list.filter((m) => now - m.at < life * 1000);
     if (!this.list.length) return;
     ctx.save();
@@ -26,7 +26,7 @@ export class Marks {
       const px = max(box.left + 34, min(box.right - 34, x)), py = max(box.top + 70, min((box.floor?.(px) ?? box.bottom) - 34, y));
       ctx.globalAlpha = min(1, (life - t) / 0.6);
       if (abs(px - x) + abs(py - y) > 1) arrow(ctx, px, py, atan2(y - py, x - px), hypot(x - px, y - py) / s, m, color);
-      else pin(ctx, x, y, t, m, color, name);
+      else pin(ctx, x, y, t, m, color, m.foe ? `${name}: ${foe}` : name);
     }
     ctx.restore();
   }
@@ -34,7 +34,7 @@ export class Marks {
 
 const tint = (m, color) => (m.foe ? FOE : color);
 
-function pin(ctx, x, y, t, m, color, name) {
+function pin(ctx, x, y, t, m, color, text) {
   // Yerde yayılan halka
   ctx.strokeStyle = tint(m, color);
   const alpha = ctx.globalAlpha;
@@ -51,7 +51,6 @@ function pin(ctx, x, y, t, m, color, name) {
   ctx.beginPath(); ctx.ellipse(x, y, 9, 5, 0, 0, TAU); ctx.fill();
   head(ctx, x, top, m, color);
   ctx.font = `800 15px ${FONT}`;
-  const text = m.foe ? `${name}: düşman` : name;
   ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.strokeText(text, x, top - 27);
   ctx.fillStyle = '#fff'; ctx.fillText(text, x, top - 27);
 }
