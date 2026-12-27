@@ -6,9 +6,9 @@ const SNAP = 140; // bundan büyük fark ışınlanmadır (yer değiştirme), yu
 const { hypot, atan2 } = Math;
 
 export class Pilot {
-  // send(k, list): girdileri yollar. read(pose): anlık girdi { x, y, angle, bits, far }. fired(gun): kendi atışımız
-  constructor({ send, read, fired }) {
-    Object.assign(this, { send, read, fired, n: 0, tour: null, map: null });
+  // send(k, list): girdileri yollar. read(pose): anlık girdi { x, y, angle, bits, far }. fired(gun): kendi atışımız. struck(x, y, a): mermimiz duvara girdi
+  constructor({ send, read, fired, struck = () => {} }) {
+    Object.assign(this, { send, read, fired, struck, n: 0, tour: null, map: null });
     this.clear();
   }
 
@@ -52,8 +52,9 @@ export class Pilot {
     while (this.acc >= STEP) {
       this.acc -= STEP;
       for (const q of this.shots) {
-        const { x, y } = q, d = fly(q, this.map);
+        const { x, y, dx, dy, bounces } = q, d = fly(q, this.map);
         if (targets.some((t) => { const along = Math.max(0, Math.min(d, (t.x - x) * q.dx + (t.y - y) * q.dy)); return hypot(x + q.dx * along - t.x, y + q.dy * along - t.y) < t.r + 3; })) q.dead = true;
+        else if ((q.dead && q.left > 0) || q.bounces < bounces) this.struck(q.x, q.y, atan2(dy, dx));
       }
       this.shots = this.shots.filter((q) => !q.dead);
       if (this.me) this.step();

@@ -61,13 +61,9 @@ function noise(dur, freq, vol = 0.5, type = 'lowpass') {
   s.start();
 }
 
-const SHOTS = { pistol: [0.09, 2400, 0.4, 260], smg: [0.06, 3000, 0.3, 300], shotgun: [0.22, 1300, 0.8, 130], rifle: [0.11, 2000, 0.5, 190], sniper: [0.4, 1500, 0.9, 110] };
-
 const SOUNDS = {
-  shot: (gun) => { const [dur, freq, vol, low] = SHOTS[gun] ?? SHOTS.pistol; noise(dur, freq, vol); tone('triangle', low, 50, dur * 0.8, vol * 0.8); },
+  shot: (gun) => (SOUNDS[`gun-${gun}`] ?? SOUNDS['gun-pistol'])?.(), // noir/shots.js
   reload: () => { noise(0.03, 2600, 0.3, 'bandpass'); tone('square', 240, 180, 0.03, 0.12, 0.12); },
-  hurt: () => { tone('sawtooth', 260, 120, 0.12, 0.35); noise(0.06, 700, 0.4); },
-  mark: () => tone('square', 1500, 1500, 0.035, 0.12),
   flash: () => { noise(0.2, 6000, 0.6, 'highpass'); tone('sine', 3200, 2900, 0.7, 0.12); },
   smoke: () => noise(0.7, 900, 0.3, 'bandpass'),
   dash: () => noise(0.14, 1800, 0.35, 'bandpass'),
@@ -139,7 +135,7 @@ export function prepareNext(mode) {
 }
 
 // Müziğin ineceği düzey (1: hiç inmez)
-const DIP = { shot: () => 0.2, boom: () => 0.2, flash: () => 0.2, stamp: () => 0.5, fall: () => 0.55, hit: (p = 0.5) => 1 - 0.55 * p, lost: () => 0.5, defeat: () => 0.3, gavel: () => 0.5, ink: () => 0.5 };
+const DIP = { shot: () => 0.2, wound: () => 0.4, down: () => 0.4, boom: () => 0.2, flash: () => 0.2, stamp: () => 0.5, fall: () => 0.55, hit: (p = 0.5) => 1 - 0.55 * p, lost: () => 0.5, defeat: () => 0.3, gavel: () => 0.5, ink: () => 0.5 };
 
 let count = 0;
 export const plays = () => count; // kaç ses çalındı

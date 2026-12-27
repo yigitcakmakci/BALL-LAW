@@ -1,10 +1,11 @@
 // PvP Arena'yı çizer: karanlık mekân, görüş alanı, ışıklar, mermiler. Toplar SUMO ile aynıdır.
 import { F_HIDE } from './shared.js';
 import { MAPS, loadMap, ray } from './maps.js';
-import { DASH_COOL, F_BOUNCE, F_JAM, F_RELOAD, F_REVEAL, GUNS, PVP_WHAT, TEAMS, VISION, ZONE_START, angleOf, spreadOf } from './pvp.js';
+import { DASH_COOL, F_BOUNCE, F_JAM, F_RELOAD, F_REVEAL, GUNS, GUN_IDS, PVP_WHAT, TEAMS, VISION, ZONE_START, angleOf, spreadOf } from './pvp.js';
 import { Renderer } from './render.js';
 import { drop, guard } from './vault.js';
 import { BRASS, FOE, FRIEND, NIGHT, PALE, drawAir, drawBlocks, drawLamps, glow, lampsOf, paintFloor, works } from './night.js';
+import { FEEL, Impact } from './noir/impact.js';
 import { drawOutside, paintOutside } from './noir/outside.js';
 import { chalk, pop, tape, tent } from './noir/scene.js';
 
@@ -15,6 +16,7 @@ const VIEW_AREA = 1420 * 900; // ekran ne olursa olsun haritanın bu kadarı gö
 const MASK = 0.5; // görüş maskesi yarı çözünürlükte
 const PHOTO = { w: 640, h: 400, at: 1.9 }; // olay yerinin fotoğrafı ve çekildiği an (sn)
 const { hypot, cos, sin, atan2, min, max, floor } = Math;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 export class BattleView extends Renderer {
   stands = false;
@@ -74,7 +76,7 @@ export class BattleView extends Renderer {
   reset() {
     super.reset();
     this.stings = []; // vurulma yönü göstergeleri: { a, t }
-    this.flares = new Map(); // namlu alevi: oyuncu -> kalan süre
+    this.feel = new Impact(); // ateşin ve isabetin hissi
     this.noises = [];
     this.lights = []; // namlu ve patlama ışıkları: { x, y, r, rgb, a, t, life }
     this.focus = null;
@@ -112,7 +114,7 @@ export class BattleView extends Renderer {
         return { id: q[0], who: q[1], x, y, jump, r: q[4], flags: 0, a: aim(prev.dm, q[0], q[5], 5), gun: q[6], hp: 100, cd: 0, decoy: true };
       }),
       bombs: next.b,
-      bullets: next.q.map((q) => { const [x, y] = this.between(prev.qm, q, 2, f, 260); return { who: q[1], x, y, a: angleOf(q[4]) }; }),
+      bullets: next.q.map((q) => { const [x, y] = this.between(prev.qm, q, 2, f, 260); return { id: q[0], who: q[1], x, y, a: angleOf(q[4]) }; }),
       nades: next.g.map((q) => { const [x, y] = this.between(prev.gm, q, 2, f, 260); return { kind: q[1], x, y }; }),
       smokes: next.m,
     };
@@ -121,16 +123,18 @@ export class BattleView extends Renderer {
   // Sunucudan gelen olayların görüntüsü; sesi ve yazıyı onEvent halleder
   event(e, snap) {
     const [type] = e, at = (id) => { const p = snap.pm.get(id); return p && [p[1], p[2]]; };
-    if (type === 'b') { this.flares.set(e[1], 0.05); this.flash(e[2], e[3], 240, 0.5, 0.09); }
+    if (type === 'b') { if (e[1] !== this.meId || this.shot) this.fire(e[1], GUN_IDS[e[4]], e[2], e[3], angleOf(snap.pm.get(e[1])?.[5] ?? 0)); } // kendi atışımız çoktan göründü
     else if (type === 'h') {
-      const [, x, y, victim, by, damage, aim] = e;
-      this.splat(x, y, this.color(victim), min(3 + damage / 9, 9));
+      const [, x, y, victim, by, damage, aim] = e, a = angleOf(aim), { feel } = this;
+      feel.spray(x, y, a, this.color(victim), damage, this.inkCtx);
+      feel.strike(victim, a);
       if (victim === this.meId) {
-        const a = angleOf(aim);
         this.stings.push({ a: a + Math.PI, t: 0 });
-        this.kick(cos(a), sin(a), min(5, 1.5 + damage / 12));
+        if (!this.shot) { this.kick(cos(a), sin(a), 2 + damage / 6); feel.shake(min(0.9, 0.34 + damage / 90)); feel.edge = { a, t: 0, k: min(0.6, 0.24 + damage / 130) }; }
+      } else if (by === this.meId) {
+        feel.confirm();
+        if (damage > 0) this.tally(victim, x, y, damage, snap.n);
       }
-      if (by === this.meId && damage > 0) this.pops.push({ id: `n${this.pops.length}${snap.n}`, x, y: y - 10, text: String(damage), size: 15 + min(9, damage / 9), color: FOE, t: 0.35 });
     } else if (type === 'x') {
       const [, x, y, R] = e;
       this.rings.push({ x, y, from: 20, to: R, color: BRASS, life: 0.4, t: 0, w: 14 });
@@ -138,19 +142,43 @@ export class BattleView extends Renderer {
       this.burst(x, y, STEEL, 12, 420);
       this.flash(x, y, R * 2.4, 1, 0.45);
       this.scorch(x, y, R * 0.6);
-      if (this.focus) this.kick(this.focus.x - x, this.focus.y - y, max(0, 6 - hypot(this.focus.x - x, this.focus.y - y) / 120));
+      const near = this.focus && !this.shot ? max(0, 1 - hypot(this.focus.x - x, this.focus.y - y) / 1000) : 0;
+      if (near) { this.kick(this.focus.x - x, this.focus.y - y, 13 * near ** 2); this.feel.shake(near); }
     } else if (type === 'q') this.rings.push({ x: e[1], y: e[2], from: 10, to: 260, color: '#ffffff', life: 0.35, t: 0, w: 26 });
     else if (type === 'n') this.noises.push({ x: e[1], y: e[2], t: 0 });
     else if (type === 'f') {
       const [, id, x, y, by, , how, vx, vy] = e, old = this.trail.get(id), seen = !!old && hypot(old.x - x, old.y - y) < 200;
       const mark = { n: this.marks.length + 1, id, by, how, x, y, r: old?.r ?? 24, seen };
       this.marks.push(mark);
-      if (seen) { this.fallers.push({ id, x, y, vx, vy, r: old.r, t: 0 }); this.outline(mark); }
+      if (seen) {
+        this.fallers.push({ id, x, y, vx, vy, r: old.r, t: 0 }); this.outline(mark);
+        const { feel } = this, last = feel.hurt.get(id); feel.spray(x, y, last?.a ?? atan2(vy, vx), this.color(id), 80, this.inkCtx);
+        this.rings.push({ x, y, from: 16, to: 120, color: this.color(id), life: 0.28, t: 0, w: 12 });
+      }
+      if (by === this.meId && id !== by) { this.feel.confirm(true); if (!this.shot) this.feel.shake(0.4); }
+      if (id === this.meId && !this.shot) this.feel.shake(1);
     } else if (type === 'r') {
       const [, , id, what, depth] = e, p = at(id);
       if (p) this.pops.push({ id, x: p[0], y: p[1], text: PVP_WHAT[what].shout + (depth > 1 ? ` ×${depth}` : ''), size: 13 + depth * 3, t: 0 });
     } else if (type === 'w' || type === 'k' || type === 'v') return super.event(e, snap);
     this.onEvent(e);
+  }
+
+  // Birinin ateşi. a: namlunun yönü
+  fire(who, gun, x, y, a) {
+    const f = FEEL[gun], c = cos(a), s = sin(a), tip = 26 + GUNS[gun].length;
+    this.feel.fire(who, gun, x, y, a);
+    this.flash(x + c * tip, y + s * tip, f.light, 0.62, 0.1);
+    if (who === this.meId && !this.shot) { this.kick(-c, -s, f.kick); if (f.shake) this.feel.shake(f.shake); }
+  }
+  // Duvara giren mermi
+  chip(x, y, a) { this.feel.wall(x, y, a); this.flash(x, y, 70, 0.55, 0.08); this.onEvent(['chip', x, y]); }
+
+  // Verdiğim hasar: pompalının saçmaları tek sayıda toplanır
+  tally(victim, x, y, damage, n) {
+    const { sum } = this.feel, on = sum?.victim === victim && n - sum.n < 60;
+    if (on) sum.all += damage; else this.pops.push((this.feel.sum = { victim, n, all: damage, pop: { id: `n${this.pops.length}${n}`, x: x + (this.pops.length % 3 - 1) * 26, y: y - 10 - (this.pops.length % 2) * 14, color: FOE } }).pop);
+    const { all, pop } = this.feel.sum; Object.assign(pop, { text: String(all), size: 16 + min(14, all / 7), t: 0 });
   }
 
   outline(m) { this.splat(m.x, m.y, this.color(m.id), 14); chalk(this.inkCtx, m.x, m.y, m.r, m.n); }
@@ -276,15 +304,18 @@ export class BattleView extends Renderer {
     if (!this.survey) this.drawMarks(room.phase === 'roundEnd');
     if (s) {
       this.bodies = [...s.decoys, ...s.players].sort((a, b) => a.y - b.y);
+      for (const q of this.feel.follow(s.bullets.filter((b) => rerun || b.who !== meId), this.map, this.bodies)) this.chip(q.x, q.y, q.a);
+      this.feel.floor(ctx);
       this.drawFallers(dt);
       for (const b of s.bombs) this.drawBomb(b);
       for (const g of s.nades) this.drawNade(g, now);
       for (const p of this.bodies) { this.track(p, dt); p.fx = cos(p.a); p.fy = sin(p.a); } // gözler nişana bakar
       for (const p of this.bodies) this.drawFighter(p, now, dt, p.id === meId, team.get(p.who) === myTeam);
       for (const q of s.bullets) if (rerun || q.who !== meId) this.drawBullet(q.x, q.y, q.a, this.color(q.who));
-      if (!rerun) for (const q of pilot.shots) this.drawBullet(q.x, q.y, atan2(q.dy, q.dx), this.color(meId));
+      if (!rerun) for (const q of pilot.shots) this.drawBullet(q.x, q.y, atan2(q.dy, q.dx), this.color(meId), q.gone);
       this.drawSmokes(s.smokes, own);
       this.drawFx(dt);
+      this.feel.air(ctx);
       if (this.survey) this.drawMarks(true); // yukarıdan bakarken ayakta kalanlar numaraları örtmesin
       if (this.dark > 0) { ctx.restore(); this.drawBlackout(own); ctx.save(); ctx.translate(this.view.x + this.cam.x, this.view.y + this.cam.y); ctx.scale(this.view.s, this.view.s); }
       for (const p of this.bodies) {
@@ -299,6 +330,7 @@ export class BattleView extends Renderer {
     ctx.restore();
     if (this.survey > PHOTO.at && !this.taken) { this.taken = true; this.snap(); } else if (!this.survey) this.taken = false;
     drawAir(ctx, this.map, view, this.w, this.h, now);
+    if (!rerun) this.feel.blush(ctx, this.w, this.h);
     if (own && !this.survey && ['playing', 'countdown', 'roundEnd'].includes(room.phase)) this.drawAim(own, pointer);
     if (own?.flash > 0) {
       ctx.globalAlpha = min(1, own.flash / 45);
@@ -306,6 +338,20 @@ export class BattleView extends Renderer {
       ctx.fillRect(0, 0, this.w, this.h);
       ctx.globalAlpha = 1;
     }
+  }
+
+  // Vuruşta kamera SUMO'dakinden sert teper, üstüne kısa bir titreme biner
+  kick(dx, dy, n) {
+    if (calm.matches) return;
+    const d = hypot(dx, dy) || 1, { cam } = this, v = n * 55, fit = (q) => max(-800, min(800, q));
+    cam.vx = fit(cam.vx + (dx / d) * v); cam.vy = fit(cam.vy + (dy / d) * v);
+  }
+  moveCamera(dt) {
+    const { cam, feel } = this, was = feel.sway;
+    cam.x -= was.x; cam.y -= was.y;
+    super.moveCamera(dt);
+    feel.step(dt, this.inkCtx);
+    cam.x += feel.sway.x; cam.y += feel.sway.y;
   }
 
   // Tekrarda kamera düşene yaklaşır
@@ -336,7 +382,7 @@ export class BattleView extends Renderer {
     else { this.eye.x += (target.x - this.eye.x) * k; this.eye.y += (target.y - this.eye.y) * k; }
     // Tur bitince kamera yükselir, bütün olay yeri görünür. Altta sonuç kâğıdına yer kalır
     this.rise = this.survey ? min(1, this.rise + dt / 0.75) : 0;
-    const up = this.rise ** 2 * (3 - 2 * this.rise), whole = min((b.width - 24) / this.map.w, (b.height - 200) / (this.map.h + 40)), z = s * (whole / s) ** up;
+    const up = this.rise ** 2 * (3 - 2 * this.rise), whole = min((b.width - 24) / this.map.w, (b.height - 200) / (this.map.h + 40)), z = s * (whole / s) ** up * (1 + 0.035 * this.feel.punch ** 2);
     this.view.s = z;
     this.view.x = cx - (this.eye.x + this.lean.x) * z * (1 - up);
     this.view.y = cy - (this.eye.y + this.lean.y) * z * (1 - up) - 100 * up;
@@ -443,7 +489,8 @@ export class BattleView extends Renderer {
   }
 
   drawFighter(p, now, dt, mine, friend) {
-    const { ctx } = this, hidden = p.flags & F_HIDE, gun = GUNS[p.gun];
+    const { ctx, feel } = this, hidden = p.flags & F_HIDE, gun = GUNS[p.gun], jolt = p.decoy ? null : feel.jolt(p.id);
+    if (jolt) p = { ...p, x: p.x + jolt.x, y: p.y + jolt.y };
     if (!hidden || mine || friend) {
       // Halka: dost düz mor, düşman kesik kırmızı
       ctx.globalAlpha = hidden ? 0.35 : 1;
@@ -458,21 +505,18 @@ export class BattleView extends Renderer {
         ctx.translate(p.x, p.y);
         ctx.rotate(p.a);
         const w = p.gun === 'shotgun' ? 13 : p.gun === 'sniper' ? 8 : 10;
+        if (!p.decoy) ctx.translate(-feel.back(p.id), 0); // ateşte silah geri kayar
         ctx.fillStyle = p.flags & F_JAM ? '#5b6672' : STEEL;
         ctx.fillRect(p.r * 0.5, -w / 2, p.r * 0.5 + gun.length, w);
         if (p.flags & F_BOUNCE) { ctx.fillStyle = BRASS; ctx.fillRect(p.r + gun.length - 7, -w / 2, 7, w); }
-        const flare = this.flares.get(p.who) ?? 0;
-        if (flare > 0 && !p.decoy) {
-          this.flares.set(p.who, flare - dt);
-          ctx.fillStyle = '#ffe9a8';
-          ctx.beginPath(); ctx.moveTo(p.r + gun.length, -9); ctx.lineTo(p.r + gun.length + 30, 0); ctx.lineTo(p.r + gun.length, 9); ctx.fill();
-        }
+        if (!p.decoy) feel.flame(ctx, p.id, p.r + gun.length);
         ctx.restore();
       }
       ctx.globalAlpha = 1;
       if (!hidden) { ctx.fillStyle = 'rgba(232,237,240,.6)'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 2.5, 0, TAU); ctx.fill(); } // koyu renkli top da seçilsin
     }
     this.drawBody(p, now, mine);
+    if (jolt?.white > 0 && !hidden) { ctx.globalAlpha = 0.85 * jolt.white; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 1, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; } // vurulan bir an parlar
     if (p.flags & F_RELOAD && !hidden) {
       ctx.strokeStyle = PALE;
       ctx.lineWidth = 4;
@@ -485,14 +529,15 @@ export class BattleView extends Renderer {
     }
   }
 
-  drawBullet(x, y, a, color) {
-    const { ctx } = this, dx = cos(a), dy = sin(a);
+  // gone: namludan beri aldığı yol; iz namludan geriye uzamaz
+  drawBullet(x, y, a, color, gone = 46) {
+    const { ctx } = this, dx = cos(a), dy = sin(a), long = min(46, gone + 6);
     ctx.lineCap = 'round';
     // Karanlıkta iz bırakan mermi: renkli kuyruk, parlak uç
     ctx.strokeStyle = color; ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.moveTo(x - dx * 46, y - dy * 46); ctx.lineTo(x, y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - dx * long, y - dy * long); ctx.lineTo(x, y); ctx.stroke();
     ctx.strokeStyle = '#fff3cf'; ctx.lineWidth = 3.5;
-    ctx.beginPath(); ctx.moveTo(x - dx * 26, y - dy * 26); ctx.lineTo(x, y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - dx * long * 0.56, y - dy * long * 0.56); ctx.lineTo(x, y); ctx.stroke();
     ctx.lineCap = 'butt';
   }
 
@@ -555,6 +600,7 @@ export class BattleView extends Renderer {
       ctx.translate(view.x, view.y); ctx.scale(view.s, view.s);
       ctx.strokeStyle = 'rgba(232,237,240,.45)'; ctx.lineWidth = 4; ctx.setLineDash([14, 12]);
       ctx.beginPath(); ctx.moveTo(own.x + cos(own.a) * from, own.y + sin(own.a) * from); ctx.lineTo(own.x + cos(own.a) * d, own.y + sin(own.a) * d); ctx.stroke();
+      ctx.setLineDash([]); this.feel.cross(ctx, own.x + cos(own.a) * d, own.y + sin(own.a) * d);
       ctx.restore();
       return;
     }
@@ -567,6 +613,7 @@ export class BattleView extends Renderer {
       for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(pointer.x + x * gap, pointer.y + y * gap); ctx.lineTo(pointer.x + x * (gap + 9), pointer.y + y * (gap + 9)); }
       ctx.stroke();
     }
+    this.feel.cross(ctx, pointer.x, pointer.y);
     if (own.reload > 0) {
       const f = 1 - own.reload / (gun.reload * 60);
       ctx.strokeStyle = BRASS; ctx.lineWidth = 4;

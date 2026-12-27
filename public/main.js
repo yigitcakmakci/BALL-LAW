@@ -15,6 +15,7 @@ import { watchButtons, watchHover } from './buttons.js';
 import { CUES } from './cues.js';
 import { desk as table } from './noir/desk.js';
 import { NOISES } from './noir/noises.js';
+import { SHOTS } from './noir/shots.js';
 import { NOISES as CAMPAIGN } from './sefer/noises.js';
 import { ride as march } from './sefer/ride.js';
 import { tent } from './sefer/tent.js';
@@ -423,6 +424,7 @@ $('stage').addEventListener('pointerdown', (e) => {
 
 addEventListener('pointerdown', unlock);
 addEventListener('keydown', unlock);
+addClips(SHOTS, { lazy: true, of: 'pvp' });
 addClips(NOISES, { lazy: true, of: 'pvp' });
 addClips(CAMPAIGN, { lazy: true, of: 'ferman' });
 addClips(FAIR, { lazy: true, of: 'klasik' });
@@ -1000,7 +1002,7 @@ function renderBanner() {
 }
 
 onWipe(() => { if (room && !held) setRoom(room); }); // ekrandaki küçük çizimler de yenilenir
-if (['localhost', '127.0.0.1'].includes(location.hostname)) Object.assign(window, { ferman, town, durak, derbi }); // denemek ve ölçmek için
+if (['localhost', '127.0.0.1'].includes(location.hostname)) Object.assign(window, { pvp, ferman, town, durak, derbi }); // denemek ve ölçmek için
 
 function toast(text, kind = 'ok') {
   const el = h('p', { class: `toast ${kind}` }, text);

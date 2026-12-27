@@ -46,6 +46,10 @@ test('topsuz kayarak devirmek faul: görülürse sarı kart, ikincisi kırmızı
 
 test('topa kayan faul yapmaz, topu söker', () => { const m = pitch(), [p, foe] = m.players; give(m, foe, 0, 0, Math.PI); Object.assign(p, { x: -140, y: 0, rest: 0 }); m.input(p.id, calm({ dash: true })); run(m, 0.35); assert.equal(heard(m, 'steal').length, 1); assert.equal(heard(m, 'foul').length, 0); });
 
+test('oyuncu koştuğu yöne değil fareye doğru kayar, bot koştuğu yöne', () => {
+  for (const bot of [false, true]) { const m = pitch(), p = m.players[0]; Object.assign(p, { x: 0, y: 0, vx: 0, vy: 0, rest: 0, bot }); p.was = calm(); p.input = calm({ x: 1, a: -Math.PI / 2, dash: true }); m.move(p); const to = Math.atan2(p.vy, p.vx); assert.ok(p.slide > 0); assert.ok(Math.abs(to - (bot ? 0 : -Math.PI / 2)) < 1e-6, `${bot}: ${to}`); }
+});
+
 test('hakemi deviren kırmızı görür', () => { const m = pitch(), p = m.players[0]; delete m.referee; Object.assign(p, { x: -380, y: 0, rest: 0 }); m.input(p.id, calm({ dash: true })); run(m, 0.3); assert.equal(heard(m, 'refdown').length, 1); assert.ok(m.ref.down > 0); run(m, 3.2); assert.equal(heard(m, 'card').at(-1).kind, 'red'); });
 
 test('kısa dokunuş arkadaşa pas, basılı tutmak şuttur; fazla tutan tribüne yollar', () => {

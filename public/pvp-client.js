@@ -3,7 +3,7 @@ import { F_HIDE, MARK } from './shared.js';
 import { MAPS, clear, loadMap } from './maps.js';
 import { LOOKS } from './night.js';
 import { dice, ware } from './art/lobby.js';
-import { ARMOR, GEAR, GUNS, MONEY, NADES, TEAMS, WIN_ROUNDS, ZONE_END, ZONE_START } from './pvp.js';
+import { ARMOR, GEAR, GUNS, MONEY, NADES, TEAMS, WIN_ROUNDS, ZONE_END, ZONE_START, angleOf } from './pvp.js';
 import { BattleView } from './battle-render.js';
 import { LOW, createKit } from './kit.js';
 import { Pilot, battleInput } from './pilot.js';
@@ -58,7 +58,8 @@ export function createPvp(app) {
   const pilot = new Pilot({
     send: (k, c) => app.send({ t: 'c', k, v: Math.round(view.shown), c }),
     read: (me, peek) => input.read(me, peek),
-    fired: (gun) => { view.flares.set(app.me()?.id, 0.05); view.flash(pilot.me.x, pilot.me.y, 240, 0.5, 0.09); play('shot', gun); },
+    fired: (gun) => { view.fire(app.me()?.id, gun, pilot.me.x, pilot.me.y, angleOf(pilot.me.aim)); play('shot', gun); if (every('shell', 130)) setTimeout(play, gun === 'shotgun' || gun === 'sniper' ? 750 : 400, 'shell'); },
+    struck: (x, y, a) => view.chip(x, y, a),
   });
   const view = new BattleView($('arena'), $('stage'), { onEvent });
 
@@ -97,12 +98,18 @@ export function createPvp(app) {
   const from = (x, y) => { const f = view.focus ?? { x, y }, d = Math.hypot(x - f.x, y - f.y); return { vol: Math.max(0.04, 1 - d / 1500) ** 1.6, pan: Math.max(-0.8, Math.min(0.8, (x - f.x) / 700)) }; };
   const spot = (id) => { const p = view.bodies.find((b) => b.id === id); return p ? from(p.x, p.y) : { vol: 0.4, pan: 0 }; };
 
+  // Aynı anda giren saçmalar tek ses çıkarır
+  const last = {}, every = (name, ms) => { const now = performance.now(); if (now - (last[name] ?? -1e9) < ms) return false; last[name] = now; return true; };
+  let row = 0, rowAt = 0; // art arda isabetler giderek tizleşir
+  function landed() { const now = performance.now(); row = now - rowAt < 900 ? row + 1 : 0; rowAt = now; play('struck', 1, 0.94 + Math.min(row, 8) * 0.045); }
+
   function onEvent(e) {
     const id = app.me()?.id;
     switch (e[0]) {
       case 'b': if (e[1] !== id) playAt('shot', from(e[2], e[3]), Object.keys(GUNS)[e[4]]); break;
       case 'n': playAt(e[3] < 0 ? 'boom' : 'shot', { ...from(e[1], e[2]), vol: from(e[1], e[2]).vol * 0.6 }, Object.keys(GUNS)[e[3]]); break;
-      case 'h': if (e[3] === id) play('hurt'); else if (e[4] === id) play('mark'); else playAt('hit', from(e[1], e[2]), 0.3); break;
+      case 'h': if (e[3] === id) { if (every('wound', 60)) play('wound', Math.min(1, 0.55 + e[5] / 80)); } else if (e[4] === id) { if (every('struck', 45)) landed(); } else if (every('hit', 45)) playAt('hit', from(e[1], e[2]), 0.3); break;
+      case 'chip': if (every('chip', 40)) playAt('chip', { ...from(e[1], e[2]), dip: 1 }); break;
       case 'x': playAt('boom', from(e[1], e[2])); break;
       case 'q': playAt('flash', from(e[1], e[2])); break;
       case 's': playAt('smoke', from(e[1], e[2])); break;
@@ -127,7 +134,7 @@ export function createPvp(app) {
     if (law) parts.push(`${law.ownerName} Yasası`);
     if (killer === self) parts.push(`+${MONEY.kill}₺`);
     app.toast(parts.join(' · '), killer === self ? 'coin' : 'fall');
-    play(id === self ? 'fall' : killer === self ? 'coin' : 'swap');
+    if (killer === self && id !== self) { play('down'); setTimeout(play, 110, 'coin'); } else play(id === self ? 'fall' : 'swap');
   }
 
   // Kendi uyarılarım: tutukluk, azalan can, basan mürekkep
