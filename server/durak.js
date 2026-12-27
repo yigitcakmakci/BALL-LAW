@@ -3,7 +3,7 @@
 import { TICK } from '../public/durak/bus.js';
 import { Race } from '../public/durak/race.js';
 import { POINT } from '../public/durak/rules.js';
-import { encodeTrip, openKeys } from '../public/durak/frames.js';
+import { KEY_BITS, encodeTrip, openKeys } from '../public/durak/frames.js';
 import { frameId } from '../public/wire.js';
 import { Inbox } from './inbox.js';
 const { hypot, floor, max, round } = Math;
@@ -19,7 +19,7 @@ export class Trip extends Race {
   falls = []; order = [];
   constructor(options) {
     super(options);
-    this.inbox = new Map(this.buses.filter((b) => !b.bot).map((b) => [b.id, new Inbox(63, 48)])); // atlanan girdideki korna ve gaz basışı kaybolmaz
+    this.inbox = new Map(this.buses.filter((b) => !b.bot).map((b) => [b.id, new Inbox(KEY_BITS, 48)])); // atlanan girdideki korna ve gaz basışı kaybolmaz
     this.news = { folk: new Set(), riders: new Set() };
     for (const b of this.buses) b.alive = true;
   }

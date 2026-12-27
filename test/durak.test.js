@@ -5,6 +5,8 @@ import { GATE, JUNCTION, Race, lampOf, roadOf, trainOf } from '../public/durak/r
 import { SEATS, TANK } from '../public/durak/bus.js';
 import { DURAK_WHAT, DURAK_WHO, FARE, PRIZE } from '../public/durak/rules.js';
 import { City } from '../public/durak/city.js';
+import { Aim, turned, wheel } from '../public/durak/aim.js';
+import { openKeys, packKeys } from '../public/durak/frames.js';
 
 const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const bots = (n = 8) => Array.from({ length: n }, (_, i) => ({ id: i + 1, name: `B${i}`, color: i, bot: true }));
@@ -79,6 +81,19 @@ test('sürüş: W ileri, S geri, A ve D dolmuşu hemen döndürür; ters dönen 
   assert.ok(Math.abs(go({ gas: true, steer: 1 }, 1, { nose: Math.PI, off: -60 }).nose) < 0.7); // ters bakan bir saniyede döner
   for (const z of [-1, 1]) assert.ok(go({ gas: true, steer: z }, 1.5, { f: 300, off: z * 150 }).v > 180); // direksiyonu kırık tutan duvara saplanmaz
   const r = alone(), b = r.buses[0]; put(r, b, 6000, 0, 300); r.step(); b.fx.spin = 0.5; b.whirl = 1; r.input(1, GO); let end = null; run(r, 2, () => { if (end === null && !(b.fx.spin > 0)) end = turn(b.a - b.ra); }); assert.ok(end !== null && Math.abs(end) < 0.75, `savrulunca ${end}`);
+});
+
+test('yön tuşları: dolmuş nereye bakarsa baksın basılan yöne gider', () => {
+  const go = (keys, sec, { nose = 0, off = 31, f = 0, fx = {} } = {}) => { const r = alone(), b = r.buses[0], aim = new Aim(); put(r, b, 6000, off, f); b.a += nose; b.vx = Math.cos(b.a) * f; b.vy = Math.sin(b.a) * f; r.step(); Object.assign(b.fx, fx); const from = b.s; run(r, sec, () => r.input(1, openKeys(packKeys({ boost: false, horn: false, ...aim.read(b, keys) })))); return { ds: b.s - from, dy: b.off - off, nose: turn(b.a - b.ra) }; };
+  for (const nose of [0, 1.6, -1.6, 3, -3]) { const q = go({ right: true }, 2.5, { nose }); assert.ok(q.ds > 200 && Math.abs(q.nose) < 0.3, `burun ${nose}: ${q.ds}, ${q.nose}`); }
+  for (const off of [-190, 190]) { const q = go({ right: true }, 2, { nose: Math.sign(off) * 1.5, off }); assert.ok(q.ds > 150, `duvara dayalı ${off}: ${q.ds}`); }
+  for (const [k, z] of [['up', -1], ['down', 1]]) for (const right of [false, true]) for (const f of [0, 500]) { const q = go({ [k]: true, right }, 1, { f, off: 0 }); assert.ok(q.dy * z > 30, `${k} ${right} ${f}: ${q.dy}`); assert.ok(q.ds > 0); }
+  assert.ok(go({ left: true }, 1.5).ds < -60); assert.ok(go({ left: true }, 1.5, { nose: 3 }).ds < -60); assert.ok(go({ left: true, up: true }, 1.6).dy < -20);
+  assert.ok(go({ up: true, right: true }, 1, { f: 400, off: 0, fx: { flip: 3 } }).dy > 30, 'direksiyon ters yasası burada da işler');
+  assert.deepEqual(new Aim().read(alone().buses[0], {}), { gas: false, brake: false, steer: 0 });
+  // Yol yukarı akarken ileri W, sola A'dır
+  assert.ok(go(turned({ up: true }), 1).ds > 60); const l = go(turned({ up: true, left: true }), 1, { f: 300, off: 0 }); assert.ok(l.ds > 0 && l.dy < -30); assert.ok(go(turned({ down: true }), 1.5).ds < -60);
+  assert.deepEqual(wheel({ up: true, left: true }), { gas: true, brake: false, steer: -1 });
 });
 
 test('birinci varınca süre işler, yolda kalanlar yerlerine göre dizilir', () => {

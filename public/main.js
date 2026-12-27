@@ -237,7 +237,7 @@ const ferman = createFerman({
   left: () => Math.max(0, endsAt - performance.now()), busy: stamping,
 });
 
-const durak = createDurak({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), heading: () => heading, reportButton: (p) => reportButton(p) });
+const durak = createDurak({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), heading: () => heading, reportButton: (p) => reportButton(p), redraw: () => town.shown && desk() });
 const derbi = createDerbi({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), face: bearer, heading: () => heading, reportButton: (p) => reportButton(p), sheet: () => sheet() });
 // Son golün sevincinden sonra maçın cetveli açılır
 const sheet = () => { if (room.phase === 'roundEnd') show(derbi.ended && room.derbi.sheet ? 'cetvel' : '', derbi.ended && room.derbi.sheet ? derbi.sheet() : null); };
@@ -627,7 +627,7 @@ const lobby = createLobby({
   open: () => town.toggle(true),
   redraw: (error = '') => { if (room) { if (town.shown) desk(); } else { homeError = error; renderHome(); } },
   create: (name, mode) => join(name, { t: 'create', mode }), join: (name, code) => join(name, { t: 'join', code }),
-  how: { pvp: () => pvp.how(), ferman: () => ferman.how(), durak: () => durak.how(), derbi: () => derbi.how() }, maps: { pvp: () => pvp.mapPicker(), ferman: () => ferman.mapPicker(), durak: () => durak.mapPicker(), derbi: () => derbi.mapPicker() },
+  how: { pvp: () => pvp.how(), ferman: () => ferman.how(), durak: () => durak.how(), derbi: () => derbi.how() }, keys: { durak: () => durak.keyRow() }, maps: { pvp: () => pvp.mapPicker(), ferman: () => ferman.mapPicker(), durak: () => durak.mapPicker(), derbi: () => derbi.mapPicker() },
 });
 function join(name, msg) {
   localStorage.setItem('ad', name);

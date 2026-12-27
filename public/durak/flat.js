@@ -65,13 +65,14 @@ export class Flat extends Moments {
 
   // --- kamera ---------------------------------------------------------------------------------------
 
-  // near: 0 yarış, 1 en yakın. at: dolmuşun ekranda durduğu yer (soldan)
+  // near: 0 yarış, 1 en yakın. at: dolmuşun yol boyunca ekranda durduğu yer (0 baş, 1 son)
+  // behind açıkken kamera çeyrek tur döner, yol aşağıdan yukarı akar; geçiş yumuşaktır (c.up 0..1)
   look(b, dt, { cut = false, near = 0, at = null } = {}) {
     const { road, canvas } = this, q = road.near(b.X, b.Y, (this.spot ??= {})), v = hypot(b.vx, b.vy), ahead = (u) => { if (!q.st || q.st.main) return road.at(max(0, min(road.length, (q.st ? q.s : b.s) + u))); const { pts, to } = q.st, i = q.i + u / 40; return i > pts.length - 1 ? road.at(to + (i - pts.length + 1) * 40) : pts[max(0, floor(i))]; };
-    const p0 = ahead(-80), p1 = ahead(560), want = atan2(p1.y - p0.y, p1.x - p0.x); let c = this.cam; if (!c || cut) c = this.cam = { a: want, fast: 0, push: 0, off: 0, near, at: at ?? 0.27 };
-    const ease = (k) => 1 - exp(-k * dt); c.a += wrap(want - c.a) * ease(3.4); c.fast += (min(1, v / 800) - c.fast) * ease(1.8); c.push += ((b.boost > 0 ? 1 : 0) - c.push) * ease(4); c.near += (near - c.near) * ease(3); c.at += ((at ?? 0.27) - c.at) * ease(3);
+    const p0 = ahead(-80), p1 = ahead(560), up = this.behind ? 1 : 0, want = atan2(p1.y - p0.y, p1.x - p0.x) + (up * PI) / 2; let c = this.cam; if (!c || cut) c = this.cam = { a: want, fast: 0, push: 0, off: 0, near, at: at ?? 0.27, up };
+    const ease = (k) => 1 - exp(-k * dt); c.a += wrap(want - c.a) * ease(3.4); c.fast += (min(1, v / 800) - c.fast) * ease(1.8); c.push += ((b.boost > 0 ? 1 : 0) - c.push) * ease(4); c.near += (near - c.near) * ease(3); c.at += ((at ?? 0.27) - c.at) * ease(3); c.up += (up - c.up) * ease(3.4); if (abs(up - c.up) < 0.002) c.up = up;
     c.off += ((b.main === false ? 0 : (b.off ?? 0)) * (1 - 0.4 * c.near) * 0.62 - c.off) * ease(7); c.fx = b.X; c.fy = b.Y; this.kick = max(0, this.kick - dt * 3.6);
-    const tall = (820 + c.fast * 190 + c.push * 50) * (1 - 0.42 * c.near); this.S = min(canvas.height / tall, canvas.width / (tall * 1.68));
+    const tall = (820 + c.fast * 190 + c.push * 50 + c.up * 340) * (1 - 0.42 * c.near); this.S = min(canvas.height / tall, canvas.width / (tall * (1.68 - c.up * 0.94)));
   }
   at(x, y, z = 0) { const { ca, sa, S, ox, oy } = this; return [ox + S * (x * ca + y * sa), oy + S * (y * ca - x * sa - z * LIFT)]; }
   sees(x, y, r) { const { ca, sa, S, ox, oy, canvas: { width: w, height: h } } = this, X = ox + S * (x * ca + y * sa), Y = oy + S * (y * ca - x * sa); return X > -r * S && X < w + r * S && Y > -r * S && Y < h + r * S; }
@@ -84,7 +85,7 @@ export class Flat extends Moments {
   draw(race, me, dt, { rain = 1 } = {}) {
     const { canvas, ctx, road, cam } = this; if (!cam) return; this.now += dt; this.mine = me; tick();
     const r = min(devicePixelRatio, 1.5) * this.quality, W = max(2, floor(canvas.clientWidth * r)), H = max(2, floor(canvas.clientHeight * r)); if (canvas.width !== W || canvas.height !== H) { this.S *= H / canvas.height; canvas.width = W; canvas.height = H; }
-    const { S } = this, jolt = calm.matches ? 0 : sin(this.now * 58) * this.kick * 6 * S; this.ca = cos(cam.a); this.sa = sin(cam.a); this.ox = 0; this.oy = 0; const [X, Y] = this.at(me.X, me.Y); this.ox = W * cam.at - X + jolt; this.oy = H * 0.49 + cam.off * S - Y + jolt * 0.6;
+    const { S } = this, jolt = calm.matches ? 0 : sin(this.now * 58) * this.kick * 6 * S; this.ca = cos(cam.a); this.sa = sin(cam.a); this.ox = 0; this.oy = 0; const [X, Y] = this.at(me.X, me.Y); const { up } = cam, { at } = cam; this.ox = W * (at + (max(0.5, at) - at) * up) - cam.off * S * up - X + jolt; this.oy = H * (0.49 + (max(0.5, 1.04 - at) - 0.49) * up) + cam.off * S * (1 - up) - Y + jolt * 0.6;
     const zone = road.at(me.s ?? 0).zone, k = min(1, dt * 0.9); for (const [now, to] of [[this.amb, AMB[zone]], [this.land, LAND[zone]]]) for (let i = 0; i < 3; i++) now[i] += (to[i] - now[i]) * k;
     const hx = (W / 2 - this.ox) / S, hy = (H / 2 - this.oy) / S; this.mx = hx * this.ca - hy * this.sa; this.my = hx * this.sa + hy * this.ca; this.R = hypot(W, H) / S / 2; // görünen yerin ortası ve yarıçapı
     this.ground(race); this.traces(race, dt); this.bodies(race, me, dt); this.lights(race, me); this.bright(race, me, dt, rain);
@@ -191,7 +192,16 @@ export class Flat extends Moments {
     const { ctx, S } = this, a = o.a - this.cam.a, c = cos(a), s = sin(a), [X, Y] = this.at(o.x, o.y), P = (x, y, z) => [X + (x * c - y * s) * S, Y + (x * s + y * c - z * LIFT * f) * S], quad = (l, fill) => { ctx.beginPath(); l.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](...p)); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.stroke(); }; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.lineWidth = 3 * S; ctx.strokeStyle = INK; ctx.lineJoin = 'round';
     for (const [on, ax, ay, bx, by, t] of [[s > 0.02, x1, y1, x1, y0, -0.18], [s < -0.02, x0, y0, x0, y1, -0.18], [c < -0.02, x1, y0, x0, y0, 0], [c > 0.02, x0, y1, x1, y1, 0]]) if (on) quad([P(ax, ay, z0), P(bx, by, z0), P(bx, by, z1), P(ax, ay, z1)], t ? tint(side, t) : side); quad([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], top);
   }
-  ferry(o) { const { ctx } = this, img = ferry(), bob = sin(this.now * 0.9) * 2.5; this.stand(o.x, o.y, bob, 1, o.a - this.cam.a); oval(ctx, 0, 2, 292, 9, 'rgba(12,24,60,.45)'); const m = ctx.getTransform(); ctx.drawImage(img, 0, 0, img.width, img.height / 2, -310, -163, 620, 165); this.shine.push([[m.a, m.b, m.c, m.d, m.e - 310 * m.a - 163 * m.c, m.f - 310 * m.b - 163 * m.d], img, 620, 165]); }
+  ferry(o) {
+    if (this.cam.up > 0.5) return this.deck(o); const { ctx } = this, img = ferry(), bob = sin(this.now * 0.9) * 2.5; this.stand(o.x, o.y, bob, 1, o.a - this.cam.a); oval(ctx, 0, 2, 292, 9, 'rgba(12,24,60,.45)'); const m = ctx.getTransform(); ctx.drawImage(img, 0, 0, img.width, img.height / 2, -310, -163, 620, 165); this.shine.push([[m.a, m.b, m.c, m.d, m.e - 310 * m.a - 163 * m.c, m.f - 310 * m.b - 163 * m.d], img, 620, 165]);
+  }
+  // Yol yukarı akarken vapur boyuna durur: üstten görünüşü
+  deck(o) {
+    const { ctx } = this, hull = (k, w) => { ctx.beginPath(); ctx.moveTo(-300 * k, 0); ctx.quadraticCurveTo(-270 * k, -w, -190, -w); ctx.lineTo(190, -w); ctx.quadraticCurveTo(270 * k, -w, 300 * k, 0); ctx.quadraticCurveTo(270 * k, w, 190, w); ctx.lineTo(-190, w); ctx.quadraticCurveTo(-270 * k, w, -300 * k, 0); ctx.closePath(); };
+    this.stand(o.x, o.y, sin(this.now * 0.9) * 2, 1, o.a - this.cam.a); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 5; hull(1, 62); ctx.fillStyle = '#1f3f7a'; ctx.fill(); ctx.stroke(); hull(0.95, 53); ctx.fillStyle = '#c9382f'; ctx.fill(); hull(0.93, 48); ctx.fillStyle = '#c0925f'; ctx.fill();
+    panel(ctx, -200, -40, 400, 80, '#f3ead6', { r: 14, line: 4 }); panel(ctx, -150, -26, 300, 52, '#fffaf0', { r: 10, line: 3 }); for (const x of [-172, 172]) panel(ctx, x - 13, -20, 26, 40, '#7d80b4', { r: 7, line: 3 }); for (let x = -120; x <= 120; x += 40) for (const y of [-34, 29]) { ctx.fillStyle = '#ffcf7a'; ctx.fillRect(x - 12, y, 24, 5); }
+    oval(ctx, 0, 0, 24, 19, INK); oval(ctx, 0, 0, 20, 15, '#ffb52e'); oval(ctx, 0, 0, 12, 9, '#2b2138'); // baca
+  }
   tower(q) { const f = q.k < 0 ? 1 : 0.35; this.prism(q, -17, 17, -13, 13, 0, 330, '#7d80b4', '#a3a6d2', f); }
   train(t) { const o = { x: this.rail.x, y: this.rail.y, a: this.rail.a + PI / 2 }; for (let i = 4; i >= 0; i--) { const x1 = t.head - i * 250; this.prism(o, x1 - 240, x1, -25, 25, 4, 42, i ? '#d9d2c0' : '#c9382f', '#c23c3f'); this.prism(o, x1 - 200, x1 - 150, -12, 12, 42, 48, '#8f2b30', '#a5a9b4'); this.prism(o, x1 - 90, x1 - 40, -12, 12, 42, 48, '#8f2b30', '#a5a9b4'); } }
 
@@ -222,7 +232,7 @@ export class Flat extends Moments {
     for (const q of race.cars) if (q.mode !== 'gone' && this.sees(q.X, q.Y, 160)) { lamps(q, q.len / 2 - 3, q.wide / 2 - 6, 9, false, q.mode === 'lane' && (q.gap < 120 || q.v < 40)); if ((q.mode === 'loose' && q.calm > 0.3 && now % 0.8 < 0.4) || (q.aside > 0 && now % 0.6 < 0.3)) for (const e of [-1, 1]) spark(q.X + cos(q.A) * e * q.len * 0.45, q.Y + sin(q.A) * e * q.len * 0.45, 10, '#ff9a1e', 18); if (q.kind === 'taksi') spark(q.X - cos(q.A) * 3, q.Y - sin(q.A) * 3, 20, '#ffcf4a', 15, 0.8); }
     for (const b of race.buses) if (this.sees(b.X, b.Y, 160)) { const Z = (b.Z ?? 0) / LIFT; if (!(b.fx?.dark > 0)) { const [X, Y] = this.at(b.X, b.Y), a = b.A - this.cam.a, k = S * (b === me ? 1 : 0.7); ctx.setTransform(cos(a) * k, sin(a) * k, -sin(a) * k, cos(a) * k, X, Y); ctx.globalAlpha = 0.13; ctx.drawImage(cone(), 42, -130, 520, 260); ctx.globalAlpha = 1; } lamps(b, 45, 14, 12, b.fx?.dark > 0, b.brake && !b.gas, Z); const c = cos(b.A), s = sin(b.A); for (const o of [-9, 0, 9]) spark(b.X + c * 27.5 - s * o, b.Y + s * 27.5 + c * o, 34 + Z, '#ffb52e', 9, 0.4); }
     ctx.globalCompositeOperation = 'source-over'; this.high(race, me, spark); this.air(dt);
-    if (rain > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.strokeStyle = 'rgba(196,214,255,.2)'; ctx.lineWidth = 1.5 * S; ctx.lineCap = 'round'; ctx.beginPath(); const lean = 7 + this.cam.fast * 26; for (const p of this.drops) { p.y += dt * 1.5 * p.z; p.x -= dt * (0.08 + this.cam.fast * 0.9) * p.z; if (p.y > 1) { p.y -= 1; p.x = random() * 1.2; } if (p.x < -0.05) p.x += 1.1; const x = p.x * W, y = p.y * H; ctx.moveTo(x, y); ctx.lineTo(x - lean * p.z * S, y + 24 * p.z * S); } ctx.stroke(); }
+    if (rain > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.strokeStyle = 'rgba(196,214,255,.2)'; ctx.lineWidth = 1.5 * S; ctx.lineCap = 'round'; ctx.beginPath(); const { fast, up } = this.cam, slant = fast * (1 - up), fall = fast * up, lean = 7 + slant * 26; for (const p of this.drops) { p.y += dt * (1.5 + fall * 0.9) * p.z; p.x -= dt * (0.08 + slant * 0.9) * p.z; if (p.y > 1) { p.y -= 1; p.x = random() * 1.2; } if (p.x < -0.05) p.x += 1.1; const x = p.x * W, y = p.y * H; ctx.moveTo(x, y); ctx.lineTo(x - lean * p.z * S, y + (24 + fall * 22) * p.z * S); } ctx.stroke(); }
   }
 
   // Direkler, ağaçlar, teller, ışıklar: gece boyasıyla
@@ -251,7 +261,7 @@ export class Flat extends Moments {
   // Yolun üstündeki neon tak: garaj kapısı ve son durak
   arch(s, word, color, race, lit) {
     const p = this.road.at(s); if (!this.sees(p.x, p.y, 420)) return; const { ctx } = this, h = p.half + 14, a = p.a - this.cam.a; this.stand(p.x, p.y, 30, 1, a); ctx.fillStyle = 'rgba(16,14,30,.3)'; ctx.fillRect(-18, -h + 24, 44, h * 2);
-    panel(ctx, -22, -h, 44, h * 2, '#1d1b2a', { r: 6, line: 4 }); for (const k of [-1, 1]) panel(ctx, -27, k * h - 13, 54, 26, '#59506e', { r: 5, line: 3.5 }); ctx.rotate(-PI / 2); const size = min(40, (h * 3.4) / word.length); write(ctx, word, 0, 2, size, tint(color, 0.5), { gap: 3 }); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.shadowColor = color; ctx.shadowBlur = 18 * this.S; write(ctx, word, 0, 2, size, rgba(color, 0.8), { gap: 3 }); ctx.restore();
+    panel(ctx, -22, -h, 44, h * 2, '#1d1b2a', { r: 6, line: 4 }); for (const k of [-1, 1]) panel(ctx, -27, k * h - 13, 54, 26, '#59506e', { r: 5, line: 3.5 }); ctx.rotate(this.cam.up > 0.5 ? PI / 2 : -PI / 2); const size = min(40, (h * 3.4) / word.length); write(ctx, word, 0, 2, size, tint(color, 0.5), { gap: 3 }); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.shadowColor = color; ctx.shadowBlur = 18 * this.S; write(ctx, word, 0, 2, size, rgba(color, 0.8), { gap: 3 }); ctx.restore();
     if (word === 'GARAJ' && race.t < 0.6) { const n = race.t >= 0 ? 0 : ceil(-race.t), go = race.t >= 0; for (let k = 0; k < 3; k++) { const on = go || k < 4 - n, tone = go ? BULB.green : BULB.red; oval(ctx, (k - 1) * 30, -36, 12, 12, INK); oval(ctx, (k - 1) * 30, -36, 9, 9, on ? tone : '#3a3040'); if (on) lit(() => { ctx.drawImage(glow(tone), (k - 1) * 30 - 34, -70, 68, 68); }); } }
   }
   spinner() { // dönme dolap

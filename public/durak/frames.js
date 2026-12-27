@@ -1,12 +1,13 @@
 // Yarış karesinin ağ biçimi: bütün dolmuşlar ve izlenen dolmuşun çevresindeki trafik. Olaylar sona JSON olarak eklenir (wire.js).
 import { EFFECTS } from './bus.js';
-const { round, max, min, atan2, sin, cos } = Math;
+const { round, max, min, abs, atan2, sin, cos } = Math;
 const HEAD = 18, fit = (v, k, top) => max(-top, min(top, round((v || 0) * k))), turn = (a) => round(atan2(sin(a), cos(a)) * 10000);
 const MODES = ['lane', 'loose', 'wreck', 'cross'];
 
-// Tuşlar tek baytta gider
-export const packKeys = (k) => (k.gas ? 1 : 0) | (k.brake ? 2 : 0) | (k.steer < 0 ? 4 : k.steer > 0 ? 8 : 0) | (k.boost ? 16 : 0) | (k.horn ? 32 : 0);
-export const openKeys = (n) => ({ gas: !!(n & 1), brake: !!(n & 2), steer: n & 4 ? -1 : n & 8 ? 1 : 0, boost: !!(n & 16), horn: !!(n & 32) });
+// Tuşlar tek sayıda gider. Son dört bit direksiyonun ne kadar kırılmadığıdır; tuşla sonuna kadar kırılır ve sıfır kalır
+export const KEY_BITS = 1023;
+export const packKeys = (k) => { const turn = round(min(1, abs(k.steer || 0)) * 15); return (k.gas ? 1 : 0) | (k.brake ? 2 : 0) | (turn && ((k.steer < 0 ? 4 : 8) | ((15 - turn) << 6))) | (k.boost ? 16 : 0) | (k.horn ? 32 : 0); };
+export const openKeys = (n) => ({ gas: !!(n & 1), brake: !!(n & 2), steer: n & 12 ? ((n & 4 ? -1 : 1) * (15 - ((n >> 6) & 15))) / 15 : 0, boost: !!(n & 16), horn: !!(n & 32) });
 
 // s: { tour, n, t, still, eye: izlenen dolmuşun sırası, ack: işlenen son girdi, buses, cars }
 export function encodeTrip(s) {

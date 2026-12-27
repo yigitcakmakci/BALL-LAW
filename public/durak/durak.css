@@ -35,7 +35,7 @@
 .sd-fx { position: absolute; left: 50%; bottom: 104px; transform: translateX(-50%); display: flex; gap: 8px; } .sd-fx p { position: relative; padding: 4px 13px 8px; border-radius: 7px; background: #b23a2e; font-weight: 800; overflow: hidden; } .sd-fx i { position: absolute; left: 0; bottom: 0; height: 4px; background: #ffd9a0; }
 .sd-close { left: 50%; top: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 5px 16px; border-radius: 10px; background: #b23a2e; font-size: 19px; } .sd-close b { font: 800 30px/1 var(--yazi); }
 .sd-tags span { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 5px; padding: 1px 8px 2px 5px; border-radius: 8px; background: #17131fc4; font-size: 15px; white-space: nowrap; transition: opacity .2s; transform-origin: 50% 100%; }
-.sd-dark { position: absolute; inset: 0; opacity: 0; transition: opacity .35s; background: radial-gradient(ellipse 22% 30% at 29% 50%, #0000 45%, #050308f0 100%); } .sd-dark.on { opacity: 1; }
+.sd-dark { position: absolute; inset: 0; opacity: 0; transition: opacity .35s; background: radial-gradient(ellipse 22% 30% at 29% 50%, #0000 45%, #050308f0 100%); } .sd-dark.on { opacity: 1; } .arkadan .sd-dark { background: radial-gradient(ellipse 24% 42% at 50% 62%, #0000 45%, #050308f0 100%); }
 .sd-ters { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); padding: 7px 18px; border-radius: 10px; background: #b23a2e; font-size: 24px; font-weight: 800; }
 /* Ekranlar: garaj, sonuç, yasa yazımı */
 @media (max-height: 790px) { #durak .sd-garaj { gap: 9px; padding-block: 14px; } #durak .sd-garaj h1 { font-size: 46px; } #durak .sd-garaj .sd-keys { font-size: 15px; gap: 8px 12px; } #durak .sd-garaj p { font-size: 15px; } }
@@ -55,6 +55,7 @@
   --sumen: #120d1a; --sumen-koyu: #2b2138; --perde: 18 13 26; --kagit: #1f182a; --murekkep: #fff3dc; --cizgi: #4a3d5c; --soluk: #b9a9c9;
   --sari: #5d3f0c; --pembe: #7c2c3a; --istampa: #ffb545; --kirmizi: #ff7a66; --well: #120d1a; --edge: #57496b; --accent: #ffb545; --press: #a5630f; --on: #2a1804;
 }
+.secim { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; margin: 8px 0; font-weight: 800; }
 .hat { display: block; width: 100%; border-radius: 10px; margin: 4px 0; } .hat-not { font-size: 16px; line-height: 1.2; color: var(--soluk); }
 .izleyen :is(.sd-dash, .sd-call), :is([data-phase=picking], [data-phase=court], [data-phase=final]) .sd-hud { display: none; }
 [data-mode=durak] #scores:has(.sd-rank) { background: none; padding: 0; margin: 0 0 0 -12px; }

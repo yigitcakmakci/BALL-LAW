@@ -132,11 +132,12 @@ kbd { font: 800 16px/1 var(--yazi); min-width: 28px; padding: 6px 7px; text-alig
 .evening p { flex: 1; min-width: 0; line-height: 1.12; }
 .evening b { display: block; font-weight: 800; font-size: 21px; }
 .evening span { font-size: 17px; color: var(--soluk); }
-.evening .seg { display: flex; border: 2px solid var(--edge); border-radius: var(--round); overflow: hidden; }
-.evening .seg button { min-height: 40px; padding: 2px 14px; border: 0; border-radius: 0; background: var(--kagit); font-weight: 800; white-space: nowrap; }
-.evening .seg button:hover { background: var(--well); }
-.evening .seg [aria-pressed=true], .evening .seg [aria-pressed=true]:hover { background: var(--istampa); color: var(--kagit); }
-.evening .seg button:focus-visible { outline-offset: -5px; }
+:is(.evening, .secim) .seg { display: flex; border: 2px solid var(--edge); border-radius: var(--round); overflow: hidden; }
+:is(.evening, .secim) .seg button { min-height: 40px; padding: 2px 14px; border: 0; border-radius: 0; background: var(--kagit); font-weight: 800; white-space: nowrap; }
+:is(.evening, .secim) .seg button:hover { background: var(--well); }
+:is(.evening, .secim) .seg [aria-pressed=true], :is(.evening, .secim) .seg [aria-pressed=true]:hover { background: var(--istampa); color: var(--kagit); }
+:is(.evening, .secim) .seg button:focus-visible { outline-offset: -5px; }
+.secim .seg button { flex: 1; }
 .steps { display: flex; gap: 8px; }
 .steps li { flex: 1; min-width: 0; min-height: 48px; display: grid; align-content: center; padding: 4px 12px; border: 2px dashed var(--cizgi); border-radius: var(--round); line-height: 1.1; color: var(--soluk); }
 .steps li > :is(b, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

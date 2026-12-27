@@ -78,7 +78,8 @@ export class Match {
     const has = this.owned(p);
     if (p.slide > 0) { p.slide -= TICK; const k = 0.985; p.vx *= k; p.vy *= k; if (p.slide <= 0) p.slid = 0.22; return this.shift(p); }
     if (input.dash && !was.dash && p.rest <= 0) {
-      const a = l > 0.2 ? atan2(my, mx) : p.a; p.slide = SLIDE_T; p.rest = REST; p.clean = false; p.vx = cos(a) * SLIDE; p.vy = sin(a) * SLIDE; p.charge = 0; if (has) this.free(has, p, p.vx * 1.05, p.vy * 1.05, 0.12); this.say('slide', { id: p.id }); this.fire('kayan', p); return this.shift(p);
+      const a = p.bot && l > 0.2 ? atan2(my, mx) : p.a; p.slide = SLIDE_T; // oyuncu baktığı yere kayar; bot başını geç çevirdiği için koştuğu yöne
+      p.rest = REST; p.clean = false; p.vx = cos(a) * SLIDE; p.vy = sin(a) * SLIDE; p.charge = 0; if (has) this.free(has, p, p.vx * 1.05, p.vy * 1.05, 0.12); this.say('slide', { id: p.id }); this.fire('kayan', p); return this.shift(p);
     }
     p.slid = max(0, p.slid - TICK); const top = (has ? WITH : RUN) * (p.slid > 0 ? 0.35 : 1) * (fx.cuce > 0 ? 1.24 : fx.dev > 0 ? 0.92 : 1) * (p.charge > 0.2 ? 0.8 : 1), grip = fx.kayar > 0 ? 1.5 : 12;
     p.vx += (mx * top - p.vx) * min(1, grip * TICK); p.vy += (my * top - p.vy) * min(1, grip * TICK); this.shift(p);

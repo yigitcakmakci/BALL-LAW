@@ -125,7 +125,7 @@ export function createDerbi(app) {
   const how = () => [
     ['Maç', `İki takım, bir top. İlk ${GOALS} golü atan kazanır. Golü yiyen takımdan topu en son kaptıran yasa yazar.`],
     ['Top', 'W A S D ile koş, yüzün imlece döner. Sol tuşa kısa dokun: arkadaşına pas. Basılı tut: şut. Halka dolunca bırak, geç kalırsan top tribüne gider.', 'Sol altı sürükle: koş. Sahaya kısa dokun: pas, basılı tut: şut'],
-    ['Boşluk', 'Kayarsın. Topu söker, geç kalırsan rakibi devirirsin; hakem gördüyse sarı kart. İkinci sarı kırmızıdır, 7 saniye dışarıda beklersin.', 'Sağ alttaki tuş kaydırır'],
+    ['Boşluk', 'Farenin olduğu yere kayarsın. Topu söker, geç kalırsan rakibi devirirsin; hakem gördüyse sarı kart. İkinci sarı kırmızıdır, 7 saniye dışarıda beklersin.', 'Sağ alttaki tuş kaydırır'],
     ['Hakem', "Yasalar yalnızca ışığın içinde işler. Hakemin kaçırdığını V ile VAR'a götürebilirsin, her golde bir hakkınız var."],
     ['Meşale', 'Atak yaptıkça tribün coşar. Dolunca E ile imlecin olduğu yere meşale atılır: dumanı hakemi de kaleciyi de kör eder.'],
     ['İşaret', 'F ya da tekerlek, imlecin olduğu yere yalnızca takımının gördüğü bir işaret koyar. Rakibin üstündeyse onu gösterir.', 'Telefonda yok'],

@@ -196,6 +196,11 @@ SON DURAK:
 | Korna | E | Yok |
 | Yola dön (takılınca) | R | Yok |
 
+Herkes yarışın tuşlarını ve bakışını kendisi seçer; lobideki yarış panosunda, maçta da Ayarlar düğmesinde durur:
+
+- **Tuşlar:** Direksiyon (yukarıdaki tablo) ya da Yön tuşları. Yön tuşlarında bastığın yöne gidersin: D ileri, W ve S yukarı aşağı, A fren ve geri.
+- **Bakış:** Yandan (yol soldan sağa akar) ya da Arkadan (yol aşağıdan yukarı akar). Arkadan bakarken yön tuşlarında ileri W, sol A, sağ D'dir.
+
 GECE DERBİSİ:
 
 | | Bilgisayar | Telefon |
@@ -203,7 +208,7 @@ GECE DERBİSİ:
 | Koş | W A S D / oklar | Sol altı sürükle |
 | Yüzünü dön | Fare | Koştuğun yön |
 | Pas (kısa), şut (basılı tut) | Sol tuş | Sahaya dokun |
-| Kay | Boşluk | Sağ alttaki tuş |
+| Farenin olduğu yere kay | Boşluk | Sağ alttaki tuş, koştuğun yöne |
 | Meşale | E | Göstergedeki yazıya dokun |
 | VAR | V | Göstergedeki yazıya dokun |
 | Takım işareti | F ya da tekerleğe basmak | Yok |

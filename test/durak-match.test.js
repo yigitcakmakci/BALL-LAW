@@ -7,7 +7,7 @@ import { writeGazette } from '../server/gazette.js';
 import { EVENING } from '../public/shared.js';
 import { TICK } from '../public/durak/bus.js';
 import { Driver } from '../public/durak/driver.js';
-import { encodeTrip, openKeys, packKeys } from '../public/durak/frames.js';
+import { KEY_BITS, encodeTrip, openKeys, packKeys } from '../public/durak/frames.js';
 import { Mirror } from '../public/durak/mirror.js';
 import { dice } from '../public/durak/road.js';
 import { CLOSING, POINT, PRIZE } from '../public/durak/rules.js';
@@ -17,8 +17,9 @@ const close = (a, b, d, what) => assert.ok(Math.abs(a - b) <= d, `${what}: ${a} 
 const crewOf = (n, humans) => Array.from({ length: n }, (_, i) => ({ id: i + 1, name: `B${i}`, color: i, bot: !humans.includes(i + 1) }));
 const infoOf = (trip, seed, crew) => ({ seed, crew, wreck: [...trip.wreck], folk: trip.stops.map((q) => q.folk.map((r) => [r.skin, r.to])), riders: trip.buses.map((b) => b.riders.map((r) => [r.skin, r.to])) });
 
-test('kare gidiş dönüşte bozulmaz; tuşlar tek bayta sığar', () => {
+test('kare gidiş dönüşte bozulmaz; tuşlar ve yarım direksiyon tek sayıya sığar', () => {
   for (let n = 0; n < 64; n++) { const k = openKeys(n); if ((n & 12) !== 12) assert.equal(packKeys(k), n); }
+  for (let s = -1; s <= 1; s += 0.05) { const k = openKeys(packKeys({ gas: true, steer: s, horn: true }) & KEY_BITS); close(k.steer, s, 0.034, 'direksiyon'); assert.ok(k.gas && k.horn && !k.brake && !k.boost); }
   const trip = new Trip({ crew: crewOf(8, [2]), seed: 4, rules: [{ id: 1, who: 'gaz', what: 'kayar' }], start: 1 });
   for (let i = 0; i < 60 * 14; i++) trip.step();
   const v = trip.view(2, 7, false), eye = trip.buses.indexOf(v.eye), body = withEvents(encodeTrip({ ...v, eye }), [{ type: 'horn', id: 3 }]), s = decode(new Uint8Array(body));

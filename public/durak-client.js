@@ -5,6 +5,7 @@ import { Flat } from './durak/flat.js';
 import { City } from './durak/city.js';
 import { Hud } from './durak/hud.js';
 import { Noise, readyLoops } from './durak/noise.js';
+import { Aim, turned, wheel } from './durak/aim.js';
 import { DURAK_WHAT, FARE } from './durak/rules.js';
 import { fill, line as path, spot, svg } from './art/parts.js';
 import { context, play } from './sound.js';
@@ -14,6 +15,11 @@ const { min, abs, ceil, floor } = Math;
 const $ = (id) => document.getElementById(id);
 const WAYS = ['KeyW', 'ArrowUp', 'KeyS', 'ArrowDown', 'KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight', 'Space', 'KeyE'], TOUCH = matchMedia('(pointer: coarse)');
 export const LINE_NAME = 'Sahil hattı';
+// Herkesin kendi seçimi, tarayıcıda durur. İlki varsayılandır
+const CHOICE = {
+  way: { key: 'durak-tus', name: 'Tuşlar', of: { araba: 'Direksiyon', yon: 'Yön tuşları' } },
+  look: { key: 'durak-bakis', name: 'Bakış', of: { yan: 'Yandan', arka: 'Arkadan' } },
+};
 export const clock = (t) => (t === null ? 'yolda' : `${floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`);
 
 // app: { room(), me(), send(m), flashLaw(id), nameOf(id), heading(), reportButton(p) }
@@ -22,7 +28,9 @@ export function createDurak(app) {
   let view = null, race = null, hud = null, noise = null, tour = null, eye = null, lastSay = null, spin = 0, tap = 0, slow = 0, seen = 0;
   const room = () => app.room(), live = () => ['countdown', 'playing'].includes(room()?.phase);
   const active = () => !!race && (!!room()?.durak || (room()?.phase === 'final' && room().mode === 'durak'));
-  const road = () => (view ??= new Flat(canvas, roadOf('sahil'), new City(roadOf('sahil'))));
+  const pick = Object.fromEntries(Object.entries(CHOICE).map(([k, { key, of }]) => { const v = localStorage.getItem(key); return [k, of[v] ? v : Object.keys(of)[0]]; }));
+  const face = () => { if (view) view.behind = pick.look === 'arka'; root.classList.toggle('arkadan', pick.look === 'arka'); };
+  const road = () => { if (!view) { view = new Flat(canvas, roadOf('sahil'), new City(roadOf('sahil'))); face(); } return view; };
 
   // --- direksiyon ---
 
@@ -34,9 +42,11 @@ export function createDurak(app) {
   });
   addEventListener('keyup', (e) => down.delete(e.code));
   addEventListener('blur', () => down.clear());
+  let aim = new Aim();
   function keys() {
     if (TOUCH.matches && !down.size) { const [x, y] = app.heading(); return { gas: y < 0.55, brake: y >= 0.55, steer: x < -0.3 ? -1 : x > 0.3 ? 1 : 0, boost: tap > 0 && tap-- > 0, horn: false }; } // dokunmatikte gaz hep basılı, çubuk aşağı çekilince fren
-    return { gas: on('KeyW', 'ArrowUp'), brake: on('KeyS', 'ArrowDown'), steer: on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'), boost: on('Space'), horn: on('KeyE') };
+    const k = { up: on('KeyW', 'ArrowUp'), down: on('KeyS', 'ArrowDown'), left: on('KeyA', 'ArrowLeft'), right: on('KeyD', 'ArrowRight') };
+    return { ...(pick.way === 'yon' ? aim.read(race.own, pick.look === 'arka' ? turned(k) : k) : wheel(k)), boost: on('Space'), horn: on('KeyE') };
   }
 
   // --- sefer ---
@@ -48,7 +58,7 @@ export function createDurak(app) {
     hud = new Hud(root, race, eye, road(), { said, guest: !race.own }); noise = new Noise(race, eye); noise.train = trainOf;
   }
   function build(info) {
-    tour = info.tour; lastSay = null; spin = 0; down.clear();
+    tour = info.tour; lastSay = null; spin = 0; down.clear(); aim = new Aim();
     race = new Mirror(info, { rules: room().rules, power: info.power, me: app.me().id, send: (k, v) => app.send({ t: 'c', k, v }) });
     road().fresh(); board();
   }
@@ -99,10 +109,18 @@ export function createDurak(app) {
     return svg('hat/sahil', `0 0 420 ${tall.toFixed(0)}`, 'hat', () => fill(`M0 0H420V${tall.toFixed(0)}H0z`, '#17111f') + r.strips.filter((s) => !s.main).map((s) => path(way(s.pts, 4), '#7a6a92', 3, 'stroke-dasharray="1 6"')).join('') + path(way(all, 12), '#57496b', 13) + path(way(all, 12), '#ffb545', 5)
       + r.stops.map((s) => { const [x, y] = at(s); return spot(x, y, s.last ? 8 : 5.5, '#fff', 'stroke="#17111f" stroke-width="2.5"') + (s.last ? spot(x, y, 4, '#e0312f') : '') + name(s, s.last ? 'İskele' : s.name, s.last ? [0, -14] : LABEL[s.name] ?? [0, -14], s.last); }).join('') + (([x, y]) => spot(x, y, 8, '#fff', 'stroke="#17111f" stroke-width="2.5"'))(at(all[0])) + name(all[0], 'Garaj', [2, 24], true));
   }
-  const mapPicker = () => [h('h3', {}, `${LINE_NAME}, beş sefer`), route(), h('p', { class: 'hat-not' }, 'Bir sefer iki dakika kadar sürer. Trafik ve yolcular her seferde değişir; noktalı yollar kestirmedir.')];
+  // Tuş ve bakış seçimi: lobideki panoda ve Ses düğmesinin panosunda. Yalnızca kendi ekranını değiştirir
+  function choose(k, v) { pick[k] = v; localStorage.setItem(CHOICE[k].key, v); aim = new Aim(); face(); for (const b of $('wheel').querySelectorAll(`[name=${k}]`)) b.setAttribute('aria-pressed', String(b.value === v)); app.redraw(); }
+  const choices = (from) => Object.entries(CHOICE).filter(([k]) => k !== 'way' || !TOUCH.matches).flatMap(([k, { name, of }]) => [h('span', { key: `${from}-${k}` }, name),
+    h('div', { key: `${from}-${k}-sec`, class: 'seg', role: 'group', 'aria-label': name }, Object.entries(of).map(([v, text]) => h('button', { type: 'button', name: k, value: v, key: `${from}-${v}`, 'aria-pressed': String(pick[k] === v), onclick: () => choose(k, v) }, text)))]);
+  $('wheel').append(...choices('pano'), h('hr'));
+  const ahead = () => (pick.way === 'araba' ? [[['W'], 'Gaz'], [['A', 'D'], 'Direksiyon'], [['S'], 'Fren, geri']] : pick.look === 'arka' ? [[['W'], 'İleri'], [['A', 'D'], 'Sola, sağa'], [['S'], 'Fren, geri']] : [[['D'], 'İleri'], [['W', 'S'], 'Yukarı, aşağı'], [['A'], 'Fren, geri']]);
+  const keyRow = () => [...ahead(), [['Boşluk'], 'Gaza aban'], [['E'], 'Korna'], [['R'], 'Yola dön']];
+  const mapPicker = () => [h('h3', {}, `${LINE_NAME}, beş sefer`), route(), h('div', { class: 'secim' }, choices('lobi')), h('p', { class: 'hat-not' }, 'Bir sefer iki dakika kadar sürer. Trafik ve yolcular her seferde değişir; noktalı yollar kestirmedir.')];
   const how = () => [
     ['Yarış', 'Garajdan iskeleye ilk varan en çok parayı alır. Beş sefer sonunda kasası en dolu olan kazanır.'],
-    ['Direksiyon', 'W ileri, S fren ve geri, A ile D dönüş. W ile S birlikte: yan yan kayarsın.', 'Gaz kendiliğinden basılı. Sol altı sürükle, aşağı çekince fren'],
+    ['Tuşlar', pick.way === 'araba' ? 'W ileri, S fren ve geri, A ile D dönüş. W ile S birlikte: yan yan kayarsın.' : pick.look === 'arka' ? 'Bastığın yöne gidersin: W ileri, A ile D sola sağa, S fren ve geri. W ile S birlikte, A ya da D ile: yan yan kayarsın.' : 'Bastığın yöne gidersin: D ileri, W ile S yukarı aşağı, A fren ve geri. A ile D birlikte, W ya da S ile: yan yan kayarsın.', 'Gaz kendiliğinden basılı. Sol altı sürükle, aşağı çekince fren'],
+    ['Seçim', 'Tuşları ve bakışı lobide, maçta da Ayarlar düğmesinde seçersin. Direksiyon araba gibidir, yön tuşlarında bastığın yöne gidersin. Arkadan bakışta yol yukarı akar.'],
     ['Boşluk', 'Gaza abanır. Trafiğin dibinden geçtikçe ve öndekinin arkasına takıldıkça dolar.', 'Sağ alttaki tuş gaza abanır'],
     ['E ve R', 'E korna: öndekiler kenara çekilir. R sıkışınca ya da ters dönünce yola döndürür.'],
     ['Yolcu', `Durağa yavaş yanaşınca biner. İstediği durakta inen ${FARE.stop}₺, son durakta inen ${FARE.end}₺ öder. Yolcu dolmuşu ağırlaştırır; sertçe vuran rakibin yolcusunu kapar.`],
@@ -110,7 +128,7 @@ export function createDurak(app) {
   ];
 
   return {
-    active, draw, onRoom, scores, receipt, how, mapPicker, frame(s) { if (race && s.tour === tour) race.frame(s); },
+    active, draw, onRoom, scores, receipt, how, mapPicker, keyRow, frame(s) { if (race && s.tour === tour) race.frame(s); },
     boost() { tap = 4; },
     // Müziğin havası: hızlandıkça ve boğuştukça ısınır, son düzlükte açılır
     mood() {

@@ -15,8 +15,8 @@ const KEYS = {
   klasik: { desk: [[['W', 'A', 'S', 'D'], 'Hareket'], [['Boşluk'], 'Atıl'], [[], 'İlk düşen, oyuna yasa yazar']], phone: [[['Sol altı sürükle'], 'Hareket'], [['Sağ alttaki tuş'], 'Atıl']] },
   pvp: { desk: [[['W', 'A', 'S', 'D'], 'Hareket'], [['Sol tuş'], 'Ateş'], [['R'], 'Şarjör'], [['3', '4', '5'], 'Bombalar'], [['Boşluk'], 'Atıl'], [['F'], 'Takıma işaret']], phone: [[['Sol altı sürükle'], 'Hareket'], [['Sağ altı sürükle'], 'Nişan ve ateş']] },
   ferman: { desk: [[['Karta tıkla'], 'Asker kur'], [['Sürükle'], 'Yol çiz, emir ver'], [['F'], 'Takıma işaret'], [[], 'Ortadaki mührü 35 saniye tutan kazanır']] },
-  durak: { desk: [[['W'], 'Gaz'], [['A', 'D'], 'Direksiyon'], [['S'], 'Fren, geri'], [['Boşluk'], 'Gaza aban'], [['E'], 'Korna'], [['R'], 'Yola dön']], phone: [[['Sol altı sürükle'], 'Direksiyon, aşağısı fren'], [['Sağ alttaki tuş'], 'Gaza aban']] },
-  derbi: { desk: [[['W', 'A', 'S', 'D'], 'Koş'], [['Sol tuş'], 'Kısa: pas, basılı: şut'], [['Boşluk'], 'Kay'], [['E'], 'Meşale'], [['V'], "VAR'a git"], [['F'], 'Takıma işaret']], phone: [[['Sol altı sürükle'], 'Koş'], [['Sahaya dokun'], 'Pas, basılı tut: şut'], [['Sağ alttaki tuş'], 'Kay']] },
+  durak: { phone: [[['Sol altı sürükle'], 'Direksiyon, aşağısı fren'], [['Sağ alttaki tuş'], 'Gaza aban']] },
+  derbi: { desk: [[['W', 'A', 'S', 'D'], 'Koş'], [['Sol tuş'], 'Kısa: pas, basılı: şut'], [['Boşluk'], 'Fareye doğru kay'], [['E'], 'Meşale'], [['V'], "VAR'a git"], [['F'], 'Takıma işaret']], phone: [[['Sol altı sürükle'], 'Koş'], [['Sahaya dokun'], 'Pas, basılı tut: şut'], [['Sağ alttaki tuş'], 'Kay']] },
 };
 const RULES = [
   ['Hareket', 'WASD ya da ok tuşları', 'Sol altı sürükle'], ['Atıl', 'Boşluk tuşu', 'Sağ alttaki tuş'],
@@ -181,7 +181,7 @@ export function createLobby(app) {
     const room = app.room(), host = room.host === app.me().id, TEAMS = MODES[room.mode].teams, team = !!TEAMS, self = room.players.find((p) => p.id === app.me().id);
     const { base, url, pending } = address();
     const ready = room.players.filter((p) => p.on).length, boss = room.players.find((p) => p.id === room.host)?.name ?? '?';
-    const keys = (matchMedia('(pointer: coarse)').matches && KEYS[room.mode].phone) || KEYS[room.mode].desk;
+    const keys = (matchMedia('(pointer: coarse)').matches && KEYS[room.mode].phone) || KEYS[room.mode].desk || app.keys[room.mode](); // yarışınki oyuncunun seçimine göre
     const night = underway(room), e = room.evening, waiting = !!e?.waiting, chooses = waiting || (host && !night);
     const pressed = waiting ? e.votes.find(([id]) => id === app.me().id)?.[1] : room.mode, votes = (id) => (waiting ? e.votes.filter(([, m]) => m === id).length : 0);
     const odd = lopsided(room), crowded = odd && room.players.filter((p) => p.team === self?.team).length === odd[1];
