@@ -1,0 +1,94 @@
+// İlk kez oynayana ipuçları: tam gerektiği anda tek cümle, her biri bir kez. Görülenler ayarlarla birlikte hesapta durur.
+import { keep, onAdopt } from './prefs.js';
+import { h } from './dom.js';
+
+// id: kayıttaki adı. on: çıkabileceği evreler. when: gereken an (yoksa evre başlayınca). done: oyuncu bunu zaten yaptı, söylemeye gerek yok.
+// text: cümle, [x] tuş olarak çizilir. phone: dokunmatikteki hâli; null ise orada çıkmaz. s: oyunun o anki durumu (main.js ve modların clue'su)
+const START = ['countdown', 'playing'], FIGHT = ['playing'], PLAN = ['plan'];
+const LAW = [
+  { id: 'yasa-rusvet', on: ['picking'], when: (s) => s.bribe && s.age > 2, text: 'Yasayı yazana rüşvet verebilirsin: istediğin karta tıkla, teklifini gönder.' },
+  { id: 'yasa-gizli', on: FIGHT, when: (s) => s.secret && s.age > 9, text: (s) => `Karalı yasanın kimi yakaladığını izle: üstüne tıklayıp ilk bilen ${s.coin} alır.` },
+  { id: 'yasa-dava', on: FIGHT, when: (s) => s.appeal && s.round > 2 && s.age > 12, text: 'Beğenmediğin bir yasaya maçta bir kez dava açabilirsin: sağ üstte üstüne tıkla.' },
+];
+const MARK = { id: 'isaret', on: FIGHT, when: (s) => s.round > 1 && s.crowd && s.age > 6, done: (s) => s.marked, text: '[F] imlecin olduğu yeri takımına gösterir, rakip bunu görmez.', phone: null };
+export const TIPS = {
+  klasik: [
+    { id: 'sumo-it', on: START, text: '[W][A][S][D] yürütür, [Boşluk] atılır: öbürlerini halkanın dışına it.', phone: 'Sol altı sürükle, sağdaki tuşla atıl: öbürlerini halkanın dışına it.' },
+    { id: 'sumo-halka', on: FIGHT, when: (s) => s.age > 14 && s.alive, text: 'Halka daralıyor, ortaya yakın dur.' },
+    ...LAW,
+  ],
+  pvp: [
+    { id: 'pvp-al', on: ['buy'], done: (s) => s.bought, text: 'İlk turda en iyi alışveriş zırhtır, silahın parası sonraki turlarda birikir.' },
+    { id: 'pvp-tus', on: START, text: '[W][A][S][D] yürür, imleç nişan alır, sol tık ateş eder.', phone: 'Sol altı sürükle, yürü; sağ altı sürükle, nişan al ve ateş et.' },
+    { id: 'pvp-alan', on: FIGHT, when: (s) => s.t > 49 && s.alive, text: 'Mürekkep dıştan içeri basıyor ve can yakıyor: ortaya yürü.' },
+    { id: 'pvp-sarjor', on: FIGHT, when: (s) => s.alive && s.low, done: (s) => s.loading, text: 'Şarjörün bitiyor: önce sipere gir, sonra [R] ile doldur.', phone: null },
+    { id: 'pvp-atil', on: FIGHT, when: (s) => s.alive && s.hurt, done: (s) => s.dashed, text: 'Ateş altında [Boşluk] ile sipere atıl.', phone: null },
+    { id: 'pvp-bomba', on: FIGHT, when: (s) => s.alive && s.nade && s.age > 5, text: (s) => `[${s.nade.key}] ${s.nade.name} imlecin olduğu yere atar.`, phone: null },
+    MARK, ...LAW,
+  ],
+  ferman: [
+    { id: 'ferman-ihale', on: ['tender'], when: (s) => s.open, done: (s) => s.bid, text: 'Bu birliği istiyorsan sürgüyle zarfa para koy; istemiyorsan boş bırak, paran orduna kalsın.' },
+    { id: 'ferman-ordu', on: PLAN, when: (s) => s.gift, text: "Sana hazır bir ordu kurduk: beğenmediğin bölüğü sat, yenisini al, bitince Hazırım'a bas." },
+    { id: 'ferman-muhur', on: PLAN, when: (s) => s.in, text: (s) => `Ortadaki mührü toplam ${s.goal} saniye tutan savaşı kazanır.` },
+    { id: 'ferman-yol', on: PLAN, when: (s) => s.in && s.army, done: (s) => s.drew, text: 'Bir bölükten haritaya sürükle: savaş başlayınca çizdiğin yoldan yürür.' },
+    { id: 'ferman-gazi', on: PLAN, when: (s) => s.vets, text: 'Yıldızlı bölüklerin geçen savaştan sağ dönenler, sana yarı fiyatına geldiler.' },
+    { id: 'ferman-sarsildi', on: FIGHT, when: (s) => s.shaky, text: 'Bölüğün sarsıldı: hemen ona yeni bir yol çiz, ulak yetişirse kaçmaz.' },
+    { id: 'ferman-ulak', on: FIGHT, when: (s) => s.in && s.age > 3, done: (s) => s.spent, text: 'Savaşta emri ulak götürür: bölüğünden sürükle, ulak yolda vurulursa emir de gider.' },
+    { id: 'ferman-parali', on: FIGHT, when: (s) => s.sale && s.age > 14, text: 'Düşmanın paralı askerine tıkla, daha çok para gönder, sana geçsin.' },
+    MARK, ...LAW,
+  ],
+  durak: [
+    { id: 'durak-tus', on: START, text: (s) => s.keys, phone: 'Gaz kendiliğinden basılı: sol altta sağa sola sürükle, frene aşağı çek.' },
+    { id: 'durak-yolcu', on: FIGHT, when: (s) => s.stop > 260 && s.stop < 1200, text: 'Önündeki durakta bekleyenler var: yavaşlayıp yanaş, inerken sana para öderler.' },
+    { id: 'durak-gaz', on: FIGHT, when: (s) => s.t > 6 && s.tank >= 1, done: (s) => s.boosted, text: '[Boşluk] gaza abanır; başka araçların dibinden geçtikçe yeniden dolar.', phone: null },
+    { id: 'durak-kestirme', on: FIGHT, when: (s) => s.cut > 250 && s.cut < 1100, text: 'İleride bir ara sokak var: dardır ama yolu kısaltır.' },
+    { id: 'durak-don', on: FIGHT, when: (s) => s.stuck > 2.5, text: 'Sıkıştıysan [R] seni yola döndürür.', phone: null },
+    ...LAW,
+  ],
+  derbi: [
+    { id: 'derbi-top', on: FIGHT, when: (s) => s.ball, text: 'Top sende: sol tuşa dokun, pas ver; basılı tutup bırak, şut çek.', phone: 'Top sende: sahaya dokun, pas ver; basılı tutup bırak, şut çek.' },
+    { id: 'derbi-kos', on: START, when: (s) => !s.ball, text: '[W][A][S][D] ile koş, topa değince top ayağına gelir.', phone: 'Sol altı sürükleyip koş, topa değince top ayağına gelir.' },
+    { id: 'derbi-kay', on: FIGHT, when: (s) => s.near && s.age > 6, done: (s) => s.slid, text: '[Boşluk] ile topa kay; geç kalırsan rakibi devirirsin, hakem görürse kart çıkar.', phone: null },
+    { id: 'derbi-mesale', on: FIGHT, when: (s) => s.torch, text: '[E] imlecin olduğu yere meşale atar: dumanı hakemi de kaleciyi de kör eder.', phone: null },
+    { id: 'derbi-hakem', on: FIGHT, when: (s) => s.laws && s.age > 4, text: 'Yasalar yalnızca hakemin ışığında işler, ışığın dışında serbestsin.' },
+    MARK, ...LAW,
+  ],
+};
+
+const wordOf = (tip, s) => { const t = s.touch && tip.phone !== undefined ? tip.phone : tip.text; return typeof t === 'function' ? t(s) : t; };
+// Sıradaki ipucu: görülmemiş, evresi gelmiş ve tam şimdi gereken ilk satır
+export const pickTip = (s, seen) => (TIPS[s.mode] ?? []).find((q) => !seen.has(q.id) && q.on.includes(s.phase) && !q.done?.(s) && (!q.when || q.when(s)) && wordOf(q, s));
+export const readTime = (text) => Math.max(4200, 1900 + text.length * 62); // okuma süresi, ms
+
+const LIST = 'ipucu', OFF = 'ipucu-kapali', REST = 2600, GLANCE = 1300; // iki ipucu arası; bundan kısa görünen görülmüş sayılmaz
+
+export function createTips(box) {
+  let seen, off, cur = null, since = 0, stay = 0, next = 0, scene = '', began = 0;
+  const load = () => { seen = new Set((localStorage.getItem(LIST) ?? '').split(',').filter(Boolean)); off = localStorage.getItem(OFF) === '1'; };
+  load(); onAdopt(load);
+  const learn = (id) => { if (!seen.has(id)) { seen.add(id); keep(LIST, [...seen].join()); } };
+  function drop(now) {
+    if (!cur) return;
+    if (now - since > GLANCE) learn(cur.id);
+    cur = null; next = now + REST; box.classList.remove('on'); document.body.classList.remove('tipped');
+  }
+  return {
+    get off() { return off; },
+    fresh: (id) => !off && !seen.has(id),
+    // Kapatıp açmak hepsini baştan başlatır
+    toggle() { off = !off; keep(OFF, off ? '1' : '0'); if (!off) { seen.clear(); keep(LIST, ''); } drop(performance.now()); },
+    // facts: oyunun durumu; ipucu çıkmayacak ekranda null
+    tick(now, facts) {
+      if (off || !facts) return drop(now);
+      const key = `${facts.mode}${facts.round}${facts.phase}`; if (key !== scene) { scene = key; began = now; }
+      const s = { ...facts, age: (now - began) / 1000 };
+      for (const q of TIPS[s.mode] ?? []) if (q.done && q !== cur && !seen.has(q.id) && q.on.includes(s.phase) && q.done(s)) learn(q.id); // kendi bulduysa anlatılmaz
+      if (cur) { if (!cur.on.includes(s.phase) || now - since > stay || (cur.done?.(s) && now - since > GLANCE)) drop(now); return; }
+      if (now < next) return;
+      const tip = pickTip(s, seen); if (!tip) return;
+      const text = wordOf(tip, s); cur = tip; since = now; stay = readTime(text);
+      box.replaceChildren(h('b', {}, 'İpucu'), h('span', {}, ...text.split(/(\[[^\]]+\])/).filter(Boolean).map((p) => (p[0] === '[' ? h('kbd', {}, p.slice(1, -1)) : p))));
+      box.classList.add('on'); document.body.classList.add('tipped');
+    },
+  };
+}

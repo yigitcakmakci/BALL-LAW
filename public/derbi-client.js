@@ -19,6 +19,7 @@ const GUEST = { id: 0, team: 0, side: 0, rest: 0, cards: 0, fx: {} }; // sahada 
 // app: { room(), me(), send(m), flashLaw(id), nameOf(id), face(id), heading(), reportButton(p), sheet() }
 export function createDerbi(app) {
   const root = $('derbi'), canvas = root.querySelector('canvas');
+  let slid = false, flagged = false; // ipuçları için: kaydım mı, işaret koydum mu
   let field = null, m = null, hud = null, noise = null, tour = null, over = false, look = 0, slow = 0, seen = 0;
   const room = () => app.room(), live = () => ['countdown', 'playing', 'roundEnd'].includes(room()?.phase);
   const active = () => !!m && (!!room()?.derbi?.crew || (room()?.phase === 'final' && room().mode === 'derbi'));
@@ -36,7 +37,7 @@ export function createDerbi(app) {
   }
   // Bir karede basılıp bırakılan tuş da sayılır
   function read() {
-    const kick = mouse.kick || mouse.tap, dash = on('Space') || slide, [tx, ty] = TOUCH.matches ? app.heading() : [0, 0]; mouse.tap = slide = false;
+    const kick = mouse.kick || mouse.tap, dash = on('Space') || slide, [tx, ty] = TOUCH.matches ? app.heading() : [0, 0]; mouse.tap = slide = false; if (dash) slid = true;
     return { x: on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + tx, y: on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp') + ty, a: aim().a, kick, dash };
   }
   function flare() {
@@ -50,7 +51,7 @@ export function createDerbi(app) {
   function place() {
     if (!field?.S || !marked()) return;
     const { x, y } = field.world(mouse.x, mouse.y), far = (p) => hypot(p.X - x, p.Y - y), foe = m.players.filter((p) => p.side !== m.own.team && !(p.out > 0)).sort((a, b) => far(a) - far(b))[0], hit = !!foe && far(foe) < 58;
-    app.send({ t: 'mark', x: Math.round(hit ? foe.X : x), y: Math.round(hit ? foe.Y - foe.r : y), foe: hit }); // iğne rakibin yüzünü kapatmasın
+    flagged = true; app.send({ t: 'mark', x: Math.round(hit ? foe.X : x), y: Math.round(hit ? foe.Y - foe.r : y), foe: hit }); // iğne rakibin yüzünü kapatmasın
   }
   addEventListener('mousedown', (e) => { if (e.button === 1 && marked()) { e.preventDefault(); place(); } });
   addEventListener('keydown', (e) => {
@@ -122,6 +123,13 @@ export function createDerbi(app) {
   }
   // Lobide harita yerine maçın tek kuralı çizilir: yasa, hakem gördüyse işler
   const mapPicker = () => [h('h3', {}, 'Hakem gördüyse yasa işler'), refereeSees(), h('p', { class: 'hat-not' }, `İlk ${GOALS} golü atan kazanır. Maç on dakika kadar sürer. Hakemin görmediği yerde yasa da faul de yoktur.`)];
+  // İpuçlarının baktığı durum
+  function clue() {
+    const me = m?.own; if (!me || me.out > 0) return room().phase === 'picking' ? {} : null;
+    if (m.phase === 'video' || m.phase === 'goal') return null;
+    const b = m.ball, holder = m.byId.get(b.owner);
+    return { ball: b.owner === me.id, near: !!holder && holder.side !== me.side && hypot(holder.x - me.x, holder.y - me.y) < 210, slid, marked: flagged, torch: m.sides[me.team].fire >= 1 };
+  }
   const how = () => [
     ['Maç', `İki takım, bir top. İlk ${GOALS} golü atan kazanır. Golü yiyen takımdan topu en son kaptıran yasa yazar.`],
     ['Top', 'W A S D ile koş, yüzün imlece döner. Sol tuşa kısa dokun: arkadaşına pas. Basılı tut: şut. Halka dolunca bırak, geç kalırsan top tribüne gider.', 'Sol altı sürükle: koş. Sahaya kısa dokun: pas, basılı tut: şut'],
@@ -133,7 +141,7 @@ export function createDerbi(app) {
   ];
 
   return {
-    active, draw, onRoom, scores, sheet, how, mapPicker, frame(s) { if (m && s.tour === tour) m.frame(s); },
+    clue, active, draw, onRoom, scores, sheet, how, mapPicker, frame(s) { if (m && s.tour === tour) m.frame(s); },
     mark(q) { if (!m || !field) return; marks.add(q); playAt(q.foe ? 'beacon-foe' : 'beacon', { vol: 1, pan: max(-0.8, min(0.8, (q.x - field.cam.x) / 900)) }); }, slide() { slide = true; },
     get ended() { return over; },
     // Müziğin havası: top kaleye yaklaştıkça ısınır, hangi tribün bastırıyorsa onun boruları öne çıkar

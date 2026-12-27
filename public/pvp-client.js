@@ -64,6 +64,7 @@ export function createPvp(app) {
   const view = new BattleView($('arena'), $('stage'), { onEvent });
 
   // --- takım işareti: F ya da orta tuş ---
+  let marked = false, dashed = false; // ipuçları için: bunları zaten yaptım mı
   const marks = new Marks(), canMark = () => active() && !!pilot.me && ['countdown', 'playing'].includes(app.room().phase);
   function place(e) {
     const at = input.state.pointer;
@@ -73,7 +74,7 @@ export function createPvp(app) {
     // İmleç görünen bir düşmanın üstündeyse onu işaretler. Görünmez olan ele verilmez.
     const foe = view.bodies.filter((b) => app.teamOf(b.who) !== team && !(b.flags & F_HIDE)).map((b) => ({ b, d: Math.hypot(b.x - x, b.y - y) })).sort((p, q) => p.d - q.d)[0];
     const hit = foe?.d < 64;
-    app.send({ t: 'mark', x: hit ? foe.b.x : x, y: hit ? foe.b.y : y, foe: hit });
+    marked = true; app.send({ t: 'mark', x: hit ? foe.b.x : x, y: hit ? foe.b.y : y, foe: hit });
   }
   addEventListener('keydown', (e) => { if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input, textarea')) place(e); });
   addEventListener('mousedown', (e) => { if (e.button === 1) place(e); });
@@ -221,8 +222,17 @@ export function createPvp(app) {
       h('p', { class: 'fine' }, `Tabanca bedava ve hep yanında. Hayatta kalan, eşyalarını sonraki tura taşır. ${WIN_ROUNDS} tur alan takım kazanır.`));
   }
 
+  // İpuçlarının baktığı durum
+  const NADE = [{ key: 3, name: 'el bombasını' }, { key: 4, name: 'sis bombasını' }, { key: 5, name: 'flaşı' }];
+  function clue() {
+    const { me } = pilot, { cart } = app.room().pvp ?? {}, self = mine(), gun = me && GUNS[me.guns[me.slot]];
+    if (!self?.in) return null;
+    dashed ||= me?.dashCd > 0;
+    return { bought: Object.values(cart ?? {}).some(Boolean), t: view.time, alive: !!me && me.hp > 0, marked, dashed, ...(me && { hurt: me.hp < me.maxHp * 0.8, loading: me.reload > 0, low: me.ammo[me.slot] <= gun.mag / 4, nade: NADE.find((_, i) => me.nades & (1 << i)) }) };
+  }
+
   return {
-    alone, evidence, typing, sealed, closing, picture, caption, goal: WIN_ROUNDS, active, input, view, pilot, scores, shopView, mapPicker: () => mapPicker(app), how, live,
+    clue, alone, evidence, typing, sealed, closing, picture, caption, goal: WIN_ROUNDS, active, input, view, pilot, scores, shopView, mapPicker: () => mapPicker(app), how, live,
     mapName: () => MAPS[app.room()?.pvp?.map],
     frame(snap) { view.push(snap); pilot.frame(snap); },
     // Müziğin havası: alışverişte gergin, çatışmada sessiz, mürekkep daraldıkça sıkışır

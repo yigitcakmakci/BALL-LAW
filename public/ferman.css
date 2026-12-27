@@ -38,6 +38,7 @@
 #war button:hover:not(:disabled) { background: var(--kart-uzeri); }
 #war button.go, #war button.go:hover:not(:disabled) { background: var(--sec); color: #20160c; font-size: 22px; padding: 4px 18px; min-width: 164px; font-variant-numeric: tabular-nums; }
 #war button.go:hover:not(:disabled) { filter: brightness(1.1); }
+#war button.first { box-shadow: 0 0 0 3px var(--sec); }
 #war button.go[aria-pressed=true], #war button.go[aria-pressed=true]:hover:not(:disabled) { background: var(--bos); color: var(--pano-yazi); }
 #war :focus-visible, .war #hud :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 #war .seg { display: flex; gap: 3px; padding: 3px; border-radius: 4px; background: var(--bos); }

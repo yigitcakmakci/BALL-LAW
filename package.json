@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node server/index.js",
     "davet": "node server/index.js --davet --ac",
-    "test": "node --test"
+    "test": "node --test",
+    "deneme": "node ornekler/deneme.js"
   },
   "engines": {
     "node": ">=20"

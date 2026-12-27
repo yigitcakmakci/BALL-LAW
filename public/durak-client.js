@@ -26,6 +26,7 @@ export const clock = (t) => (t === null ? 'yolda' : `${floor(t / 60)}:${(t % 60)
 // app: { room(), me(), send(m), flashLaw(id), nameOf(id), heading(), reportButton(p) }
 export function createDurak(app) {
   const root = $('durak'), canvas = root.querySelector('canvas');
+  let boosted = false, still = 0, seenAt = 0; // ipuçları için: gaza abandım mı, kaç saniyedir yerimde sayıyorum
   let view = null, race = null, hud = null, noise = null, tour = null, eye = null, lastSay = null, spin = 0, tap = 0, slow = 0, seen = 0;
   const room = () => app.room(), live = () => ['countdown', 'playing'].includes(room()?.phase);
   const active = () => !!race && (!!room()?.durak || (room()?.phase === 'final' && room().mode === 'durak'));
@@ -119,6 +120,14 @@ export function createDurak(app) {
   $('wheel').append(...choices('pano'), h('hr'));
   const ahead = () => (pick.way === 'araba' ? [[['W'], 'Gaz'], [['A', 'D'], 'Direksiyon'], [['S'], 'Fren, geri']] : pick.look === 'arka' ? [[['W'], 'İleri'], [['A', 'D'], 'Sola, sağa'], [['S'], 'Fren, geri']] : [[['D'], 'İleri'], [['W', 'S'], 'Yukarı, aşağı'], [['A'], 'Fren, geri']]);
   const keyRow = () => [...ahead(), [['Boşluk'], 'Gaza aban'], [['E'], 'Korna'], [['R'], 'Yola dön']];
+  // İpuçlarının baktığı durum
+  function clue() {
+    const b = race?.own; if (!b || b.done !== null) return room().phase === 'picking' ? {} : null;
+    const now = performance.now(), gap = min(1, (now - seenAt) / 1000), stop = race.stops.find((q) => !q.last && q.s > b.s + 200 && q.folk.length), cut = race.road.strips.find((c) => !c.main && c.from > b.s + 200); seenAt = now;
+    boosted ||= b.boost > 0 && race.t > 1; still = race.t > 2 && b.gas && Math.abs(b.f ?? 0) < 30 ? still + gap : 0;
+    const k = ahead().map(([list, what]) => `${list.map((x) => `[${x}]`).join('')} ${what.toLocaleLowerCase('tr').replace(',', ' ve')}`);
+    return { keys: `${k.join(', ')}.`, t: race.t, tank: b.tank, boosted, stuck: still, stop: stop ? stop.s - b.s : -1, cut: cut ? cut.from - b.s : -1 };
+  }
   const mapPicker = () => [h('h3', {}, `${LINE_NAME}, beş sefer`), route(), h('div', { class: 'secim' }, choices('lobi')), h('p', { class: 'hat-not' }, 'Bir sefer iki dakika kadar sürer. Trafik ve yolcular her seferde değişir; noktalı yollar kestirmedir.')];
   const how = () => [
     ['Yarış', 'Garajdan iskeleye ilk varan en çok parayı alır. Beş sefer sonunda kasası en dolu olan kazanır.'],
@@ -131,7 +140,7 @@ export function createDurak(app) {
   ];
 
   return {
-    active, draw, onRoom, scores, receipt, how, mapPicker, keyRow, frame(s) { if (race && s.tour === tour) race.frame(s); },
+    clue, active, draw, onRoom, scores, receipt, how, mapPicker, keyRow, frame(s) { if (race && s.tour === tour) race.frame(s); },
     boost() { tap = 4; },
     // Müziğin havası: hızlandıkça ve boğuştukça ısınır, son düzlükte açılır
     mood() {

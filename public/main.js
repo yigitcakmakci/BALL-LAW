@@ -31,6 +31,7 @@ import { scene, secret, strip } from './art/cards.js';
 import { bench, token } from './art/lobby.js';
 import { createAccount } from './account.js';
 import { onAdopt } from './prefs.js';
+import { createTips } from './tips.js';
 import { dot, h } from './dom.js';
 import { Renderer } from './render.js';
 import { setupInput, stickPad } from './input.js';
@@ -241,8 +242,9 @@ const pvp = createPvp({
 const ferman = createFerman({
   face: bearer,
   room: () => room, me: () => me, send, toast, flashLaw, lawText: (r) => lawText(r), nameOf: (id) => nameOf(id), reportButton: (p) => reportButton(p),
-  left: () => Math.max(0, endsAt - performance.now()), busy: stamping,
+  left: () => Math.max(0, endsAt - performance.now()), busy: stamping, newcomer: () => tips.fresh('ferman-ordu'),
 });
+const tips = createTips($('tip'));
 
 const durak = createDurak({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), heading: () => heading, reportButton: (p) => reportButton(p), redraw: () => town.shown && desk() });
 const derbi = createDerbi({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), face: bearer, heading: () => heading, reportButton: (p) => reportButton(p), sheet: () => sheet() });
@@ -322,6 +324,18 @@ function frame(now) {
   requestAnimationFrame(frame); // önce istenir: çizimde bir hata çıkarsa oyun donup kalmasın
   paint(now, dt);
   score();
+  if (now - advised > 200) { advised = now; tips.tick(now, facts()); }
+}
+// İpuçlarının baktığı durum. Geçişte, tekrarda, cazgır konuşurken ve maç dışında ipucu çıkmaz
+let advised = 0;
+function facts() {
+  const mine = myself();
+  if (!room || !mine || held || quiet || replay.on || outside(room) || cazgir.speaking() || $('ride') || document.querySelector(':popover-open')) return null;
+  const { mode, phase, round, pick, rules } = room, own = mode === 'klasik' ? (mine.in && mine.alive ? { alive: true } : phase === 'picking' ? {} : null) : { pvp, ferman, durak, derbi }[mode].clue();
+  return own && {
+    mode, phase, round, touch: matchMedia('(pointer: coarse)').matches, coin: match() || room.durak ? 'para' : 'puan', crowd: room.players.some((p) => p.team === mine.team && p.id !== me.id && !p.bot && p.on),
+    bribe: phase === 'picking' && bribable(), secret: rules.some(canGuess), appeal: rules.some(canAppeal), laws: rules.length > 0, ...own,
+  };
 }
 // SUMO'nun meydanı: cazgır ve kabaran tribün
 function fair() {
@@ -444,6 +458,7 @@ $('music-on').addEventListener('click', () => { setMusicOff(!isMusicOff()); rend
 $('music-level').addEventListener('input', (e) => setMusicLevel(Number(e.target.value)));
 $('look').addEventListener('click', (e) => { if (e.target.value) { ferman.setLook(e.target.value); renderAudio(); } });
 $('fx-on').addEventListener('click', () => { setMuted(!isMuted()); renderAudio(); play('stamp'); });
+$('tip-on').addEventListener('click', () => { tips.toggle(); renderAudio(); });
 $('fx-level').addEventListener('input', (e) => setSoundLevel(Number(e.target.value)));
 $('fx-level').addEventListener('change', () => play(`press-${room?.mode ?? 'klasik'}`)); // yeni düzeyi duyursun
 $('music-set').addEventListener('click', (e) => { if (e.target.value) { setMusicSet(e.target.value); renderAudio(); } });
@@ -486,6 +501,7 @@ function renderAudio() {
   $('music-level').value = musicLevel();
   $('fx-on').setAttribute('aria-checked', String(!isMuted()));
   $('fx-level').value = soundLevel();
+  $('tip-on').setAttribute('aria-checked', String(!tips.off));
   for (const b of $('look').children) b.setAttribute('aria-pressed', String(b.value === ferman.look()));
   $('tune').dataset.set = musicSet();
   for (const b of $('music-set').children) b.setAttribute('aria-pressed', String(b.value === musicSet()));
@@ -667,6 +683,9 @@ function renderHome() {
 
 const face = (p, props) => token(COLORS[p?.color ?? 7].hex, { bot: p?.bot, ...props });
 
+// Yazarken izleyen, parası varsa ve teklif verilmediyse rüşvet gönderebilir
+const bribable = () => { const { pick } = room; return pick.by !== me.id && !pick.deal && !!room.players.find((p) => p.id === pick.by)?.on && Math.min(BRIBE_MAX, purse()) > 0; };
+
 function pickView() {
   const { pick } = room;
   const mine = pick.by === me.id;
@@ -675,9 +694,8 @@ function pickView() {
   const clash = who && what && pick.blocked.includes(`${who}+${what}`);
   const { deal } = pick;
   const locked = (kind, id) => !!deal && deal.kind === kind && (deal.card === id) !== deal.want;
-  const budget = Math.min(BRIBE_MAX, purse());
+  const budget = Math.min(BRIBE_MAX, purse()), canBribe = bribable();
   const { who: WHO, what: WHAT } = deck();
-  const canBribe = !mine && !deal && !!author?.on && budget > 0;
   if (!canBribe || draft?.round !== room.round) draft = null;
   if (draft) draft.points = Math.min(draft.points, budget);
 

@@ -79,6 +79,7 @@ export function createFerman(app) {
   let chosen = null, buying = null, moving = null, drawing = null, pointer = null, said = '', holder = -1, heat = 0, stride = 0, slow = 0, seat = 0, posting = 0;
   const flags = { up: [], down: null, at: 0 }; // ordunun sancakları
   const unled = new Unled(); // savaşa emirsiz giren bölüklerim
+  let gift = false, drew = false, marked = false; // ipuçları için: ordum hazır mı geldi, yol çizdim mi, işaret koydum mu
   let mustered = true, asked = false, plead = -9e9, late = false; // mustered: savaşın başında sayıldı, asked: Hazırım'da uyarıldım, late: süre biterken uyarıldım
   const idle = () => (planning() && playing() ? army.flatMap((u, i) => (lacks(u) ? [i] : [])) : []); // yolu çizilmemiş bölüklerim
   const ASK = 25; // savaşta soru balonları bu saniyeye kadar durur, sonrası yalnızca alttaki listede yazar
@@ -274,7 +275,7 @@ export function createFerman(app) {
   function place(at) {
     if (!at || !usable()) return;
     const foe = planning() ? null : war.units.filter((u) => u.side && u.live && !u.hidden && u.mode !== 'gone' && hypot(u.cx - at[0], u.cy - at[1]) < 62).sort((a, b) => hypot(a.cx - at[0], a.cy - at[1]) - hypot(b.cx - at[0], b.cy - at[1]))[0];
-    app.send({ t: 'mark', x: round(foe?.cx ?? at[0]), y: round(foe?.cy ?? at[1]), foe: !!foe });
+    marked = true; app.send({ t: 'mark', x: round(foe?.cx ?? at[0]), y: round(foe?.cy ?? at[1]), foe: !!foe });
   }
   canvas.addEventListener('mousedown', (e) => { if (e.button === 1) { e.preventDefault(); place(world(e)); } });
   canvas.addEventListener('pointerdown', (e) => {
@@ -393,7 +394,7 @@ export function createFerman(app) {
   function hint() {
     const { phase } = room(), u = planning() && chosen !== null ? army[chosen] : null, T = TROOPS[buying], waiting = room().players.filter((p) => !p.ready && p.on && !p.bot && info().in);
     const text = said || (selling() ? '' : !shown() ? 'Harita hazırlanıyor' : !playing() ? (planning() || phase === 'playing' ? 'Sonraki savaşta ordunun başına geçeceksin' : '') : planning()
-      ? moving !== null ? 'Yeni yerine tıkla' : buying ? `${T.name}: ${T.good}. ${T.bad}. Kendi alanına tıkla` : !army.length ? 'Aşağıdan bir asker seç, sonra soldaki alana tıkla'
+      ? moving !== null ? 'Yeni yerine tıkla' : buying ? `${T.name}: ${T.good}. ${T.bad}. Kendi alanına tıkla` : !army.length ? "Aşağıdan bir asker seç, soldaki alana tıkla. Ya da Hazır ordu kur'a bas"
         : self()?.ready ? `Hazırsın, bekleniyor: ${waiting.map((p) => p.name).join(', ')}` : u && lacks(u) ? 'Bölükten haritaya doğru sürükle, yürüyeceği yolu çiz' : army.some((x) => x.path.length) ? '' : 'Bölükten sürükleyip yolunu çiz. Yolu olmayan yerinde bekler'
       : phase === 'playing' && war?.t < ASK && awaiting().length ? `${awaiting().length} bölüğün emirsiz duruyor. Bölükten sürükle, emri ulak götürsün`
       : phase === 'playing' && war?.t < 9 && info().riders === total ? `Emir vermek için bir bölükten sürükle. Emri ulak götürür, ${total} ulağın var; gidenin yerine ${round(info().refill)} saniyede yenisi gelir` : '');
@@ -527,7 +528,7 @@ export function createFerman(app) {
     bar.classList.toggle('fight', fight);
     troops.classList.toggle('off', !plan || !playing()); ranksBox.classList.toggle('off', !fight);
     purse.textContent = `${money()}₺`;
-    again.hidden = !before; wipe.disabled = !army.length;
+    again.hidden = !before; wipe.disabled = !army.length; ready.classList.toggle('first', !army.length);
     go.setAttribute('aria-pressed', String(!!self()?.ready));
     const n = plan ? idle().length : 0; lost.hidden = !n; lost.textContent = `${n} bölük emirsiz`;
     news.hidden = !(plan || selling()) || (!r.newRule && !f.final);
@@ -606,6 +607,8 @@ export function createFerman(app) {
         army = (info().plans.find((p) => p.id === me())?.units ?? []).map((u) => ({ ...u, path: u.path.map((q) => [...q]) }));
         view?.clear(); front.reset(); scars.length = 0;
         total = info().stock; spent = false;
+        gift = playing() && !self()?.ready && !army.some((u) => !u.prize) && app.newcomer(); // ilk kez oynayan boş alana bakmasın
+        if (gift) levy(null);
       }
     }
     if (fresh) {
@@ -724,8 +727,15 @@ export function createFerman(app) {
       h('span', {}, done ? `Maçı ${TEAMS[last.winner]} aldı.` : `${trial ? 'Önce mahkeme toplanıyor. ' : ''}Yasayı yazacak: ${players.find((p) => p.id === last.loser)?.name ?? '?'}.`)));
   }
 
+  // İpuçlarının baktığı durum
+  function clue() {
+    const own = (war?.units ?? []).filter((u) => u.owner === me() && u.live > 0 && u.mode !== 'gone'), sale = selling() && !info().tender.result;
+    if (!playing()) return null;
+    return { in: true, open: sale, bid: stake > 0 || !!self()?.ready, gift, army: army.length > 0, drew, goal: HOLD_WIN, vets: army.some((u) => u.vet !== null && !u.prize), spent, shaky: own.some((u) => u.shaky && u.mode !== 'rout'), sale: !!war?.units.some(forSale), marked };
+  }
+
   return {
-    active, draw, camp, ahead, fits: shown, beats, writing, sealed, closing, picture,
+    clue, active, draw, camp, ahead, fits: shown, beats, writing, sealed, closing, picture,
     rest() { field(null); if (room()?.phase === 'lobby' && room().mode === 'ferman') prepareField(room().map); }, // savaşın dışındaki kareler
     onRoom, plan, bids, mapPicker: () => mapPicker(app), scores, result, how, mood, fold, front,
     frame: (snap) => front.push(snap),

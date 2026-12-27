@@ -30,6 +30,10 @@ Giriş ekranında **Misafir**, **Giriş yap** ve **Hesap aç** vardır. Misafir 
 - **Oturum:** Davet linki değişince tarayıcı kimseyi tanıyamaz, o yüzden yeni linkte bir kez giriş yapılır. Aynı adreste kaldıkça giriş açık durur.
 - **Dosya:** Hesaplar oyunu açan bilgisayarda, `veri/hesaplar.json` içinde durur; şifrelerin kendisi değil özeti yazılır. Klasör git'e girmez, yedeklemek için kopyalaman yeter. Başka bir klasör için `VERI` ortam değişkeni verilir.
 
+## İlk maç
+
+Bir modu ilk kez oynayan, gereken anda tek cümlelik ipuçları görür: ihale açılınca ihaleyi, top ayağına gelince pası ve şutu, şarjör azalınca doldurmayı. Her ipucu bir kez çıkar; oyuncu o şeyi zaten yaptıysa hiç çıkmaz. Görülenler ayarlarla birlikte hesapta (misafirde tarayıcıda) durur. Ayarlar panosundaki **İpuçları** düğmesi kapatır; kapatıp açınca baştan başlar. FERMAN'ın ilk planında ordu hazır kurulu gelir, istenirse değiştirilir.
+
 ## Mahalle
 
 Oda kurulunca herkes havuzun başında belirir. Hareket ve atılma SUMO'dakiyle aynıdır, **E** yakındaki şeyi kullanır, **Tab** lobiyi açar. Kamera dışarıda uzaktan bakar, bir binaya ya da mahzene girince yaklaşır.
@@ -244,6 +248,7 @@ GECE DERBİSİ:
 - `server/gazette.js`, `public/gazette.js`: maç sonu haberleri ve paylaşılan görsel
 - `server/index.js`, `server/tunnel.js`: web sunucusu ve davet linki
 - `server/accounts.js`, `server/desk.js`: hesapların saklanması, giriş ve şifre; tarayıcıdan gelen `/hesap/` istekleri
+- `public/tips.js`: ilk kez oynayana ipuçları, ne zaman çıktıkları ve kartın kendisi
 - `public/account.js`, `public/prefs.js`: giriş alanı ve sicil panosu; tarayıcıda ve hesapta saklanan ayarların listesi
 - `server/direct.js`, `public/direct.js`: tünele uğramayan doğrudan bağlantı (`node-datachannel`, isteğe bağlı)
 - `public/wire.js`, `server/pace.js`: karelerin sıkışık ağ biçimi ve oyuncunun hattına göre kare sıklığı
@@ -281,5 +286,7 @@ GECE DERBİSİ:
 - `ornekler/ferman-tarz.html`: FERMAN için üç görsel tarzı (minyatür, canlı maket, gece masası) aynı savaş üstünde gösteren karşılaştırma sayfası
 
 Testler: `npm test`
+
+Deneme: `npm run deneme`. Beş modu gerçek tarayıcıda (Edge ya da Chrome), iki ayrı oyuncu penceresiyle mahalleden başlatır; dolmuş, iki tur, yasa yazma, maç sonu ve mahalleye dönüş. Bir buçuk dakika sürer. Tarayıcıda ya da sunucuda tek hata çıkarsa, çizim durursa ya da ekran sunucuya yetişemezse geçmez. **Her pushtan önce çalıştırılır; geçmezse push yoktur.** Tek mod için `npm run deneme pvp`; `RESIM=klasör` her ekranın görüntüsünü yazar, `TUR=40` turları daha uzun oynatır.
 
 Yazı tipleri (Barlow Condensed, Courier Prime) SIL Open Font License ile dağıtılır; lisansları `public/fonts` içinde.
