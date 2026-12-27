@@ -319,9 +319,9 @@ let prevFrame = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - prevFrame) / 1000);
   prevFrame = now;
+  requestAnimationFrame(frame); // önce istenir: çizimde bir hata çıkarsa oyun donup kalmasın
   paint(now, dt);
   score();
-  requestAnimationFrame(frame);
 }
 // SUMO'nun meydanı: cazgır ve kabaran tribün
 function fair() {

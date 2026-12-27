@@ -5,7 +5,7 @@ import { drop, guard, onWipe, store } from '../vault.js';
 import { clear, stamp } from './prints.js';
 import { ARM, BALL_R, BOARD, CANS, BAR, CARD_TABLES, CART, CELLAR, DEEP, FLOOR, FOUNTAIN, HAN, KEGS, KIOSK, LAMPS, LINE, MUHTAR, PAINTER, PARKED, PITCH, PLANE, ROOMS, ROULETTE, SCARE, SEATS, STAGE, STAND, TABLES, TEA_TABLES, TIPS, TOOLS, TOWER, TOWN, TREES, W, WELL, WEST, below, cellAt, roomAt } from './plan.js';
 import { BOARDING, BUS, SEALS, SIP, SONGS } from './rules.js';
-import { CANOPY, FONT, SKYLINE, GLOW, INK, PAPER, ROOFS, ROOF_GLOW, SIDES, SPRITES, STAMP, TAU, TRUNK, TYPE, glass, oval, paintTile, panel, shape, write } from './art.js';
+import { CANOPY, FONT, SKYLINE, GLOW, INK, PAPER, ROOFS, ROOF_GLOW, SIDES, SPRITES, STAMP, TAU, TRUNK, TYPE, glass, oval, paintTile, panel, shape, vanBody, write } from './art.js';
 import { tool } from './tools.js';
 import { toneOf } from './luck.js';
 import { BOWL, TONES, laundry } from './corner.js';
