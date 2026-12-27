@@ -27,26 +27,22 @@ button.chip:hover:not(:disabled) { background: #2c3849; }
 #notes button { width: 54px; min-height: 62px; padding: 0; font-weight: 800; font-size: 26px; border: 3px solid #1c2430; background: #fdf6e3; color: #1c2430; }
 #notes button:active { background: #f2c230; }
 
-#luck { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: grid; justify-items: center; gap: 10px; padding: 14px 18px; border-radius: 16px; background: #2f0f18; color: #f8ecd2; border: 3px solid #f2c230; }
+#luck { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: grid; justify-items: center; gap: 12px; padding: 14px; border-radius: 20px; background: #2a1710; color: #f8ecd2; border: 3px solid #f2c230; }
 #luck[hidden] { display: none; }
-#luck .row { display: flex; align-items: center; justify-content: center; gap: 8px; }
-#luck .title { font-size: 23px; font-weight: 800; }
+#luck canvas { display: block; width: min(1204px, 100vw - 40px, (100vh - 300px) * 3.2); aspect-ratio: 1204 / 372; touch-action: none; }
+#luck .acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
+#luck .title { margin-right: 8px; font-size: 23px; font-weight: 800; }
 #luck .purse { display: flex; align-items: center; gap: 8px; margin-right: 8px; font-size: 20px; font-weight: 600; color: #e0bd85; }
-#luck strong { font-size: 30px; font-weight: 800; line-height: 1; color: #f8dc6b; font-variant-numeric: tabular-nums; }
-#luck button { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 4px 14px; border: 2px solid #7d3343; border-radius: 10px; background: #5a1f2b; color: #f8ecd2; font-weight: 800; font-size: 21px; white-space: nowrap; }
-#luck button:hover:not(:disabled) { background: #7d3343; }
+#luck strong { min-width: 52px; font-size: 30px; font-weight: 800; line-height: 1; color: #f8dc6b; font-variant-numeric: tabular-nums; }
+#luck button { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 4px 14px; border: 2px solid #6b4630; border-radius: 10px; background: #4a2a18; color: #f8ecd2; font-weight: 800; font-size: 21px; white-space: nowrap; }
+#luck button:hover:not(:disabled) { background: #6b3f26; }
 #luck button:disabled { opacity: .45; }
 #luck button.main { background: #17594a; border-color: #2f8a5f; }
 #luck button.main:hover:not(:disabled) { background: #1f7561; }
 #luck button[aria-pressed=true] { background: #f2c230; border-color: #f8ecd2; color: #1c2430; }
 #luck kbd { font: inherit; font-size: 18px; min-width: 0; padding: 0 7px; border: 0; border-radius: 6px; background: #f3f6f5; color: #1c2430; }
-#luck .clock { min-width: 92px; text-align: center; font-size: 22px; font-weight: 800; color: #f8dc6b; font-variant-numeric: tabular-nums; }
-#luck .clock:empty { display: none; }
-#luck .hands { display: flex; gap: 34px; }
-#luck .hand p { display: flex; justify-content: space-between; align-items: end; gap: 14px; margin-bottom: 4px; font-size: 20px; font-weight: 600; }
-#luck .cards { display: flex; min-width: 132px; }
-#luck canvas { width: 62px; height: 88px; }
-#luck canvas + canvas { margin-left: -14px; }
+#luck .clock { min-width: 56px; font-size: 22px; font-weight: 800; color: #f8dc6b; font-variant-numeric: tabular-nums; }
+#luck .clock:empty { visibility: hidden; }
 
 #use { display: none; }
 @media (max-width: 1240px) {
@@ -57,8 +53,7 @@ button.chip:hover:not(:disabled) { background: #2c3849; }
   #street header strong { font-size: 21px; }
   #songs button { width: auto; min-width: 150px; }
   #notes button { width: 40px; }
-  #luck { padding: 10px 12px; gap: 8px; max-width: calc(100vw - 16px); }
-  #luck .row { flex-wrap: wrap; }
+  #luck { padding: 10px; gap: 8px; }
   #luck button { padding: 4px 10px; font-size: 18px; }
 }
 @media (pointer: coarse) {
@@ -68,16 +63,17 @@ button.chip:hover:not(:disabled) { background: #2c3849; }
   .stroll #hud #stick { flex: 0 0 44%; pointer-events: auto; }
   .stroll #hud #dash { pointer-events: auto; width: 104px; height: 104px; font-size: 24px; }
   .stroll #use { display: block; position: fixed; z-index: 2; right: 26px; bottom: 156px; width: 84px; height: 84px; padding: 0; border-radius: 50%; }
-  .stroll :is(#notes, #songs, #luck) { bottom: 156px; z-index: 2; }
+  .stroll :is(#notes, #songs) { bottom: 156px; z-index: 2; }
+  .stroll #luck { z-index: 2; }
   .stroll #notes { right: 126px; left: auto; transform: none; flex-wrap: wrap; justify-content: end; width: 186px; }
   .stroll #chat { bottom: 256px; }
   #street kbd { display: none; }
-  .stroll #luck { right: 138px; left: 156px; bottom: max(8px, env(safe-area-inset-bottom)); transform: none; padding: 8px 10px; gap: 6px; }
+  .stroll #luck { bottom: max(4px, env(safe-area-inset-bottom)); padding: 6px; gap: 6px; }
+  #luck canvas { width: min(100vw - 24px, (100vh - 128px) * 3.2); }
   #luck button { min-height: 44px; font-size: 17px; }
-  #luck .title, #luck .hand p { font-size: 18px; }
-  #luck strong { font-size: 24px; }
-  #luck canvas { width: 42px; height: 60px; }
-  #luck .cards { min-width: 84px; }
+  #luck .title { font-size: 18px; }
+  #luck strong { min-width: 40px; font-size: 24px; }
+  .stroll.gaming :is(#touch, #use, #chat) { display: none !important; }
 }
 
 @media (pointer: coarse) { #overlay > .chip { order: -1; } } /* telefonda panelin altı ekrana sığmaz, dönüş üstte dursun */

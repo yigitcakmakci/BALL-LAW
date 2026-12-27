@@ -1,8 +1,8 @@
-// Kumarhanenin sunucuyla tarayıcının birlikte kullandığı kuralları: rulet halısı, 21'in sayımı ve masa yasaları.
+// Hanın talih köşesinde sunucuyla tarayıcının birlikte kullandığı kurallar: rulet örtüsü, 21'in sayımı ve masa yasaları.
 // Masaları yürüten server/casino.js'tir. Fiş yalnızca mahallede geçer, maçlara karışmaz.
-import { CARD_TABLES, DESK, GRID, WHEEL } from './plan.js';
+import { BAR, CARD_TABLES, ROULETTE } from './plan.js';
 
-export const PURSE = 100, AID = 50; // odaya girenin fişi, sıfırı tüketene veznenin verdiği
+export const PURSE = 100, AID = 50; // odaya girenin fişi, sıfırı tüketene hancının veresiyesi
 export const STAKES = [5, 10, 25, 50, -1]; // 1-5 tuşları; -1 eldeki her şey
 export const BETTING = 18, SPINNING = 6.2, PAYING = 4.5; // rulet: ilk fişten sonra bahis, topun dönüşü, ödeme (sn)
 export const DEALING = 10, THINKING = 14, SHOWING = 4; // 21: ilk fişten sonra bahis, karar, sonuç (sn)
@@ -13,7 +13,9 @@ export const ORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30
 const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 export const toneOf = (n) => (n === 0 ? 'yeşil' : RED.has(n) ? 'kırmızı' : 'siyah');
 
-// Halıdaki yerler: { name, x, y, w, h, pays, has(n) }. pays: konan fişin kaç katı kazanılır
+// Masanın ekrandaki ölçüsü, çark ve örtü bu ekranın birimiyledir (felt.js çizer)
+export const SCREEN = [1204, 372], WHEEL = { x: 156, y: 190, r: 132 }, GRID = { x: 310, y: 58, cell: 62, row: 54 };
+// Örtüdeki yerler: { name, x, y, w, h, pays, has(n) }. pays: konan fişin kaç katı kazanılır
 const { x: X, y: Y, cell: C, row: R } = GRID, spot = (name, x, y, w, h, pays, has, tone = null) => ({ name, x, y, w, h, pays, has, tone });
 export const SPOTS = [
   spot('0', X, Y, C, C * 3, 35, (n) => n === 0, 'yeşil'),
@@ -51,6 +53,9 @@ export function worth(cards, law) {
 // İlk iki kartla tam sınır
 export const natural = (cards, law) => cards.length === 2 && worth(cards, law).sum === limitOf(law);
 
+// Rulet masasının başında mı
+export const atWheel = (p) => Math.hypot(Math.max(ROULETTE.x - p.x, 0, p.x - ROULETTE.x - ROULETTE.w), Math.max(ROULETTE.y - p.y, 0, p.y - ROULETTE.y - ROULETTE.h)) < 74;
+
 // --- E ile yapılabilecekler ----------------------------------------------------------------
 
 // Oturulan yer: 0-1 bilek güreşi, 2 ve sonrası 21 masaları
@@ -60,13 +65,9 @@ export const staked = (luck, id) => luck.wheel.bets.reduce((s, b) => s + (b.id =
 export const chipsOf = (luck, id) => luck.purse.get(id)?.chips ?? PURSE;
 
 export function luckOffers(luck, p) {
-  const far = (q) => Math.hypot(q.x - p.x, q.y - p.y), list = [], { wheel } = luck, chips = chipsOf(luck, p.id);
-  if (p.y > GRID.y - 200 && wheel.phase === 'open') {
-    const n = spotAt(p.x, p.y);
-    if (n >= 0 && chips > 0) list.push({ kind: 'bet', n, text: `${SPOTS[n].name}: fiş koy`, x: p.x, y: p.y });
-    if (far(WHEEL) < WHEEL.r + 76 && wheel.bets.some((b) => b.id === p.id)) list.push({ kind: 'throw', text: 'Topu attır', x: WHEEL.x, y: WHEEL.y - 100 });
-  }
+  const far = (q) => Math.hypot(q.x - p.x, q.y - p.y), list = [], chips = chipsOf(luck, p.id);
   CARD_TABLES.forEach((t, k) => t.seats.forEach((q, n) => { if (far({ x: q.x, y: q.y + 16 }) < 52 && !luck.tables[k].seats[n]) list.push({ kind: 'chair', n: k * 4 + n, text: '21 masasına otur', x: q.x, y: q.y }); }));
-  if (far(DESK.at) < 74 && chips < STAKES[0] && !staked(luck, p.id)) list.push({ kind: 'aid', text: `Avans al: ${AID} fiş`, x: DESK.at.x, y: DESK.at.y - 40 });
+  if (atWheel(p)) list.push({ kind: 'wheel', text: 'Rulet oyna', x: ROULETTE.x + ROULETTE.w / 2, y: ROULETTE.y + 40 });
+  if (far(BAR.at) < 80 && chips < STAKES[0] && !staked(luck, p.id)) list.push({ kind: 'aid', text: `Veresiye al: ${AID} fiş`, x: BAR.at.x, y: BAR.at.y - 40 });
   return list;
 }

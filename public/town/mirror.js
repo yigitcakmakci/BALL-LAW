@@ -22,7 +22,7 @@ export class Mirror {
 
   reset() {
     Object.assign(this, { snaps: [], late: [], offset: Infinity, shifted: 0, players: [], byId: new Map(), chain: [], puddles: [], bus: null, t: 0, clock: 0.52 });
-    this.luck = quiet(); this.dealt = []; // kumarhane: ekrandaki durum ve saati gelince görünecekler
+    this.luck = quiet(); this.dealt = []; // talih köşesi: ekrandaki durum ve saati gelince görünecekler
     this.ball = { x: PITCH.x + PITCH.w / 2, y: PITCH.y + PITCH.h / 2, turn: 0, drop: 2 };
     this.arm = { phase: 'wait', pos: 0, t: 0, seats: [null, null] };
     this.cats = [0, 1, 2].map((i) => ({ i, x: -999, y: 0, vx: 0, vy: 0, fx: 1, mood: 'sit' }));
@@ -31,7 +31,7 @@ export class Mirror {
   resync() { this.late = []; this.shifted = 0; } // bağlantı yolu değişti
   news({ goals, seals, found, song }) { Object.assign(this, { goals, seals, found, song }); }
 
-  // Kumarhanenin durumu ayrı bir mesajla, yalnızca değişince gelir; karelerle aynı anda görünsün diye bekletilir
+  // Talih köşesinin durumu ayrı bir mesajla, yalnızca değişince gelir; karelerle aynı anda görünsün diye bekletilir
   casino(m) { this.dealt.push({ ...m, purse: new Map(m.purse.map(([id, chips, broke]) => [id, { chips, broke }])) }); }
 
   // --- kareler ----------------------------------------------------------------------

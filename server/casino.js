@@ -1,11 +1,10 @@
-// Kumarhanenin sunucudaki hâli: rulet çarkı, iki 21 masası ve herkesin fişi. Kartı da topu da sunucu çeker;
+// Hanın talih köşesinin sunucudaki hâli: rulet çarkı, iki 21 masası ve herkesin fişi. Kartı da topu da sunucu çeker;
 // kapalı kart, açılana kadar tarayıcıya hiç gitmez. Ortak kurallar public/town/luck.js'tedir.
-import { CARD_TABLES, DESK } from '../public/town/plan.js';
-import { AID, BETTING, DEALING, HOUSE_LAWS, PAYING, PURSE, SHOWING, SPINNING, SPOTS, STAKES, THINKING, chipsOf, limitOf, natural, seatId, seatOf, spotAt, staked, worth } from '../public/town/luck.js';
+import { BAR, CARD_TABLES, ROULETTE } from '../public/town/plan.js';
+import { AID, BETTING, DEALING, HOUSE_LAWS, PAYING, PURSE, SHOWING, SPINNING, SPOTS, STAKES, THINKING, atWheel, chipsOf, limitOf, natural, seatId, seatOf, staked, worth } from '../public/town/luck.js';
 
-const { hypot, floor, ceil, min, max, round } = Math;
+const { hypot, floor, ceil, min, round } = Math;
 const LAST = 8; // sıra tabelasında duran son sonuçlar
-const REACH = 95; // oyuncu ekranını biraz geriden görür: fişi koyduğu yerden en çok bu kadar uzaklaşmış olabilir
 const freshTable = () => ({ phase: 'bet', until: 0, house: [], law: null, pick: null, seats: [null, null, null, null] });
 
 export class Casino {
@@ -33,23 +32,23 @@ export class Casino {
 
   // --- oyuncunun yaptıkları --------------------------------------------------------------
 
-  // do: bet | back | hit | double | law. Yapıldıysa true
+  // do: bet | back | spin (rulet), bet | hit | double | law | rise (21). Yapıldıysa true
   play(id, m) {
     const p = this.hall.byId.get(id);
     if (!p?.alive || p.fly) return false;
     const s = this.at(p);
-    if (!s) return m.do === 'bet' ? this.lay(p, m.n, m.sum) : m.do === 'back' ? this.back(id) : false;
+    if (!s) return m.do === 'bet' ? this.lay(p, m.n, m.sum) : m.do === 'back' ? this.back(id) : m.do === 'spin' ? this.hurry(id) : false;
     if (m.do === 'bet') return this.ante(s, m.sum);
     if (m.do === 'hit') return this.hit(s);
     if (m.do === 'double') return this.double(s);
     if (m.do === 'law') return this.enact(s, m.law);
+    if (m.do === 'rise' && !this.busy(s)) { this.hall.rise(p); return true; }
     return false;
   }
 
   lay(p, n, want) {
     const { wheel } = this, q = Number.isInteger(n) ? SPOTS[n] : null; // n tarayıcıdan gelir
-    if (wheel.phase !== 'open' || !q) return false;
-    if (hypot(max(q.x - p.x, 0, p.x - q.x - q.w), max(q.y - p.y, 0, p.y - q.y - q.h)) > REACH) return false;
+    if (wheel.phase !== 'open' || !q || !atWheel(p)) return false;
     const sum = this.take(p.id, want), old = wheel.bets.find((b) => b.id === p.id && b.spot === n);
     if (!sum) return false;
     if (old) old.sum += sum; else wheel.bets.push({ id: p.id, spot: n, sum });
@@ -69,10 +68,11 @@ export class Casino {
   // Topu beklemeden attırmak: yalnızsa hemen, başkasının da fişi varsa ona beş saniye kalır
   hurry(id) {
     const { wheel } = this;
-    if (wheel.phase !== 'open' || !wheel.bets.some((b) => b.id === id)) return;
+    if (wheel.phase !== 'open' || !wheel.bets.some((b) => b.id === id)) return false;
     const others = wheel.bets.some((b) => b.id !== id && !this.hall.byId.get(b.id)?.bot);
     wheel.until = min(wheel.until, this.hall.t + (others ? 5 : 0));
     this.dirty = true;
+    return true;
   }
 
   sit(p, k) {
@@ -92,6 +92,7 @@ export class Casino {
     if (s.t.phase === 'bet' && !s.t.seats.some((q) => q?.stake)) s.t.until = 0;
     this.dirty = true;
   }
+  busy({ t, q }) { return q?.stake > 0 && ['deal', 'play', 'house'].includes(t.phase); } // elde kart var, kalkılmaz
   ante({ t, q }, want) {
     if (t.phase !== 'bet') return false;
     if (q.stake) { this.give(q.id, q.stake); q.stake = 0; } // sayıyı değiştirmek için yeniden konur
@@ -174,7 +175,7 @@ export class Casino {
       Object.assign(p, { x: at.x, y: at.y, vx: 0, vy: 0, fx: (CARD_TABLES[k].x - at.x) / 160, fy: -1 });
       const push = hypot(p.ix, p.iy);
       if (push < 0.2) q.free = true; // otururken basılı kalan tuş hemen kaldırmasın
-      if (push > 0.5 && q.free && !p.bot && !(q.stake && ['deal', 'play', 'house'].includes(t.phase))) this.hall.rise(p);
+      if (push > 0.5 && q.free && !p.bot && !this.busy({ t, q })) this.hall.rise(p);
     });
   }
 
@@ -246,7 +247,7 @@ export class Casino {
     this.dirty = true;
   }
 
-  // --- botlar: işi 'luck' olan bot masaya oturur ya da halıda fiş oynar --------------------
+  // --- botlar: işi 'luck' olan bot masaya oturur ya da rulet oynar --------------------
 
   bots() {
     const { hall } = this, r = hall.rng;
@@ -263,11 +264,11 @@ export class Casino {
   // Botun gideceği yer: [x, y] ve varınca yapacağı
   errand(p) {
     const r = this.hall.rng;
-    if (chipsOf(this, p.id) < STAKES[0]) return staked(this, p.id) ? null : { x: DESK.at.x, y: DESK.at.y, go: () => this.aid(p) };
+    if (chipsOf(this, p.id) < STAKES[0]) return staked(this, p.id) ? null : { x: BAR.at.x, y: BAR.at.y, go: () => this.aid(p) };
     const free = this.tables.flatMap((t, k) => t.seats.map((q, n) => (q ? null : k * 4 + n))).filter((k) => k !== null);
     if (free.length && r() < 0.5) { const k = free[floor(r() * free.length)], at = CARD_TABLES[floor(k / 4)].seats[k % 4]; return { x: at.x, y: at.y + 34, go: () => this.sit(p, k) }; }
-    const n = r() < 0.45 ? 1 + floor(r() * 36) : 37 + floor(r() * (SPOTS.length - 37)), q = SPOTS[n];
-    return { x: q.x + q.w / 2, y: q.y + q.h / 2, go: () => this.lay(p, spotAt(p.x, p.y), STAKES[floor(r() * 3)]) };
+    const n = r() < 0.45 ? 1 + floor(r() * 36) : 37 + floor(r() * (SPOTS.length - 37));
+    return { x: ROULETTE.x + 20 + r() * (ROULETTE.w - 40), y: ROULETTE.y + ROULETTE.h + 36, go: () => this.lay(p, n, STAKES[floor(r() * 3)]) };
   }
 
   // --- giden bilgi -----------------------------------------------------------------------

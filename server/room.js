@@ -1005,7 +1005,7 @@ export class Room {
         else if (!this.match && this.phase === 'playing') this.arena.pressDash(p.id);
         break;
       case 'act': if (this.phase === 'lobby') this.hall?.act(p.id); break; // mahallede E
-      case 'luck': if (this.phase === 'lobby') this.hall?.luck.play(p.id, m); break; // kumarhanede fiş ve kart
+      case 'luck': if (this.phase === 'lobby') this.hall?.luck.play(p.id, m); break; // handaki masalarda fiş ve kart
       case 'song': if (this.phase === 'lobby' && this.hall?.request(p.id, m.id) === false) this.tell(p, 'Az önce istedin, biraz bekle.'); break;
       case 'note': if (this.phase === 'lobby' && Number.isInteger(m.n)) this.hall?.note(p.id, m.n); break;
       case 'ghost':

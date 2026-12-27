@@ -403,7 +403,7 @@ const nameOf = (id) => room?.all.find((p) => p.id === id)?.name ?? '?';
 
 const walk = setupInput({
   enabled: () => (room?.phase === 'lobby' ? town.roaming() : room?.mode !== 'ferman' && (!['durak', 'derbi'].includes(room?.mode) || matchMedia('(pointer: coarse)').matches) && ['playing', 'countdown', 'roundEnd'].includes(room?.phase)),
-  onMove: (x, y) => { heading = [x, y]; steer(); if (room?.phase === 'lobby' && (x || y)) town.moved(); },
+  onMove: (x, y) => { heading = [x, y]; steer(); if (room?.phase === 'lobby') town.moved(x, y); },
   onDash: () => {
     if (room?.phase === 'lobby') return town.dash();
     if (pvp.active()) return pvp.input.press(4);

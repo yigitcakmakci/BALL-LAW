@@ -1,6 +1,6 @@
 // Mahallenin kuralları: maç dışında oyuncuların gezdiği yer. Ağdan ve odadan habersizdir, onları room.js bağlar.
 // Hareket, atılma ve çarpışma SUMO'nun kendisidir, bu yüzden his birebir aynıdır.
-import { ARM, BALL_R, BOARD, CANS, DOORS, FLOOR, FOUNTAIN, GOAL, HAN, HIDES, LUCK, MUHTAR, PITCH, SEATS, TEA, WELL, WEST, below, cellAt, heading, inside, near, roomAt, settle } from '../public/town/plan.js';
+import { ARM, BALL_R, BOARD, CANS, DOORS, FLOOR, FOUNTAIN, GOAL, HAN, HIDES, MUHTAR, PITCH, SEATS, TEA, WELL, WEST, below, cellAt, heading, inside, near, roomAt, settle } from '../public/town/plan.js';
 import { BOARDING, BUS, SEALS, SIP, SONGS, doorOf, offerFor, tailFor } from '../public/town/rules.js';
 import { Arena, TICK } from './arena.js';
 import { Casino } from './casino.js';
@@ -87,7 +87,6 @@ export class Hall extends Arena {
     if (o.kind === 'tool') { p.tool = o.n; this.events.push(['tool', id, o.n]); }
     if (o.kind === 'arm') { p.seat = o.n; this.arm.seats[o.n] = id; this.arm.t = 0; this.events.push(['sit', id]); }
     if (o.kind === 'chair') this.luck.sit(p, o.n);
-    if (o.kind === 'throw') this.luck.hurry(id);
     if (o.kind === 'aid') this.luck.aid(p);
     if (o.kind === 'door') this.pass(p, o.n);
     if (o.kind === 'cat') { const c = this.cats[o.n]; Object.assign(c, { mood: 'follow', by: id, t: 22 }); this.events.push(['pet', id, o.n]); }
@@ -360,7 +359,7 @@ export class Hall extends Arena {
   drive() {
     const q = this.bus, [dx, dy] = this.doorway(), out = this.alive();
     if (q.phase === 'come') {
-      q.v = max(70, min(q.x < -BUS.w ? 1300 : 760, (BUS.stop - q.x) * 1.7)); // batıdaki uzun yolu hızlı geçer
+      q.v = max(70, min(q.x < 0 ? 1100 : 760, (BUS.stop - q.x) * 1.7)); // batıdaki yolu hızlı geçer
       q.x = min(BUS.stop, q.x + q.v * TICK);
       if (q.x >= BUS.stop) { q.phase = 'wait'; this.events.push(['open', q.mode]); }
     } else if (q.phase === 'wait') {
@@ -466,7 +465,7 @@ export class Hall extends Arena {
     let at = r() * list.reduce((s, [, w]) => s + w, 0);
     const [kind, , long] = list.find(([, w]) => (at -= w) <= 0) ?? list[0], until = t + long * (0.7 + r() * 0.6);
     if (kind === 'paint') { const free = CANS.filter((_, i) => !this.players.some((p) => p.color === i)), can = free[floor(r() * free.length)]; return { kind, until, x: can.x, y: can.y }; }
-    if (kind === 'chat') { const q = [[1450, 420], [1900, 480], [2300, 700], [1650, 960], [2900, 480], [3200, 640], [1500, 690], [700, 780], [1340, 1560], [3300, 1500], [2300, 1290], [BOARD.x + 100, 370], [SEATS[0].x + 70, 660], [MUHTAR.x + 240, 1580], [LUCK.x + 1440, 460]][floor(r() * 15)]; return { kind, until, x: q[0] + dx, y: q[1] + dx * 0.4, line: GOSSIP[floor(r() * GOSSIP.length)] }; }
+    if (kind === 'chat') { const q = [[1450, 420], [1900, 480], [2300, 700], [1650, 960], [2900, 480], [3200, 640], [1500, 690], [700, 780], [1340, 1560], [3300, 1500], [2300, 1290], [BOARD.x + 100, 370], [SEATS[0].x + 70, 660], [MUHTAR.x + 240, 1580], [-250, 500]][floor(r() * 15)]; return { kind, until, x: q[0] + dx, y: q[1] + dx * 0.4, line: GOSSIP[floor(r() * GOSSIP.length)] }; }
     return { kind, until, dx };
   }
 

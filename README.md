@@ -26,9 +26,9 @@ Oda kurulunca herkes havuzun başında belirir. Hareket ve atılma SUMO'dakiyle 
 
 - **Dolmuş:** Oda sahibi maçı başlatınca gelir, 15 saniye bekler, herkes binerse hemen kalkar. Binmeyeni kapısından içeri çeker. Yola çıktıktan sonra mod ve takımlar değişmez. Gazeteden "Tekrar oyna" denirse dolmuş beklenmez.
 - **Kırık Mühür Hanı:** İki müzisyen takımı altı parça çalar. İstek kutusundan şarkı seçilir, duvardaki çalgılar 1-8 tuşlarıyla çalınır, pistte halay kurulur, masada bilek güreşi yapılır.
+- **Talih Köşesi:** Hanın batı köşesinde bir rulet, iki 21 masası durur. Rulete yanaşıp E'ye basınca ya da tabureye oturunca masanın ayrıntılı ekranı açılır. 21'de eli en çok kaybeden, sonraki elin yasasını seçer (sınır 24 olur, resimliler 1 sayılır, memurun kartları açılır...). Fişler yalnızca burada geçer, bitince hancı veresiye verir.
 - **Kova Sahası:** Evrak topunu karşı kovaya sokan takımına sayı yazdırır.
 - **Çınaraltı:** Çayını dökmeden 9 saniyede içen kısa süre hızlanır.
-- **Talih Dairesi:** Hana bitişik kumarhane. Rulette halının üstüne yürünür, fiş durulan yere konur. İki masada 21 oynanır: eli en çok kaybeden, sonraki elin yasasını seçer (sınır 24 olur, resimliler 1 sayılır, memurun kartları açılır...). Fişler yalnızca burada geçer, bitince vezne avans verir.
 - **Kayıp mühürler:** Mahallede beş mühür saklıdır, biri mutlaka mahzendedir. Hepsi bulununca yenileri saklanır.
 
 Gün yavaşça döner, akşam olunca lambalar yanar. Hanın müziği uzaktan boğuk, içeride açık duyulur.
@@ -238,9 +238,9 @@ GECE DERBİSİ:
 - `public/main.js`, `public/render.js`: ekranlar ve çizim
 - `public/lobby.js`, `public/curtain.js`: giriş ve lobi; ekranlar arası geçişler, perde ve damga
 - `server/hall.js`: mahallenin kuralları; dolmuş, halay, bilek güreşi, evrak topu, mühürler, kediler ve botlar
-- `server/casino.js`: kumarhanenin kuralları; çark, 21 masaları, fişler ve oynayan botlar
+- `server/casino.js`: talih köşesinin kuralları; çark, 21 masaları, fişler ve oynayan botlar
 - `public/town-client.js`, `public/town.css`: mahallenin ekranı, tuşları ve sesleri
-- `public/town/`: mahallenin planı ve gizli geçitleri (`plan.js`), sunucuyla ortak kuralları (`rules.js`), ağ biçimi (`frames.js`, `mirror.js`), çizimi (`view.js`, `art.js`, `tools.js`, `prints.js`), hanın sesi ve parçaları (`band.js`, `pieces.js`), kumarhanenin ortak kuralları, çizimi, paneli ve sesleri (`luck.js`, `salon.js`, `felt.js`, `table.js`, `clinks.js`)
+- `public/town/`: mahallenin planı ve gizli geçitleri (`plan.js`), sunucuyla ortak kuralları (`rules.js`), ağ biçimi (`frames.js`, `mirror.js`), çizimi (`view.js`, `art.js`, `tools.js`, `prints.js`), hanın sesi ve parçaları (`band.js`, `pieces.js`), talih köşesinin ortak kuralları, çizimi, masa ekranı ve sesleri (`luck.js`, `corner.js`, `felt.js`, `table.js`, `clinks.js`)
 - `public/screens.css`: bütün panoların görünümü. Düzen bütün modlarda aynıdır, renk ve çerçeve moda göre değişir
 - `public/art/`: kart, mod, silah ve oyuncu resimleri; hepsi kodla çizilir. Yeni kart eklenince `cards.js` içine sahnesi de yazılır (`test/art.test.js` eksik olanı söyler)
 - `public/crowd.js`, `public/scenery.js`: SUMO'nun seyircileri ve arenaların çevresi

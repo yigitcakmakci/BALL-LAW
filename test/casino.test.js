@@ -5,8 +5,8 @@ import { Room } from '../server/room.js';
 import { Mirror } from '../public/town/mirror.js';
 import { decode, withEvents } from '../public/wire.js';
 import { encodeTown } from '../public/town/frames.js';
-import { CARD_TABLES, DESK, GRID, HAN, LUCK, WHEEL, inArch, reaches, roomAt } from '../public/town/plan.js';
-import { AID, BETTING, HOUSE_LAWS, ORDER, PURSE, SPINNING, SPOTS, natural, seatId, spotAt, toneOf, worth } from '../public/town/luck.js';
+import { BAR, CARD_TABLES, HAN, ROULETTE, reaches, roomAt } from '../public/town/plan.js';
+import { AID, BETTING, GRID, HOUSE_LAWS, ORDER, PURSE, SCREEN, SPINNING, SPOTS, WHEEL, atWheel, natural, seatId, spotAt, toneOf, worth } from '../public/town/luck.js';
 
 const dice = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const folk = (n, bot = false) => Array.from({ length: n }, (_, i) => ({ id: i + 1, name: `P${i + 1}`, color: i, team: i % 2, bot }));
@@ -15,6 +15,7 @@ const run = (hall, seconds, stop = () => false) => { const all = []; for (let i 
 const card = (name, suit = 0) => ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'].indexOf(name) + suit * 13;
 const cards = (text) => text.split(' ').map((q) => card(q));
 const spot = (name) => SPOTS.findIndex((q) => q.name === name);
+const table = (hall, id) => put(hall, id, ROULETTE.x + 60 + id * 60, ROULETTE.y + ROULETTE.h + 40); // rulet masasının önü
 const chips = (hall, id) => hall.luck.wallet(id).chips;
 
 // n kişi aynı masada, sırasıyla oturur. deck: çekilecek kartlar (oyuncular, memur, oyuncular, memur, sonra çekilenler)
@@ -25,21 +26,20 @@ function seated(n, deck) {
   return { hall, t, left, play: (id, m) => hall.luck.play(id, m), to: (phase) => { const e = run(hall, 60, () => t.phase === phase); assert.equal(t.phase, phase); return e; } };
 }
 
-test('kumarhaneye handan ve sokaktan girilir; koltuklara, halıya ve vezneye yürünür', () => {
-  assert.equal(roomAt(HAN.x - 40, 590), LUCK);
-  assert.equal(roomAt(HAN.x + 40, 590), HAN);
-  for (let x = HAN.x - 30; x <= HAN.x + 30; x++) assert.ok(roomAt(x, 590), `geçitte ${x} boşta kalmaz`);
-  assert.ok(inArch(HAN.x, 590) && !inArch(HAN.x, 260) && !inArch(-600, 590));
-  const spots = [[LUCK.door.x + 85, LUCK.y + LUCK.h + 40], [HAN.x, 590], [DESK.at.x, DESK.at.y], ...CARD_TABLES.flatMap((q) => q.seats.map((s) => [s.x, s.y + 32])), ...SPOTS.map((q) => [q.x + q.w / 2, q.y + q.h / 2])];
-  for (const [x, y] of spots) assert.ok(reaches(1900, 940, x, y), `${x}, ${y}`);
+test('talih köşesi hanın içindedir; taburelere, rulet masasına ve tezgâha yürünür', () => {
+  const front = [60, 120, 180].map((x) => [ROULETTE.x + x, ROULETTE.y + ROULETTE.h + 40]);
+  for (const [x, y] of front) assert.ok(atWheel({ x, y }));
+  assert.ok(!atWheel({ x: BAR.at.x, y: BAR.at.y }) && !atWheel({ x: 500, y: 700 }));
+  for (const [x, y] of [[BAR.at.x, BAR.at.y], ...front, ...CARD_TABLES.flatMap((q) => q.seats.map((s) => [s.x, s.y + 32]))]) { assert.equal(roomAt(x, y), HAN); assert.ok(reaches(1900, 940, x, y), `${x}, ${y}`); }
 });
 
-test('halıdaki her yer doğru sayıları tutar, hiçbiri kasaya ayrıca kazandırmaz', () => {
+test('örtüdeki her yer doğru sayıları tutar, hiçbiri kasaya ayrıca kazandırmaz', () => {
   assert.equal(new Set(ORDER).size, 37);
   for (const q of SPOTS) {
     const n = ORDER.filter((k) => q.has(k)).length;
     assert.equal(n * (q.pays + 1), 36, q.name);
     assert.equal(spotAt(q.x + q.w / 2, q.y + q.h / 2), SPOTS.indexOf(q), `${q.name} yerinde`);
+    assert.ok(q.x > WHEEL.x + WHEEL.r && q.x + q.w < SCREEN[0] && q.y + q.h < SCREEN[1], `${q.name} ekrana sığar`);
   }
   assert.deepEqual([toneOf(0), toneOf(32), toneOf(15)], ['yeşil', 'kırmızı', 'siyah']);
   assert.equal(spotAt(GRID.x - 5, GRID.y), -1);
@@ -49,21 +49,23 @@ test('halıdaki her yer doğru sayıları tutar, hiçbiri kasaya ayrıca kazand�
   assert.deepEqual([at('Orta 12')[0], at('Orta 12').at(-1), at('19-36')[0]], [13, 24, 19]);
 });
 
-test('rulet: fiş durulan yere konur, geri alınır, top dönünce ödenir', () => {
-  const hall = new Hall({ players: folk(2), rng: dice(4) }), { luck } = hall, over = (id, name) => { const q = SPOTS[spot(name)]; put(hall, id, q.x + q.w / 2, q.y + q.h / 2); return spot(name); };
-  const n = over(1, '17');
+test('rulet: masanın başındaki fiş koyar, geri alır, topu attırır; top dönünce ödenir', () => {
+  const hall = new Hall({ players: folk(2), rng: dice(4) }), { luck } = hall, n = spot('17');
+  put(hall, 1, 500, 700);
+  assert.equal(luck.play(1, { do: 'bet', n, sum: 5 }), false, 'uzaktan fiş konmaz');
+  table(hall, 1); table(hall, 2);
+  assert.equal(luck.play(1, { do: 'spin' }), false, 'fişi olmayan topu attıramaz');
   assert.ok(luck.play(1, { do: 'bet', n, sum: 10 }) && luck.play(1, { do: 'bet', n, sum: 5 }));
   assert.deepEqual([chips(hall, 1), luck.wheel.bets], [PURSE - 15, [{ id: 1, spot: n, sum: 15 }]]);
-  assert.equal(luck.play(1, { do: 'bet', n: spot('36'), sum: 5 }), false, 'uzaktaki yere konmaz');
   for (const bad of ['length', -1, 99, null, 1.5, {}]) assert.equal(luck.play(1, { do: 'bet', n: bad, sum: 5 }), false);
   assert.ok(luck.play(1, { do: 'back' }));
   assert.deepEqual([chips(hall, 1), luck.wheel.until], [PURSE, 0]);
 
   luck.play(1, { do: 'bet', n, sum: 10 });
-  assert.ok(luck.play(2, { do: 'bet', n: over(2, 'Kırmızı'), sum: 1e9 }), 'uydurma tutar en küçük ikinci fişe iner');
+  assert.ok(luck.play(2, { do: 'bet', n: spot('Kırmızı'), sum: 1e9 }), 'uydurma tutar en küçük ikinci fişe iner');
   assert.equal(chips(hall, 2), PURSE - 10);
   assert.equal(luck.state().wheel.n, null, 'bahis açıkken sonuç yok');
-  put(hall, 1, WHEEL.x, WHEEL.y - WHEEL.r - 34); hall.act(1);
+  assert.ok(luck.play(1, { do: 'spin' }));
   assert.ok(luck.wheel.until - hall.t <= 5 && luck.wheel.until > hall.t, 'öbürüne beş saniye kalır');
   run(hall, BETTING, () => luck.wheel.phase === 'spin');
   assert.equal(luck.play(2, { do: 'back' }), false, 'dönerken fiş geri alınmaz');
@@ -149,9 +151,9 @@ test('21 yasaları: açık kart, iki kat, berabere, beş kart, memurun durması'
   assert.equal(Object.keys(HOUSE_LAWS).length, 7);
 });
 
-test('fişi biten vezneden avans alır; fişi olan ve ortada fişi duran alamaz', () => {
+test('fişi biten hancıdan veresiye alır; fişi olan ve ortada fişi duran alamaz', () => {
   const hall = new Hall({ players: folk(1), rng: dice(2) }), { luck } = hall, w = luck.wallet(1);
-  put(hall, 1, DESK.at.x, DESK.at.y);
+  put(hall, 1, BAR.at.x, BAR.at.y);
   hall.act(1);
   assert.equal(w.chips, PURSE);
   w.chips = 0; luck.wheel.bets = [{ id: 1, spot: 3, sum: 20 }];
@@ -177,7 +179,7 @@ test('dolmuş gelince, maç başlayınca ve odadan çıkınca fişler sahibine d
   assert.deepEqual([chips(hall, 2) - before, luck.wheel.bets, luck.tables[0].phase], [10, [], 'bet']);
 });
 
-test('yürüyen koltuktan kalkar, ortadaki fişini geri alır', () => {
+test('yürüyen ya da Kalk diyen tabureden kalkar, ortadaki fişini geri alır', () => {
   const { hall, t, play } = seated(1, '10'), p = hall.byId.get(1);
   play(1, { do: 'bet', sum: 25 });
   run(hall, 0.1);
@@ -185,9 +187,16 @@ test('yürüyen koltuktan kalkar, ortadaki fişini geri alır', () => {
   run(hall, 0.4);
   assert.deepEqual([p.seat, t.seats[0], chips(hall, 1), t.until], [null, null, PURSE, 0]);
   assert.ok(p.y > CARD_TABLES[0].seats[0].y + 30, 'masanın dışında');
+
+  const two = seated(1, '10 10 5 5');
+  two.play(1, { do: 'bet', sum: 25 });
+  assert.ok(two.play(1, { do: 'rise' }));
+  assert.deepEqual([two.hall.byId.get(1).seat, chips(two.hall, 1)], [null, PURSE]);
+  two.hall.act(1); two.play(1, { do: 'bet', sum: 25 }); two.to('play');
+  assert.equal(two.play(1, { do: 'rise' }), false, 'elinde kart varken kalkılmaz');
 });
 
-test('sekiz bot kumarhanede oyalanır: fişler eksiye düşmez, masalar takılmaz, haber seyrek gider', () => {
+test('sekiz bot talih köşesinde oyalanır: fişler eksiye düşmez, masalar takılmaz, haber seyrek gider', () => {
   const hall = new Hall({ players: folk(8, true), rng: dice(21) }), { luck } = hall, seen = new Set();
   let news = 0, size = 0;
   for (let i = 0; i < 150 * 60; i++) {
@@ -219,18 +228,18 @@ test('ekran masayı karelerle aynı anda görür; maçtan dönünce eski masa ka
   assert.deepEqual([mirror.luck.tables[1].seats[2], mirror.luck.purse.get(1).chips], [null, PURSE]);
 });
 
-test('odada kumarhane mesajı yalnızca mahallede işler, sonradan gelene durum yollanır', () => {
+test('odada talih mesajı yalnızca mahallede işler, sonradan gelene durum yollanır', () => {
   const room = new Room('TEST', { town: true, rng: dice(40) }), got = [];
   try {
     const a = room.addPlayer('Ayşe', { send: (d) => { if (typeof d === 'string') got.push(JSON.parse(d)); } });
     clearInterval(room.loop);
     room.recall(a);
     assert.deepEqual(got.findLast((m) => m.t === 'luck').purse, [[a.id, PURSE, 0]]);
-    const n = spot('Tek'), q = SPOTS[n];
-    put(room.hall, a.id, q.x + 60, q.y + 20);
+    const n = spot('Tek');
+    table(room.hall, a.id);
     room.handle(a, { t: 'luck', do: 'bet', n, sum: 25 });
     room.hall.step(); room.stream(room.hall.snapshot());
     assert.deepEqual(got.findLast((m) => m.t === 'luck').wheel.bets, [{ id: a.id, spot: n, sum: 25 }]);
-    for (const bad of [{}, { do: 'law' }, { do: 'bet', n: 'length' }, { do: 'hit', n: 3 }]) room.handle(a, { t: 'luck', ...bad });
+    for (const bad of [{}, { do: 'law' }, { do: 'bet', n: 'length' }, { do: 'hit', n: 3 }, { do: 'rise' }, { do: 'spin' }]) room.handle(a, { t: 'luck', ...bad });
   } finally { room.close(); }
 });
