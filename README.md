@@ -317,6 +317,7 @@ GECE DERBİSİ:
 - `ornekler/yol-calismasi.html`: YOL ÇALIŞMASI'nın botlarla oynanan denemesi (http://localhost:3140/ornekler/yol-calismasi.html). Oyunun `public/yol/` kodunu kullanır
 - `ornekler/sumo-hareket.html`: SUMO için üç hareket denemesi. Aşırma seçildi ve oyunda, Karşılama ile Çalım yalnızca burada: tek tek çalışılır, botlarla maçta açılıp kapatılır (http://localhost:3140/ornekler/sumo-hareket.html). Oyunun kurallarını kullanır, oyuna bağlı değildir
 - `ornekler/emanet.html`: EMANET'in botlarla oynanan, yasasız denemesi (http://localhost:3140/ornekler/emanet.html). Oyunun `public/emanet/` ve `server/emanet-battle.js` kodunu kullanır
+- `ornekler/hisar-nobeti.html`: strateji türünün sıradaki modu Hisar Nöbeti'nin botlarla oynanan, yasasız denemesi (http://localhost:3140/ornekler/hisar-nobeti.html). Oyuna bağlı değil: FERMAN'ın asker, çizim ve ses kodunu kullanır, kendi kodu `ornekler/nobet/` içindedir (`keep.js` kale ve yollar, `siege.js` kurallar ve nöbetler, `mates.js` bot nöbetçiler, `view.js` çizim, `noises.js` sesler, `main.js` ekran)
 - `ornekler/gece-derbisi.html`: GECE DERBİSİ'nin botlarla oynanan denemesi (http://localhost:3140/ornekler/gece-derbisi.html). Oyunun `public/derbi/` kodunu kullanır
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/muzik.html adresinde açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 - `ornekler/sesler.html`: efekt sesleri; tek tek ya da oyundaki sırasıyla dinlenir, aynı adresten açılır

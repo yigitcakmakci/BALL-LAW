@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hisar Nöbeti denemesi</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/screens.css">
+<style>
+body { overflow: hidden; background: #0b0d1c; --gece: rgb(15 13 32 / .86); --mum: #ffcf6a; --kemik: #f0e6d2; }
+#field { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#field.sec { cursor: pointer; } #field.yolla { cursor: crosshair; }
+.gosterge { position: fixed; z-index: 2; color: var(--kemik); }
+#gece { top: 8px; left: 50%; translate: -50% 0; width: min(520px, calc(100vw - 330px)); display: grid; grid-template-columns: 1fr auto; gap: 3px 14px; font-size: 18px; line-height: 1.1; text-shadow: 0 1px 3px #0b0818, 0 0 8px #0b0818; pointer-events: none; }
+#gok { grid-column: 1 / -1; position: relative; height: 14px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+#gok i { background: #2a2350; outline: 1px solid rgb(240 230 210 / .35); } #gok i:nth-child(1) { background: #6a3a72; } #gok i:nth-child(2) { background: #332a66; } #gok i:nth-child(3) { background: #1b1c48; } #gok i:nth-child(4) { background: #1c2a5e; } #gok i:nth-child(5) { background: #4a5a96; } #gok i:nth-child(6) { background: #e8955a; }
+#ay { position: absolute; top: -5px; left: 0; width: 24px; height: 24px; margin-left: -12px; }
+#nobet { font-weight: 800; font-size: 21px; } #durum { justify-self: end; font-size: 19px; }
+#durum.acil { color: #ff9b85; font-weight: 800; }
+#haber { top: 62px; left: 50%; translate: -50% 0; padding: 5px 14px; background: var(--gece); font-size: 20px; font-weight: 700; line-height: 1.2; text-align: center; text-wrap: balance; max-width: min(620px, 92vw); pointer-events: none; }
+#menu { left: 14px; top: 10px; min-height: 36px; padding: 2px 12px; background: var(--gece); border-color: rgb(240 230 210 / .3); }
+#menu:hover { background: #2b2550 !important; }
+#ordu, #is { bottom: 10px; display: flex; gap: 6px; } #ordu { left: 12px; } #is { right: 12px; }
+:is(#ordu, #is) button { position: relative; display: grid; justify-items: center; align-content: end; gap: 0; width: 72px; height: 88px; min-height: 0; padding: 3px 4px 5px; background: var(--gece); border-color: rgb(240 230 210 / .3); color: var(--kemik); font-size: 15px; line-height: 1.05; }
+:is(#ordu, #is) button:hover:not(:disabled) { background: #2b2550; }
+#ordu canvas { width: 62px; height: 49px; margin-bottom: -2px; } #ordu b { font-size: 19px; line-height: 1; } #ordu .can { width: 100%; height: 4px; margin-top: 3px; background: rgb(255 255 255 / .16); } #ordu .can i { display: block; height: 100%; background: #8fdc8a; }
+#ordu [aria-pressed=true] { border-color: var(--mum); box-shadow: inset 0 0 0 1px var(--mum); } #ordu .kacti { opacity: .62; } #ordu .bitti { opacity: .4; }
+:is(#ordu, #is) kbd { position: absolute; left: 4px; top: 3px; min-width: 17px; padding: 0 4px; background: rgb(240 230 210 / .17); color: var(--kemik); font: 800 13px/17px var(--yazi); text-align: center; }
+#is button { width: 98px; align-content: center; gap: 5px; padding-top: 18px; font-size: 17px; font-weight: 700; } #is svg { width: 34px; height: 30px; }
+#kazan { overflow: hidden; isolation: isolate; } #kazan::before { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: calc(var(--dolu, 1) * 100%); background: #6b3417; } #kazan.hazir { border-color: #ff9a3d; } #kazan.hazir::before { background: #a34c17; }
+#kapi.acik { border-color: #ff9b85; } #kapi.kirik { color: #ff9b85; }
+#takviye { bottom: 10px; left: 50%; translate: -50% 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(640px, calc(100vw - 700px)); }
+#takviye p { grid-column: 1 / -1; justify-self: center; padding: 3px 12px; background: var(--gece); font-size: 18px; font-weight: 700; }
+#takviye button { display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 0 6px; min-height: 84px; padding: 5px 8px 5px 4px; text-align: left; font-size: 19px; line-height: 1.05; } #takviye canvas { width: 58px; height: 46px; } #takviye small { display: block; margin-top: 3px; font-size: 15px; line-height: 1.12; color: var(--soluk); font-weight: 600; }
+#kart { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 14px; overflow: auto; background: rgb(8 7 22 / .6); }
+#kart .form { width: min(880px, 100%); gap: 14px; } #kart .form.sonuc { width: min(760px, 100%); }
+#kart h1 { font-size: 46px; line-height: 1; } #kart .ozet { font-size: 22px; line-height: 1.25; text-wrap: balance; }
+#kart .kural { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 26px; font-size: 18px; line-height: 1.25; } #kart .kural li { padding-left: 14px; border-left: 4px solid #c6452f; }
+#kart .tus { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 17px; color: var(--soluk); }
+#kart kbd { display: inline-block; padding: 0 7px; background: #26335c; color: #fff; font: 800 .9em/1.45 var(--yazi); }
+#kart .sec { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 8px 12px; } #kart .sec > span { font-size: 18px; color: var(--soluk); }
+#kart .sec div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+#kart .sec button { min-height: 40px; padding: 4px 6px; font-size: 17px; background: var(--well); }
+#kart .sec [aria-pressed=true] { border-color: #1d4a9a; box-shadow: inset 0 0 0 1px #1d4a9a; }
+#kart table { width: 100%; border-collapse: collapse; font-size: 18px; font-variant-numeric: tabular-nums; } #kart :is(th, td) { padding: 3px 8px; text-align: right; border-bottom: 1px solid var(--well); } #kart :is(th, td):first-child { text-align: left; } #kart th { color: var(--soluk); font-size: 16px; font-weight: 600; } #kart tr.ben { font-weight: 800; } #kart td i { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; }
+.sonuc p { font-size: 20px; line-height: 1.3; } .sonuc .fine { font-size: 17px; }
+@media (max-height: 800px) { #kart .form { gap: 10px; } #kart h1 { font-size: 38px; } #kart .ozet { font-size: 20px; } #kart .kural { font-size: 17px; gap: 7px 22px; } #kart table { font-size: 17px; } #kart :is(th, td) { padding-block: 2px; } }
+@media (max-width: 1240px) { #takviye { bottom: 106px; width: min(640px, calc(100vw - 24px)); } }
+@media (max-width: 760px) { #kart .kural { grid-template-columns: 1fr; } #kart .sec { grid-template-columns: 1fr; } #gece { width: calc(100vw - 130px); left: auto; right: 10px; translate: none; } :is(#ordu, #is) button { width: 58px; } #is button { width: 62px; font-size: 14px; } #is { bottom: 104px; } #takviye { bottom: 200px; } #takviye button { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-mode="ferman">
+<canvas id="field"></canvas>
+<div id="gece" class="gosterge" hidden><div id="gok"><i></i><i></i><i></i><i></i><i></i><i></i><canvas id="ay" width="48" height="48"></canvas></div><b id="nobet"></b><span id="durum"></span></div>
+<div id="haber" class="gosterge" role="status" hidden></div>
+<button id="menu" class="gosterge" type="button" hidden>Ayarlar (Esc)</button>
+<section id="ordu" class="gosterge" aria-label="Bölüklerin" hidden></section>
+<section id="takviye" class="gosterge" aria-label="Takviye" hidden></section>
+<section id="is" class="gosterge" aria-label="Kapın" hidden>
+  <button id="kapi" type="button"><kbd>E</kbd><svg viewBox="0 0 34 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M4 29V13a13 13 0 0 1 26 0v16M17 1v28M4 14h26M4 22h26"/></svg><span></span></button>
+  <button id="kazan" type="button"><kbd>Boşluk</kbd><svg viewBox="0 0 34 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M4 11h26c0 11-5 17-13 17S4 22 4 11zM11 6c0-2 2-2 2-4M20 6c0-2 2-2 2-4"/></svg><span>Zift dök</span></button>
+  <button id="cagri" type="button"><kbd>F</kbd><svg viewBox="0 0 34 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 23c3-3 3-6 3-10a8 8 0 0 1 16 0c0 4 0 7 3 10zM14 27a3 3 0 0 0 6 0M17 5V2"/></svg><span>Yardım</span></button>
+</section>
+<main id="kart"></main>
+<script type="module" src="nobet/main.js"></script>
+</body>
+</html>

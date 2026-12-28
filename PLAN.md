@@ -6,7 +6,7 @@ Sırayla gidilir. Her iş önce oyundan ayrı, oynanır bir örnek olarak yapıl
 
 1. [x] **Hanın alt katı: kumarhane.** Oyunda. Rulet, 21, poker, barbut, salyangoz yarışı, uçurtma ve talih makinesi var. Müziği Kadife, Avize ve İpek; üçü sırayla çalar.
 2. [x] **Emanet** (PvP). Oyunda, PvP türünün altında.
-3. [ ] **Hisar Nöbeti** (strateji)
+3. [ ] **Hisar Nöbeti** (strateji). Oynanır örneği hazır (`ornekler/hisar-nobeti.html`), oyuna bağlı değil; denenmesi bekleniyor.
 4. [ ] **Hasımlar** (PvP)
 5. [ ] **Divan** (strateji)
 6. [ ] **Çevirme** (yarış)
@@ -29,6 +29,14 @@ FERMAN'ın denge önerileri (aşağıda) sıraya bağlı değil, seçilince uygu
 
 ### Hisar Nöbeti
 - Herkes aynı taraftadır (en çok 8 kişi), kaleyi dalga dalga gelen bot ordularına karşı savunur.
+- Kapısı ilk düşen, sonraki nöbet için yasa yazar.
+- Örneği yaparken eklenenler:
+  - Kişi sayısı kadar kapı vardır, herkesin bir kapısı olur. Gece akşamdan sabaha altı nöbettir, aralarda 15 saniye soluk alınır.
+  - Düşman ortadaki sancağın çevresinde kalabalık kalırsa sancak iner. Dibe inerse kale düşer.
+  - Düşman karanlıkta gelir, ışığa girene kadar yalnız meşalesi görünür. Bazı meşaleler boştur.
+  - Kapısını açıp kapatır, önüne zift döker, yardım çanını çalar. Emirler ulaksız gider.
+  - Surdaki okçu kendi surunun dibini vuramaz; orayı zift temizler, komşunun okçusu yandan vurur.
+  - Kırılan kapının yanındaki sur da çöker. Her nöbetten sonra üç takviyeden biri seçilir.
 
 ### Hasımlar
 - Herkes tek başınadır ve gizli bir hedefi vardır.
