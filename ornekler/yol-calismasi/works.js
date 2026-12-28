@@ -1,19 +1,20 @@
 // Yola konan parçalar: nereye sığar, üstünden geçene ne yapar, ustası nereden geçer.
 // u: parçanın ortasından yol boyunca uzaklık, v: yolun ortasından sağa uzaklık. Resimleri works-art.js'tedir.
-import { TANK, TICK } from '../../public/durak/bus.js';
+import { TICK } from '../../public/durak/bus.js';
+import { TOP, TURBO } from './digger.js';
 const { sin, cos, min, max, abs, hypot, sign, exp } = Math, clamp = (v, a, b) => max(a, min(b, v));
 
 export const WORKS = {
-  rampa: { name: 'Rampa', his: 'Rampası', your: 'Rampan', len: 130, hint: 'Uçurur; arkasındakinin üstünden geçilir' },
-  cukur: { name: 'Çukur', his: 'Çukuru', your: 'Çukurun', len: 124, hint: 'Düşen yavaşlar, kalastan geçen geçer' },
-  yag: { name: 'Yağ', his: 'Yağı', your: 'Yağın', len: 260, hint: 'Direksiyon tutmaz, kayanın gazı dolar' },
-  gise: { name: 'Gişe', his: 'Gişesi', your: 'Gişen', len: 150, hint: 'İki bariyer sırayla iner' },
+  rampa: { name: 'Rampa', his: 'Rampası', your: 'Rampan', len: 130, hint: 'Uçurur. Düz inenin turbosu ateşlenir' },
+  cukur: { name: 'Çukur', his: 'Çukuru', your: 'Çukurun', len: 124, hint: 'Düşen yavaşlar. Kalası var, moloz da örter' },
+  yag: { name: 'Yağ', his: 'Yağı', your: 'Yağın', len: 260, hint: 'Direksiyon tutmaz. Düz çıkana turbo' },
+  gise: { name: 'Gişe', his: 'Gişesi', your: 'Gişen', len: 150, hint: 'İki bariyer sırayla iner. Kıl payı geçene turbo' },
   kasis: { name: 'Kasis', his: 'Kasisleri', your: 'Kasislerin', len: 270, hint: 'Hızlı geçeni sarsar, kenarı boştur' },
   tabela: { name: 'Döner tabela', his: 'Tabelası', your: 'Tabelan', len: 200, hint: 'Durmadan döner, değdiğini savurur' },
   iskele: { name: 'İskele', his: 'İskelesi', your: 'İskelen', len: 170, hint: 'Ortası dar, kenarları kum' },
   bant: { name: 'Bant', his: 'Bandı', your: 'Bandın', len: 440, hint: 'Dar yanı ileri, geniş yanı geri akar' },
 };
-export const RAMP = { w: 54, h: 34 }, PIT = { w: 78, plank: 17 }, OIL = { w: 88 }, BOOTH = { T: 3.4, shut: 1.35, turn: 0.3, line: 12 }, BUMPS = { at: [-117, -39, 39, 117], gap: 64 }, SIGN = { r: 96, w: 2 }, FRAME = { w: 42 }, BELT = { v: 200, fast: 30, slow: 54 };
+export const RAMP = { w: 54, h: 34 }, PIT = { w: 78, plank: 17 }, OIL = { w: 88 }, BOOTH = { T: 3.4, shut: 1.35, turn: 0.3, line: 12 }, BUMPS = { at: [-117, -39, 39, 117], gap: 64 }, SIGN = { r: 96, w: 2 }, FRAME = { w: 50 }, BELT = { v: 200, fast: 30, slow: 54 };
 export const beltAt = (p, half) => ({ fast: p.side * (half - 34), slow: p.side * (half - 34 - BELT.fast - BELT.slow - 4) });
 
 export const label = (p) => (p.owner.anon ? `Senin ${WORKS[p.kind].your}` : `${p.owner.name} ${WORKS[p.kind].his}`);
@@ -78,24 +79,26 @@ const ACT = {
     if (u >= lip) { b.up = null; b.lift = 0; if (b.f > 190) { b.fx.air = b.flight = clamp(0.35 + b.f / 900, 0.55, 1.2); b.from = RAMP.h; slow(b, 1.06); b.jump = p; if (b.done === null) p.caught = (p.caught ?? 0) + 1; race.note('ucus', b, p); } }
   },
   cukur(race, b, p, u, was, v) {
+    if (p.cover > race.clock) { b.plank = null; return; }
     const d = abs(v - p.off); if (abs(u) > 52 || d > PIT.w + 6 || (b.free.get(p) ?? -9) > race.t) { b.plank = b.plank === p && abs(u) <= 52 ? p : null; return; }
-    if (b.plank !== p && was < -52 && d < PIT.plank) { b.plank = p; return; } if (b.plank === p && d < PIT.plank + 9) { if (u > 30) { b.plank = null; b.free.set(p, race.t + 1.5); race.skill(b, 0.34, p, 'Kalastan geçtin'); } return; }
+    if (b.plank !== p && was < -52 && d < PIT.plank) { b.plank = p; return; } if (b.plank === p && d < PIT.plank + 9) { if (u > 30) { b.plank = null; b.free.set(p, race.t + 1.5); race.skill(b, p, 'Kalastan geçtin'); } return; }
     b.plank = null; b.free.set(p, race.t + 1.5); slow(b, d > PIT.w - 12 ? 0.72 : 0.42); if (d < PIT.w - 12) b.fx.flat = max(b.fx.flat, 0.9); b.w += (race.rng() - 0.5) * 5; b.dip = race.t; race.caught(b, p, 'dustu');
   },
   yag(race, b, p, u, was, v) {
-    if ((u / 130) ** 2 + ((v - p.off) / (OIL.w + 8)) ** 2 > 1) return; b.fx.slick = max(b.fx.slick, 0.6); b.oiled = race.t;
+    if (b.greasy === p && u > 128) { b.greasy = null; if (abs(sin(b.a - b.ra)) < 0.2 && b.f > 400) race.skill(b, p, 'Yağdan düz çıktın'); } if (p.cover > race.clock) return;
+    if ((u / 130) ** 2 + ((v - p.off) / (OIL.w + 8)) ** 2 > 1) return; b.fx.slick = max(b.fx.slick, 0.6); b.oiled = race.t; b.greasy = p;
     if ((b.free.get(p) ?? -9) < race.t) race.caught(b, p, 'kaydi'); b.free.set(p, race.t + 1.5);
   },
   gise(race, b, p, u, was, v) {
     const q = race.road.at(p.s); for (const k of [-36, 0, 36]) { const h = knock(b, q.x + cos(q.a) * k, q.y + sin(q.a) * k, 17); if (h > 60) slip(race, b, sign(v), h); }
     const front = u + 46, before = was + 46, { line } = BOOTH; if (before >= line || front < line || b.f < 0) return;
     const side = v < 0 ? -1 : 1, g = gate(p, side, race.clock);
-    if (g.shut) { (p.broke ??= {})[side] = race.clock + 4.5; slow(b, 0.4); race.caught(b, p, 'gate'); } else if (g.soon < 0.4 || g.since < 0.32) race.skill(b, 0.5, p, 'Kıl payı');
+    if (g.shut) { (p.broke ??= {})[side] = race.clock + 4.5; slow(b, 0.4); race.caught(b, p, 'gate'); } else if (g.soon < 0.4 || g.since < 0.32) race.skill(b, p, 'Kıl payı');
   },
   kasis(race, b, p, u, was, v, half) {
     const clear = v * -p.side > half - BUMPS.gap + 14;
     for (const k of BUMPS.at) if (was < k && u >= k) {
-      if (clear || b.f < 300) continue; const fast = b.f > 720; slow(b, 1 - 0.15 * min(1, b.f / TOPS)); b.w += (race.rng() - 0.5) * 1.6; b.jolt = race.t; if ((b.free.get(p) ?? -9) < race.t) race.caught(b, p, 'sarsildi'); else race.note('kasis', b, p); b.free.set(p, race.t + 1);
+      if (clear || b.f < 260) continue; const fast = b.f > (TOP + TURBO) / 2; slow(b, 1 - 0.15 * min(1, b.f / TOP)); b.w += (race.rng() - 0.5) * 1.6; b.jolt = race.t; if ((b.free.get(p) ?? -9) < race.t) race.caught(b, p, 'sarsildi'); else race.note('kasis', b, p); b.free.set(p, race.t + 1);
       if (fast) { b.fx.air = b.flight = 0.36; b.from = 0; b.jump = null; } // gaza abanan sekerek geçer, arkadaki çukura da düşmez
     }
   },
@@ -104,23 +107,21 @@ const ACT = {
     if ((b.free.get(p) ?? -9) > race.t) return; const C = cos(b.a), S = sin(b.a); let near = 0, best = 1e9; // kolun araca en yakın yeri
     for (const [at] of b.rings) { const x = b.x + C * at - q.x, y = b.y + S * at - q.y, k = clamp(x * c + y * s, 0, SIGN.r), d = hypot(x - k * c, y - k * s); if (d < best) { best = d; near = k; } }
     const h = knock(b, q.x + near * c, q.y + near * s, 8, -s * near * w, c * near * w, 0.6);
-    if (h > 40) { race.thud(b, h); race.caught(b, p, 'savruldu'); b.free.set(p, race.t + 1.4); } else if (was < 105 && u >= 105 && abs(v - p.off) < SIGN.r) race.skill(b, 0.5, p, 'Tabeladan sıyrıldın');
+    if (h > 40) { race.thud(b, h); race.caught(b, p, 'savruldu'); b.free.set(p, race.t + 1.4); } else if (was < 105 && u >= 105 && abs(v - p.off) < SIGN.r) race.skill(b, p, 'Tabeladan sıyrıldın');
   },
   iskele(race, b, p, u, was, v) {
     let h = 0; if (abs(abs(v) - FRAME.w) < 60) for (const side of [-1, 1]) for (let k = -72; k <= 72; k += 24) { const q = race.road.at(p.s + k, side * FRAME.w); h = max(h, knock(b, q.x, q.y, 6, 0, 0, 0.2)); }
     if (h > 50) { slip(race, b, sign(abs(v) - FRAME.w) * sign(v), h); if (h > 140 && (b.free.get(p) ?? -9) < race.t) race.caught(b, p, 'takildi'); b.free.set(p, race.t + 1); }
     if (abs(v) > FRAME.w + 14 && abs(u) < 74 && b.f > 210) { slow(b, exp(-1.9 * TICK)); b.sand = race.t; if ((b.free.get(p) ?? -9) < race.t) race.note('kum', b, p); b.free.set(p, race.t + 0.8); }
-    if (was < 60 && u >= 60 && abs(v) < FRAME.w && (b.free.get(p) ?? -9) < race.t) race.skill(b, 0.34, p, 'Aradan geçtin');
+    if (was < 60 && u >= 60 && abs(v) < FRAME.w && (b.free.get(p) ?? -9) < race.t) race.skill(b, p, 'Aradan geçtin');
   },
   bant(race, b, p, u, was, v, half) {
     const { fast, slow: back } = beltAt(p, half), k = abs(u) > 220 ? 0 : abs(v - fast) < BELT.fast + 4 ? 1 : abs(v - back) < BELT.slow + 4 ? -1 : 0; b.belt = k; if (!k) return; const q = race.road.at(b.s);
     b.x += cos(q.a) * k * BELT.v * TICK; b.y += sin(q.a) * k * BELT.v * TICK; if (k < 0 && (b.free.get(p) ?? -9) < race.t) race.caught(b, p, 'bant'); if (k < 0) b.free.set(p, race.t + 1);
   },
 };
-const TOPS = 640;
 export function pass(race, b, p, was) {
   const { road } = race, u = road.gap(p.s, b.s), r = WORKS[p.kind].len / 2 + 70; b.lately.set(p, u); if (abs(u) > r) { if (b.up === p) { b.up = null; b.lift = 0; } return; }
   if (b.fx.air > 0) { if (b.jump && b.jump !== p && was <= 0 && u > 0) race.note('ustunden', b, p); return; }
   ACT[p.kind](race, b, p, u, was ?? u, b.off, b.half);
 }
-export const fuel = (b, k) => { b.tank = min(TANK, b.tank + k); };

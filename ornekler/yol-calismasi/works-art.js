@@ -77,7 +77,7 @@ const FLOOR = {
 // Çevresindeki şantiye izi: yamalı asfalt, sarı geçici çizgi, ustanın yerini gösteren turkuaz oklar
 function patch(k, p) {
   const { half } = k, r = noise(p), L = WORKS[p.kind].len / 2 + 74, n = 7, edge = (u, d) => Array.from({ length: n + 1 }, (_, i) => [u + (r() - 0.5) * 34, (d * (i / n - 0.5)) * 2 * (half - 5)]);
-  const side = (v) => k.strip(-L, L, v, v).slice(1, ceil((2 * L) / 42)); k.shape([...edge(-L, 1), ...side(half - 5), ...edge(L, -1), ...side(-half + 5).reverse()], '#5c6072', 0);
+  const side = (v) => k.strip(-L, L, v, v).slice(1, ceil((2 * L) / 42)); k.shape([...edge(-L, 1), ...side(half - 5), ...edge(L, -1), ...side(-half + 5).reverse()], '#4d515e', 0);
   for (const s of [-1, 1]) for (let u = -L + 10; u < L - 20; u += 44) k.line([[u, s * (half - 12)], [u + 24, s * (half - 12)]], 4.5, YEL);
   const v = master(p, half); if (v !== null) for (let i = 0; i < 3; i++) k.arrow(-WORKS[p.kind].len / 2 - 40 - i * 26, v, 1, GAS, 10);
 }
@@ -96,7 +96,7 @@ export const bodyOf = {
 // --- ışıklardan sonra, araçların üstünde: bariyerler, döner kol, iskelenin üst kirişleri ----------------
 export const HIGH = {
   gise(k, p, { t }, lamp) {
-    const { half } = k, u = BOOTH.line, e = half + WALK - 10; k.line([[u + 34, -half * 0.8, 62], [u + 34, half * 0.8, 62]], 5, '#6d7594', 3); k.line([[u + 34, 0, 36], [u + 34, 0, 62]], 5, '#6d7594', 3); // kol yola yatay açılır: havaya kalkan kol üst şeritte kapalı gibi duruyordu
+    const { half } = k, u = BOOTH.line, e = half + WALK - 10; k.line([[u + 34, -half * 0.8, 62], [u + 34, half * 0.8, 62]], 5, YEL, 3); k.line([[u + 34, 0, 36], [u + 34, 0, 62]], 5, YEL, 3); // kol yola yatay açılır: havaya kalkan kol üst şeritte kapalı gibi duruyordu
     for (const s of [-1, 1]) {
       const g = gate(p, s, t), f = (1 - g.arm) * 1.5, len = e - 40, tip = [u + len * sin(f), s * (22 + len * cos(f)), 22], tone = g.broken ? '#6b6f80' : g.shut ? '#ff3b30' : g.soon < 0.7 ? '#ffc02e' : GO;
       if (g.broken) k.bars([[u, s * 22, 22], [u + 34, s * 50, 8]], 7, CREAM, RED); else k.bars([[u, s * 22, 24], tip], 7, CREAM, RED, 20); k.dot(u, s * 20, 22, 7, '#c9cede', 3);
@@ -112,7 +112,7 @@ export const HIGH = {
 
 // Kart ve küçük resim: düz bir yol parçasında aynı çizim. tall: resme sığan yol genişliği, mid: ortası
 export function card(canvas, p, now = { t: 0.6, a: 2.4 }, tall = 330, mid = 0) {
-  const c = canvas.getContext('2d'), { width: W, height: H } = canvas, half = 140, S = tall < 330 ? H / tall : min(W / (WORKS[p.kind].len + 190), H / tall), P = (u, v, z = 0) => [W / 2 + u * S, H / 2 + (v - mid - z * LIFT) * S + 6 * S], k = new Pen(c, P, S, half); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#b3a898'; c.fillRect(0, 0, W, H);
-  const L = W / S; k.shape([[-L, -half], [L, -half], [L, half], [-L, half]], '#747889', 5); for (const v of [-half, half]) k.line([[-L, v], [L, v]], 5, '#efe6d0'); for (let u = -L; u < L; u += 80) for (const v of [-half / 3, half / 3]) k.line([[u, v], [u + 40, v]], 4, '#e9e7ea');
+  const c = canvas.getContext('2d'), { width: W, height: H } = canvas, half = 140, S = tall < 330 ? H / tall : min(W / (WORKS[p.kind].len + 190), H / tall), P = (u, v, z = 0) => [W / 2 + u * S, H / 2 + (v - mid - z * LIFT) * S + 6 * S], k = new Pen(c, P, S, half); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#d9b482'; c.fillRect(0, 0, W, H);
+  const L = W / S; k.shape([[-L, -half], [L, -half], [L, half], [-L, half]], '#5f6370', 5); for (const v of [-half, half]) k.line([[-L, v], [L, v]], 5, '#efe6d0'); for (let u = -L; u < L; u += 80) for (const v of [-half / 3, half / 3]) k.line([[u, v], [u + 40, v]], 4, '#e9e7ea');
   floorOf(k, p, now); for (const [, fn] of bodyOf[p.kind] ?? []) fn(k, p, now); HIGH[p.kind]?.(k, p, now, () => {}); return canvas;
 }

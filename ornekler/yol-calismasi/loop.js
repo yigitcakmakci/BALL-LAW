@@ -1,14 +1,14 @@
 // Kapalı pist: köşeleri yuvarlatılmış bir çokgen, kendini bir kez dörtyol ağzında keser.
 // Arayüzü durak/road.js'teki yolla aynıdır (at, near), böylece sürüş ve duvar kodu değişmeden çalışır.
 import { WALK } from '../../public/durak/road.js';
-const { PI, sin, cos, tan, atan2, hypot, min, max, floor, ceil, abs, sign } = Math, wrap = (a) => atan2(sin(a), cos(a));
+const { sin, cos, tan, atan2, hypot, min, max, floor, ceil, abs, sign } = Math, wrap = (a) => atan2(sin(a), cos(a));
 
 // Köşe: [x, y, yarıçap, köşeden sonraki yarı genişlik, köşeden sonraki bölüm]. Yarış başlangıçtan sağa doğru başlar
 export const TRACK = {
-  name: 'Sanayi Çevre Yolu', start: [-700, 760], half: 150, zone: 'sanayi',
+  name: 'Kavşak Şantiyesi', start: [-760, 420], half: 158, zone: 'kapi',
   corners: [
-    [800, 760, 330, 138, 'sanayi'], [800, -640, 280, 138, 'bulvar'], [1740, -640, 340, 138, 'bulvar'], [1740, 60, 340, 146, 'bulvar'],
-    [-700, 60, 200, 108, 'carsi'], [-260, -640, 200, 132, 'carsi'], [-1840, -640, 300, 138, 'istasyon'], [-1840, 760, 330, 150, 'sanayi'],
+    [1300, 420, 280, 152, 'beton'], [1300, -640, 420, 152, 'kazi'], [440, -640, 420, 152, 'kazi'], [440, 980, 190, 146, 'kopru'],
+    [-330, 980, 420, 146, 'kopru'], [-800, 1250, 420, 150, 'depo'], [-1520, 1250, 330, 152, 'depo'], [-1520, 420, 330, 158, 'kapi'],
   ],
 };
 const STEP = 34, CELL = 420;
@@ -16,15 +16,13 @@ const STEP = 34, CELL = 420;
 export class Loop {
   constructor(track = TRACK) {
     const pts = this.trace(track), last = pts.at(-1); this.track = track; this.length = last.s;
-    const main = { id: 0, main: true, walk: WALK, pts }; this.main = main; this.strips = [main]; this.finish = 1e9; // seyirci bitişte değil, yanından geçilince zıplar
-   
+    const main = { id: 0, main: true, walk: WALK, pts }; this.main = main; this.strips = [main];
     this.grid = new Map();
     pts.forEach((p, i) => {
       const q = pts[i + 1]; if (!q) return; const pad = p.half + 420, seg = { st: main, i, p, q };
       for (let gx = floor((min(p.x, q.x) - pad) / CELL); gx <= floor((max(p.x, q.x) + pad) / CELL); gx++) for (let gy = floor((min(p.y, q.y) - pad) / CELL); gy <= floor((max(p.y, q.y) + pad) / CELL); gy++) { const k = gx * 4096 + gy; let l = this.grid.get(k); if (!l) this.grid.set(k, (l = [])); l.push(seg); }
     });
     this.cross = this.meet(); this.box = { x0: min(...pts.map((p) => p.x)), x1: max(...pts.map((p) => p.x)), y0: min(...pts.map((p) => p.y)), y1: max(...pts.map((p) => p.y)) };
-    this.rail = { x: 1e9, y: 1e9 }; this.lights = []; this.stops = []; // ortak ses kodu trene bakar; burada yok
   }
 
   trace({ start, corners, half, zone }) {
@@ -38,7 +36,7 @@ export class Loop {
       const { a, turn, r, x0, y0, x1, y1 } = arcs[i], way = sign(turn), cx = x0 - sin(a) * r * way, cy = y0 + cos(a) * r * way, m = ceil((r * abs(turn)) / (STEP * 0.7)); run(x0, y0, a);
       for (let j = 0; j < m; j++) { const q = a + (turn * j) / m; push(cx + sin(q) * r * way, cy - cos(q) * r * way, q, way / r); s += (r * abs(turn)) / m; if (j === m >> 1) { h = c[3]; z = c[4]; } } at = [x1, y1];
     });
-    run(...start, atan2(start[1] - at[1], start[0] - at[0])); s = s; push(...start, pts[0].a, 0);
+    run(...start, atan2(start[1] - at[1], start[0] - at[0])); push(...start, pts[0].a, 0);
     const raw = pts.map((p) => p.half), m = pts.length - 1, R = 9; pts.forEach((p, i) => { let t = 0; for (let k = -R; k <= R; k++) t += raw[(((i + k) % m) + m) % m]; p.half = t / (2 * R + 1); }); pts[m].half = pts[0].half;
     return pts;
   }
@@ -83,4 +81,3 @@ export class Loop {
     return this.put(out, this.main, k, x, y);
   }
 }
-void PI;

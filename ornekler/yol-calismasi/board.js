@@ -1,51 +1,54 @@
-// Yarışçının önündeki göstergeler: sıra, tur, hız, gaz, küçük harita ve yoldaki parçalar. Biçimler durak.css'tendir.
+// Yarışçının önündeki göstergeler, şantiye levhaları gibi: yuvarlak sıra levhası, kova, yoldaki parçalar, mavi pafta.
 import { dot, h } from '../../public/dom.js';
 import { COLORS } from '../../public/shared.js';
-import { TANK } from '../../public/durak/bus.js';
-import { Hud, kmh, metres } from '../../public/durak/hud.js';
 import { card } from './works-art.js';
 import { WORKS, label } from './works.js';
+import { mark } from './bucket.js';
 import { CLOSING } from './race.js';
-const { max, min, round, abs, ceil } = Math, W = 420, H = 210;
+const { max, min, round, abs, ceil } = Math, W = 420, H = 260, metres = (u) => round(abs(u) / 14);
 
 const icons = new Map(); // parçanın küçük resmi: bir kez çizilir
 export function icon(p) { const key = `${p.kind}|${p.side}`; if (!icons.has(key)) icons.set(key, card(Object.assign(document.createElement('canvas'), { width: 168, height: 96 }), { ...p, off: 0, id: 1 }, { t: 0.6, a: 2.4 }, 236, p.kind === 'bant' ? p.side * 52 : 0).toDataURL()); return icons.get(key); }
+// Kovanın yandan resmi; taşlar dolunca belirir
+const KOVA = `<svg viewBox="0 0 92 66" aria-hidden="true"><g class="tas"><circle cx="27" cy="21" r="9"/><circle cx="42" cy="13" r="10"/><circle cx="58" cy="16" r="9"/><circle cx="35" cy="26" r="9"/><circle cx="52" cy="26" r="10"/><circle cx="68" cy="25" r="7"/></g><path class="kap" d="M8 22H82L88 30L74 58Q72 61 68 61H30Q17 60 13 46Z"/><path class="dis" d="M13 46Q17 60 30 61H68"/></svg>`;
 
 export class Board {
   constructor(root, race, me, view) {
     Object.assign(this, { race, me, view, last: {} }); const $ = (cls, ...kids) => h('div', { class: cls }, ...kids);
-    this.place = h('b'); this.list = h('ol'); this.rows = new Map(race.buses.map((b) => { const gap = h('i'), li = h('li', { class: b === me ? 'me' : '' }, dot(b.color), h('span', {}, b.name), gap); this.list.append(li); return [b.id, { li, gap }]; }));
-    this.needle = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); this.dial(); this.speed = h('b'); this.lap = h('b'); this.tank = $('sd-tank', ...Array.from({ length: TANK }, () => h('i', {}, h('u'))));
-    this.map = h('canvas', { width: W, height: H }); this.note = $('sd-note'); this.close = $('sd-close'); this.close.hidden = true; this.back = h('p', { class: 'sd-ters' }, 'Ters yöndesin ', h('kbd', {}, 'R'), ' yola döndürür'); this.back.hidden = true;
-    this.tags = $('sd-tags'); this.tag = new Map(race.buses.filter((b) => b !== me).map((b) => { const el = h('span', {}, dot(b.color), b.name); this.tags.append(el); return [b, el]; }));
+    this.place = h('b'); this.lap = h('span'); this.list = h('ol'); this.rows = new Map(race.rigs.map((b) => { const gap = h('i'), li = h('li', { class: b === me ? 'me' : '' }, dot(b.color), h('span', {}, b.name), gap); this.list.append(li); return [b.id, { li, gap }]; }));
+    this.bucket = $('st-kova-resim'); this.bucket.innerHTML = KOVA; this.word = h('span'); this.key = h('kbd', {}, 'Boşluk'); this.kova = $('st-kova', this.bucket, h('p', {}, this.key, this.word));
+    this.map = h('canvas', { width: W, height: H }); this.note = $('st-note'); this.close = $('st-kapan'); this.close.hidden = true; this.back = h('p', { class: 'st-ters' }, 'Ters yöndesin ', h('kbd', {}, 'R'), ' yola döndürür'); this.back.hidden = true;
+    this.tags = $('st-tags'); this.tag = new Map(race.rigs.filter((b) => b !== me).map((b) => { const el = h('span', {}, b.name); el.style.setProperty('--c', COLORS[b.color].hex); this.tags.append(el); return [b, el]; }));
     this.works = new Map(race.works.map((p) => { const far = h('i'), li = h('li', {}, h('img', { src: icon(p), alt: '' }), h('span', {}, label(p)), far); return [p, { li, far }]; }));
-    this.dash = $('sd-dash', $('sd-dial', this.needle, h('p', {}, this.speed, h('small', {}, 'km/sa'))), $('sd-side', h('p', { class: 'cash' }, this.lap, h('small', {}, 'tur')), h('div', { class: 'gaz' }, h('small', {}, 'Gaz'), this.tank, h('kbd', {}, 'Boşluk'))));
-    this.el = $('sd-hud', this.tags, $('sd-rank', h('p', {}, this.place, h('span', {}, 'sırada')), this.list), $('sd-laws yc-liste', h('h2', {}, 'Yol çalışmaları'), race.works.length ? h('ol', {}, ...[...this.works.values()].map((q) => q.li)) : h('p', {}, 'Yol tertemiz. İlk parçayı bu yarışın sonuncusu koyar.')), this.dash, $('sd-map', this.map), this.note, this.close, this.back); root.append(this.el); this.route();
+    this.el = $('st-hud', this.tags, $('st-sira', $('st-levha', this.place), h('p', { class: 'st-tur' }, 'Tur ', this.lap), this.list), $('st-liste', h('h2', {}, 'Yol çalışmaları'), race.works.length ? h('ol', {}, ...[...this.works.values()].map((q) => q.li)) : h('p', {}, 'Yol tertemiz. İlk parçayı bu yarışın sonuncusu koyar.')), this.kova, $('st-harita', this.map), this.note, this.close, this.back); root.append(this.el); this.route();
   }
-  // Küçük harita: pist, çizgi ve parçalar
+  // Küçük pafta: yol, çizgi ve parçalar
   route() {
-    const { road, works } = this.race, { x0, x1, y0, y1 } = road.box, k = min((W - 40) / (x1 - x0), (H - 40) / (y1 - y0)), ox = (W - (x1 - x0) * k) / 2, oy = (H - (y1 - y0) * k) / 2, c = (this.base = document.createElement('canvas')), g = c.getContext('2d'); this.at = (x, y) => [ox + (x - x0) * k, oy + (y - y0) * k]; c.width = W; c.height = H; g.lineJoin = 'round';
-    for (const [w, col] of [[17, 'rgba(10,8,20,.75)'], [9, '#8d83a6']]) { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); road.main.pts.forEach((p, i) => (i ? g.lineTo(...this.at(p.x, p.y)) : g.moveTo(...this.at(p.x, p.y)))); g.closePath(); g.stroke(); }
-    const s = road.at(0), a = this.at(s.x, s.y); g.fillStyle = '#fff'; g.fillRect(a[0] - 3, a[1] - 10, 6, 20); for (const p of works) { const q = road.at(p.s), [x, y] = this.at(q.x, q.y); g.fillStyle = '#17131f'; g.fillRect(x - 10, y - 10, 20, 20); g.fillStyle = COLORS[p.owner.color].hex; g.fillRect(x - 7, y - 7, 14, 14); g.fillStyle = '#ffd68a'; g.fillRect(x - 3, y - 3, 6, 6); }
+    const { road, works } = this.race, { x0, x1, y0, y1 } = road.box, k = min((W - 56) / (x1 - x0), (H - 56) / (y1 - y0)), ox = (W - (x1 - x0) * k) / 2, oy = (H - (y1 - y0) * k) / 2, c = (this.base = document.createElement('canvas')), g = c.getContext('2d'); this.at = (x, y) => [ox + (x - x0) * k, oy + (y - y0) * k]; c.width = W; c.height = H; g.lineJoin = 'round';
+    g.fillStyle = '#1f55a0'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(236,246,255,.13)'; g.lineWidth = 1.5; g.beginPath(); for (let x = 20; x < W; x += 28) { g.moveTo(x, 0); g.lineTo(x, H); } for (let y = 18; y < H; y += 28) { g.moveTo(0, y); g.lineTo(W, y); } g.stroke();
+    for (const [w, col] of [[27, '#ecf6ff'], [22, '#163f80']]) { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); road.main.pts.forEach((p, i) => (i ? g.lineTo(...this.at(p.x, p.y)) : g.moveTo(...this.at(p.x, p.y)))); g.closePath(); g.stroke(); }
+    const s = road.at(0), a = this.at(s.x, s.y); g.fillStyle = '#fff'; g.fillRect(a[0] - 3, a[1] - 11, 6, 22); for (const p of works) { const q = road.at(p.s), [x, y] = this.at(q.x, q.y); g.save(); g.translate(x, y); g.beginPath(); g.moveTo(0, -14); g.lineTo(14, 11); g.lineTo(-14, 11); g.closePath(); g.lineWidth = 6; g.strokeStyle = '#1c2430'; g.stroke(); g.fillStyle = '#f2c230'; g.fill(); g.fillStyle = COLORS[p.owner.color].hex; g.beginPath(); g.arc(0, 4, 5, 0, 7); g.fill(); g.restore(); }
   }
+  say(text, kind = '') { if ([...this.note.children].some((q) => q.textContent === text)) return; const el = h('p', { class: kind }, text); this.note.append(el); while (this.note.children.length > 2) this.note.firstChild.remove(); setTimeout(() => el.classList.add('out'), 1500); setTimeout(() => el.remove(), 1850); }
   hear(e) {
-    const { race, me } = this, mine = e.id === me.id, n = (t, k) => this.note1(t, k); if (e.type === 'usta' && mine) n(e.word, 'gaz');
-    if (e.type === 'is' && mine && ['dustu', 'gate', 'savruldu'].includes(e.what)) n({ dustu: 'Çukura düştün', gate: 'Bariyeri kırdın', savruldu: 'Tabela savurdu' }[e.what], 'kotu');
-    if (e.type === 'tur' && mine) n(e.lap === race.laps - 1 ? 'Son tur' : `${e.lap + 1}. tur`, 'para'); if (e.type === 'finish') { if (mine) n(`${e.rank}. vardın`, 'para'); else if (e.rank === 1) n(`${race.byId.get(e.id).name} çizgiyi geçti`); }
+    const { race, me } = this, mine = e.id === me.id, name = (id) => race.byId.get(id)?.name; if (e.type === 'usta' && mine) this.say(e.word, 'iyi');
+    if (e.type === 'is' && mine && ['dustu', 'gate', 'savruldu'].includes(e.what)) this.say({ dustu: 'Çukura düştün', gate: 'Bariyeri kırdın', savruldu: 'Tabela savurdu' }[e.what], 'kotu');
+    if (e.type === 'gomdu' || e.type === 'moloz') { if (e.by === me.id && !mine) this.say(`${name(e.id)} molozunu yedi`, 'iyi'); else if (mine && e.by !== me.id) this.say(e.type === 'gomdu' ? `${name(e.by)} üstüne moloz döktü` : `${name(e.by)} molozuna girdin`, 'kotu'); else if (mine) this.say('Kendi molozuna girdin', 'kotu'); }
+    if (e.type === 'devir') { if (mine) this.say(`${name(e.other)} havada`, 'iyi'); else if (e.other === me.id) this.say(`${name(e.id)} seni kaldırdı`, 'kotu'); } if (e.type === 'orttu' && mine) this.say(e.work.kind === 'yag' ? 'Yağı molozla örttün' : 'Çukuru doldurdun', 'iyi');
+    if (e.type === 'tur' && mine) this.say(e.lap === race.laps - 1 ? 'Son tur' : `${e.lap + 1}. tur`); if (e.type === 'finish') { if (mine) this.say(`${e.rank}. vardın`); else if (e.rank === 1) this.say(`${name(e.id)} çizgiyi geçti`); }
   }
   update(dt) {
-    this.el.hidden = !!this.race.over; if (this.race.over) return; const { race, me, last } = this, set = (k, v, fn) => { if (last[k] !== v) { last[k] = v; fn(v); } }; set('place', me.place, (v) => { this.place.textContent = `${v}.`; });
+    this.el.hidden = !!this.race.over; if (this.race.over) return; const { race, me, last } = this, set = (k, v, fn) => { if (last[k] !== v) { last[k] = v; fn(v); } }; set('place', me.place, (v) => { this.place.textContent = v; }); set('lap', min(race.laps, (me.lap ?? 0) + 1), (x) => { this.lap.textContent = `${x}/${race.laps}`; });
     if ((this.tick = (this.tick ?? 1) + dt) > 0.2) {
-      this.tick = 0; [...race.buses].sort((a, b) => a.place - b.place).forEach((b, i) => { const { li, gap } = this.rows.get(b.id); if (this.list.children[i] !== li) this.list.insertBefore(li, this.list.children[i] ?? null); const t = b === me ? '' : b.done !== null ? 'vardı' : `${b.run >= me.run ? '+' : '−'}${metres(abs(b.run - me.run))} m`; if (gap.textContent !== t) gap.textContent = t; });
+      this.tick = 0; [...race.rigs].sort((a, b) => a.place - b.place).forEach((b, i) => { const { li, gap } = this.rows.get(b.id); if (this.list.children[i] !== li) this.list.insertBefore(li, this.list.children[i] ?? null); const t = b === me ? '' : b.done !== null ? 'vardı' : `${b.run >= me.run ? '+' : '−'}${metres(b.run - me.run)} m`; if (gap.textContent !== t) gap.textContent = t; });
       // Yaklaşılan parça listede öne çıkar
-      let near = null; for (const [p] of this.works) { const d = race.road.mod(p.s - WORKS[p.kind].len / 2 - me.s); if (d < 2200 && (!near || d < near.d)) near = { p, d }; } for (const [p, { li, far }] of this.works) { const on = near?.p === p && me.done === null; li.classList.toggle('yakin', on); const t = on ? `${metres(near.d)} m` : ''; if (far.textContent !== t) far.textContent = t; }
+      let near = null; for (const [p] of this.works) { const d = race.road.mod(p.s - WORKS[p.kind].len / 2 - me.s); if (d < 1700 && (!near || d < near.d)) near = { p, d }; } for (const [p, { li, far }] of this.works) { const on = near?.p === p && me.done === null; li.classList.toggle('yakin', on); const t = on ? `${metres(near.d)} m` : ''; if (far.textContent !== t) far.textContent = t; }
     }
-    const v = kmh(me.f ?? 0); this.show = (this.show ?? 0) + (v - (this.show ?? 0)) * min(1, dt * 12); set('speed', round(this.show), (x) => { this.speed.textContent = x; this.hand.setAttribute('transform', `rotate(${(min(200, x) / 200) * 250 - 125} 70 70)`); });
-    [...this.tank.children].forEach((el, i) => set(`tank${i}`, round(max(0, min(1, me.tank - i)) * 50) / 50, (x) => { el.firstChild.style.width = `${x * 100}%`; el.classList.toggle('full', x === 1); })); set('boost', me.boost > 0, (x) => this.dash.classList.toggle('boost', x)); set('lap', min(race.laps, (me.lap ?? 0) + 1), (x) => { this.lap.textContent = `${x}/${race.laps}`; });
-    const wait = race.closeAt !== null ? max(0, ceil(race.closeAt - race.t)) : null; set('close', wait, (x) => { this.close.hidden = x === null; if (x !== null) this.close.replaceChildren(h('span', {}, 'Yarış kapanıyor'), h('b', {}, String(x))); this.close.style.setProperty('--k', (x ?? 0) / CLOSING); });
+    // Kovanın o an ne işe yarayacağı
+    const state = me.load ? 'dolu' : mark(race, me) ? 'kaldir' : 'bos'; set('kova', state, (x) => { this.kova.className = `st-kova ${x}`; this.key.hidden = x === 'bos'; this.word.textContent = { dolu: 'Molozu savur', kaldir: 'Öndekini kaldır', bos: 'Kova boş, molozun içinden geç' }[x]; });
+    const wait = race.closeAt !== null ? max(0, ceil(race.closeAt - race.t)) : null; set('close', wait, (x) => { this.close.hidden = x === null; if (x !== null) this.close.replaceChildren(h('span', {}, 'Yol kapanıyor'), h('b', {}, String(x))); this.close.style.setProperty('--k', (x ?? 0) / CLOSING); });
     this.wrong = me.done === null && Math.cos(me.a - me.ra) < -0.2 && (me.f ?? 0) > 60 ? (this.wrong ?? 0) + dt : 0; set('wrong', this.wrong > 0.8, (x) => { this.back.hidden = !x; });
-    const g = this.map.getContext('2d'); g.clearRect(0, 0, W, H); g.drawImage(this.base, 0, 0); for (const b of [...race.buses].sort((a, q) => (a === me) - (q === me))) { const [x, y] = this.at(b.X, b.Y), r = b === me ? 12 : 8; g.fillStyle = b === me ? '#fff' : '#17131f'; g.beginPath(); g.arc(x, y, r + 2.5, 0, 7); g.fill(); g.fillStyle = COLORS[b.color].hex; g.beginPath(); g.arc(x, y, r - 0.5, 0, 7); g.fill(); }
+    const g = this.map.getContext('2d'); g.drawImage(this.base, 0, 0); for (const b of [...race.rigs].sort((a, q) => (a === me) - (q === me))) { const [x, y] = this.at(b.X, b.Y), r = b === me ? 13 : 9; g.fillStyle = b === me ? '#fff' : '#0e2a56'; g.beginPath(); g.arc(x, y, r + 2.5, 0, 7); g.fill(); g.fillStyle = COLORS[b.color].hex; g.beginPath(); g.arc(x, y, r - 0.5, 0, 7); g.fill(); }
     for (const t of this.view.tags) { const el = this.tag.get(t.b); if (!el) continue; el.style.opacity = t.on && t.b.done === null ? 1 : 0; if (t.on) el.style.transform = `translate(${t.x.toFixed(1)}px, ${t.y.toFixed(1)}px) translate(-50%, -100%)`; }
   }
 }
-Object.assign(Board.prototype, { dial: Hud.prototype.dial, note1: Hud.prototype.note1 }); // hız saati ve kısa notlar SON DURAK'ınkidir
