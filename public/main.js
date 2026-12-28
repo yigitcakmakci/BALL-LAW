@@ -288,6 +288,8 @@ function onEvent(e) {
   switch (e[0]) {
     case 'd': if (e[1] !== me?.id) play('dash'); break;
     case 'h': play('hit', Math.min(1, e[3] / 1000)); break;
+    case 'a': play('bez'); if (e[1] === me?.id) { play('hey'); tossed = true; } break; // aşırma
+    case 'y': play('konma'); break;
     case 'x': play('boom'); break;
     case 'w': play('swap'); break;
     case 'k': play('shield'); break;
@@ -334,11 +336,16 @@ function frame(now) {
   if (now - advised > 200) { advised = now; tips.tick(now, facts()); }
 }
 // İpuçlarının baktığı durum. Geçişte, tekrarda, cazgır konuşurken ve maç dışında ipucu çıkmaz
-let advised = 0;
+let advised = 0, tossed = false;
+// Birine değiyor muyum?
+function clinched() {
+  const at = renderer.trail, a = at.get(me.id);
+  return !!a && room.players.some((p) => { const b = p.id !== me.id && p.in && p.alive && at.get(p.id); return b && Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r + 8; });
+}
 function facts() {
   const mine = myself();
   if (!room || !mine || held || quiet || replay.on || outside(room) || cazgir.speaking() || $('ride') || document.querySelector(':popover-open')) return null;
-  const { mode, phase, round, pick, rules } = room, own = mode === 'klasik' ? (mine.in && mine.alive ? { alive: true } : phase === 'picking' ? {} : null) : { pvp, ferman, durak, derbi, yol }[mode].clue();
+  const { mode, phase, round, pick, rules } = room, own = mode === 'klasik' ? (mine.in && mine.alive ? { alive: true, close: phase === 'playing' && clinched(), tossed } : phase === 'picking' ? {} : null) : { pvp, ferman, durak, derbi, yol }[mode].clue();
   return own && {
     mode, phase, round, touch: matchMedia('(pointer: coarse)').matches, coin: match() || room.durak ? 'para' : 'puan', crowd: room.players.some((p) => p.team === mine.team && p.id !== me.id && !p.bot && p.on),
     bribe: phase === 'picking' && bribable(), secret: rules.some(canGuess), appeal: rules.some(canAppeal), laws: rules.length > 0, ...own,

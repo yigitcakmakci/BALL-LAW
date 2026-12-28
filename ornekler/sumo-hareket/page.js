@@ -74,7 +74,7 @@ const act = (f) => (lag ? setTimeout(f, lag / 2) : f()), steer = setupInput({
 function onEvent(e) {
   const [type, a, b, c] = e;
   if (type === 'd') play('dash'); else if (type === 'h') { play('hit', min(1, e[3] / 1000)); if (drill && drill !== 'asir' && !judged && e[4] !== undefined && [e[4], e[5]].includes(ME)) judge(); } else if (type === 'f') { play('fall'); fell(a); } else if (type === 'catch') play('yakala');
-  else if (type === 'kon') play('konma'); else if (type === 'hareket') {
+  else if (type === 'y') play('konma'); else if (type === 'hareket') {
     play(a === 'karsi' ? 'tokmak' : 'bez'); if (b === ME) play('hey'); if (!drill) { tally[a][b === ME ? 0 : 1]++; panel(); return; }
     if (b === ME) { judged = 1; good++; say(good === LEARNT ? `${GOOD[a]} Bundan sonra işaret yok.` : GOOD[a], 1700, true); }
   }

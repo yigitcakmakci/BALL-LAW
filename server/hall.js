@@ -17,7 +17,7 @@ const makeBody = (p) => new Arena({ players: [p] }).players[0];
 
 export class Hall extends Arena {
   constructor({ players = [], rng = Math.random } = {}) {
-    super({ players: [], rng });
+    super({ players: [], tossing: false, rng });
     this.clock = 0.52; // günün neresinde: 0 gece yarısı, 0,5 öğle
     this.goals = [0, 0];
     this.puddles = [];

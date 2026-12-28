@@ -41,6 +41,8 @@ export function createReplay(app) {
     if (e[0] === 'f' && e[1] === clip.id) play('fall');
     else if (t < clip.at - 700) return;
     else if (e[0] === 'x') play('boom');
+    else if (e[0] === 'a') play('bez');
+    else if (e[0] === 'y') play('konma');
     else if (e[0] === 'h' && !clip.frames[0].battle) play('hit', Math.min(1, e[3] / 1000));
     else if (e[0] === 'b' && e[1] === clip.by) playAt('shot', { vol: 0.8, pan: 0 }, Object.keys(GUNS)[e[4]]);
   }

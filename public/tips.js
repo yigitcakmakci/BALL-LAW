@@ -14,6 +14,7 @@ const MARK = { id: 'isaret', on: FIGHT, when: (s) => s.round > 1 && s.crowd && s
 export const TIPS = {
   klasik: [
     { id: 'sumo-it', on: START, text: '[W][A][S][D] yürütür, [Boşluk] atılır: öbürlerini halkanın dışına it.', phone: 'Sol altı sürükle, sağdaki tuşla atıl: öbürlerini halkanın dışına it.' },
+    { id: 'sumo-asir', on: FIGHT, when: (s) => s.alive && s.close, done: (s) => s.tossed, text: 'Sana yapışandan uzağa basarken [Boşluk] onu üstünden arkana atar.', phone: 'Sana yapışandan uzağa sürükleyip tuşa bas: onu üstünden arkana atarsın.' },
     { id: 'sumo-halka', on: FIGHT, when: (s) => s.age > 14 && s.alive, text: 'Halka daralıyor, ortaya yakın dur.' },
     ...LAW,
   ],

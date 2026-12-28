@@ -56,6 +56,7 @@ export function arenaRadius(t) {
 }
 
 // Durum bayrakları (sunucu -> tarayıcı, bit olarak)
+export const TOSS_TIME = 0.36; // aşırılan bu kadar saniye havada kalır
 export const F_ICE = 1;
 export const F_REVERSE = 2;
 export const F_BOOST = 4;

@@ -1,6 +1,6 @@
 // Arenayı çizer: sunucudan gelen kareleri yumuşatır, mürekkep izlerini ve efektleri ekler.
 import {
-  ARENA_R, BOMB_R, COLORS, F_BOOST, F_DASH, F_HIDE, F_ICE, F_REVERSE, F_SHIELD, FROST_R, WHAT,
+  ARENA_R, BOMB_R, COLORS, F_BOOST, F_DASH, F_HIDE, F_ICE, F_REVERSE, F_SHIELD, FROST_R, TOSS_TIME, WHAT,
 } from './shared.js';
 import { SHAPES, edgeRings, outline, seals } from './shapes.js';
 import { newer } from './wire.js';
@@ -58,6 +58,8 @@ export class Renderer {
     this.pops = [];
     this.rings = [];
     this.bits = [];
+    this.flights = new Map(); // aşırılıp havada olanlar: id -> kalktığı an (sn)
+    this.arcs = []; // havada bıraktıkları şerit: { id, color, pts, t }
     this.frost = []; // yerdeki buz lekeleri: { x, y, until }
     this.turn(0);
     this.inkCtx.clearRect(-INK_R, -INK_R, INK_R * 2, INK_R * 2);
@@ -124,7 +126,7 @@ export class Renderer {
     const s = this.stunt({ crowd: new Crowd(6, 2) });
     const flags = [F_ICE | F_SHIELD, F_BOOST, F_HIDE, F_REVERSE], players = flags.map((_, i) => ({ id: i + 1, name: 'A', color: i, in: true, alive: true }));
     const snap = { n: 0, pm: new Map(players.map((p) => [p.id, [p.id, p.id * 60, 0]])) };
-    const events = [['h', 0, 0, 1200, 1, 2], ['x', 60, 0], ['w', 1, 2, 0, 0, 60, 0], ['g', 1, 0, 0], ['z', 0, 40, 9000], ['k', 1, 0, 0], ['v', 0, 0, 1], ['f', 4, 200, 0, 1, 0, 90, 0], ['r', 1, 1, 'pull', 2]];
+    const events = [['h', 0, 0, 1200, 1, 2], ['x', 60, 0], ['w', 1, 2, 0, 0, 60, 0], ['g', 1, 0, 0], ['z', 0, 40, 9000], ['k', 1, 0, 0], ['v', 0, 0, 1], ['a', 1, 2, 60, 0], ['y', 2, 120, 0], ['f', 4, 200, 0, 1, 0, 90, 0], ['r', 1, 1, 'pull', 2]];
     s.sample = () => ({ t: 0, clock: 0, R: 400, players: players.map((p, i) => ({ id: p.id, who: p.id, x: p.id * 60, y: 0, r: 27, flags: flags[i], cd: 40 })), decoys: [], bombs: [[1, 0, 90, 700]], ropes: [[1, 2]] });
     return Object.keys(SHAPES).flatMap((shape) => ['playing', 'roundEnd'].map((phase) => (now) => {
       if (phase === 'playing') for (const e of events) s.event(e, snap);
@@ -238,15 +240,31 @@ export class Renderer {
     const m = this.moment(now);
     if (!m) return null;
     const { prev, next, f } = m;
-    return {
+    const clock = (prev.n + (next.n - prev.n) * f) / 1000;
+    const s = {
       t: next.n / 1000,
-      clock: (prev.n + (next.n - prev.n) * f) / 1000,
+      clock,
       R: prev.R + (next.R - prev.R) * Math.min(f, 1),
       players: next.p.map((q) => { const [x, y, jump] = this.between(prev.pm, q, 1, f); return { id: q[0], who: q[0], x, y, jump, r: q[3], flags: q[4], cd: q[5] }; }),
       decoys: next.d.map((q) => { const [x, y, jump] = this.between(prev.dm, q, 2, f); return { id: q[0], who: q[1], x, y, jump, r: q[4], flags: 0, cd: 0, decoy: true }; }),
       bombs: next.b,
       ropes: next.i,
     };
+    if (this.flights.size) for (const p of s.players) this.soar(p, clock);
+    return s;
+  }
+
+  // Aşırılan bir yay çizer: ortada en yüksekte ve biraz büyük
+  soar(p, clock) {
+    const from = this.flights.get(p.id);
+    if (from === undefined) return;
+    const k = (clock - from) / TOSS_TIME;
+    if (k >= 1) this.flights.delete(p.id);
+    if (k <= 0 || k >= 1) return;
+    const up = Math.sin(Math.PI * k);
+    p.air = true;
+    p.lift = 84 * up;
+    p.r *= 1 + 0.2 * up;
   }
 
   event(e, snap) {
@@ -287,6 +305,16 @@ export class Renderer {
     } else if (type === 'v') {
       const [, x, y, who] = e;
       this.burst(x, y, this.color(who), 12, 260);
+    } else if (type === 'a') {
+      const [, by, id, x, y] = e;
+      this.flights.set(id, snap.n / 1000);
+      this.arcs.push({ id, color: this.color(id), pts: [], t: 0 });
+      this.rings.push({ x, y, from: 20, to: 74, color: this.color(by), life: 0.3, t: 0, w: 8 });
+      this.pops.push({ id: by, x, y, text: 'AŞIRDI', size: 20, t: -TOSS_TIME, color: this.color(by) }); // konunca yazar, uçanı örtmesin
+    } else if (type === 'y') {
+      const [, , x, y] = e;
+      this.burst(x, y, '#a9b6b2', 9, 260);
+      this.rings.push({ x, y, from: 18, to: 70, color: INK, life: 0.26, t: 0, w: 6 });
     } else if (type === 'f') {
       const [, id, x, y, killer, , vx, vy] = e;
       this.crowd.fall(id, x, y, killer);
@@ -385,7 +413,7 @@ export class Renderer {
     }
 
     if (s) {
-      const bodies = [...s.decoys, ...s.players].sort((a, b) => a.y - b.y);
+      const bodies = [...s.decoys, ...s.players].sort((a, b) => !!a.air - !!b.air || a.y - b.y); // havadaki en üstte
       for (const b of s.bombs) this.drawBomb(b);
       this.drawRopes(s);
       for (const p of bodies) this.track(p, dt);
@@ -570,7 +598,8 @@ export class Renderer {
     let ink = old?.ink;
     if (!ink || p.jump) ink = [p.x, p.y];
     let gap = Math.hypot(p.x - ink[0], p.y - ink[1]);
-    if (p.flags & F_HIDE) { ink = [p.x, p.y]; gap = 0; } // görünmeyen iz bırakmaz
+    if (p.flags & F_HIDE || p.air) { ink = [p.x, p.y]; gap = 0; } // görünmeyen ve havadaki iz bırakmaz
+    if (p.air && !(p.flags & F_HIDE)) this.arcs.findLast((q) => q.id === p.id)?.pts.push([p.x, p.y - p.lift]);
     if (gap >= 4) {
       const c = this.inkCtx, dash = p.flags & F_DASH;
       const sx = ((p.x - ink[0]) / gap) * 4, sy = ((p.y - ink[1]) / gap) * 4;
@@ -664,7 +693,7 @@ export class Renderer {
   }
 
   drawName(p, name, mine) {
-    this.label(mine ? `▼ ${name}` : name, p.x, p.y - p.r - 14, mine ? 16 : 14, INK, mine ? 800 : 600);
+    this.label(mine ? `▼ ${name}` : name, p.x, p.y - p.r - 14 - (p.air ? p.lift : 0), mine ? 16 : 14, INK, mine ? 800 : 600);
     // Sahte kopyada da yazar, yoksa hangisinin gerçek olduğu belli olurdu
     if (p.who === this.betOn) this.label('bahsin', p.x, p.y + p.r + 14 + 14 / this.view.s, 15, '#4b2ba0', 800);
   }
@@ -682,8 +711,26 @@ export class Renderer {
     }
   }
 
+  drawArcs(dt) {
+    const { ctx } = this;
+    this.arcs = this.arcs.filter((q) => (q.t += dt) < 0.75);
+    ctx.lineCap = 'round';
+    for (const { pts, t, color } of this.arcs) {
+      ctx.strokeStyle = color;
+      for (let i = 1; i < pts.length; i++) {
+        const k = i / pts.length;
+        ctx.globalAlpha = 0.55 * Math.min(1, (0.75 - t) / 0.4) * k;
+        ctx.lineWidth = 4 + 16 * k;
+        ctx.beginPath(); ctx.moveTo(...pts[i - 1]); ctx.lineTo(...pts[i]); ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.lineCap = 'butt';
+  }
+
   drawFx(dt) {
     const { ctx } = this;
+    if (this.arcs.length) this.drawArcs(dt);
     this.rings = this.rings.filter((q) => (q.t += dt) < q.life);
     for (const q of this.rings) {
       const f = q.t / q.life;
@@ -708,7 +755,7 @@ export class Renderer {
     const rows = new Map();
     for (let i = this.pops.length - 1; i >= 0; i--) {
       const q = this.pops[i], row = rows.get(q.id) ?? 0;
-      if (row > 2) continue;
+      if (row > 2 || q.t < 0) continue;
       rows.set(q.id, row + 1);
       const p = this.trail.get(q.id) ?? q;
       this.ctx.globalAlpha = Math.min(1, (0.9 - q.t) * 4);

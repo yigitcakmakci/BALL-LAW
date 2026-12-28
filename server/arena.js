@@ -1,6 +1,6 @@
 // Tek bir turun simülasyonu. Ağdan ve odadan habersizdir, bu yüzden tek başına test edilebilir.
 import {
-  ARENA_R, BOMB_R, FROST_R, MAX_CHAIN, ROUND_LIMIT, arenaRadius,
+  ARENA_R, BOMB_R, FROST_R, MAX_CHAIN, ROUND_LIMIT, TOSS_TIME, arenaRadius,
   F_BOOST, F_DASH, F_HIDE, F_ICE, F_REVERSE, F_SHIELD,
 } from '../public/shared.js';
 import { SHAPES, margin, onBridge, refuge, route, startAt } from '../public/shapes.js';
@@ -17,6 +17,14 @@ const KNOCK = 650; // atılarak vurulanın çarpma yönündeki hızı en az bu o
 const SLIDE = 0.2; // vurulan bu süre tutunamaz
 const HIT_SPEED = 140; // bundan yavaş temaslar "çarpma" sayılmaz
 const MAX_SPEED = 1500;
+// Aşırma: yapışan rakipten uzağa basıp atılan, onu üstünden arkasına atar
+const TOUCH = 12; // bu kadar yakındaki yapışık sayılır
+const TOUCH_LATE = 0.18; // temastan sonra bu kadar geçse de olur
+const TOSS_AWAY = 0.35; // basılan yön rakibin tersine en az bu kadar dönük olmalı
+const TOSS_PAST = 34; // aşırılan, atanın bu kadar arkasına düşer
+const TOSS_SPEED = 400;
+const TOSS_BACK = 190; // atan ters yöne, içeri kayar
+const BOT_TOSS = 0.027; // kenara itilen bot her adımda bu olasılıkla dener
 const CHAIN_DELAY = 0.18; // zincir adımları gözle takip edilebilsin
 const MAX_BOMBS = 24;
 const MAX_DECOYS = 12;
@@ -31,11 +39,12 @@ const len = (x, y) => Math.hypot(x, y);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class Arena {
-  constructor({ players, rules = [], power = 1, shape = 'disc', rng = Math.random }) {
+  constructor({ players, rules = [], power = 1, shape = 'disc', tossing = true, rng = Math.random }) {
     this.rng = rng;
     this.rules = rules;
     this.power = power; // finalde 2
     this.shape = shape;
+    this.tossing = tossing;
     this.spin = shape === 'spin' ? (rng() < 0.5 ? -SPIN : SPIN) : 0;
     this.t = 0;
     this.tick = 0;
@@ -102,14 +111,15 @@ export class Arena {
   // --- ana döngü --------------------------------------------------------
 
   alive() { return this.players.filter((p) => p.alive); }
-  margin(b) { return margin(this.shape, b.x, b.y, this.radius); } // boşluğa uzaklık
-  bodies() { return [...this.alive(), ...this.decoys]; }
+  margin(b) { return b.air ? 99 : margin(this.shape, b.x, b.y, this.radius); } // boşluğa uzaklık; havadaki düşmez
+  bodies() { return [...this.alive().filter((p) => !p.air), ...this.decoys]; } // yerdekiler
 
   step() {
     this.t += TICK;
     this.tick++;
     if (!this.over) this.radius = arenaRadius(this.t) * SHAPES[this.shape].size;
 
+    for (const p of this.players) if (p.air) this.fly(p);
     for (const b of this.bodies()) this.move(b);
     if (this.spin) this.carry();
     this.pullRopes();
@@ -131,6 +141,11 @@ export class Arena {
   }
 
   move(b) {
+    if (this.tossing && !b.decoy) {
+      if (b.bot && !this.over) this.resist(b);
+      const o = b.dashBuffer > 0 && b.dashCd <= 0 && b.slide <= 0 && this.clinging(b);
+      if (o) this.toss(b, o);
+    }
     if (b.bot || b.decoy) this.think(b);
 
     const ice = b.ice > 0;
@@ -173,6 +188,49 @@ export class Arena {
     }
   }
 
+  // --- aşırma -----------------------------------------------------------
+
+  // Bastığı yönün tersinde ona yapışık duran. Kalkanlı aşırılamaz.
+  clinging(b) {
+    const s = b.reverse > 0 ? -1 : 1, l = len(b.ix, b.iy), wx = l ? (b.ix / l) * s : b.fx, wy = l ? (b.iy / l) * s : b.fy;
+    let best = null, most = TOSS_AWAY;
+    for (const [o, at] of b.near) {
+      if (this.t - at > TOUCH_LATE || !o.alive || o.air || o.shield > 0) continue;
+      const dx = o.x - b.x, dy = o.y - b.y, away = -(dx * wx + dy * wy) / (len(dx, dy) || 1);
+      if (away > most) { most = away; best = o; }
+    }
+    if (best) { b.fx = wx; b.fy = wy; }
+    return best;
+  }
+
+  toss(b, o) {
+    const { fx, fy } = b, k = clamp(Math.sqrt(mass(b) / mass(o)), 0.5, 1.4), far = radius(b) + radius(o) + TOSS_PAST * k;
+    b.dashBuffer = 0;
+    b.dashCd = DASH_COOLDOWN;
+    b.vx = -fx * TOSS_BACK;
+    b.vy = -fy * TOSS_BACK;
+    o.dashT = o.dashBuffer = 0;
+    o.air = { t: 0, by: b, from: [o.x, o.y], to: [b.x + fx * far, b.y + fy * far], vx: fx * TOSS_SPEED * k, vy: fy * TOSS_SPEED * k };
+    this.markHit(o, b);
+    this.events.push(['a', b.id, o.id, Math.round(b.x), Math.round(b.y)]);
+    this.fire('dash', b);
+  }
+
+  // Havadaki kimseye çarpmaz, düşmez, bombadan etkilenmez; çarpma yasaları yere konunca işler
+  fly(o) {
+    const { air } = o, k = Math.min(1, (air.t += TICK) / TOSS_TIME);
+    o.x = air.from[0] + (air.to[0] - air.from[0]) * k;
+    o.y = air.from[1] + (air.to[1] - air.from[1]) * k;
+    if (k < 1) return;
+    o.air = null;
+    o.vx = air.vx;
+    o.vy = air.vy;
+    o.slide = SLIDE;
+    this.events.push(['y', o.id, Math.round(o.x), Math.round(o.y)]);
+    this.fire('hit', air.by);
+    this.fire('struck', o);
+  }
+
   collide() {
     const list = this.bodies();
     for (let i = 0; i < list.length; i++) {
@@ -181,6 +239,7 @@ export class Arena {
         let dx = b.x - a.x, dy = b.y - a.y;
         let d = len(dx, dy);
         const gap = radius(a) + radius(b) - d;
+        if (this.tossing && gap > -TOUCH && !a.decoy && !b.decoy) { a.near.set(b, this.t); b.near.set(a, this.t); }
         if (gap <= 0) continue;
         if (d < 0.01) { const r = this.rng() * 6.28; dx = Math.cos(r); dy = Math.sin(r); d = 1; }
         const nx = dx / d, ny = dy / d;
@@ -270,7 +329,7 @@ export class Arena {
   updateFrost() {
     this.frost = this.frost.filter((f) => f.until > this.t);
     for (const p of this.alive()) {
-      if (p.frost <= 0 || (p.dropped && len(p.x - p.dropped.x, p.y - p.dropped.y) < FROST_R * 0.9)) continue;
+      if (p.air || p.frost <= 0 || (p.dropped && len(p.x - p.dropped.x, p.y - p.dropped.y) < FROST_R * 0.9)) continue;
       if (this.frost.length >= MAX_FROST) this.frost.shift();
       p.dropped = { x: p.x, y: p.y, until: this.t + FROST_LIFE, owner: p.id, rule: p.frostRule };
       this.frost.push(p.dropped);
@@ -325,6 +384,7 @@ export class Arena {
   checkTriggers() {
     const { edge, center } = SHAPES[this.shape];
     for (const p of this.alive()) {
+      if (p.air) continue;
       const idle = !p.ix && !p.iy && len(p.vx + this.spin * p.y, p.vy - this.spin * p.x) < 40;
       p.stillT = idle ? p.stillT + TICK : 0;
       if (p.stillT >= 2) { p.stillT = 0; this.fire('still', p); }
@@ -413,8 +473,9 @@ export class Arena {
 
   runQueue() {
     if (!this.queue.length) return;
-    const due = this.queue.filter((q) => q.at <= this.t);
-    this.queue = this.queue.filter((q) => q.at > this.t);
+    const ready = (q) => q.at <= this.t && !q.p.air; // havadakinin yasası konunca işler
+    const due = this.queue.filter(ready);
+    this.queue = this.queue.filter((q) => !ready(q));
     for (const { rule, p, depth } of due) if (p.alive) this.apply(rule, p, depth);
   }
 
@@ -450,7 +511,7 @@ export class Arena {
         break;
       case 'pull':
         for (const o of this.alive()) {
-          if (o === p) continue;
+          if (o === p || o.air) continue;
           const dx = p.x - o.x, dy = p.y - o.y, d = len(dx, dy) || 1;
           const k = (520 * w) / Math.sqrt(mass(o)) / d;
           o.vx += dx * k;
@@ -506,12 +567,23 @@ export class Arena {
   }
 
   nearest(p, n) {
-    return this.alive().filter((o) => o !== p)
+    return this.alive().filter((o) => o !== p && !o.air)
       .sort((a, b) => len(a.x - p.x, a.y - p.y) - len(b.x - p.x, b.y - p.y))
       .slice(0, n);
   }
 
   // --- botlar ve sahte kopyalar ------------------------------------------
+
+  // Kenara itilen bot, iteni arada bir aşırır
+  resist(b) {
+    if (b.dashCd > 0 || b.slide > 0 || b.reverse > 0 || this.margin(b) > 115 || this.rng() > BOT_TOSS) return;
+    for (const [o, at] of b.near) {
+      const dx = b.x - o.x, dy = b.y - o.y, d = len(dx, dy) || 1;
+      if (this.t - at > 0.04 || !o.alive || o.air || o.shield > 0 || this.margin(o) < this.margin(b)) continue;
+      Object.assign(b, { ix: dx / d, iy: dy / d, dashBuffer: 0.05, thinkAt: this.t + 0.12 });
+      return;
+    }
+  }
 
   think(b) {
     if (b.thinkAt > this.t) return;
@@ -587,6 +659,7 @@ function makeBody(props) {
     size: 1, sizeRule: null, ice: 0, reverse: 0, boost: 0, slide: 0,
     hide: 0, hideRule: null, shield: 0, charges: 0, shieldRule: null, frost: 0, frostRule: null, dropped: null,
     dashT: 0, dashCd: 0, dashBuffer: 0, stillT: 0, nearEdge: false, inCenter: false,
+    air: null, near: new Map(), // near: en son değdikleri ve ne zaman
     alive: true, lastHit: null, lastRule: null, cool: {}, ghostReady: 0, thinkAt: 0, adaptAt: 0,
     ...props,
   };

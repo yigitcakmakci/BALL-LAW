@@ -233,3 +233,101 @@ test('çarpılan, ortaya giren, sonuncu ve üstüne oynanan tetiklenir', () => {
   a.fire('betted', a.byId.get(3));
   assert.deepEqual(who(a, run(a, 0.2)), [[2, 3]]);
 });
+
+// --- aşırma ---
+
+// 2, sağ kenara yakın duran 1'i sağa doğru iter
+const squeeze = (rules = [], extra = {}) => {
+  const a = duo(rules, extra);
+  Object.assign(a.byId.get(1), { x: 400 });
+  Object.assign(a.byId.get(2), { x: 345 });
+  a.setInput(2, 1, 0);
+  run(a, 0.1);
+  return a;
+};
+const toss = (a, x = 1) => { a.setInput(1, x, 0); a.pressDash(1); };
+
+test('aşırma: yapışandan uzağa basıp atılan, onu üstünden dışarı atar, kendisi içeride kalır', () => {
+  const a = squeeze();
+  toss(a);
+  const log = run(a, 1.5);
+  assert.deepEqual(log.filter((e) => 'adyf'.includes(e[0])).map((e) => e.slice(0, 2)), [['a', 1], ['y', 2], ['f', 2]]);
+  assert.deepEqual(a.order, [2, 1]);
+  assert.equal(a.falls[0].killer, 1);
+  assert.ok(a.byId.get(1).dashCd > 0 || a.t > 1, 'atılışın bekleme süresi harcanır');
+});
+
+test('aşırma yalnızca temasta ve uzağa basınca olur, yoksa bilinen atılış', () => {
+  const far = duo();
+  far.setInput(1, -1, 0);
+  far.pressDash(1);
+  assert.ok(run(far, 0.1).some((e) => e[0] === 'd'), 'uzaktaki aşırılmaz');
+
+  const into = squeeze();
+  toss(into, -1);
+  const log = run(into, 0.1);
+  assert.ok(log.some((e) => e[0] === 'd') && !log.some((e) => e[0] === 'a'), 'üstüne basan atılır');
+
+  const late = squeeze(), [p, q] = late.players;
+  Object.assign(q, { x: -200, vx: 0, ix: 0 });
+  Object.assign(p, { vx: 0 });
+  run(late, 0.25);
+  toss(late);
+  assert.ok(!run(late, 0.1).some((e) => e[0] === 'a'), 'temas çoktan bitti');
+});
+
+test('kalkanlı ve sahte kopya aşırılmaz, kopya da aşıramaz', () => {
+  const a = squeeze();
+  Object.assign(a.byId.get(2), { shield: 5, charges: 1 });
+  toss(a);
+  assert.ok(!run(a, 0.1).some((e) => e[0] === 'a'));
+
+  for (let seed = 0; seed < 15; seed++) {
+    const b = new Arena({ players: [1, 2, 3, 4, 5, 6].map((id) => ({ id, bot: true })), rules: [law(1, 'hit', 'decoy')], rng: seeded(seed) });
+    while (!b.over) { b.step(); for (const e of b.events) if (e[0] === 'a') assert.ok(b.byId.has(e[1]) && b.byId.has(e[2])); b.events = []; }
+  }
+});
+
+test('havadaki çarpmaz, düşmez, bombadan etkilenmez; çarpma yasası yere konunca işler', () => {
+  const swap = law(3, 'hit', 'swap'), a = squeeze();
+  a.rules = [swap];
+  toss(a);
+  a.step();
+  const o = a.byId.get(2);
+  assert.ok(o.air && !a.bodies().includes(o));
+  a.bombs.push({ id: 5, x: o.x, y: 0, at: 0, rule: swap, owner: 1, depth: 0 });
+  a.byId.get(1).x = 0; // bombanın dışında kalsın
+  const log = [];
+  while (o.air) { assert.ok(o.alive); run(a, TICK, log); }
+  const at = (type) => log.findIndex((e) => e[0] === type);
+  assert.ok(at('x') >= 0 && at('y') > at('x'));
+  run(a, TICK * 2, log);
+  assert.ok(at('w') > at('y'), 'yer değiştirme konduktan sonra');
+});
+
+test('mahallede aşırma yoktur', async () => {
+  const { Hall } = await import('../server/hall.js'), hall = new Hall({ players: [{ id: 1, name: 'A', color: 0 }, { id: 2, name: 'B', color: 1 }], rng: seeded(1) });
+  const [p, q] = hall.players;
+  Object.assign(q, { x: p.x - 54, y: p.y });
+  hall.setInput(2, 1, 0);
+  for (let i = 0; i < 6; i++) hall.step();
+  hall.setInput(1, 1, 0);
+  hall.pressDash(1);
+  for (let i = 0; i < 6; i++) hall.step();
+  assert.ok(hall.events.some((e) => e[0] === 'd') && !hall.events.some((e) => e[0] === 'a'));
+});
+
+test('aşırma her arenada, her yasayla ve finalde turu bozmaz', () => {
+  let count = 0, seed = 1;
+  for (const shape of ['disc', 'ring', 'twin', 'spin']) for (const what of Object.keys(WHAT)) for (const who of ['hit', 'struck', 'dash', 'edge']) {
+    const a = new Arena({ players: [1, 2, 3, 4, 5, 6].map((id) => ({ id, bot: true })), rules: [law(1, who, what)], power: 1 + (seed % 2), shape, rng: seeded(seed++) });
+    while (!a.over) {
+      a.step();
+      assert.ok(a.t <= ROUND_LIMIT + 0.1);
+      for (const p of a.players) assert.ok(Number.isFinite(p.x + p.y + p.vx + p.vy));
+      for (const e of a.events) { if (e[0] === 'a') count++; if (e[0] === 'f') assert.ok(!a.byId.get(e[1]).air, 'havadayken düşülmez'); }
+      a.events = [];
+    }
+  }
+  assert.ok(count > 100, `aşırma sayısı ${count}`);
+});

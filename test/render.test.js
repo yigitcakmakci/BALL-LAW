@@ -66,3 +66,15 @@ test('kaybolan ve sırası şaşan kareler hareketi bozmaz, geç gelen olay yine
   r.push(snap(9999, 5));
   assert.deepEqual(r.snaps.map((s) => s.tour), [2], 'önceki arenadan kalan kare atılır');
 });
+
+test('aşırılan havada bir yay çizer, konunca yere iner', () => {
+  const r = renderer(), lifts = [];
+  delete r.event;
+  Object.assign(r, { onEvent() {}, colors: new Map() });
+  for (let i = 0; i <= 40; i++) r.push(snap(1000 + i * 17, i * 4, { e: i === 5 ? [['a', 2, 1, 0, 0]] : [] }));
+  for (let t = 1000; t <= 1680; t += 17) { r.playhead = t; lifts.push(r.sample(0).players[0].lift ?? 0); }
+  const top = Math.max(...lifts), k = lifts.indexOf(top);
+  assert.ok(top > 80 && lifts[0] === 0 && lifts.at(-1) === 0);
+  assert.ok(lifts.slice(6, k).every((v, i, all) => !i || v >= all[i - 1]) && lifts.slice(k).every((v, i, all) => !i || v <= all[i - 1]));
+  assert.equal(r.flights.size, 0);
+});
