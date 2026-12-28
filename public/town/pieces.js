@@ -4,11 +4,11 @@ import { line, placed } from '../music.js';
 
 const note = (n) => line(n)[0].m, chance = (p) => Math.random() < p;
 const chords = new Map();
-// r: bas, f: beşlisi, t: ortadaki üç ses
+// r: bas, f: beşlisi, t: ortadaki üç ses (yedililerde kök yerine yedinci ses)
 function chord(name) {
   if (!chords.has(name)) {
-    const [, root, minor] = /^([A-G][#b]?)(m?)$/.exec(name), pc = note(`${root}4`) % 12, low = (p, from) => from + ((p - from) % 12 + 12) % 12, r = low(pc, 36);
-    chords.set(name, { r, f: r > 42 ? r - 5 : r + 7, t: [0, minor ? 3 : 4, 7].map((k) => low((pc + k) % 12, 54)).sort((a, b) => a - b) });
+    const [, root, minor, more] = /^([A-G][#b]?)(m?)(7|maj7)?$/.exec(name), pc = note(`${root}4`) % 12, low = (p, from) => from + ((p - from) % 12 + 12) % 12, r = low(pc, 36);
+    chords.set(name, { r, f: r > 42 ? r - 5 : r + 7, t: [more ? (more === '7' ? 10 : 11) : 0, minor ? 3 : 4, 7].map((k) => low((pc + k) % 12, 54)).sort((a, b) => a - b) });
   }
   return chords.get(name);
 }
@@ -55,7 +55,7 @@ const HALKA = {
 // --- ortak iskelet -------------------------------------------------------------------
 
 // strips: { kısa ad: [görünen ad, güç, yön, yankı] }. play her ölçüde bir kez çağrılır, form: A/B sırası
-function song({ room, strips, tune, form = 'AABA', units = 8, beat, swing = 0, level = 0.6, play }) {
+export function song({ room, strips, tune, form = 'AABA', units = 8, beat, swing = 0, level = 0.6, play }) {
   return (kit, target) => {
     const desk = kit.desk(target, room), p = { joy: 0.3 }, s = {};
     for (const [k, [name, vol, pan, send]] of Object.entries(strips)) s[k] = desk.strip(name, vol, { pan, send });
@@ -79,21 +79,21 @@ function song({ room, strips, tune, form = 'AABA', units = 8, beat, swing = 0, l
 }
 
 // Nefesli ya da yaylı ezgi. grace: uzun notaya komşusundan kayma olasılığı
-function lead({ kit, at, t, notes }, strip, name, { up = 0, v = 0.85, long = 0.94, short = 0.78, grace = 0.2, add = null } = {}) {
+export function lead({ kit, at, t, notes }, strip, name, { up = 0, v = 0.85, long = 0.94, short = 0.78, grace = 0.2, add = null } = {}) {
   kit.reed(strip, name, t, notes.map((x) => ({
     m: x.m && x.m + up + (add ? add(x.m) : 0), d: at(x.at + x.d) - at(x.at), v: v * (x.at % 2 ? 0.8 : 1), cut: x.d > 1 ? long : short, slide: x.d > 1 ? 0.016 : 0.008,
     ...(x.m && x.d > 1 && chance(grace) && { from: x.m + up + (add ? add(x.m) : 0) + (chance(0.6) ? 2 : -2) }),
   })));
 }
 // Telli çalgının ezgisi; uzun notayı tekrar tekrar vurarak sürdürür
-function strum({ kit, at, notes }, strip, name, { up = 0, v = 0.8, roll = 0.5, from = 2 } = {}) {
+export function strum({ kit, at, notes }, strip, name, { up = 0, v = 0.8, roll = 0.5, from = 2 } = {}) {
   for (const x of notes) if (x.m) for (let q = 0; q < x.d; q += roll) if (!q || x.d >= from) kit.pluck(strip, name, x.m + up, at(x.at + q), v * (q ? 0.42 + (q % 1 ? 0 : 0.12) : x.at % 2 ? 0.8 : 1));
 }
-const beats = ({ kit, at }, strip, pattern, map, v = 1) => [...pattern].forEach((c, k) => { if (map[c]) kit.hit(strip, map[c][0], at(k / 2), map[c][1] * v); });
+export const beats = ({ kit, at }, strip, pattern, map, v = 1) => [...pattern].forEach((c, k) => { if (map[c]) kit.hit(strip, map[c][0], at(k / 2), map[c][1] * v); });
 // Dizideki üçlü altı: ikinci ses için
-const under = (scale) => (m) => { const at = scale.indexOf(((m % 12) + 12) % 12), to = scale[(at + scale.length - 2) % scale.length]; return at < 0 ? -3 : -(((m - to) % 12 + 12) % 12); };
+export const under = (scale) => (m) => { const at = scale.indexOf(((m % 12) + 12) % 12), to = scale[(at + scale.length - 2) % scale.length]; return at < 0 ? -3 : -(((m - to) % 12 + 12) % 12); };
 
-const DARB = { D: ['dum', 0.95], T: ['tek', 0.8], t: ['tek', 0.5], k: ['ka', 0.36], S: ['slap', 0.8] };
+export const DARB = { D: ['dum', 0.95], T: ['tek', 0.8], t: ['tek', 0.5], k: ['ka', 0.36], S: ['slap', 0.8] };
 const BEND = { D: ['bendir', 0.95], d: ['bendir', 0.55], T: ['bendirTek', 0.8], t: ['bendirTek', 0.42] };
 const crowdOf = ({ kit, s, at, p, end, i, units = 8 }, claps) => {
   if (p.joy > 0.35) for (const x of claps) kit.hit(s.halk, 'clap', at(x), 0.35 + p.joy * 0.5);
@@ -202,12 +202,12 @@ const halka = song({
 export const PIECES = { koz, kasik, omuz, ocak, fici, halka };
 
 // Çalmadan önce hazırlanacak sesler: parça sessizce bir kez baştan sona "çalınır", ne kullandığı yazılır
-export function needsOf(name) {
+export function needsOf(name, pieces = PIECES) {
   const hits = new Set(), plucks = new Map();
   let room = null;
   const nothing = () => {}, strip = () => ({ mark: nothing });
   const kit = { desk: (_, r) => { room = r; return { strip, level: nothing, list: new Map() }; }, hit: (_, h) => hits.add(h), pluck: (_, n, m) => { if (!plucks.has(n)) plucks.set(n, new Set()); plucks.get(n).add(m); }, reed: nothing, saws: nothing };
-  const piece = PIECES[name](kit, null);
+  const piece = pieces[name](kit, null);
   for (const joy of [0, 1]) { piece.p.joy = joy; for (let k = 0; k < 40; k++) piece.step(0); }
   return { room, hits: [...hits], plucks: [...plucks].map(([n, set]) => [n, [...set].sort((a, b) => a - b)]) };
 }

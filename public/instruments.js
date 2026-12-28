@@ -197,6 +197,12 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
     kasik: [0.14, (d) => { ring(d, [[1130, 1, 0.014], [1720, 0.6, 0.01], [2890, 0.35, 0.006]]); hiss(d, 0.5, 0.002, ['bp', 2600, 0.8]); }],
     ayak: [0.4, (d) => { skin(d, 118, 62, 0.012, 1, 0.055); ring(d, [[176, 0.4, 0.03], [264, 0.25, 0.02]]); hiss(d, 0.7, 0.01, ['lp', 900]); }],
   });
+  // Kumar salonu: fırçayla süpürülen trampet, uzun çınlayan zil
+  Object.assign(HITS, {
+    firca: [0.4, (d) => { hiss(d, 0.75, 0.07, ['bp', 2900, 0.5]); hiss(d, 0.5, 0.012, ['hp', 3600]); ring(d, [[205, 0.22, 0.03]]); }],
+    sup: [0.6, (d) => { const f = biquad('bp', 3300, 0.6); for (let i = 0; i < d.length; i++) { const u = i / d.length; d[i] = f(random() * 2 - 1) * sin(PI * u) ** 1.6 * 0.9; } }],
+    ride: [1.6, (d) => { ring(d, [[2380, 0.25, 0.3], [3510, 0.4, 0.42], [4870, 0.4, 0.36], [6120, 0.35, 0.3], [8240, 0.25, 0.2]]); hiss(d, 0.7, 0.004, ['hp', 5200]); hiss(d, 0.12, 0.3, ['hp', 6000]); }, 2],
+  });
   // Daktilo tuşu: altı ayrı vuruş, makineli tüfek gibi duyulmasın
   for (let k = 0; k < 6; k++) HITS[`key${k}`] = [0.1, (d) => { const j = 0.93 + k * 0.028; ring(d, [[1780 * j, 0.6, 0.009], [3260 * j, 0.6, 0.007], [5400 * j, 0.35, 0.004], [235, 0.8, 0.012]], 0.004); hiss(d, 0.4, 0.0015, ['hp', 3500]); hiss(d, 1.2, 0.005, ['bp', 3000 * j, 0.9], 0.004); }];
   const hitBuffer = (name) => sample(name, ...HITS[name]);
@@ -219,6 +225,8 @@ export function makeKit(ctx, { watch = false } = {}) { // watch: çalınan her v
     power: [1.7, (d, f) => { for (const [k, a] of [[1, 1], [1.4983, 0.85], [2, 0.6]]) string(d, f * k * (0.998 + random() * 0.004), { ring: 3.2, bright: 0.82, pick: 0.14, a, at: random() * 0.008 }); amp(d, 14, 4300); fadeBy(d, 0.9); }, 2],
     // Eşlik gitarı: daha az bozuk, tizi kısık, beşlisi tam akortlu; ezginin altında zemin olur
     zemin: [1.7, (d, f) => { for (const [k, a] of [[1, 1], [1.5, 0.75]]) string(d, f * k * (0.999 + random() * 0.002), { ring: 3.2, bright: 0.7, pick: 0.2, a, at: random() * 0.004 }); amp(d, 6, 2600); fadeBy(d, 1.1); }, 2],
+    // Vibrafon: yumuşak tokmak, sesi hafifçe dalgalanır
+    vibra: [2.2, (d, f) => { ring(d, [[f, 1, 0.85], [f * 3.98, 0.22, 0.2], [f * 9.9, 0.06, 0.05]]); for (let i = 0; i < d.length; i++) d[i] *= (0.86 + 0.14 * sin((TAU * 5.2 * i) / SR)) * min(1, i / (SR * 0.002)); fadeBy(d, 0.8); }],
     metal: [1.3, (d, f) => { ring(d, [[f, 1, 0.42], [f * 2.76, 0.4, 0.13], [f * 5.4, 0.18, 0.05]]); hiss(d, 0.12, 0.002, ['hp', 3000]); }],
   };
   const pluckOf = (name, m) => [`${name}${m}`, PLUCKS[name][0], (d) => PLUCKS[name][1](d, hz(m)), PLUCKS[name][2]];

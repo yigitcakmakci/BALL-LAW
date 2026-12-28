@@ -299,6 +299,7 @@ GECE DERBİSİ:
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/muzik.html adresinde açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 - `ornekler/sesler.html`: efekt sesleri; tek tek ya da oyundaki sırasıyla dinlenir, aynı adresten açılır
 - `ornekler/han-muzik.html`: lobideki han için altı parça, iki ayrı ekip; tek tek dinlemek için
+- `ornekler/salon-muzik.html`: hanın altındaki kumar salonu için üç parça taslağı
 - `ornekler/sefer.js`: FERMAN'ı dolmuştan maç sonuna, botlarla ve sahneden sahneye atlayarak deneme (`node ornekler/sefer.js`, http://localhost:3141). Oyunun kendisini çalıştırır
 - `ornekler/ferman.html`: FERMAN'ın bilgisayara karşı tek savaşlık, yasasız denemesi. Oyunun `public/ferman/` kodunu kullanır
 - `ornekler/ferman-tarz.html`: FERMAN için üç görsel tarzı (minyatür, canlı maket, gece masası) aynı savaş üstünde gösteren karşılaştırma sayfası
