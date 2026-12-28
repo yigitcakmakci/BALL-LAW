@@ -159,12 +159,13 @@ export function createLobby(app) {
   });
 
   async function copy(url) {
-    try { await navigator.clipboard.writeText(url); play('copied'); app.toast('Link kopyalandı', 'ok'); } catch { manual = true; app.open(); app.redraw(); document.querySelector('.link')?.select(); app.toast('Kopyalanamadı, linki seçip kendin kopyala', 'report'); }
+    const { young } = address();
+    try { await navigator.clipboard.writeText(url); play('copied'); app.toast(young ? 'Link kopyalandı, bir iki dakikaya açılır' : 'Link kopyalandı', 'ok'); } catch { manual = true; app.open(); app.redraw(); document.querySelector('.link')?.select(); app.toast('Kopyalanamadı, linki seçip kendin kopyala', 'report'); }
   }
-  // Davet linki; base boşsa link yalnızca bu bilgisayarda açılır
+  // Davet linki; base boşsa link yalnızca bu bilgisayarda açılır. young: link alındı ama dışarıdan daha açılmıyor
   function address() {
     const room = app.room(), base = room.link ?? (app.isLocal ? null : location.origin);
-    return { base, url: `${base ?? location.origin}/?oda=${room.code}`, pending: !base && room.linkPending };
+    return { base, url: `${base ?? location.origin}/?oda=${room.code}`, pending: !base && room.linkPending, young: !!base && room.linkPending };
   }
   function invite() {
     const { base, url, pending } = address();
@@ -211,7 +212,7 @@ export function createLobby(app) {
 
   function view() {
     const room = app.room(), host = room.host === app.me().id, TEAMS = MODES[room.mode].teams, team = !!TEAMS, self = room.players.find((p) => p.id === app.me().id);
-    const { base, url, pending } = address();
+    const { base, url, pending, young } = address();
     const ready = room.players.filter((p) => p.on).length, boss = room.players.find((p) => p.id === room.host)?.name ?? '?';
     const keys = (matchMedia('(pointer: coarse)').matches && KEYS[room.mode].phone) || KEYS[room.mode].desk || app.keys[room.mode](); // yarışınki oyuncunun seçimine göre
     const night = underway(room), e = room.evening, waiting = !!e?.waiting, chooses = waiting || (host && !night);
@@ -226,7 +227,8 @@ export function createLobby(app) {
         act('copy', pending ? 'Link hazırlanıyor' : 'Davet linkini kopyala', 'link', { disabled: pending, onclick: () => copy(url) }), h('i', { class: 'gap' }),
         soundButton(), act('sicil', 'Sicil', 'card', { popovertarget: 'sicil' }), act('kurallar', 'Bütün kurallar', 'book', { popovertarget: 'guide' }), act('cik', 'Çık', 'door', { onclick: () => app.leave() })),
       manual && h('input', { key: 'link', class: 'link', readonly: true, value: url, 'aria-label': 'Davet linki', onfocus: (e) => e.target.select() }),
-      !base && h('p', { class: 'warn' }, pending ? 'Davet linki hazırlanıyor, bir dakika kadar sürebilir.' : 'Bu link yalnızca bu bilgisayarda açılır. Uzaktaki arkadaşların için oyunu baslat.bat ile aç.'),
+      !base && h('p', { class: 'warn' }, pending ? 'Davet linki hazırlanıyor.' : 'Bu link yalnızca bu bilgisayarda açılır. Uzaktaki arkadaşların için oyunu baslat.bat ile aç.'),
+      young && h('p', { class: 'warn', role: 'status' }, 'Davet linki daha yeni, bir iki dakika içinde açılır. Şimdiden atabilirsin; açamayan bir dakika sonra yeniden denesin.'),
       eveningBar(room, { host, send: app.send }),
       night && turnLine(room, app.me().id),
       night ? h('div', { class: `plays${chooses ? '' : ' watch'}${waiting ? ' poll' : ''}`, role: 'group', 'aria-label': waiting ? 'Sıradaki mod oylaması' : night || host ? 'Oyun modu' : `Oyun modu, ${boss} seçiyor` }, Object.entries(MODES).map(([id, m]) => h('button', {

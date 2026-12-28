@@ -12,7 +12,8 @@ const DOMAIN = 'trycloudflare.com';
 
 export const URL_PATTERN = /https:\/\/(?!api\.)[a-z0-9-]+\.trycloudflare\.com/;
 
-export function openTunnel(port, { onUrl, onFail }) {
+// onUrl: adres alındı. onReady: dışarıdan gerçekten açılıyor
+export function openTunnel(port, { onUrl, onReady, onFail }) {
   // winget kurulumdan sonra PATH ancak yeni pencerede güncellenir, o yüzden bilinen yerlere de bak
   const bin = CANDIDATES.find(existsSync) ?? 'cloudflared';
   const child = spawn(bin, ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${port}`], {
@@ -26,10 +27,11 @@ export function openTunnel(port, { onUrl, onFail }) {
     log = (log + chunk).slice(-8000);
     url = log.match(URL_PATTERN)?.[0] ?? null;
     if (!url) return;
-    // cloudflared linki hemen yazar ama link ancak 10-60 saniye sonra açılır.
-    // Erken paylaşılırsa arkadaşların DNS'i "yok" cevabını bir süre saklar.
-    const ready = await waitUntil(() => reachable(new URL(url).hostname));
-    if (!closed) onUrl(url, ready);
+    // cloudflared linki hemen yazar ama link ancak bir iki dakika sonra açılır, süresi Cloudflare'e bağlıdır.
+    // Bu yüzden link hemen verilir, açıldığı ayrıca bildirilir. Erken açanın DNS'i "yok" cevabını bir dakika saklar.
+    onUrl(url);
+    const ready = await waitUntil(() => reachable(new URL(url).hostname), { limit: 600_000 });
+    if (ready && !closed) onReady(url);
   };
   child.stdout.on('data', read);
   child.stderr.on('data', read);

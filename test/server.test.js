@@ -192,6 +192,16 @@ test('davet linki ancak iki kez üst üste cevap verince hazır sayılır', asyn
   assert.equal(await waitUntil(async () => false, { every: 1, limit: 20 }), false);
 });
 
+test('davet linki açılması beklenmeden odaya gider, açılınca uyarısı kalkar', () => withGame({}, async ({ game, client }) => {
+  game.setLink(null, true);
+  const a = await client({ t: 'create', name: 'Ayşe' });
+  await a.until((c) => c.room?.linkPending && c.room.link === null, 'link hazırlanıyor');
+  game.setLink('https://mavi-kedi-3.trycloudflare.com', true);
+  await a.until((c) => c.room.link && c.room.linkPending, 'link geldi, daha açılmıyor');
+  game.setLink('https://mavi-kedi-3.trycloudflare.com');
+  await a.until((c) => c.room.link && !c.room.linkPending, 'link açıldı');
+}));
+
 test('kapı doluysa oyun çökmez, sıradaki kapıda açılır', async () => {
   const other = createServer();
   await new Promise((r) => other.listen(0, '127.0.0.1', r));

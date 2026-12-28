@@ -16,7 +16,7 @@ Maç beklerken mahallede gezilir. Oyunlar Tab'da açılan lobide türlerine gör
 
 1. Bir kez cloudflared kur (hesap gerekmez): `winget install --id Cloudflare.cloudflared`
 2. `baslat.bat` dosyasına çift tıkla. Oyun tarayıcında açılır.
-3. Modu seçip oda kur. Davet linki bir dakika kadar içinde hazır olur; sol üstteki "Davet et" ile kopyalayıp arkadaşlarına at. Linki açan, kimin hangi oyuna çağırdığını görür.
+3. Modu seçip oda kur. Davet linki birkaç saniyede gelir ama dışarıdan açılması bir iki dakika sürebilir, açıldığında lobideki uyarı kalkar; sol üstteki "Davet et" ile kopyalayıp arkadaşlarına at. Linki açan, kimin hangi oyuna çağırdığını görür.
 
 Siyah pencere açık kaldığı sürece oyun çalışır. Link her başlatışta değişir. Tek başına denemek için lobiden bot ekleyebilirsin.
 

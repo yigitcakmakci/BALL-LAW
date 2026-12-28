@@ -42,7 +42,7 @@ export function createGame({ roomOptions = {}, accounts = new Accounts() } = {})
   const files = new Map(listFiles(PUBLIC).map((f) => ['/' + relative(PUBLIC, f).split(sep).join('/'), { ext: extname(f), body: readFileSync(f) }]));
   const rooms = new Map();
   const desk = createDesk(accounts, (a) => { for (const r of rooms.values()) if (!r.running && r.players.some((p) => p.account === a)) r.sync(); });
-  let link = { url: null, pending: false };
+  let link = { url: null, pending: false }; // url varken pending: link alındı, dışarıdan daha açılmıyor
 
   const http = createServer((req, res) => {
     const path = new URL(req.url, 'http://x').pathname;
@@ -221,12 +221,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
   if (process.argv.includes('--davet')) {
     game.setLink(null, true);
-    console.log('  Arkadaşların için link hazırlanıyor, bir dakika kadar sürebilir...');
+    console.log('  Arkadaşların için link hazırlanıyor...');
     openTunnel(port, {
-      onUrl(url, ready) {
+      onUrl(url) {
+        game.setLink(url, true);
+        console.log(`\n  Arkadaşlarına at:  ${url}\n  Link bir iki dakika içinde açılır. Bu pencere açık kaldığı sürece çalışır, kapatmak için Ctrl+C.`);
+      },
+      onReady(url) {
         game.setLink(url);
-        if (!ready) console.log('\n  Link açıldı ama henüz cevap vermedi. Çalışmazsa bir dakika sonra yeniden dene.');
-        console.log(`\n  Arkadaşlarına at:  ${url}\n  Bu pencere açık kaldığı sürece çalışır. Kapatmak için Ctrl+C.\n`);
+        console.log('\n  Link açıldı, arkadaşların girebilir.\n');
       },
       onFail(text) {
         game.setLink(null);
