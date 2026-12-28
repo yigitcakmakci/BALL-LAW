@@ -279,6 +279,7 @@ GECE DERBİSİ:
 - `public/sound.js`: efektler; `public/cues.js`: menü, uyarı ve geçiş seslerinin tarifi; `public/buttons.js`: hangi düğmenin üstüne gelince ve basınca ne ses vereceği
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik ayarı
 - `ornekler/son-durak.html`: SON DURAK'ın yedi bot şoförle tek seferlik denemesi (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/son-durak.html). Oyunun `public/durak/` kodunu kullanır
+- `ornekler/yol-calismasi.html`: SON DURAK'ın bir çeşidi için deneme: kısa pistte beş yarış, her yarışın sonuncusu yola kalıcı bir parça koyar (http://localhost:3140/ornekler/yol-calismasi.html). Oyuna bağlı değildir
 - `ornekler/gece-derbisi.html`: GECE DERBİSİ'nin botlarla oynanan denemesi (http://localhost:3140/ornekler/gece-derbisi.html). Oyunun `public/derbi/` kodunu kullanır
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/muzik.html adresinde açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 - `ornekler/sesler.html`: efekt sesleri; tek tek ya da oyundaki sırasıyla dinlenir, aynı adresten açılır

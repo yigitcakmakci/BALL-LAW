@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yol Çalışması: örnek yarış</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/durak/durak.css">
+<style>
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url(/fonts/barlow-condensed-latin-800-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(/fonts/barlow-condensed-latin-ext-600-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url(/fonts/barlow-condensed-latin-ext-800-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+@font-face { font-family: "Courier Prime"; font-weight: 700; src: url(/fonts/courier-prime-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Courier Prime"; font-weight: 700; src: url(/fonts/courier-prime-latin-ext-700-normal.woff2) format("woff2"); unicode-range: U+0100-0130, U+0132-02BA, U+1E00-1E9F, U+20A0-20C0; }
+:root { --yazi: "Barlow Condensed", "Arial Narrow", sans-serif; --daktilo: "Courier Prime", "Courier New", monospace; }
+* { box-sizing: border-box; } [hidden] { display: none !important; } body { margin: 0; background: #120d1a; }
+#durak .sd-garaj h1 { font-size: 62px; color: #f2c230; text-shadow: 0 4px 0 #0008; } #durak .sd-garaj .hat { margin-top: 10px; line-height: 1.22; } #durak .sd-keys .uzun { white-space: normal; }
+.yc-ayar { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: center; } .yc-sec { display: flex; gap: 6px; }
+#durak .yc-sec button { padding: 8px 12px; font-size: 16px; background: #0d0a13; color: var(--krem); box-shadow: none; border: 1.5px solid var(--kenar); } #durak .yc-sec button[aria-pressed=true] { background: var(--kehribar); color: #2a1804; border-color: var(--kehribar); }
+#durak input { font: 600 17px/1 var(--yazi); color: var(--krem); background: #0d0a13; border: 1.5px solid var(--kenar); border-radius: 10px; padding: 9px 12px; width: 100%; } #durak input:focus { outline: 2px solid var(--kehribar); }
+.sd-hud > .yc-liste { position: absolute; width: 272px; } .yc-liste ol { counter-reset: none; } .yc-liste li { display: flex; align-items: center; gap: 9px; padding: 3px 5px 3px 3px; } .yc-liste li::before { content: none; }
+.yc-liste img { width: 50px; height: 29px; border-radius: 3px; border: 1.5px solid #2b1d16; flex: none; } .yc-liste span { flex: 1; } .yc-liste i { font: 800 17px/1 var(--yazi); font-variant-numeric: tabular-nums; } .yc-liste li.yakin { background: #f2c230; }
+.sd-hud > .sd-map { width: 250px; padding: 6px; }
+.yc-koy { position: absolute; inset: 0; pointer-events: none; } .yc-baslik { position: absolute; left: 24px; top: 18px; } .yc-baslik h2 { font: 800 34px/1 var(--yazi); display: flex; align-items: center; gap: 11px; padding: 9px 18px 10px 14px; background: var(--pano); border-radius: 12px; } #durak .yc-baslik .dot { width: 22px; height: 22px; } .neden { display: inline-block; margin-top: 8px; padding: 4px 13px; background: #b23a2e; border-radius: 8px; font-size: 20px; font-weight: 800; } .neden:empty { display: none; }
+.yc-kartlar { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); display: grid; grid-template-columns: repeat(3, 268px); gap: 14px; pointer-events: auto; }
+#durak .yc-kart { position: relative; display: grid; gap: 1px; padding: 7px 7px 9px; text-align: left; background: #fdf3da; color: #2b1d16; border-radius: 9px; box-shadow: 0 4px 0 #a8946d; } #durak .yc-kart canvas { width: 100%; height: 88px; object-fit: cover; border-radius: 5px; border: 2px solid #2b1d16; } #durak .yc-kart b { font: 800 22px/1.15 var(--yazi); padding: 3px 5px 0; } #durak .yc-kart small { font: 600 15px/1.15 var(--yazi); color: #6b5548; padding: 0 5px; } #durak .yc-kart kbd { position: absolute; right: 13px; top: 13px; }
+#durak .yc-kart[aria-pressed=true] { background: #f2c230; box-shadow: 0 0 0 3px #fff3dc, 0 5px 0 3px #8a6a10; } #durak .yc-kart[aria-pressed=true] small { color: #4a3610; } #durak .yc-kart[disabled] { filter: none; opacity: 1; } #durak .izle .yc-kart[aria-pressed=false] { background: #b9ad95; box-shadow: 0 4px 0 #7d725c; }
+.yc-sure { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 832px; max-width: 94vw; height: 7px; border-radius: 4px; background: #0d0a13; overflow: hidden; } .yc-sure i { display: block; height: 100%; background: var(--kehribar); } .yc-sure i.az { background: #ff5a45; } .izle .yc-sure { display: none; }
+.yc-kondu { position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%); display: flex; align-items: center; gap: 13px; padding: 11px 26px 13px 18px; background: #f2c230; color: #1c2430; border: 4px solid #1c2430; border-radius: 9px; font: 800 46px/1 var(--yazi); animation: sd-in .16s ease-out; } #durak .yc-kondu .dot { width: 28px; height: 28px; border-color: #1c2430; }
+.sd-fis > .yc-dip { border: 0; padding-bottom: 0 !important; }
+.yc-son { position: static; width: min(1180px, 95vw); display: grid; gap: 16px; padding: 20px 24px 24px; } .yc-son h2 { font: 800 44px/1 var(--yazi); color: #f2c230; } .yc-resim { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .yc-son figure { margin: 0; } .yc-son figure canvas { width: 100%; display: block; border-radius: 8px; border: 3px solid #0d0a13; } .yc-son figcaption { font: 800 21px/1 var(--yazi); padding-top: 8px; }
+.yc-iki { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; } .yc-iki li { display: flex; align-items: center; gap: 9px; padding: 3px 10px; font-size: 19px; border-radius: 6px; } .yc-iki li span { flex: 1; } .yc-iki li i { font-style: normal; font-variant-numeric: tabular-nums; } .yc-sira li b { width: 20px; } .yc-sira li.me { background: var(--kehribar); color: #2a1804; font-weight: 800; }
+.yc-parca img { width: 66px; height: 38px; border-radius: 4px; border: 2px solid #0d0a13; } .yc-parca b { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--c); border: 2px solid #0d0a13; font-size: 17px; line-height: 1; } .yc-parca i { color: var(--soluk2); }
+@media (max-width: 900px) { .yc-kartlar { grid-template-columns: repeat(3, 30vw); } }
+@media (prefers-reduced-motion: reduce) { .yc-kondu { animation: none; } }
+</style>
+</head>
+<body>
+<div id="durak"></div>
+<script type="module" src="yol-calismasi/main.js"></script>
+</body>
+</html>

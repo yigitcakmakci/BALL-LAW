@@ -1,0 +1,92 @@
+// Yol Çalışması örneği: kısa pistte beş yarış. Her yarışın sonuncusu yola kalıcı bir parça koyar.
+// Yarış bu tarayıcıda, beş botla döner. Beğenilirse modüller oyuna bağlanır.
+import { LAPS, RACES, ROAD, Race } from './race.js';
+import { Quarter } from './quarter.js';
+import { Sight } from './sight.js';
+import { Board, icon } from './board.js';
+import { Din } from './sounds.js';
+import { Place } from './place.js';
+import { WORKS, label } from './works.js';
+import { readyLoops } from '../../public/durak/noise.js';
+import { NEEDS, PIECES } from '../../public/durak/radyo.js';
+import { TICK } from '../../public/durak/bus.js';
+import { Aim, turned, wheel } from '../../public/durak/aim.js';
+import { makeKit, makeMaster } from '../../public/instruments.js';
+import { context, isMuted, onLoud, play, prepareNext, setMuted, unlock, warmClips } from '../../public/sound.js';
+import { COLORS } from '../../public/shared.js';
+import { dot, h } from '../../public/dom.js';
+const { min, max, abs, sin, cos, atan2, random, floor, ceil } = Math, smooth = (t) => { const k = max(0, min(1, t)); return k * k * (3 - 2 * k); };
+
+const root = document.getElementById('durak'), ME = 1, NAMES = ['Ekrem', 'Sevim', 'Kadir', 'Gülten', 'Rıza'], keep = (k, v) => localStorage.setItem(k, v), saved = (k, d) => localStorage.getItem(k) ?? d;
+await Promise.all([600, 800].map((w) => document.fonts.load(`${w} 40px "Barlow Condensed"`, 'AĞİışç₺')));
+let color = Number(saved('durak-renk', 2)) % COLORS.length, name = saved('yol-ad', ''), way = saved('durak-tus', 'araba'), look = saved('durak-bakis', 'yan');
+let works = [], round = 1, total = new Map(), order = null, race, me, board = null, noise = null, place = null, stage = 'garaj', acc = 0, last = 0, dive = 1, rise = 0, skip = false, over = 0, said = null, aim = new Aim();
+
+const crew = () => { const free = COLORS.map((_, i) => i).filter((i) => i !== color), all = [{ id: ME, name: name || 'Sen', anon: !name, color, bot: false, mine: true }, ...NAMES.map((n, i) => ({ id: i + 2, name: n, color: free[i], bot: true, mine: false }))]; return order ? order.map((id) => all.find((c) => c.id === id)) : [all[1], all[2], all[3], all[0], all[4], all[5]]; };
+const settle = (k) => { for (const b of race.buses) { const dx = b.x - b.ox, dy = b.y - b.oy, da = b.a - b.oa; if (abs(dx) + abs(dy) > 160) { b.X = b.x; b.Y = b.y; b.A = b.a; } else { b.X = b.ox + dx * k; b.Y = b.oy + dy * k; b.A = b.oa + atan2(sin(da), cos(da)) * k; } } };
+function fresh() { race = new Race({ crew: crew(), works, seed: floor(random() * 1e6), clock: race?.clock ?? 0 }); me = race.byId.get(ME); for (const b of race.buses) Object.assign(b, { ox: b.x, oy: b.y, oa: b.a, X: b.x, Y: b.y, A: b.a }); }
+fresh();
+const canvas = h('canvas', { class: 'yol' }); root.append(canvas); const view = new Sight(canvas, ROAD, new Quarter(ROAD)), dress = () => { view.behind = look === 'arka'; root.classList.toggle('arkadan', view.behind); }; dress();
+const PADS = { panel: { l: 438, r: 22, t: 22, b: 22 }, cards: { l: 24, r: 24, t: 24, b: 186 } }; view.pads = PADS.panel;
+
+// --- tuşlar ---
+const down = new Set(), WAYS = ['KeyW', 'ArrowUp', 'KeyS', 'ArrowDown', 'KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight', 'Space', 'KeyE'], on = (...codes) => codes.some((c) => down.has(c)), typing = (e) => e.target.closest?.('input');
+addEventListener('keydown', (e) => {
+  unlock(); if (typing(e)) return; if (!e.repeat) { if (e.code === 'KeyM') setMuted(!isMuted()); if (e.code === 'KeyR' && stage === 'yaris') race.back(ME); if ((e.code === 'Space' || e.code === 'Enter') && stage === 'yaris' && dive < 1) skip = true; }
+  if (!WAYS.includes(e.code)) return; down.add(e.code); if (stage === 'yaris' || stage === 'koy' || (e.code === 'Space' && e.repeat)) e.preventDefault(); // varışta basılı kalan boşluk düğmeye basmasın
+});
+addEventListener('keyup', (e) => down.delete(e.code)); addEventListener('blur', () => down.clear()); addEventListener('pointerdown', () => { unlock(); if (stage === 'yaris' && dive < 1) skip = true; });
+const keys = () => { const k = { up: on('KeyW', 'ArrowUp'), down: on('KeyS', 'ArrowDown'), left: on('KeyA', 'ArrowLeft'), right: on('KeyD', 'ArrowRight') }; return { ...(way === 'yon' ? aim.read(me, look === 'arka' ? turned(k) : k) : wheel(k)), boost: on('Space') && !skip, horn: on('KeyE') }; };
+
+// --- müzik: dolmuşun radyosu ---
+let kit = null, master, piece = null, next = 0, jobs = null;
+function radio() {
+  const ctx = context(); if (!ctx) return; if (!kit) { kit = makeKit(ctx); master = makeMaster(ctx, 0.42); onLoud(master.duck); jobs = kit.jobs(NEEDS.yaris); }
+  if (jobs.length) { const end = performance.now() + 4; while (jobs.length && performance.now() < end) jobs.shift()(); return; } if (!piece) { piece = PIECES.yaris(kit, master.input); next = ctx.currentTime + 0.1; }
+  const live = stage === 'yaris' && race.t > 0 && !race.over; master.soft(!live); master.gain.gain.setTargetAtTime(isMuted() ? 0 : 0.42, ctx.currentTime, 0.05); piece.p.heat = live ? min(1, 0.2 + abs(me.f ?? 0) / 1400 + (me.boost > 0 ? 0.3 : 0) + (race.buses.some((b) => b !== me && abs(b.run - me.run) < 260) ? 0.2 : 0)) : 0.15; piece.p.son = live && me.done === null && me.lap === LAPS - 1 ? 1 : 0;
+}
+setInterval(() => { if (!piece) return; const t = kit.ctx.currentTime; if (next < t) next = t + 0.05; while (next < t + (document.hidden ? 2 : 0.2)) next += piece.step(next); }, 50);
+
+// --- ekranlar ---
+let panel = null; const show = (el) => { panel?.remove(); panel = el; if (el) root.append(el); };
+const seg = (label, of, now, pick) => [h('span', {}, label), h('div', { class: 'yc-sec' }, ...Object.entries(of).map(([k, t]) => h('button', { type: 'button', 'aria-pressed': String(k === now()), onclick: (e) => { pick(k); for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); keysOf(); } }, t)))];
+let keyBox = null; const keysOf = () => { const ahead = way === 'araba' ? [[['W', 'S'], 'Gaz, fren'], [['A', 'D'], 'Direksiyon']] : look === 'arka' ? [[['W'], 'İleri'], [['A', 'D'], 'Sola, sağa'], [['S'], 'Fren']] : [[['D'], 'İleri'], [['W', 'S'], 'Yukarı, aşağı'], [['A'], 'Fren']]; keyBox.replaceChildren(...[...ahead, [['Boşluk'], 'Gaza abanır. Kaydıkça ve parçalardan ustaca geçtikçe dolar'], [['E'], 'Korna'], [['R'], 'Yola döndürür']].flatMap(([k, t]) => [h('span', {}, ...k.flatMap((x) => [h('kbd', {}, x), ' '])), h('span', { class: 'uzun' }, t)])); };
+function garage() {
+  stage = 'garaj'; board?.el.remove(); board = null; noise?.end(); noise = null; works = []; round = 1; total = new Map(); order = null; view.scrub(); view.pads = PADS.panel; fresh(); view.setWorks(works); rise = 1;
+  const go = h('button', { type: 'button', onclick: () => start() }, 'Direksiyona geç'), paint = h('div', { class: 'sd-renk' }, ...COLORS.map((c, i) => h('button', { type: 'button', style: { '--c': c.hex }, title: c.name, 'aria-label': c.name, 'aria-pressed': String(i === color), onclick: (e) => { color = i; keep('durak-renk', i); for (const b of paint.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); } }))); keyBox = h('div', { class: 'sd-keys' }); keysOf();
+  show(h('div', { class: 'sd-panel sd-garaj' }, h('div', {}, h('h1', {}, 'Yol Çalışması'), h('p', { class: 'hat' }, `${RACES} yarış, ${LAPS} tur. Sonuncu olan yola bir parça koyar; parça bir daha kalkmaz.`)), keyBox, h('div', { class: 'yc-ayar' }, ...seg('Tuşlar', { araba: 'Direksiyon', yon: 'Yön tuşları' }, () => way, (k) => { way = k; keep('durak-tus', k); }), ...seg('Bakış', { yan: 'Yandan', arka: 'Arkadan' }, () => look, (k) => { look = k; keep('durak-bakis', k); dress(); }), h('span', {}, 'Adın'), h('input', { type: 'text', maxlength: 12, value: name, placeholder: 'Parçana yazılır', 'aria-label': 'Adın', oninput: (e) => { name = e.target.value.trim(); keep('yol-ad', name); }, onkeydown: (e) => { if (e.key === 'Enter') start(); } })), paint, go)); go.focus();
+}
+function start() { unlock(); show(null); board?.el.remove(); noise?.end(); fresh(); aim = new Aim(); view.fresh(); view.setWorks(works); stage = 'yaris'; acc = 0; dive = 0; rise = 0; skip = false; over = 0; said = null; board = new Board(root, race, me, view); board.el.hidden = true; noise = new Din(race, me); }
+function shout(text, go) { root.querySelector('.sd-say')?.remove(); const el = h('p', { class: 'sd-say pat' }, text); el.style.color = go ? '#7dff9b' : '#fff3dc'; root.append(el); setTimeout(() => el.remove(), 800); }
+const clock = (t) => (t === null ? 'yolda' : `${floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`);
+function results() {
+  stage = 'fis'; for (const r of race.over) total.set(r.id, (total.get(r.id) ?? 0) + r.prize); const loser = race.over.at(-1), end = round === RACES; order = race.over.map((r) => r.id).reverse(); play('sdFis'); let left = 9;
+  const go = () => { clearInterval(timer); if (end) final(); else choose(loser); }, text = end ? 'Yolun son hâli' : loser.mine ? 'Yola parça koy' : 'Devam', btn = h('button', { type: 'button', onclick: go }, text), timer = setInterval(() => { if (panel !== el) { clearInterval(timer); return; } if (--left <= 0) go(); }, 1000);
+  const el = h('div', { class: 'sd-son' }, h('div', { class: 'sd-fis' }, h('h2', {}, `${round}. yarış`), h('p', {}, 'SANAYİ ÇEVRE YOLU · 3 TUR'), h('table', {}, h('tr', {}, h('th'), h('th', {}, 'Şoför'), h('th', {}, 'süre'), h('th', {}, 'para'), h('th', {}, 'kasa')), ...race.over.map((r) => h('tr', { class: r.mine ? 'me' : r === loser ? 'son' : '' }, h('td', {}, `${r.place}.`), h('td', {}, dot(r.color), r.name), h('td', {}, clock(r.time)), h('td', {}, `${r.prize} ₺`), h('td', {}, `${total.get(r.id)} ₺`)))), h('p', { class: 'yc-dip' }, end ? 'Yol kapandı.' : loser.mine ? 'Sonuncusun: yola kalıcı bir parça koyacaksın.' : `Sonuncu ${loser.name} yola bir parça koyacak.`), btn)); show(el); setTimeout(() => btn.focus(), 700); setTimeout(() => { view.pads = end ? view.pads : PADS.cards; }, 120);
+}
+function choose(loser) { show(null); stage = 'koy'; view.bits.length = view.junk.length = 0; board?.el.remove(); board = null; noise?.end(); noise = null; const b = race.byId.get(loser.id); view.pads = PADS.cards; place = new Place({ root, canvas, view, race, owner: { id: b.id, name: b.name, color: b.color, mine: !!b.mine, anon: !!b.anon }, done: put }); }
+function put(p) { place = null; works = [...works, p]; race.works = works; view.setWorks(works); play('ycKoy'); const q = ROAD.at(p.s); for (let i = 0; i < 16; i++) view.puff(q.x + (random() - 0.5) * WORKS[p.kind].len, q.y + (random() - 0.5) * 200, 8, 1, { v: 120, up: 60, life: 1, r: 26, grow: 60, col: [0.9, 0.86, 0.8, 0.5], cell: 30, soft: true }); const el = h('p', { class: 'yc-kondu' }, dot(p.owner.color), label(p)); show(el); round++; setTimeout(() => { if (stage === 'koy') start(); }, 1500); }
+function final() {
+  stage = 'son'; board?.el.remove(); board = null; noise?.end(); noise = null; const all = race.buses.map((b) => ({ ...b, sum: total.get(b.id) })).sort((a, b) => b.sum - a.sum), WORD = { rampa: 'uçuş', cukur: 'düşen', yag: 'kayan', gise: 'kırılan bariyer', kasis: 'sarsılan', tabela: 'savrulan', iskele: 'takılan', bant: 'geri giden' };
+  const pic = (list, cap) => h('figure', {}, view.photo(1120, 520, list), h('figcaption', {}, cap));
+  show(h('div', { class: 'sd-son' }, h('div', { class: 'sd-panel yc-son' }, h('h2', {}, all[0].mine ? 'Yol senin' : `Yol ${all[0].name} kaptanın`), h('div', { class: 'yc-resim' }, pic(null, 'İlk yarışta'), pic(works, 'Son yarışta')), h('div', { class: 'yc-iki' }, h('ol', { class: 'yc-sira' }, ...all.map((b, i) => h('li', { class: b.mine ? 'me' : '' }, h('b', {}, `${i + 1}.`), dot(b.color), h('span', {}, b.name), h('i', {}, `${b.sum} ₺`)))), h('ol', { class: 'yc-parca' }, ...works.map((p) => h('li', {}, h('b', { style: { '--c': COLORS[p.owner.color].hex } }, String(p.id)), h('img', { src: icon(p), alt: '' }), h('span', {}, label(p)), h('i', {}, `${p.caught ?? 0} ${WORD[p.kind]}`))))), h('button', { type: 'button', onclick: () => garage() }, 'Yeniden')))); setTimeout(() => panel?.querySelector('.yc-son > button')?.focus(), 500);
+}
+
+// --- kare ---
+function step() { for (const b of race.buses) { b.ox = b.x; b.oy = b.y; b.oa = b.a; } if (stage !== 'yaris' || race.over) { race.idle(); return; } race.input(ME, keys()); race.step(); for (const e of race.events.splice(0)) { view.hear(e, race, ME); board?.hear(e); noise?.hear(e); } }
+let slow = 0, seen = 0;
+function frame(now) {
+  const real = (now - last) / 1000, dt = min(0.05, max(0.001, real)); last = now; requestAnimationFrame(frame); if (globalThis.dur) return; // sıradaki kare baştan istenir: bir hata yarışı dondurmasın
+  acc += dt; while (acc >= TICK) { step(); acc -= TICK; } settle(race.over ? 1 : acc / TICK);
+  if (stage === 'yaris') {
+    if (dive < 1) { dive = min(1, dive + (dt / 2.2) * (skip ? 9 : 1)); if (skip) race.t = max(race.t, -1.3); if (dive >= 0.55 && board) board.el.hidden = false; }
+    const c = race.t < 0 && race.t > -3 ? ceil(-race.t) : race.t >= 0 && race.t < 0.5 ? 0 : null; if (c !== said && c !== null) { shout(c || 'Bas gaza!', c === 0); play(c ? 'sdBip' : 'sdBasla'); } if (c !== null) said = c; if (race.over && (over += dt) > 0.9) results();
+  }
+  if (stage === 'koy') { rise = min(1, rise + dt / 0.9); place?.update(dt); } const wide = stage === 'yaris' ? 1 - smooth(dive) : stage === 'garaj' ? 1 : stage === 'koy' ? smooth(rise) : stage === 'son' ? 1 : 0, done = me.done !== null || race.over;
+  view.look(me, dt, done && stage !== 'koy' ? { near: 0.25, at: 0.42 } : {}); view.draw(race, me, dt, { wide, ghost: wide >= 1 ? place?.ghost : null, crew: stage === 'yaris' || stage === 'garaj', names: stage !== 'son' }); if (wide >= 1) view.air(dt); board?.update(dt); if (wide > 0.5 || stage === 'fis') view.prepare(); if (stage === 'fis') view.picture();
+  if (context()) { if (stage === 'yaris') noise?.update(); warmClips(1.5); readyLoops(); radio(); if (stage !== 'yaris' && seen++ % 20 === 0) { prepareNext('yol'); prepareNext('durak'); } }
+  // Yavaş bilgisayarda çözünürlük kendiliğinden düşer
+  if (stage === 'yaris' && dive >= 1 && real < 0.2 && !document.hidden) { slow = slow * 0.97 + real * 0.03; if (++seen > 150 && slow > 0.0235 && view.quality > 0.55) { view.quality -= 0.15; seen = 0; } }
+}
+garage(); last = performance.now(); requestAnimationFrame(frame);
+globalThis.yol = { view, ROAD, get race() { return race; }, get me() { return me; }, get stage() { return stage; }, get place() { return place; }, get works() { return works; }, set works(v) { works = v; view.setWorks(v); }, get round() { return round; }, get dive() { return dive; }, down, start, results, final, step, settle, robot(v = true) { me.bot = v; }, ilerle(sec) { for (let i = 0; i < sec * 60 && !race.over; i++) step(); settle(1); } };
