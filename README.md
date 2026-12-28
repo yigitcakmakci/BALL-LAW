@@ -293,6 +293,7 @@ GECE DERBİSİ:
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik ayarı
 - `ornekler/son-durak.html`: SON DURAK'ın yedi bot şoförle tek seferlik denemesi (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/son-durak.html). Oyunun `public/durak/` kodunu kullanır
 - `ornekler/yol-calismasi.html`: YOL ÇALIŞMASI'nın botlarla oynanan denemesi (http://localhost:3140/ornekler/yol-calismasi.html). Oyunun `public/yol/` kodunu kullanır
+- `ornekler/sumo-hareket.html`: SUMO için üç hareket denemesi (Aşırma, Karşılama, Çalım): tek tek çalışılır, botlarla maçta açılıp kapatılır (http://localhost:3140/ornekler/sumo-hareket.html). Oyunun kurallarını kullanır, oyuna bağlı değildir
 - `ornekler/gece-derbisi.html`: GECE DERBİSİ'nin botlarla oynanan denemesi (http://localhost:3140/ornekler/gece-derbisi.html). Oyunun `public/derbi/` kodunu kullanır
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/muzik.html adresinde açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 - `ornekler/sesler.html`: efekt sesleri; tek tek ya da oyundaki sırasıyla dinlenir, aynı adresten açılır
