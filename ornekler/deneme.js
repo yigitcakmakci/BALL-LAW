@@ -17,6 +17,7 @@ import { LAPS } from '../public/yol/race.js';
 
 const LIVE = Number(process.env.TUR ?? 5) * 1000, LIMIT = 100_000 + LIVE * 2, LAG = 9000; // modun en uzun süresi, ekranın sunucuya yetişme payı (yolculuk sürebilir), turun kendi hâlinde oynandığı süre
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const LANES = Number(process.env.AYNI ?? 3); // aynı anda en çok bu kadar mod oynanır (her biri iki pencere), bilgisayar boğulmasın
 const HOST = 'Ayla', GUEST = 'Bora', wanted = process.argv.slice(2), shots = process.env.RESIM;
 
 // --- tarayıcı ---------------------------------------------------------------------------------
@@ -193,14 +194,15 @@ async function play(browser, mode) {
   return { mode, errors: [...errors], log, took: (Date.now() - began) / 1000 };
 }
 
-// --- hepsi birden -----------------------------------------------------------------------------
+// --- sırayla, üçer üçer -----------------------------------------------------------------------------
 
 const modes = Object.keys(MODES).filter((m) => !wanted.length || wanted.includes(m)), crashed = [];
 if (!modes.length) { console.log(`Böyle bir mod yok. Olanlar: ${Object.keys(MODES).join(', ')}`); process.exit(1); }
 if (shots) mkdirSync(shots, { recursive: true });
 process.on('uncaughtException', (e) => crashed.push(`Sunucu: ${e.stack.split('\n').slice(0, 3).join(' <- ')}`));
 const browser = await openBrowser();
-const results = await Promise.all(modes.map(async (mode, i) => { await wait(i * 700); const r = await play(browser, mode); console.log(`${r.errors.length ? 'HATA ' : 'tamam'} ${MODES[mode].name}, ${r.took.toFixed(0)} sn${r.errors.map((e) => `\n        ${e}`).join('')}${r.errors.length || process.env.IPUCU ? `\n        akış: ${r.log.join(', ')}` : ''}`); return r; }));
+const queue = [...modes], results = [];
+await Promise.all(modes.slice(0, LANES).map(async (_, i) => { await wait(i * 700); for (let mode; (mode = queue.shift());) { const r = await play(browser, mode); console.log(`${r.errors.length ? 'HATA ' : 'tamam'} ${MODES[mode].name}, ${r.took.toFixed(0)} sn${r.errors.map((e) => `\n        ${e}`).join('')}${r.errors.length || process.env.IPUCU ? `\n        akış: ${r.log.join(', ')}` : ''}`); results.push(r); } }));
 await browser.close();
 for (const e of crashed) console.log(`HATA  ${e}`);
 const bad = results.filter((r) => r.errors.length).length + crashed.length;
