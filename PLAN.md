@@ -1,0 +1,86 @@
+# Plan
+
+Sırayla gidilir. Her iş önce oyundan ayrı, oynanır bir örnek olarak yapılır (küçük işler hariç), beğenilirse oyuna girer. Biten iş test edilir, commitlenir, pushlanır; onay gelmeden sıradakine geçilmez.
+
+## Sıradaki işler
+
+1. [ ] **Hanın alt katı: kumarhane.** Üst kat han, alt kat kumarhane. Rulet ve 21 aşağı iner, yanlarına poker ve başka oyunlar gelir.
+2. [ ] **Emanet** (PvP)
+3. [ ] **Hisar Nöbeti** (strateji)
+4. [ ] **Hasımlar** (PvP)
+5. [ ] **Divan** (strateji)
+6. [ ] **Çevirme** (yarış)
+7. [ ] **BALL-LAW adı ve LAW seçeneği.** En son yapılır.
+
+FERMAN'ın denge önerileri (aşağıda) sıraya bağlı değil, seçilince uygulanır.
+
+## Yeni çeşitler
+
+Çeşitler lobideki türlerin (Meydan, PvP, Strateji, Yarış, Futbol) altında durur. Her biri yeni bir his getirmeli ve yasalar kapalıyken de oynanmalı.
+
+### Emanet
+- Tik tak eden bir çanta elden ele geçer, ne zaman patlayacağını kimse bilmez.
+- Taşıyan yavaşlar, yalnızca tabanca kullanır, çantayı takım arkadaşına atabilir.
+- Çanta kimin yarısında patlarsa o takım turu kaybeder.
+- Yasayı çantaya son dokunan yazar.
+- PvP'nin silah dengesine dokunulmaz.
+
+### Hisar Nöbeti
+- Herkes aynı taraftadır (en çok 8 kişi), kaleyi dalga dalga gelen bot ordularına karşı savunur.
+
+### Hasımlar
+- Herkes tek başınadır ve gizli bir hedefi vardır.
+- Hedefini vurmak 3, başkasını vurmak 1 puandır. Düşen yeniden doğar.
+- Sonuncu yasa yazar.
+- Herkesin yalnızca kendi gördüğünü görmesi gerekir; şu an görüş takıma göre hesaplanıyor.
+
+### Divan
+- Herkes ayrı bir paşadır.
+- Emirler kapalı zarfla aynı anda verilir. Söz vermek de sözünden dönmek de serbesttir.
+
+### Çevirme
+- Bir kişi zabıta olur, dolmuşları kovalar.
+
+## BALL-LAW adı ve LAW seçeneği
+
+- Oyunun adı her yerde **BALL-LAW** olur.
+- LAW varsayılan açıktır. Oda sahibi yalnızca lobide değiştirir, maç başlayınca kilitlenir, oyun gecesinin tamamında geçerlidir.
+- Düğmesi adın "LAW" parçasıdır; kapanınca ad "BALL" kalır.
+- Kapalıyken yasa yazma, rüşvet, dava ve gizli madde yoktur. Hayalet bahsi kalır.
+- Yasasız maç kısa sürer: SUMO 10 yerine 6 tur, SON DURAK 5 yerine 3 sefer.
+
+## FERMAN dengesi (seçim bekliyor)
+
+Botlarla 39.104 savaşta ölçüldü. Seçilmeden hiçbir sayı değişmez.
+
+| Bulgu | Öneri |
+|---|---|
+| Okçu parasına göre fazla güçlü (120₺'ye 189₺'lik iş) | Atışı 4,8'den 3,4'e insin |
+| Topçu çoğu orduda parasını çıkarmıyor | Doldurma süresi 12 saniyeden 6'ya insin |
+| Hazır "Topçu desteği" ordusu %23 kazanıyor | Topçunun yerine okçu ve bir mızraklı, yeni adla; rastgele hazır ordudan "Topçu desteği" ve "Mühendis işi" çıksın |
+| İhalede fil dışındakiler taban fiyatına değmiyor | Tabanlar: fil 220, şahi top 80, deliler 90, mehter 80 |
+| Aynı orduyla sol taraf %54 kazanıyor | Askerlerin işlenme sırası her adımda dönsün |
+
+GECE DERBİSİ ve PvP'nin sayılarına dokunulmaz.
+
+## Geri bildirim bekleyenler
+
+Arkadaşlarla oynandıkça bakılacak, sorun çıkarsa öne alınır:
+
+- SUMO: Aşırma'nın gücü, panayır havası
+- YOL ÇALIŞMASI: parça koyma süresi, kepçeyle kaldırılma, yasasız olması
+- GECE DERBİSİ
+- PvP: vuruş hissi, iki köşeye ayrılan göstergeler
+- FERMAN: sarsılma ve "ölümüne diren" emri
+- Mahalle, geniş kamera
+- Hesaplar, unvanlar, ilk maç ipuçları
+
+## Bitenler
+
+- [x] Altı modu baştan sona oynatan deneme (`npm run deneme`)
+- [x] İlk maç ipuçları ve FERMAN'da hazır ordu
+- [x] Denge ölçümü
+- [x] Lobide türlere ayrılmış oyunlar
+- [x] YOL ÇALIŞMASI
+- [x] On unvan
+- [x] SUMO'da Aşırma
