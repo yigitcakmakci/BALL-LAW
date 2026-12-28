@@ -1,6 +1,6 @@
 // Mahallenin kuralları: maç dışında oyuncuların gezdiği yer. Ağdan ve odadan habersizdir, onları room.js bağlar.
 // Hareket, atılma ve çarpışma SUMO'nun kendisidir, bu yüzden his birebir aynıdır.
-import { ARM, BALL_R, BOARD, CANS, DOORS, FLOOR, FOUNTAIN, GOAL, HAN, HIDES, MUHTAR, PITCH, SEATS, TEA, WELL, WEST, below, cellAt, heading, inside, near, roomAt, settle } from '../public/town/plan.js';
+import { ARM, BALL_R, BOARD, CANS, CELLAR, DOORS, DOWN, FLOOR, FOUNTAIN, GOAL, HAN, HIDES, MUHTAR, PITCH, SALON, SEATS, TEA, TOWN, UP, WELL, WEST, below, cellAt, heading, inside, near, roomAt, settle, zoneAt } from '../public/town/plan.js';
 import { BOARDING, BUS, SEALS, SIP, SONGS, doorOf, offerFor, tailFor } from '../public/town/rules.js';
 import { Arena, TICK } from './arena.js';
 import { Casino } from './casino.js';
@@ -41,7 +41,7 @@ export class Hall extends Arena {
     const b = Object.assign(makeBody({ id, bot }), { name, color, team, job: null, ...this.fresh(), ...this.spots.get(id) });
     this.players.push(b);
     this.byId.set(id, b);
-    this.luck.dirty = true;
+    this.luck.mark('purse');
     return b;
   }
   fresh() {
@@ -99,7 +99,7 @@ export class Hall extends Arena {
   pass(p, n) {
     const to = DOORS[DOORS[n].to], from = [round(p.x), round(p.y)];
     Object.assign(p, { x: to.x + to.out[0], y: to.y + to.out[1], vx: 0, vy: 0, passed: 0.8 });
-    if (p.bot) p.job = null;
+    if (p.bot && p.job?.kind !== 'luck') p.job = null;
     if (this.chain.includes(p.id)) this.unlink(p.id);
     this.events.push(['pass', p.id, n, ...from]);
   }
@@ -253,7 +253,7 @@ export class Hall extends Arena {
     if (b.tea > 0 && (b.tea -= TICK) <= 0) { b.tea = 0; b.boost = 4; this.events.push(['drank', b.id]); }
     this.seek(b);
     const door = b.passed > 0 ? -1 : DOORS.findIndex((d) => d.auto && near(d, b.x, b.y));
-    if (door >= 0 && !(b.bot && b.job?.kind !== 'deep')) { this.pass(b, door); return; }
+    if (door >= 0 && !(b.bot && b.job?.kind !== 'deep' && b.via !== door)) { this.pass(b, door); return; }
     const can = CANS.findIndex((c) => near(c, b.x, b.y)), on = near(TEA, b.x, b.y) ? 'tea' : can >= 0 ? `can${can}` : null;
     if (on !== b.on) { b.on = on; b.held = 0; }
     if (!on) return;
@@ -390,7 +390,8 @@ export class Hall extends Arena {
   }
   fetch(b, dx, dy) {
     this.leaveAll(b);
-    if (below(b.y)) Object.assign(b, { x: WELL.x, y: WELL.y }); // mahzendeki kuyudan çıkar
+    const zone = zoneAt(b.x, b.y);
+    if (zone !== TOWN) Object.assign(b, zone === CELLAR ? { x: WELL.x, y: WELL.y } : { x: DOORS[DOWN].x, y: DOORS[DOWN].y }); // mahzendeki kuyudan, salondaki merdivenden çıkar
     b.fly = { x: b.x, y: b.y, t: 0, life: 0.9 + hypot(b.x - dx, b.y - dy) / 2600, turn: this.rng() < 0.5 ? -1 : 1 };
   }
   board(b) {
@@ -418,7 +419,7 @@ export class Hall extends Arena {
     if (b.thinkAt > this.t) return;
     b.thinkAt = this.t + 0.09 + this.rng() * 0.05;
     b.grip ??= this.rng();
-    if (b.seat >= 2) return; // 21'deki botu casino.js oynatır
+    if (b.seat >= 2) return; // masadaki botu casino.js oynatır
     if (b.seat !== null) { if (this.arm.seats.includes(null) && this.arm.t > 16) this.rise(b); return; }
     if (this.bus?.phase === 'wait') { if (b.job?.kind !== 'bus') b.job = { kind: 'bus', until: 9e9, slow: b.grip > 0.86 }; }
     else if (!b.job || b.job.until < this.t) b.job = this.pickJob(b);
@@ -426,9 +427,11 @@ export class Hall extends Arena {
     if (!b.mark || !(b.ix || b.iy) || hypot(b.x - b.mark.x, b.y - b.mark.y) > 30) b.mark = { x: b.x, y: b.y, t: this.t };
     else if (this.t - b.mark.t > 1.4) { const a = this.rng() * 6.28; b.aside = { until: this.t + 0.45, x: cos(a), y: sin(a) }; b.mark = null; }
     if (b.aside?.until > this.t) { b.ix = b.aside.x; b.iy = b.aside.y; return; }
-    const j = b.job, go = (x, y, stop = 14) => {
+    const j = b.job, zone = zoneAt(b.x, b.y), go = (x, y, stop = 14) => {
       if (hypot(x - b.x, y - b.y) < stop) { b.ix = b.iy = 0; return true; }
-      [b.ix, b.iy] = heading(b.x, b.y, x, y);
+      const to = zoneAt(x, y);
+      b.via = to === zone ? -1 : zone === TOWN ? (to === SALON ? DOWN : 0) : zone === SALON ? UP : 1; // başka kattaki hedefe merdivenden gidilir
+      [b.ix, b.iy] = heading(b.x, b.y, ...(b.via < 0 ? [x, y] : [DOORS[b.via].x, DOORS[b.via].y]));
       return false;
     };
     const dash = (chance) => { if (this.rng() < chance) this.pressDash(b.id); }, i = this.chain.indexOf(b.id);
@@ -452,16 +455,16 @@ export class Hall extends Arena {
       }
       case 'arm': { const n = this.arm.seats.indexOf(null); if (n < 0) { b.job = null; break; } const q = ARM.seats[n]; if (go(q.x, q.y + 20, 40) && this.offer(b)?.kind === 'arm') this.act(b.id); break; }
       case 'luck': if (!j.at) j.at = this.luck.errand(b); if (!j.at) b.job = null; else if (go(j.at.x, j.at.y, 16)) { j.at.go(); j.at = null; if (this.rng() < 0.3) b.job = null; } break;
-      case 'deep': if (below(b.y)) { if (!j.x2) { const q = cellAt(floor(this.rng() * 11), floor(this.rng() * 6)); j.x2 = q.x; j.y2 = q.y; } if (go(j.x2, j.y2, 30)) j.x2 = 0; } else go(DOORS[0].x, DOORS[0].y, 10); break;
+      case 'deep': if (zone === CELLAR) { if (!j.x2) { const q = cellAt(floor(this.rng() * 11), floor(this.rng() * 6)); j.x2 = q.x; j.y2 = q.y; } if (go(j.x2, j.y2, 30)) j.x2 = 0; } else go(DOORS[0].x, DOORS[0].y, 10); break;
       default: if (go(j.x, j.y, 20) && j.line && !j.said) { j.said = true; this.say(b.id, j.line); }
     }
   }
 
   pickJob(b) {
     const r = this.rng, t = this.t, dx = (r() - 0.5) * 50;
-    if (below(b.y)) { const q = DOORS[r() < 0.5 ? 1 : 3]; return { kind: 'deep', until: t + 20, x2: q.x, y2: q.y }; }
+    if (zoneAt(b.x, b.y) === CELLAR) { const q = DOORS[r() < 0.5 ? 1 : 3]; return { kind: 'deep', until: t + 20, x2: q.x, y2: q.y }; }
     const doing = (k) => this.players.filter((p) => p !== b && p.bot && p.job?.kind === k).length, lonely = this.arm.seats.filter((q) => q !== null).length === 1, dancers = this.chain.length;
-    const list = [['arm', lonely ? 40 : doing('arm') < 2 ? 0.8 : 0, 34], ['dance', dancers ? 3.5 : doing('dance') ? 2 : 0.8, 40], ['ball', doing('ball') < 4 ? 2 : 0, 32], ['tea', b.tea ? 0 : 1.2, 40], ['chat', 2, 22], ['paint', 0.25, 30], ['deep', 0.35, 45], ['luck', doing('luck') < 3 ? 1.6 : 0, 70]];
+    const list = [['arm', lonely ? 40 : doing('arm') < 2 ? 0.8 : 0, 34], ['dance', dancers ? 3.5 : doing('dance') ? 2 : 0.8, 40], ['ball', doing('ball') < 4 ? 2 : 0, 32], ['tea', b.tea ? 0 : 1.2, 40], ['chat', 2, 22], ['paint', 0.25, 30], ['deep', 0.35, 45], ['luck', doing('luck') < 3 ? 1.6 : 0, 90]];
     let at = r() * list.reduce((s, [, w]) => s + w, 0);
     const [kind, , long] = list.find(([, w]) => (at -= w) <= 0) ?? list[0], until = t + long * (0.7 + r() * 0.6);
     if (kind === 'paint') { const free = CANS.filter((_, i) => !this.players.some((p) => p.color === i)), can = free[floor(r() * free.length)]; return { kind, until, x: can.x, y: can.y }; }

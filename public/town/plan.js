@@ -1,5 +1,5 @@
 // Mahallenin planı: yerler, engeller, gizli geçitler. Kurallar da çizim de buradan okur.
-// Mahzen, mahallenin altında ayrı bir bölgedir: aynı koordinatlarda, aşağıda durur.
+// Mahzen ve kumar salonu mahallenin altında iki ayrı bölgedir: aynı koordinatlarda, aşağıda dururlar.
 // WEST ve W: sol ve sağ kenar. Han sonradan batıya büyüdü, bu yüzden orada x eksidir.
 export const WEST = -640, W = 4000, H = 2080, DEEP = 3400;
 export const TOWN = { x: WEST, y: 0, w: W - WEST, h: H }, GROUND = { x0: WEST + 40, y0: 160, x1: 3960, y1: 2040 };
@@ -23,15 +23,24 @@ export const FLOOR = { x: 400, y: 446, w: 500, h: 282 }; // oyun pisti
 export const TIPS = post(962, 356, 24, 'kutu');
 export const TOOLS = [['saz', 'Bağlama'], ['klarnet', 'Klarnet'], ['keman', 'Keman'], ['davul', 'Darbuka']].map(([id, name], i) => ({ id, name, x: 192 + i * 62, y: 334 }));
 export const ARM = { x: 1000, y: 488, w: 92, h: 54, seats: [{ x: 962, y: 516 }, { x: 1130, y: 516 }] };
-export const TABLES = [box(196, 478, 128, 62), box(196, 640, 128, 62), box(966, 632, 128, 56)];
+export const TABLES = [box(196, 478, 128, 62), box(196, 640, 128, 62), box(966, 632, 128, 56), box(-506, 506, 128, 62), box(-36, 484, 128, 62)];
 export const HATCH = { x: 158, y: 776, w: 108, h: 84 }; // mahzene inen merdiven
 const BARRELS = [post(470, 836, 30), post(836, 836, 30), post(-506, 842, 26, 'fıçı'), post(-442, 846, 26, 'fıçı'), post(900, 842, 26)];
 
-// --- hanın talih köşesi: 21 masaları, rulet, tezgâh. Masaların ayrıntısı ekranda açılır (felt.js) ---------
+// Hanın batı kanadı: tezgâh, şömine ve alt kattaki salona inen merdiven (önü açık, üç yanı korkuluk)
+export const BAR = box(-520, 296, 240, 50, 'tezgâh'), HEARTH = box(-172, 290, 176, 40, 'şömine'), STAIRS = { x: -326, y: 596, w: 216, h: 118 };
+const RAILS = [box(STAIRS.x - 8, STAIRS.y - 14, STAIRS.w + 16, 14), box(STAIRS.x - 12, STAIRS.y - 14, 12, STAIRS.h + 14), box(STAIRS.x + STAIRS.w, STAIRS.y - 14, 12, STAIRS.h + 14)];
+
+// --- hanın altındaki kumar salonu. Masaların ayrıntısı ekranda açılır (felt.js, screens.js) ----------------
+export const SALON = { id: 'salon', x: 2060, y: 2300, w: 1840, h: 1040, face: 130, top: 78 }; // face: arka duvarın boyu, top: duvar üstteki yazıların altında kalmasın diye bırakılan boşluk
+const S = SALON, around = (x, y, list) => list.map(([dx, dy]) => ({ x: x + dx, y: y + dy }));
 // Masanın düz kenarı kâğıt dağıtanın önündedir; oyuncular yarım ayın çevresinde oturur
-export const CARD_TABLES = [326, 606].map((y) => ({ x: -70, y, rx: 130, ry: 80, seats: [[-106, 76], [-38, 108], [38, 108], [106, 76]].map(([dx, dy]) => ({ x: dx - 70, y: y + dy })) }));
-export const ROULETTE = box(-470, 616, 230, 104, 'rulet'), BAR = { ...box(-520, 296, 240, 50, 'tezgâh'), at: { x: -400, y: 386 } };
-export const NOOK = { x: -534, y: 410, w: 620, h: 420 }; // köşenin halısı
+export const CARD_TABLES = [2632, 2950].map((y) => ({ x: 2330, y, rx: 130, ry: 80, seats: around(2330, y, [[-106, 76], [-38, 108], [38, 108], [106, 76]]) }));
+export const POKER = { x: 2980, y: 2720, rx: 196, ry: 92, seats: around(2980, 2720, [[-228, -14], [-168, 84], [-60, 124], [60, 124], [168, 84], [228, -14]]) };
+export const ROULETTE = box(3430, 2612, 230, 104, 'rulet'), BARBUT = box(3420, 2880, 250, 104, 'barbut'), TRACK = box(2680, 3052, 600, 132, 'pist');
+export const SLOTS = [0, 1, 2, 3].map((i) => ({ ...box(2116 + i * 122, 2416, 88, 66, 'makine'), at: { x: 2160 + i * 122, y: 2524 } }));
+export const CASH = { ...box(2632, 2404, 200, 48, 'tezgâh'), at: { x: 2732, y: 2494 } }, KITE = box(3300, 2432, 520, 16, 'uçurtma'); // KITE: gökyüzü panosunun önündeki korkuluk
+export const SOFAS = [box(2110, 3196, 250, 56, 'kanepe'), box(3600, 3196, 250, 56, 'kanepe')], PALMS = [[2122, 2836], [3838, 2836], [2580, 3256], [3380, 3256], [2126, 2560], [3834, 2560]].map(([x, y]) => post(x, y, 20, 'palmiye'));
 
 // --- garaj ve yanındaki ağaçlık -------------------------------------------------------------------
 export const GARAGE = { x: -590, y: 1216, w: 440, h: 118 }, PARKED = [box(-548, 1450, 356, 84, 'dolmuş')], TYRES = post(-180, 1646, 30, 'lastik');
@@ -79,7 +88,8 @@ export const MAZE = (() => {
 export const KEGS = [[3, 0], [6, 2], [8, 5], [2, 4], [9, 1]].map(([c, r]) => { const q = cellAt(c, r); return post(q.x + 46, q.y - 42, 24, 'fıçı'); });
 
 // --- geçitler: girilen yer, çıkılan yer ----------------------------------------------------------------
-// auto: üstüne basınca, öbürleri E ile. to: çıkılan yerin sırası
+// auto: üstüne basınca, öbürleri E ile. to: çıkılan yerin sırası. DOWN: salona inen merdiven, UP: çıkan
+export const DOWN = 8, UP = 9;
 export const DOORS = [
   { id: 'merdiven', x: HATCH.x + 54, y: HATCH.y + 40, r: 44, auto: true, to: 1, out: [98, 0] },
   { id: 'merdiven', ...cellAt(0, 0), r: 44, auto: true, to: 0, out: [96, -10] },
@@ -89,26 +99,31 @@ export const DOORS = [
   { id: 'kovuk', text: 'Kovuğa gir', x: PLANE.x, y: PLANE.y + 74, r: 70, to: 4, out: [0, 34] },
   { id: 'dosya', text: 'Dosya dolabına gir', x: 1178, y: 1392, r: 56, to: 7, out: [0, 42] },
   { id: 'kömürlük', text: 'Kömürlüğe gir', x: 3740, y: 1424, r: 62, to: 6, out: [0, 36] },
+  { id: 'salon', x: STAIRS.x + STAIRS.w / 2, y: STAIRS.y + 46, r: 50, auto: true, to: UP, out: [0, 128] },
+  { id: 'han', x: S.x + S.w / 2, y: S.y + S.face, r: 50, auto: true, to: DOWN, out: [0, 124] },
 ];
 
 // --- kayıp mühürlerin saklanabileceği yerler -------------------------------------------------------------
 export const HIDES = [
   [570, 1990], [1052, 1950], [1650, 1700], [90, 1690], [2600, 1990], [3900, 1500], [3700, 1960], [2960, 1330], [3910, 200], [2700, 880], [3890, 880], [2460, 200],
-  [1260, 200], [1780, 230], [80, 940], [930, 780], [180, 590], [1500, 1600], [1230, 1600], [3330, 1980], [2320, 440], [-560, 1640], [-150, 1712], [-520, 770], [60, 360],
+  [1260, 200], [1780, 230], [80, 940], [930, 780], [180, 590], [1500, 1600], [1230, 1600], [3330, 1980], [2320, 440], [-560, 1640], [-150, 1712], [-420, 770], [60, 360],
 ].map(([x, y]) => ({ x, y })).concat([[4, 5], [7, 0], [10, 2], [2, 2]].map(([c, r]) => cellAt(c, r)));
 
 export const inside = (r, x, y, m = 0) => x > r.x + m && x < r.x + r.w - m && y > r.y + m && y < r.y + r.h - m;
 export const near = (c, x, y, m = 0) => Math.hypot(c.x - x, c.y - y) < c.r + m;
 export const roomAt = (x, y) => ROOMS.find((b) => x > b.x + 8 && x < b.x + b.w - 8 && y > b.y && y < b.y + b.h - 6) ?? null;
-export const below = (y) => y > H + 60; // mahzende mi
+export const below = (y) => y > H + 60; // yer altında mı
+export const zoneAt = (x, y) => (!below(y) ? TOWN : x > (CELLAR.x + CELLAR.w + SALON.x) / 2 ? SALON : CELLAR);
 
 export const BOXES = [
   ...ROOMS.flatMap(shell), STAGE, box(ARM.x, ARM.y, ARM.w, ARM.h, 'masa'), ...TABLES, box(1062, 296, 100, 22, 'dolap'),
   box(1230, 1404, 210, 52), box(1136, 1358, 84, 14), box(1480, 1358, 62, 180),
-  ...CARD_TABLES.flatMap((q) => [box(q.x - 118, q.y, 236, 44, 'masa'), box(q.x - 74, q.y + 44, 148, 28, 'masa')]), ROULETTE, BAR, box(GARAGE.x, GARAGE.y, GARAGE.w, GARAGE.h), ...PARKED,
+  BAR, HEARTH, ...RAILS,
+  ...CARD_TABLES.flatMap((q) => [box(q.x - 118, q.y, 236, 44, 'masa'), box(q.x - 74, q.y + 44, 148, 28, 'masa')]), box(POKER.x - 186, POKER.y - 44, 372, 88, 'masa'), box(POKER.x - 130, POKER.y - 86, 260, 172, 'masa'),
+  ROULETTE, BARBUT, TRACK, ...SLOTS, CASH, KITE, ...SOFAS, box(GARAGE.x, GARAGE.y, GARAGE.w, GARAGE.h), ...PARKED,
   TOWER, BOARD, CART, ...SEATS, box(KIOSK.x, KIOSK.y, KIOSK.w, KIOSK.h), ...TEA_TABLES, box(PAINTER.x, PAINTER.y, PAINTER.w, PAINTER.h), STAND, SHED, ...HOUSES, ...FENCE, ...MAZE,
 ];
-export const POSTS = [TIPS, ...BARRELS, TYRES, ...LINE, FOUNTAIN, PLANE, WELL, SCARE, ...TREES, ...LAMPS, ...KEGS];
+export const POSTS = [TIPS, ...PALMS, ...BARRELS, TYRES, ...LINE, FOUNTAIN, PLANE, WELL, SCARE, ...TREES, ...LAMPS, ...KEGS];
 export { BARRELS, FENCE };
 
 // Yakındaki engelleri hızlı bulmak için kaba ızgara
@@ -117,6 +132,10 @@ const file = (q, k, x0, y0, x1, y1) => { for (let x = Math.max(0, Math.floor((x0
 for (const q of BOXES) file(q, 0, q.x, q.y, q.x + q.w, q.y + q.h);
 for (const c of POSTS) file(c, 1, c.x - c.r, c.y - c.r, c.x + c.r, c.y + c.r);
 
+const BOUNDS = new Map([
+  [TOWN, GROUND], [CELLAR, { x0: VAULT.x + 19, y0: VAULT.y + 19, x1: VAULT.x + NX * CELL - 19, y1: VAULT.y + NY * CELL - 19 }],
+  [SALON, { x0: SALON.x + WALL, y0: SALON.y + SALON.face, x1: SALON.x + SALON.w - WALL, y1: SALON.y + SALON.h - WALL }],
+]);
 // Daireyi engellerin ve duvarların dışına iter; çarptığı yüzeyi hit(nx, ny, engel) ile bildirir
 export function settle(b, r, hit) {
   const out = (nx, ny, d, what) => { b.x += nx * d; b.y += ny * d; hit?.(nx, ny, what); };
@@ -134,7 +153,7 @@ export function settle(b, r, hit) {
     const dx = b.x - c.x, dy = b.y - c.y, d = Math.hypot(dx, dy) || 0.01;
     if (d < r + c.r) out(dx / d, dy / d, r + c.r - d, c);
   }
-  const g = below(b.y) ? { x0: VAULT.x + 19, y0: VAULT.y + 19, x1: VAULT.x + NX * CELL - 19, y1: VAULT.y + NY * CELL - 19 } : GROUND;
+  const g = BOUNDS.get(zoneAt(b.x, b.y));
   if (b.x < g.x0 + r) out(1, 0, g.x0 + r - b.x);
   if (b.x > g.x1 - r) out(-1, 0, b.x - g.x1 + r);
   if (b.y < g.y0 + r) out(0, 1, g.y0 + r - b.y);

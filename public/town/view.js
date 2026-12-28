@@ -3,14 +3,17 @@ import { COLORS } from '../shared.js';
 import { Crowd } from '../crowd.js';
 import { drop, guard, onWipe, store } from '../vault.js';
 import { clear, stamp } from './prints.js';
-import { ARM, BALL_R, BOARD, CANS, BAR, CARD_TABLES, CART, CELLAR, DEEP, FLOOR, FOUNTAIN, HAN, KEGS, KIOSK, LAMPS, LINE, MUHTAR, PAINTER, PARKED, PITCH, PLANE, ROOMS, ROULETTE, SCARE, SEATS, STAGE, STAND, TABLES, TEA_TABLES, TIPS, TOOLS, TOWER, TOWN, TREES, W, WELL, WEST, below, cellAt, roomAt } from './plan.js';
+import { ARM, BALL_R, BARBUT, BOARD, CANS, BAR, CARD_TABLES, CART, CASH, CELLAR, DEEP, FLOOR, FOUNTAIN, HAN, HEARTH, KEGS, KIOSK, KITE, LAMPS, LINE, MUHTAR, PAINTER, PALMS, PARKED, PITCH, PLANE, POKER, ROOMS, ROULETTE, SALON, SCARE, SEATS, SLOTS, SOFAS, STAGE, STAIRS, STAND, TABLES, TEA_TABLES, TIPS, TOOLS, TOWER, TOWN, TRACK, TREES, W, WELL, WEST, cellAt, roomAt, zoneAt } from './plan.js';
 import { BOARDING, BUS, SEALS, SIP, SONGS } from './rules.js';
 import { CANOPY, FONT, SKYLINE, GLOW, INK, PAPER, ROOFS, ROOF_GLOW, SIDES, SPRITES, STAMP, TAU, TRUNK, TYPE, glass, oval, paintTile, panel, shape, vanBody, write } from './art.js';
 import { tool } from './tools.js';
 import { toneOf } from './luck.js';
 import { TITLES } from '../titles.js';
-import { BOWL, TONES, laundry } from './corner.js';
+import { REGULARS, SNAILS, regularOf, verdict } from './games.js';
+import { laundry } from './corner.js';
+import { BOWL, TONES } from './salon.js';
 import { Felt, luckSpot } from './felt.js';
+import { Games } from './screens.js';
 
 const BODY = 27, FAR = [2700, 1400], NEAR = [2000, 1040]; // ekrana sığan en geniş alan: dışarıda, binada ve mahzende
 const TW = 1000, TH = 680, KEEP = 26; // zemin karesinin ölçüsü, bellekte tutulan kare sayısı
@@ -18,7 +21,7 @@ const { sin, cos, min, max, hypot, abs, floor, ceil, PI, exp, round, atan2 } = M
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const any = (a, b) => a + Math.random() * (b - a);
 const MUTTER = ['Bir çay daha!', 'Kaybeden kural koysun', 'Şu halaya bak', 'Benim numara kaçtı?', 'Eskiden burası dutluktu', 'Ofsayt!', 'Bu kedi kimin?', 'Hesabı kim ödüyor?', 'Aç şunun sesini'];
-const HOPES = ['17 geliyor, hissediyorum', 'Son elim, valla son', 'Memur bana göz kırptı', 'Dün gece kazanıyordum', 'Kırmızıdan şaşma', 'Fişim nereye gitti?', 'Bir el daha, sonra eve'];
+const HOPES = ['17 geliyor, hissediyorum', 'Son elim, valla son', 'Memur bana göz kırptı', 'Dün gece kazanıyordum', 'Kırmızıdan şaşma', 'Fişim nereye gitti?', 'Bir el daha, sonra eve', 'Pazartesi hiç kazanmadı', 'Kopmaz o ip, bekle', 'Şu makine bana borçlu', 'Zarı üfle de at'];
 const SCRAPS = ['#f8dc6b', '#f5b5c6', '#b9d5cd', '#f3f6f5'];
 const LINES = { klasik: ['SUMO', '#4b2ba0'], pvp: ['PvP ARENA', '#c0392b'], ferman: ['FERMAN', '#1d4a9a'], durak: ['SON DURAK', '#8a4b10'], derbi: ['GECE DERBİSİ', '#1d6b3c'], yol: ['YOL ÇALIŞMASI', '#9a5b00'] };
 
@@ -43,14 +46,14 @@ export class View {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d', { alpha: false });
     this.cam = null; this.lean = 0; // lean: ekranın altından ne kadarını masa ekranı örtüyor
-    this.tiles = new Map(); this.roofs = {}; this.open = shutRoofs(); this.leaf = 1; this.felt = new Felt(this);
+    this.tiles = new Map(); this.roofs = {}; this.open = shutRoofs(); this.leaf = this.crystal = 1; this.felt = new Felt(this); this.games = new Games(this);
     this.light = Object.assign(document.createElement('canvas'), { width: 8, height: 8 });
     this.eyes = new Map();
     this.bits = []; this.notes = []; this.bubbles = []; this.inks = [];
     this.quake = 0; this.gossip = 5; this.shut = 0; this.jolt = {}; this.beat = 0;
     this.gangs = {
       band: gang(4, 2, (i) => [STAGE.x + 70 + i * 108, STAGE.y + 46]),
-      guests: gang(6, 1, (i) => { const q = TABLES[floor(i / 2)]; return [q.x + 34 + (i % 2) * 62, q.y - 32]; }),
+      guests: gang(10, 1, (i) => { const q = TABLES[floor(i / 2)]; return [q.x + 34 + (i % 2) * 62, q.y - 32]; }),
       garden: gang(8, 4, (i) => { const q = TEA_TABLES[[0, 1, 2, 4, 5][i % 5]]; return [i < 5 ? q.x - 21 : q.x + q.w + 21, q.y + 6]; }),
       çaycı: gang(1, 3, () => [KIOSK.x + 176, 166], 184),
       muhtar: gang(1, 9, () => [1336, 1378], 1396),
@@ -59,9 +62,15 @@ export class View {
       stand: gang(8, 7, (i) => [STAND.x + 44 + i * 73, STAND.y + 6]),
       dealer0: gang(1, 8, () => [CARD_TABLES[0].x, CARD_TABLES[0].y - 16], CARD_TABLES[0].y + 2), dealer1: gang(1, 9, () => [CARD_TABLES[1].x, CARD_TABLES[1].y - 16], CARD_TABLES[1].y + 2),
       keeper: gang(1, 14, () => [BAR.x + BAR.w / 2, BAR.y - 14], BAR.y + 4),
+      kapıcı: gang(1, 6, () => [STAIRS.x + STAIRS.w + 52, STAIRS.y + 66]),
+      cashier: gang(1, 10, () => [CASH.x + CASH.w / 2 + 8, CASH.y - 12], CASH.y + 4), croupier: gang(1, 12, () => [POKER.x, POKER.y - POKER.ry - 12], POKER.y - POKER.ry + 14),
+      dice: gang(3, 4, (i) => [BARBUT.x + BARBUT.w / 2 + [0, -82, 84][i], BARBUT.y - 14], BARBUT.y + 4), race: gang(4, 15, (i) => [TRACK.x + [40, 250, 420, 560][i], TRACK.y - 18], TRACK.y), // baştakiler krupiye, öbürleri seyreder
+      lounge: gang(4, 13, (i) => { const q = SOFAS[floor(i / 2)]; return [q.x + 76 + (i % 2) * 98, q.y + 2]; }),
+      regulars: gang(REGULARS.length, 0, (i) => { const n = this.hall.luck.poker.seats.findIndex((q) => q?.id === -i - 1), q = POKER.seats[n]; return q ? [q.x, q.y - 14] : [-9999, 0]; }),
       wheel: gang(3, 6, (i) => [i ? ROULETTE.x + 80 + i * 56 : BOWL.x, ROULETTE.y - 14], ROULETTE.y + 4), // baştaki çarkı çevirir, öbürleri seyreder
       clerks: gang(2, 5, (i) => [this.hall.clerks[i].x, this.hall.clerks[i].y - 6]),
     };
+    this.gangs.regulars.c.fans.forEach((f, i) => { f.hat = REGULARS[i].look % 6; f.coat = ['#59636e', '#46675c', '#84525a', '#7a6547'][i]; f.move = 2; });
     onWipe(() => this.wipe());
     document.fonts?.addEventListener('loadingdone', () => this.wipe());
   }
@@ -87,14 +96,14 @@ export class View {
     if (!w || !h) return false;
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
     // 40'ın katları tam piksele otursun ki kareler arasında çizgi görünmesin
-    const scale = ([a, b]) => ceil(max(w / a, h / b, 0.5 * dpr) * 40) / 40, near = scale(NEAR), far = scale(FAR), z = below(at.y) ? CELLAR : TOWN;
+    const scale = ([a, b]) => ceil(max(w / a, h / b, 0.5 * dpr) * 40) / 40, near = scale(NEAR), far = scale(FAR), z = zoneAt(at.x, at.y);
     if (this.near !== near || this.far !== far) { Object.assign(this, { near, far, size: 0 }); this.wipe(); }
     // İçeri girince yaklaşır, çıkınca uzaklaşır; başka yere ışınlanınca beklemeden
-    this.goal = z === CELLAR || roomAt(at.x, at.y) ? near : far;
+    this.goal = z !== TOWN || roomAt(at.x, at.y) ? near : far;
     if (!this.size || !this.cam || this.cam.z !== z || abs(this.goal - this.size) < 0.002) this.size = this.goal; else this.size += (this.goal - this.size) * (1 - exp(-dt * 5));
     this.big = near / this.size;
     const s = this.size, fit = (view, from, len, v) => (len * s <= view ? from + len / 2 : max(from + view / s / 2, min(from + len - view / s / 2, v)));
-    const x = fit(w, z.x, z.w, at.x), y = fit(h, z === TOWN ? -SKYLINE : z.y, z === TOWN ? z.h + SKYLINE : z.h, at.y + (this.lean * h) / 2 / s);
+    const x = fit(w, z.x, z.w, at.x), low = (this.lean * h) / s, y = z === TOWN ? fit(h, -SKYLINE, z.h + SKYLINE, at.y + low / 2) : fit(h, z.y - (z.top ?? 0), z.h + (z.top ?? 0) + low, at.y + low / 2); // yer altında masa ekranının örttüğü kadar aşağı da bakılır
     if (!this.cam || this.cam.z !== z || hypot(this.cam.x - x, this.cam.y - y) > 700) this.cam = { x, y, z };
     const k = 1 - exp(-dt * 7);
     this.cam.x += (x - this.cam.x) * k; this.cam.y += (y - this.cam.y) * k;
@@ -182,18 +191,24 @@ export class View {
     }
   }
 
-  // Talih köşesinin olayları. at: olayın yeri
+  // Salonun olayları. at: olayın yeri
   luck([kind, a, b, bull], hall, meId, at) {
-    if (this.hush(at.x, at.y)) return;
     const mine = a === meId, say = (text) => this.bubble('wheel0', text);
     switch (kind) {
       case 'spin': say('Bahisler kapandı'); break;
       case 'drop': say(`${a}, ${toneOf(a)}`); this.burst(BOWL.x, BOWL.y, 10, [TONES[toneOf(a)], '#f2c230'], 200); break;
-      case 'win': this.pop(`+${b}`, at.x, at.y - 62, '#17594a', bull ? 50 : mine ? 38 : 28, bull ? 2.4 : 1.6); this.burst(at.x, at.y - 20, bull ? 50 : 18, ['#f2c230', '#f8dc6b', PAPER], bull ? 420 : 260, 200); if (bull) this.gangs.guests.c.party(null); break;
+      case 'win': this.pop(`+${b}`, at.x, at.y - 62, '#17594a', bull ? 50 : mine ? 38 : 28, bull ? 2.4 : 1.6); this.burst(at.x, at.y - 20, bull ? 50 : 18, ['#f2c230', '#f8dc6b', PAPER], bull ? 420 : 260, 200); if (bull) for (const id of ['lounge', 'race', 'dice']) this.gangs[id].c.party(null); break;
       case 'lose': if (mine) this.pop(`-${b}`, at.x, at.y - 62, SIDES[1], 30, 1.5); break;
       case 'even': if (mine) this.pop('BERABERE', at.x, at.y - 62, INK, 26, 1.5); break;
       case 'bust': this.pop('BATTI', at.x, at.y - 62, SIDES[1], 27); break;
       case 'aid': this.pop('VERESİYE', at.x, at.y - 62, '#17594a', 27); break;
+      case 'jackpot': this.pop('BÜYÜK İKRAMİYE', at.x, at.y - 120, '#a35a00', 46, 3); this.burst(at.x, at.y - 60, 70, ['#f2c230', '#f8dc6b', PAPER], 460, 300); break;
+      case 'dice': { const v = verdict(a, b); this.bubble('dice0', v ? `${a} ${b}, atan ${v > 0 ? 'kazandı' : 'kaybetti'}` : `${a} ${b}, bir daha`); break; }
+      case 'race': this.bubble('race0', 'Yarış başladı'); break;
+      case 'finish': this.bubble('race0', `${SNAILS[a].name} kazandı`); for (const f of this.gangs.race.c.fans) f.e = 1; break;
+      case 'snap': this.pop(b ? 'HERKES ÇEKTİ' : 'İP KOPTU', KITE.x + 200, KITE.y - 60, b ? '#17594a' : SIDES[1], 32, 1.8); break;
+      case 'raise': this.pop(`${b} YAPTI`, at.x, at.y - 58, INK, 24); break;
+      case 'fold': this.pop('ÇEKİLDİ', at.x, at.y - 58, '#6d6654', 22, 1); break;
       default:
     }
   }
@@ -209,20 +224,23 @@ export class View {
     for (const { id } of ROOMS) this.open[id] += ((room === id) - this.open[id]) * min(1, dt * 9);
     const under = me?.alive && abs(me.x - PLANE.x) < 330 && me.y > PLANE.y - 470 && me.y < PLANE.y + 20;
     this.leaf += ((under ? 0.3 : 1) - this.leaf) * min(1, dt * 7);
+    this.crystal += ((me?.alive && abs(me.x - POKER.x) < 200 && me.y > SALON.y && me.y < SALON.y + 330 ? 0.2 : 1) - this.crystal) * min(1, dt * 7); // avizenin altına girince saydamlaşır
     this.beat += dt * (1.5 + hall.chain.length * 0.09);
     this.quake *= exp(-dt * 9);
     for (const k in this.jolt) this.jolt[k] = max(0, this.jolt[k] - dt * 2);
     const q = calm.matches ? 0 : this.quake, sx = round(sin(now / 17) * q), sy = round(cos(now / 13) * q);
     ctx.setTransform(this.size, 0, 0, this.size, this.x + sx, this.y + sy);
+    if (this.cam.z === SALON) { ctx.fillStyle = '#1d080e'; ctx.fillRect(this.seen[0] - 20, this.seen[1] - 20, this.seen[2] - this.seen[0] + 40, this.seen[3] - this.seen[1] + 40); }
     this.ground();
     this.people(dt, hall, at);
     this.floorThings(dt, now, hall);
-    if (this.open.han > 0.02) this.felt.room(now, hall);
+    if (this.cam.z === SALON) { this.felt.room(now, hall); this.games.room(now, hall); }
     for (const o of this.standing(dt, now, hall, meId).sort((a, b) => a[0] - b[0])) o[1]();
     this.lights(now, hall, meId, sx, sy);
     ctx.setTransform(this.size, 0, 0, this.size, this.x + sx, this.y + sy);
     this.wrestle(now, hall);
-    for (const p of hall.alive()) if (below(p.y) === below(at.y) && !this.hush(p.x, p.y)) this.name(p, p.id === meId, hall);
+    for (const p of hall.alive()) if (zoneAt(p.x, p.y) === this.cam.z && !this.hush(p.x, p.y)) this.name(p, p.id === meId, hall);
+    if (this.cam.z === SALON) hall.luck.poker.seats.forEach((q, n) => { if (q?.id < 0) { const { x, y } = POKER.seats[n]; this.name({ ...regularOf(q.id), x, y: y + 6, size: 1, seat: 2 }, false, hall); } });
     this.effects(dt);
     this.talk(dt, hall, at);
     if (offer) this.key(offer, now, me);
@@ -254,7 +272,12 @@ export class View {
     const { ctx } = this, list = [], put = (y, x, w, h, go) => { if (this.sees(x, y - h, w, h + 60)) list.push([y, go]); }, sway = (k) => sin(now / 1500 + k) * 0.012 + sin(now / 40) * 0.05 * (this.jolt.ağaç ?? 0);
     const alone = (id, foot = 0) => this.gangs[id].c.fans.forEach((f) => list.push([f.y + foot, () => this.single(id, f)])); // her biri kendi yerinde sıraya girer
     const crew = (id, y, over = null) => { const g = this.gangs[id]; list.push([y, () => { this.figure.over = over; if (g.cut) { ctx.save(); ctx.beginPath(); ctx.rect(this.seen[0], this.seen[1], 5000, g.cut - this.seen[1]); ctx.clip(); } g.c.draw(ctx, this.figure); if (g.cut) ctx.restore(); }]); };
-    if (below(this.cam.y)) KEGS.forEach((q) => put(q.y, q.x - 40, 80, 80, () => this.sprite('fıçı', q.x, q.y)));
+    if (this.cam.z === CELLAR) KEGS.forEach((q) => put(q.y, q.x - 40, 80, 80, () => this.sprite('fıçı', q.x, q.y)));
+    else if (this.cam.z === SALON) {
+      crew('dealer0', CARD_TABLES[0].y); crew('dealer1', CARD_TABLES[1].y); crew('croupier', POKER.y - POKER.ry); crew('cashier', CASH.y); crew('wheel', ROULETTE.y); crew('dice', BARBUT.y); crew('race', TRACK.y - 10); alone('lounge'); alone('regulars', 14);
+      PALMS.forEach((q, i) => put(q.y, q.x - 70, 140, 180, () => this.sprite('palmiye', q.x, q.y + 6, i % 2 ? -1 : 1)));
+      list.push([4000, () => { ctx.globalAlpha = this.crystal; this.sprite('avize', POKER.x, SALON.y + 92 + sin(now / 1700) * 1.5); ctx.globalAlpha = 1; }]);
+    }
     else {
       TREES.forEach((q, i) => put(q.y, q.x - 100, 200, 220, () => this.sprite('ağaç', q.x, q.y + 10, i % 2 ? -1 : 1, sway(i))));
       LAMPS.forEach((q) => put(q.y, q.x - 30, 60, 200, () => { const b = roomAt(q.x, q.y - 130); ctx.globalAlpha = 1 - 0.8 * (b ? this.open[b.id] : 0); this.sprite('lamba', q.x, q.y); ctx.globalAlpha = 1; })); // açık binanın önündeki lamba içeriyi örtmez
@@ -267,7 +290,7 @@ export class View {
       list.push([PLANE.y + 30, () => { if (!this.sees(PLANE.x - 350, PLANE.y - 470, 700, 520)) return; ctx.globalAlpha = this.leaf; ctx.drawImage(stamp(ctx, 'çınar|tepe', ...CANOPY), PLANE.x - 350 + sin(now / 1900) * 3, PLANE.y - 476, 700, 520); ctx.globalAlpha = 1; }]);
       alone('garden', 20); crew('çaycı', 190); alone('bench', 30); crew('stand', STAND.y + 30);
       this.gangs.clerks.c.fans.forEach((f) => list.push([hall.clerks[f.i].y, () => this.clerk(f)]));
-      if (this.open.han > 0.02) { crew('band', STAGE.y + 60, (c, f) => this.play(c, f, hall)); alone('guests', 4); crew('dealer0', CARD_TABLES[0].y); crew('dealer1', CARD_TABLES[1].y); crew('keeper', BAR.y); crew('wheel', ROULETTE.y); this.hanThings(hall, put, now); }
+      if (this.open.han > 0.02) { crew('band', STAGE.y + 60, (c, f) => this.play(c, f, hall)); alone('guests', 4); crew('keeper', BAR.y); alone('kapıcı', 20); this.hanThings(hall, put, now); }
       if (this.open.muhtar > 0.02) crew('muhtar', 1390);
       PARKED.forEach((q) => put(q.y + q.h, q.x - 10, q.w + 40, 220, () => this.sprite('yedek', q.x, q.y + q.h)));
       put(LINE[0].y, LINE[0].x - 30, 250, 180, () => { for (const q of LINE) this.sprite('direk', q.x, q.y + 4); laundry(ctx, now); });
@@ -288,6 +311,8 @@ export class View {
       if (hall.players.some((p) => p.tool === i)) continue;
       put(HAN.y + 97, q.x - 40, 80, 120, () => { ctx.save(); ctx.translate(q.x, HAN.y + 42); ctx.rotate(-0.5); tool(ctx, q.id, 0.9); ctx.restore(); });
     }
+    // Şöminenin ateşi
+    put(HEARTH.y + 20, HEARTH.x, HEARTH.w, 90, () => { const x = HEARTH.x + HEARTH.w / 2, y = HEARTH.y + 36; for (const [k, a] of [[-14, 0.12], [12, -0.14]]) { ctx.save(); ctx.translate(x + k, y - 3); ctx.rotate(a); panel(ctx, -22, -5, 44, 9, '#6b3f26', { r: 4, line: 2 }); ctx.restore(); } for (const [w, hh, tone] of [[30, 44, '#d2481e'], [21, 32, '#f08a28'], [11, 19, '#ffe27a']]) { ctx.beginPath(); ctx.moveTo(x - w, y - 6); for (let i = 0; i <= 4; i++) { const px = x - w + (i * w) / 2, up = hh * (1 - abs(i - 2) * 0.28) * (0.8 + 0.2 * sin(now / 90 + i * 2 + w)); ctx.quadraticCurveTo(px - w * 0.1, y - 8 - up * 0.3, px, y - 6 - up); } ctx.lineTo(x + w, y - 6); ctx.closePath(); ctx.fillStyle = tone; ctx.fill(); } });
     put(TIPS.y, TIPS.x - 40, 80, 120, () => this.sprite('kutu', TIPS.x, TIPS.y + 6, 1, sin(now / 40) * 0.04 * (this.jolt.kutu ?? 0)));
     // Sahnenin üstündeki tabela: çalan parça
     put(HAN.y + 98, STAGE.x, STAGE.w, 100, () => { const s = SONGS.find((q) => q.id === hall.song.id), w = 330, text = hall.song.by ? `${s.name}  (${hall.song.by} istedi)` : s.name; ctx.drawImage(stamp(ctx, `parça|${text}`, w, 34, (c) => { panel(c, 2, 2, w - 4, 30, '#2a1710', { r: 6, line: 2.5, stroke: '#f2c230' }); write(c, text, w / 2, 18, 22, '#ffc65c', { gap: 1 }); }), STAGE.x + STAGE.w / 2 - w / 2, HAN.y + 4, w, 34); });
@@ -465,7 +490,7 @@ export class View {
       const w = sin(now / 130), hx = r + 9, hy = -r - 6; ctx.strokeStyle = COLORS[p.color].hex; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(r * 0.7, -r * 0.3); ctx.lineTo(hx, hy); ctx.stroke(); ctx.lineCap = 'butt';
       ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(hx + 14 * w, hy - 22, hx + 26 * w, hy - 14); ctx.quadraticCurveTo(hx + 30 * w, hy + 4, hx + 14 * w, hy + 8); ctx.closePath(); ctx.fillStyle = '#d23c36'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
     }
-    if (below(p.y)) { ctx.save(); ctx.translate(e.x < 0 ? -r - 4 : r + 4, 4); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -8, 6, PI, 0); ctx.stroke(); panel(ctx, -7, -8, 14, 18, '#ffd98a', { r: 3, line: 2.5 }); ctx.restore(); }
+    if (zoneAt(p.x, p.y) === CELLAR) { ctx.save(); ctx.translate(e.x < 0 ? -r - 4 : r + 4, 4); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -8, 6, PI, 0); ctx.stroke(); panel(ctx, -7, -8, 14, 18, '#ffd98a', { r: 3, line: 2.5 }); ctx.restore(); }
     ctx.restore();
   }
 
@@ -510,8 +535,8 @@ export class View {
 
   // Işık haritası küçük bir tuvale çizilir, resmin üstüne çarpılarak yayılır
   lights(now, hall, meId, sx, sy) {
-    const { ctx, light, size: s } = this, deep = below(this.cam.y), amb = deep ? [30, 26, 42] : sky(hall.clock), lum = (amb[0] + amb[1] + amb[2]) / 765;
-    const dark = this.dark = deep ? 1 : max(0, min(1, (0.9 - lum) / 0.5));
+    const { ctx, light, size: s } = this, deep = this.cam.z === CELLAR, plush = this.cam.z === SALON, amb = deep ? [30, 26, 42] : plush ? [212, 184, 172] : sky(hall.clock), lum = (amb[0] + amb[1] + amb[2]) / 765;
+    const dark = deep ? 1 : max(0, min(1, (0.9 - lum) / 0.5));
     if (lum > 0.995) return;
     const D = 8, w = ceil(this.canvas.width / D) + 1, h = ceil(this.canvas.height / D) + 1, c = light.getContext('2d');
     if (light.width !== w || light.height !== h) { light.width = w; light.height = h; }
@@ -524,7 +549,11 @@ export class View {
     const flick = 1 + sin(now / 90) * 0.03 + sin(now / 37) * 0.02;
     if (deep) {
       const a = cellAt(0, 0), b = cellAt(10, 5); lamp(a.x, a.y, 190, 0.9); lamp(b.x, b.y, 230, 0.8, 'cool');
-      for (const p of hall.alive()) if (below(p.y)) lamp(p.x, p.y, (p.id === meId ? 400 : 230) * flick, 1); // herkes kendi feneriyle
+      for (const p of hall.alive()) if (zoneAt(p.x, p.y) === CELLAR) lamp(p.x, p.y, (p.id === meId ? 400 : 230) * flick, 1); // herkes kendi feneriyle
+    } else if (plush) { // avize, aplikler, masaların üstündeki lambalar
+      lamp(POKER.x, SALON.y + 210, 640, 0.3 * flick, 'white', 420); for (const x of [2604, 2862, 3092, 3284, 3856]) lamp(x, SALON.y + 50, 150, 0.5 * flick);
+      for (const [q, r] of [...CARD_TABLES.map((o) => [{ x: o.x, y: o.y + 34 }, 230]), [POKER, 330], [{ x: ROULETTE.x + 115, y: ROULETTE.y + 44 }, 240], [{ x: BARBUT.x + 125, y: BARBUT.y + 44 }, 240], [{ x: TRACK.x + 300, y: TRACK.y + 60 }, 400]]) lamp(q.x, q.y, r, 0.34, 'white', r * 0.7);
+      lamp(SLOTS[1].x + 100, SLOTS[0].y, 330, 0.4, 'warm', 170); lamp(CASH.at.x, CASH.y, 190, 0.35); lamp(KITE.x + KITE.w / 2, KITE.y - 40, 330, 0.3, 'cool', 150);
     } else if (dark > 0) {
       for (const q of LAMPS) lamp(q.x, q.y - 60, 320, dark * 0.95);
       for (const [x, y, ww, hh] of GLOW) lamp(x + ww / 2, y + hh + 26, 110, dark * 0.5);
@@ -533,14 +562,14 @@ export class View {
       lamp(PLANE.x - 210, PLANE.y - 60, 260, dark * 0.7); lamp(HAN.door.x + 85, HAN.y + HAN.h + 40, 260, dark * 0.9 * (1 - this.open.han)); lamp(HAN.x + HAN.w + 40, HAN.side.y + 75, 200, dark * 0.8);
       for (const [x, y] of [[HAN.door.x + 85, HAN.y + HAN.h - HAN.front], [MUHTAR.door.x + 75, MUHTAR.y + MUHTAR.h - MUHTAR.front], [PAINTER.x + PAINTER.w / 2, PAINTER.y], [PITCH.x + PITCH.w / 2, PITCH.y - 60]]) lamp(x, y, 250, dark * 0.7, 'white', 90); // tabelalar
       for (const b of ROOMS) { const k = this.open[b.id] * dark; if (k > 0.03) { c.globalAlpha = k * 0.62; c.fillStyle = b === HAN ? '#ffc98a' : '#fff0d0'; c.fillRect(b.x, b.y, b.w, b.h); } }
-      if (this.open.han > 0.03) { lamp(STAGE.x + STAGE.w / 2, STAGE.y + 50, 330, dark * this.open.han * 0.8 * flick); lamp(ARM.x + 46, ARM.y, 200, dark * this.open.han * 0.5); const k = dark * this.open.han; for (const q of CARD_TABLES) lamp(q.x, q.y + 34, 210, k * 0.6, 'white'); lamp(ROULETTE.x + ROULETTE.w / 2, ROULETTE.y + 40, 220, k * 0.6, 'white'); lamp(BAR.x + BAR.w / 2, BAR.y - 30, 200, k * 0.6); }
+      if (this.open.han > 0.03) { lamp(STAGE.x + STAGE.w / 2, STAGE.y + 50, 330, dark * this.open.han * 0.8 * flick); lamp(ARM.x + 46, ARM.y, 200, dark * this.open.han * 0.5); const k = dark * this.open.han; lamp(HEARTH.x + HEARTH.w / 2, HEARTH.y + 40, 280, k * 0.8 * (flick + sin(now / 61) * 0.04)); lamp(STAIRS.x + STAIRS.w / 2, STAIRS.y + 40, 190, k * 0.7); lamp(BAR.x + BAR.w / 2, BAR.y - 30, 200, k * 0.6); }
       lamp(-370, 1330, 300, dark * 0.75, 'white', 180);
       if (hall.bus) { lamp(hall.bus.x + BUS.w + 150, BUS.y + 70, 300, dark, 'white', 130); lamp(hall.bus.x + BUS.w / 2, BUS.y + 40, 300, dark * 0.7); }
       const me = hall.byId.get(meId); if (me?.alive) lamp(me.x, me.y, 190, dark * 0.35, 'white');
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(light, sx, sy, w * D, h * D);
     ctx.globalCompositeOperation = 'lighter'; ctx.setTransform(s, 0, 0, s, this.x + sx, this.y + sy);
-    if (!deep && dark > 0) { // yanan camlar
+    if (!deep && !plush && dark > 0) { // yanan camlar
       ctx.fillStyle = `rgba(255,168,58,${0.62 * dark})`;
       for (const q of GLOW) if (this.sees(...q)) ctx.fillRect(...q);
       for (const [id, list] of Object.entries(ROOF_GLOW)) { const k = 1 - this.open[id]; if (k > 0.5) for (const q of list) if (this.sees(...q)) ctx.fillRect(...q); }
@@ -594,8 +623,8 @@ export class View {
   // Ekranın dışında kalanlar kenarda küçük bir topla gösterilir
   compass(hall, me, at) {
     if (hall.bus?.phase === 'go') return;
-    const { ctx, big: k } = this, [x0, y0, x1, y1] = this.seen, m = 34 * k, marks = hall.alive().filter((p) => p !== me && below(p.y) === below(at.y)).map((p) => [p.x, p.y, COLORS[p.color].hex]);
-    if (hall.bus && me?.alive && !below(me.y)) { const [x, y] = hall.doorway(); marks.push([x, y, '#f2c230', true]); }
+    const { ctx, big: k } = this, [x0, y0, x1, y1] = this.seen, m = 34 * k, marks = hall.alive().filter((p) => p !== me && zoneAt(p.x, p.y) === this.cam.z).map((p) => [p.x, p.y, COLORS[p.color].hex]);
+    if (hall.bus && me?.alive && this.cam.z === TOWN) { const [x, y] = hall.doorway(); marks.push([x, y, '#f2c230', true]); }
     for (const [px, py, color, big] of marks) {
       if (px > x0 && px < x1 && py > y0 && py < y1) continue;
       const x = max(x0 + m, min(x1 - m, px)), y = max(y0 + 96 * k, min(y1 - m, py)), a = atan2(py - y, px - x), r = big ? 21 : 12;
@@ -628,14 +657,14 @@ export class View {
     const { ctx } = this;
     if ((this.gossip -= dt) < 0) {
       this.gossip = any(6, 12);
-      const near = ['guests', 'garden', 'bench', 'stand', 'wheel'].flatMap((id) => this.gangs[id].c.fans.map((f) => ({ who: `${id}${f.i}`, f }))).filter(({ who, f }) => who !== 'wheel0' && hypot(f.x - at.x, f.y - at.y) < 620 && !this.hush(f.x, f.y));
-      if (near.length && !below(at.y)) { const { who } = near[floor(any(0, near.length))], lines = who.startsWith('wheel') ? HOPES : MUTTER; this.bubble(who, lines[floor(any(0, lines.length))]); }
+      const near = ['guests', 'garden', 'bench', 'stand', 'wheel', 'dice', 'race', 'lounge', 'regulars'].flatMap((id) => this.gangs[id].c.fans.map((f) => ({ who: `${id}${f.i}`, f }))).filter(({ who, f }) => !['wheel0', 'dice0', 'race0'].includes(who) && zoneAt(f.x, f.y) === this.cam.z && hypot(f.x - at.x, f.y - at.y) < 620 && !this.hush(f.x, f.y));
+      if (near.length) { const { who } = near[floor(any(0, near.length))], lines = this.cam.z === SALON ? HOPES : MUTTER; this.bubble(who, lines[floor(any(0, lines.length))]); }
     }
     const spot = (who) => { if (typeof who === 'number') { const p = hall.byId.get(who); return p?.alive ? p : null; } if (who[0] === 'm') return hall.clerks[+who[1]]; const g = this.gangs[who.replace(/\d+$/, '')]; return g?.c.fans[+/\d+$/.exec(who)[0]]; };
     this.bubbles = this.bubbles.filter((b) => (b.t += dt) < b.life && spot(b.who));
     for (const b of this.bubbles) {
       const p = spot(b.who), px = 22, { big } = this;
-      if (this.hush(p.x, p.y) || below(p.y) !== below(at.y) || !this.sees(p.x - 200, p.y - 120, 400, 160)) continue;
+      if (this.hush(p.x, p.y) || zoneAt(p.x, p.y) !== this.cam.z || !this.sees(p.x - 200, p.y - 120, 400, 160)) continue;
       ctx.font = `700 ${px}px ${TYPE}`;
       b.rows ??= this.rows(b.text);
       const w = max(...b.rows.map((q) => ctx.measureText(q).width)) + 30, more = (b.rows.length - 1) * 24, hh = 56 + more, k = big * min(1, b.t / 0.12, (b.life - b.t) / 0.2);
@@ -649,4 +678,4 @@ export class View {
     }
   }
 }
-const ANCHOR = { ağaç: [95, 205], lamba: [30, 182], kule: [90, 392], pano: [155, 184], simit: [105, 200], kuyu: [80, 150], korkuluk: [60, 158], fıçı: [35, 44], kutu: [35, 100], direk: [15, 150], yedek: [6, 180] };
+const ANCHOR = { ağaç: [95, 205], lamba: [30, 182], kule: [90, 392], pano: [155, 184], simit: [105, 200], kuyu: [80, 150], korkuluk: [60, 158], fıçı: [35, 44], kutu: [35, 100], direk: [15, 150], yedek: [6, 180], palmiye: [65, 160], avize: [190, 0] };

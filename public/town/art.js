@@ -350,8 +350,8 @@ export const ROOFS = {
     for (const wx of HAN_WINDOWS) { panel(c, wx, top + 28, 74, 52, '#f6c667'); c.fillStyle = INK; c.fillRect(wx + 35, top + 28, 4, 52); c.fillRect(wx, top + 52, 74, 4); }
     tiles(c, x - 22, y - 40, w + 44, top - y + 44);
     for (const k of [150, 830]) { panel(c, x + k, y + 30, 50, 60, '#a45b45'); panel(c, x + k - 7, y + 22, 64, 14, '#c07a60'); }
-    // Pencerelerin arasında asılı levha: içeride oyun masaları var
-    c.fillStyle = INK; for (const k of [-34, 34]) c.fillRect(50 + k, top + 6, 3, 18); panel(c, -4, top + 22, 110, 60, '#2f0f18', { r: 8, line: 3.5 }); panel(c, 1, top + 27, 100, 50, 'transparent', { r: 6, line: 2, stroke: '#f2c230' }); write(c, '21', 51, top + 42, 25, '#f8dc6b'); write(c, 'RULET', 51, top + 64, 21, '#f3f6f5', { gap: 1.5 });
+    // Pencerelerin arasında asılı levha: altta kumar salonu var
+    c.fillStyle = INK; for (const k of [-34, 34]) c.fillRect(50 + k, top + 6, 3, 18); panel(c, -4, top + 22, 110, 60, '#6d0f1c', { r: 8, line: 3.5 }); panel(c, 1, top + 27, 100, 50, 'transparent', { r: 6, line: 2, stroke: '#f2c230' }); write(c, 'ALT KAT', 51, top + 42, 17, '#f3f6f5', { gap: 1.5 }); write(c, 'SALON', 51, top + 64, 24, '#f8dc6b', { gap: 1.5 });
     panel(c, door.x - 120, top - 34, door.w + 240, 58, '#17594a', { r: 9, line: 4 }); panel(c, door.x - 111, top - 26, door.w + 222, 42, '#17594a', { r: 6, line: 2.5, stroke: '#f2c230' }); write(c, 'KIRIK MÜHÜR HANI', door.x + door.w / 2, top - 3, 39, '#f8dc6b', { gap: 2 });
   } },
   muhtar: { box: [MUHTAR.x - 22, MUHTAR.y - 36, MUHTAR.w + 44, MUHTAR.h + 50], foot: MUHTAR.y + MUHTAR.h, paint(c) {

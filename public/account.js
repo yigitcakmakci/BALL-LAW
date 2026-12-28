@@ -127,7 +127,7 @@ export function createAccount(app) {
   function paint() {
     const room = app.room(), rows = room ? room.players.filter((p) => p.card).sort((a, b) => b.card.wins - a.card.wins || b.card.matches - a.card.matches) : me ? [{ card: me, color: Number(localStorage.getItem('renk') ?? 7) }] : [];
     const own = rows.find((r) => r.card.name === me?.name)?.card, guests = room?.players.filter((p) => !p.bot && !p.card).map((p) => p.name) ?? [];
-    box.replaceChildren(h('h2', {}, 'Sicil'), ...[rows.length > 0 && table(rows), rows.length > 0 && h('p', { class: 'note' }, 'Yasa: yazdığı yasa. Gece: birinci bitirdiği oyun gecesi. Fiş: hanın talih köşesinde. En az iki kişinin bitirdiği maçlar yazılır.'),
+    box.replaceChildren(h('h2', {}, 'Sicil'), ...[rows.length > 0 && table(rows), rows.length > 0 && h('p', { class: 'note' }, 'Yasa: yazdığı yasa. Gece: birinci bitirdiği oyun gecesi. Fiş: hanın altındaki talih salonunda. En az iki kişinin bitirdiği maçlar yazılır.'),
       own && own.matches > 0 && h('h3', {}, 'Sen, modlara göre'), own && own.matches > 0 && byMode(own), own && h('h3', {}, 'Unvanların'), own && titles(own), guests.length > 0 && me && h('p', { class: 'note' }, `Misafirlerin sicili tutulmaz: ${guests.join(', ')}`), me ? rekey() : join(),
       h('button', { type: 'button', popovertarget: 'sicil', popovertargetaction: 'hide' }, 'Kapat')].filter(Boolean));
   }

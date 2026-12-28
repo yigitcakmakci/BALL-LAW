@@ -1,8 +1,9 @@
-// Hanın talih köşesinde sunucuyla tarayıcının birlikte kullandığı kurallar: rulet örtüsü, 21'in sayımı.
-// Masaları yürüten server/casino.js'tir. Fiş yalnızca mahallede geçer, maçlara karışmaz.
-import { BAR, CARD_TABLES, ROULETTE } from './plan.js';
+// Hanın altındaki salonda sunucuyla tarayıcının birlikte kullandığı kurallar: rulet örtüsü, 21'in sayımı, E ile
+// yapılacaklar. Öbür oyunlarınki games.js'tedir. Masaları yürüten server/casino.js'tir. Fiş maçlara karışmaz.
+import { BARBUT, CARD_TABLES, CASH, KITE, POKER, ROULETTE, SALON, SLOTS, TRACK, zoneAt } from './plan.js';
+import { PULL } from './games.js';
 
-export const PURSE = 100, AID = 50; // odaya girenin fişi, sıfırı tüketene hancının veresiyesi
+export const PURSE = 100, AID = 50; // odaya girenin fişi, sıfırı tüketene kasanın veresiyesi
 export const STAKES = [5, 10, 25, 50, -1]; // 1-5 tuşları; -1 eldeki her şey
 export const BETTING = 18, SPINNING = 6.2, PAYING = 4.5; // rulet: ilk fişten sonra bahis, topun dönüşü, ödeme (sn)
 export const DEALING = 10, THINKING = 14, SHOWING = 4; // 21: ilk fişten sonra bahis, karar, sonuç (sn)
@@ -43,21 +44,41 @@ export function worth(cards) {
 // İlk iki kartla 21
 export const natural = (cards) => cards.length === 2 && worth(cards).sum === LIMIT;
 
-// Rulet masasının başında mı
-export const atWheel = (p) => Math.hypot(Math.max(ROULETTE.x - p.x, 0, p.x - ROULETTE.x - ROULETTE.w), Math.max(ROULETTE.y - p.y, 0, p.y - ROULETTE.y - ROULETTE.h)) < 74;
+// --- masaların başı ------------------------------------------------------------------------
+
+export const inSalon = (p) => !!p && zoneAt(p.x, p.y) === SALON;
+const gap = (q, p) => Math.hypot(Math.max(q.x - p.x, 0, p.x - q.x - q.w), Math.max(q.y - p.y, 0, p.y - q.y - q.h));
+const HOLD = 130; // itilen oyuncunun ekranı kapanmasın: masa bu kadar uzaktan da bırakılmaz
+export const beside = (q, p, reach = HOLD) => gap(q, p) < reach; // masanın başında mı
+export const atWheel = (p, reach) => beside(ROULETTE, p, reach);
+export const atSlot = (p) => SLOTS.findIndex((q) => Math.abs(q.at.x - p.x) <= 60 && Math.abs(q.at.y - p.y) < 62); // her makine önündeki payı tutar, arada boşluk kalmaz
+// Ayakta oynananlar: masa ekranının adı ve başında durulup durulmadığı
+export const STANDS = {
+  wheel: { text: 'Rulet oyna', near: atWheel, x: ROULETTE.x + ROULETTE.w / 2, y: ROULETTE.y + 40 },
+  dice: { text: 'Barbut oyna', near: (p, reach) => beside(BARBUT, p, reach), x: BARBUT.x + BARBUT.w / 2, y: BARBUT.y + 40 },
+  race: { text: 'Salyangozlara oyna', near: (p, reach) => beside(TRACK, p, reach), x: TRACK.x + TRACK.w / 2, y: TRACK.y + 40 },
+  kite: { text: 'Uçurtmaya oyna', near: (p, reach) => beside(KITE, p, reach), x: KITE.x + KITE.w / 2, y: KITE.y + 10 },
+  slots: { text: `Kolu çek: ${PULL} fiş`, near: (p) => atSlot(p) >= 0 },
+};
 
 // --- E ile yapılabilecekler ----------------------------------------------------------------
 
-// Oturulan yer: 0-1 bilek güreşi, 2 ve sonrası 21 masaları
-export const seatId = (table, n) => 2 + table * 4 + n, seatOf = (seat) => (seat >= 2 ? { table: Math.floor((seat - 2) / 4), n: (seat - 2) % 4 } : null);
-// Oyuncunun ortada duran fişleri
-export const staked = (luck, id) => luck.wheel.bets.reduce((s, b) => s + (b.id === id ? b.sum : 0), 0) + luck.tables.reduce((s, t) => s + (t.phase === 'pay' ? 0 : t.seats.reduce((m, q) => m + (q?.id === id ? q.stake : 0), 0)), 0);
+// Oturulan yer: 0-1 bilek güreşi, 2-9 21 masaları, 10-15 poker
+export const POKER_SEAT = 2 + CARD_TABLES.length * 4;
+export const seatId = (table, n) => 2 + table * 4 + n, seatOf = (seat) => (seat >= 2 && seat < POKER_SEAT ? { table: Math.floor((seat - 2) / 4), n: (seat - 2) % 4 } : null);
+// Oyuncunun ortada duran fişleri. luck: sunucuda Casino, tarayıcıda gelen durum
+const mine = (list, id, of) => list.reduce((s, q) => s + (q && (q.id ?? q.by) === id ? of(q) : 0), 0);
+export const staked = (luck, id) => mine(luck.wheel.bets, id, (b) => b.sum) + luck.tables.reduce((s, t) => s + (t.phase === 'pay' ? 0 : mine(t.seats, id, (q) => q.stake)), 0)
+  + (luck.poker.phase === 'bet' ? mine(luck.poker.seats, id, (q) => q.put) : 0) + mine(luck.slots.list, id, () => PULL)
+  + ['dice', 'race', 'kite'].reduce((s, k) => s + (luck[k].phase === 'pay' ? 0 : mine(luck[k].bets, id, (b) => (b.out ? 0 : b.sum))), 0);
 export const chipsOf = (luck, id) => luck.purse.get(id)?.chips ?? PURSE;
 
 export function luckOffers(luck, p) {
+  if (!inSalon(p)) return [];
   const far = (q) => Math.hypot(q.x - p.x, q.y - p.y), list = [], chips = chipsOf(luck, p.id);
   CARD_TABLES.forEach((t, k) => t.seats.forEach((q, n) => { if (far({ x: q.x, y: q.y + 16 }) < 52 && !luck.tables[k].seats[n]) list.push({ kind: 'chair', n: k * 4 + n, text: '21 masasına otur', x: q.x, y: q.y }); }));
-  if (atWheel(p)) list.push({ kind: 'wheel', text: 'Rulet oyna', x: ROULETTE.x + ROULETTE.w / 2, y: ROULETTE.y + 40 });
-  if (far(BAR.at) < 80 && chips < STAKES[0] && !staked(luck, p.id)) list.push({ kind: 'aid', text: `Veresiye al: ${AID} fiş`, x: BAR.at.x, y: BAR.at.y - 40 });
+  POKER.seats.forEach((q, n) => { if (far({ x: q.x, y: q.y + 16 }) < 54 && !luck.poker.seats[n]) list.push({ kind: 'chair', n: POKER_SEAT - 2 + n, text: 'Poker masasına otur', x: q.x, y: q.y }); });
+  for (const [desk, q] of Object.entries(STANDS)) if (q.near(p, 74)) { const at = q.x ? q : SLOTS[atSlot(p)]; list.push({ kind: 'desk', desk, text: q.text, x: q.x ?? at.x + 44, y: at.y }); }
+  if (far(CASH.at) < 80 && chips < STAKES[0] && !staked(luck, p.id)) list.push({ kind: 'aid', text: `Veresiye al: ${AID} fiş`, x: CASH.at.x, y: CASH.at.y - 40 });
   return list;
 }

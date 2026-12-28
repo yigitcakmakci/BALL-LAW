@@ -3,18 +3,18 @@ import { MODES } from './modes.js';
 import { keep } from './prefs.js';
 import { h } from './dom.js';
 import { playAt, warmClips } from './sound.js';
-import { FLOOR, GARAGE, HAN, MUHTAR, NOOK, PAINTER, PARK, PITCH, TOOLS, below, inside, roomAt } from './town/plan.js';
+import { CELLAR, FLOOR, GARAGE, HAN, MUHTAR, PAINTER, PARK, PITCH, SALON, TOOLS, TOWN, inside, roomAt, zoneAt } from './town/plan.js';
 import { SONGS } from './town/rules.js';
 import { Mirror } from './town/mirror.js';
 import { View } from './town/view.js';
 import { leaveHan, playHan, strike } from './town/band.js';
 import { createTable } from './town/table.js';
 import { FALLS, luckSpot } from './town/felt.js';
-import { SPINNING } from './town/luck.js';
+import { SPINNING, inSalon } from './town/luck.js';
 
 const $ = (id) => document.getElementById(id), BANDS = ['Han takımı', 'Orta Çağ hanı'];
 const PLACES = [
-  [(x, y) => below(y), 'Mahzen'], [(x, y) => roomAt(x, y) === HAN && x < NOOK.x + NOOK.w, 'Talih Köşesi'], [(x, y) => roomAt(x, y) === HAN, 'Kırık Mühür Hanı'], [(x, y) => roomAt(x, y) === MUHTAR, 'Muhtarlık'],
+  [(x, y) => zoneAt(x, y) === CELLAR, 'Mahzen'], [(x, y) => zoneAt(x, y) === SALON, 'Talih Salonu'], [(x, y) => roomAt(x, y) === HAN, 'Kırık Mühür Hanı'], [(x, y) => roomAt(x, y) === MUHTAR, 'Muhtarlık'],
   [(x, y) => x < GARAGE.x + GARAGE.w + 30 && y > GARAGE.y - 30, 'Garaj'], [(x, y) => x < PARK.x + PARK.w + 30 && y > PARK.y - 30, 'Ağaçlık'],
   [(x, y) => x > 2650 && y < 940, 'Çınaraltı'], [(x, y) => y < PAINTER.y + 440 && y > PAINTER.y && x < 1040, 'Boyacı'], [(x, y) => inside(PITCH, x, y, -70), 'Kova Sahası'],
   [(x, y) => x > 2920 && y > 1240, 'Bostan'], [(x, y) => x > 1230 && x < 2630 && y < 970, 'Meydan'],
@@ -25,6 +25,7 @@ const SOUND = {
   bump: ['over-ferman', 0.5], say: ['chat', 0.5], quip: ['chat', 0.35], tool: ['over-card', 0.7], wish: ['copied', 0.9], link: ['vote', 0.6], sit: ['over-ferman', 0.5], push: ['over-map', 0.5], armready: ['ready', 0.8], armgo: ['ready', 1], armwin: ['applause', 0.8],
   pet: ['over-flash', 0.5], hiss: ['dash', 0.3], flap: ['smoke', 0.18], seal: ['stamp', 1], hidden: ['ready', 0.5], pass: ['over-ball', 0.9], launch: ['curtain-down', 0.8], horn: ['denied', 1], open: ['ready', 1], tick: ['over-card', 1], board: ['over-ball', 0.8], suck: ['iris', 1], leave: ['curtain-down', 0.9],
   hop: ['pocket', 0.8], stake: ['bet', 0.9], unstake: ['bet', 0.6], ante: ['bet', 0.9], spin: ['roulette', 0.8], card: ['deal', 0.8], flip: ['deal', 1], win: ['payout', 1], lose: ['broke', 0.8], even: ['bet', 0.7], bust: ['broke', 1], chair: ['over-ferman', 0.5], stay: ['over-map', 0.5], aid: ['coin', 0.7],
+  hole: ['deal', 0.9], street: ['deal', 1], fold: ['deal', 0.5], check: ['knock', 0.8], call: ['bet', 0.9], raise: ['bet', 1], lever: ['lever', 0.8], jackpot: ['jackpot', 1], throw: ['dice', 0.9], race: ['bell', 0.8], finish: ['bell', 1], lift: ['lift', 0.8], snap: ['snap', 0.9],
 };
 const FAIR = new Set(['goal', 'launch', 'open', 'tick', 'suck', 'leave', 'hidden']), PLACED = new Set(['h', 'spill', 'kick', 'bump', 'hiss', 'flap']);
 
@@ -55,7 +56,7 @@ export function createTown(app) {
     const { bus, chain, arm } = mirror, i = chain.indexOf(id()), room = app.room(), kick = bus && Math.max(0, Math.ceil(bus.left));
     let text = '';
     if (bus?.phase === 'come') text = `${MODES[room.mode].name} dolmuşu geliyor, durağa koş`;
-    else if (bus?.phase === 'wait') text = p?.aboard ? `Bindin. Kalkışa ${kick}` : `Dolmuş durakta, kapısına git. Kalkışa ${kick}`;
+    else if (bus?.phase === 'wait') text = p?.aboard ? `Bindin. Kalkışa ${kick}` : `Dolmuş durakta, ${p && zoneAt(p.x, p.y) !== TOWN ? 'yukarı çık' : 'kapısına git'}. Kalkışa ${kick}`;
     else if (bus?.phase === 'suck') text = 'Gelmeyenler kapıdan içeri çekiliyor';
     else if (!bus && p) {
       if (table.busy) text = '';
@@ -66,10 +67,10 @@ export function createTown(app) {
       else if (i > 0) text = 'Halaydasın. Çıkmak için E ya da boşluk';
       else if (p.on === 'tea') text = 'Çayını 9 saniyede içersen hızlanırsın. Sert çarpan döker';
       else if (p.on?.startsWith('can')) text = 'Kazana girdin, rengin değişti';
-      else if (below(p.y)) text = 'Yalnızca fenerinin aydınlattığını görürsün. Uzak köşedeki ip kuyuya çıkar';
+      else if (inSalon(p)) text = table.tip(p);
+      else if (zoneAt(p.x, p.y) === CELLAR) text = 'Yalnızca fenerinin aydınlattığını görürsün. Uzak köşedeki ip kuyuya çıkar';
       else if (inside(PITCH, p.x, p.y)) text = `Evrak topunu ${p.team ? 'soldaki' : 'sağdaki'} kovaya sok`;
       else if (roomAt(p.x, p.y) === HAN && inside(FLOOR, p.x, p.y)) text = 'Piste çıktın. E ile halay kur ya da zincire katıl';
-      else if (inside(NOOK, p.x, p.y)) text = table.tip(p);
       else if (room.players.length === 1) text = 'Davet linkini kopyala, arkadaşlarına at. Tab\'daki lobiden bot da ekleyebilirsin';
     }
     if (hint.textContent !== text) { hint.textContent = text; hint.hidden = !text; }
@@ -122,11 +123,11 @@ export function createTown(app) {
     playAt(s[0], { vol: s[1] * near, pan: at && m ? Math.max(-0.7, Math.min(0.7, (at.x - m.x) / 1100)) : 0, dip: 1 }, kind === 'h' ? Math.min(1, power / 1400) : undefined);
   }
 
-  // Talih köşesinin sesi handan dışarı çıkmaz, sahneye doğru söner; başkasının kazancı kendininkinden kısık duyulur
+  // Salonun sesi yukarı çıkmaz, uzaktaki masa kısılır; başkasının kazancı kendininkinden kısık duyulur
   function bet([kind, a], m, at) {
-    const s = SOUND[kind], mine = a === id() && !['card', 'flip', 'drop'].includes(kind);
-    if (!s || !m || roomAt(m.x, m.y) !== HAN) return;
-    const near = mine ? 1 : Math.max(0, 1 - Math.hypot(at.x - m.x, at.y - m.y) / 760) * (['win', 'lose', 'bust'].includes(kind) ? 0.35 : 0.75);
+    const s = SOUND[kind], mine = a === id() && !['card', 'flip', 'drop', 'street', 'dice', 'finish', 'snap'].includes(kind);
+    if (!s || !m || !inSalon(m)) return;
+    const near = mine ? 1 : Math.max(0, 1 - Math.hypot(at.x - m.x, at.y - m.y) / 760) * (['win', 'lose', 'bust', 'lever'].includes(kind) ? 0.35 : 0.75);
     playAt(s[0], { vol: s[1] * near, pan: Math.max(-0.7, Math.min(0.7, (at.x - m.x) / 1100)), dip: 1 });
   }
   function hop(m) {
@@ -170,7 +171,7 @@ export function createTown(app) {
     ahead: () => view.ahead(), // zemini önceden boyar; görünecek yer hazırsa true
     push: (snap) => mirror.push(snap), news: (m) => mirror.news(m), casino: (m) => mirror.casino(m), resync: () => mirror.resync(),
     said: (m) => { if (active()) view.bubble(m.id, m.text); },
-    deep: () => below(self()?.y ?? 0),
+    deep: () => { const p = self(); return !!p && zoneAt(p.x, p.y) === CELLAR; },
     moved(x, y) { if (x || y) learned |= 1; table.walk(!!(x || y)); },
     dash() {
       if (table.space()) return;

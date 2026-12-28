@@ -25,7 +25,7 @@ Herkes rengini lobide kendi topuna tıklayıp ya da boyacının kazanına girip 
 
 Giriş ekranında **Misafir**, **Giriş yap** ve **Hesap aç** vardır. Misafir yalnızca adını yazar. Hesap için ad ve şifre yeter, e-posta istenmez.
 
-- **Saklananlar:** renk, ses ve kontrol ayarları, talih köşesindeki fişler ve sicil (maç, galibiyet, yazılan yasa, birinci bitirilen oyun gecesi). Bozulan maçlar ve tek insanın botlarla oynadıkları sicile yazılmaz.
+- **Saklananlar:** renk, ses ve kontrol ayarları, talih salonundaki fişler ve sicil (maç, galibiyet, yazılan yasa, birinci bitirilen oyun gecesi). Bozulan maçlar ve tek insanın botlarla oynadıkları sicile yazılmaz.
 - **Ad:** Hesabı olan bir adı başkası kullanamaz. Büyük küçük harf, Türkçe harf ve boşluk farkı yeni ad sayılmaz.
 - **Sicil:** Lobideki **Sicil** düğmesi odadaki hesapları yan yana gösterir. Misafir de buradan, odadan çıkmadan hesap açabilir; elindeki fişler hesabına geçer. Şifre de buradan değişir.
 - **Unvanlar:** Maçta ya da handa başına gelenlerden kazanılır, hesaba bir kez yazılır, güç vermez. Kazanınca maç sonunun gazetesinde duyurulur. Sicil'den takılan unvan mahallede adın altında durur; kazanılmayanlar orada yazmaz. Misafir ve botlarla tek başına oynayan kazanamaz.
@@ -42,7 +42,13 @@ Oda kurulunca herkes havuzun başında belirir. Hareket ve atılma SUMO'dakiyle 
 
 - **Dolmuş:** Oda sahibi maçı başlatınca gelir, 15 saniye bekler, herkes binerse hemen kalkar. Binmeyeni kapısından içeri çeker. Yola çıktıktan sonra mod ve takımlar değişmez. Gazeteden "Tekrar oyna" denirse dolmuş beklenmez.
 - **Kırık Mühür Hanı:** İki müzisyen takımı altı parça çalar. İstek kutusundan şarkı seçilir, duvardaki çalgılar 1-8 tuşlarıyla çalınır, pistte halay kurulur, masada bilek güreşi yapılır.
-- **Talih Köşesi:** Hanın batı köşesinde bir rulet, iki 21 masası durur. Rulete yanaşıp E'ye basınca ya da tabureye oturunca masanın ayrıntılı ekranı açılır. Fişler yalnızca burada geçer, bitince hancı veresiye verir. Hesabı olanın fişi bir dahaki oyuna kalır.
+- **Talih Salonu:** Hanın alt katı. Handaki kırmızı halılı merdivenden inilir, kendi müziği çalar. Masaya ya da makineye yanaşıp **E**'ye basınca, 21 ve pokerde tabureye oturunca oyunun ayrıntılı ekranı açılır; tuşlar ekranın altında yazar. Fişler yalnızca burada geçer, bitince merdivenin solundaki kasa veresiye verir. Hesabı olanın fişi bir dahaki oyuna kalır.
+  - **Rulet** ve iki **21** masası.
+  - **Poker:** Altı kişilik Texas Hold'em, pot ortak. Masada arkadaş azsa salonun gediklileri oturur; onlar da yalnızca kendi kartlarını bilir.
+  - **Barbut:** Biri zarları atar, herkes atanın kazanacağına ya da kaybedeceğine fiş koyar. İki yanın şansı eşittir.
+  - **Salyangoz yarışı:** Altı salyangozun formu her yarışta değişir, şansı az olanın katı yüksektir.
+  - **Uçurtma:** Yükseldikçe kat artar. İp kopmadan çeken o anki katı alır.
+  - **Talih makinesi:** Üç makara. Üç mühür ortak ikramiyeyi verir, ikramiye boş geçen her kolla büyür.
 - **Kova Sahası:** Evrak topunu karşı kovaya sokan takımına sayı yazdırır.
 - **Çınaraltı:** Çayını dökmeden 9 saniyede içen kısa süre hızlanır.
 - **Kayıp mühürler:** Mahallede beş mühür saklıdır, biri mutlaka mahzendedir. Hepsi bulununca yenileri saklanır.
@@ -268,9 +274,9 @@ GECE DERBİSİ:
 - `public/main.js`, `public/render.js`: ekranlar ve çizim
 - `public/lobby.js`, `public/curtain.js`: giriş ve lobi; ekranlar arası geçişler, perde ve damga
 - `server/hall.js`: mahallenin kuralları; dolmuş, halay, bilek güreşi, evrak topu, mühürler, kediler ve botlar
-- `server/casino.js`: talih köşesinin kuralları; çark, 21 masaları, fişler ve oynayan botlar
+- `server/casino.js`: talih salonunun kuralları; çark, 21 masaları, fişler ve oynayan botlar. Poker `server/poker.js`, ayakta oynananlar `server/salon.js` içinde
 - `public/town-client.js`, `public/town.css`: mahallenin ekranı, tuşları ve sesleri
-- `public/town/`: mahallenin planı ve gizli geçitleri (`plan.js`), sunucuyla ortak kuralları (`rules.js`), ağ biçimi (`frames.js`, `mirror.js`), çizimi (`view.js`, `art.js`, `tools.js`, `prints.js`), hanın sesi ve parçaları (`band.js`, `pieces.js`), talih köşesinin ortak kuralları, çizimi, masa ekranı ve sesleri (`luck.js`, `corner.js`, `felt.js`, `table.js`, `clinks.js`)
+- `public/town/`: mahallenin planı ve gizli geçitleri (`plan.js`), sunucuyla ortak kuralları (`rules.js`), ağ biçimi (`frames.js`, `mirror.js`), çizimi (`view.js`, `art.js`, `tools.js`, `prints.js`), hanın ve salonun sesi ve parçaları (`band.js`, `pieces.js`, `salon-music.js`), talih salonunun ortak kuralları (`luck.js`, `games.js`), çizimi (`salon.js`, `felt.js`, `screens.js`), masa ekranı ve sesleri (`table.js`, `clinks.js`)
 - `public/screens.css`: bütün panoların görünümü. Düzen bütün modlarda aynıdır, renk ve çerçeve moda göre değişir
 - `public/art/`: kart, mod, silah ve oyuncu resimleri; hepsi kodla çizilir. Yeni kart eklenince `cards.js` içine sahnesi de yazılır (`test/art.test.js` eksik olanı söyler)
 - `public/crowd.js`, `public/scenery.js`: SUMO'nun seyircileri ve arenaların çevresi

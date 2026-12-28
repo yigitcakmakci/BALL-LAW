@@ -1,14 +1,15 @@
-// Talih köşesinin oyunları: çark ile top, fişler, kartlar. Aynı çark ve kartlar handa küçük, masaya
-// oturulunca açılan ekranda (table.js) büyük çizilir. Ekranın birimi luck.js'teki SCREEN'dir.
+// Salonun rulet ve 21 masaları: çark ile top, fişler, kartlar. Aynı çark ve kartlar salonda küçük, masaya
+// oturulunca açılan ekranda (table.js) büyük çizilir. Ekranın birimi luck.js'teki SCREEN'dir. Öbür oyunlar: screens.js
 import { COLORS } from '../shared.js';
 import { stamp } from './prints.js';
-import { CARD_TABLES, HAN, ROULETTE } from './plan.js';
+import { CARD_TABLES, KITE, POKER, ROULETTE, BARBUT, SLOTS, TRACK } from './plan.js';
 import { GRID, HOUSE_STOP, LIMIT, ORDER, PAYING, RANKS, SCREEN, SPINNING, SPOTS, WHEEL, rankOf, suitOf, toneOf, worth } from './luck.js';
 import { INK, PAPER, STAMP, TAU, oval, panel, shape, write } from './art.js';
-import { BOWL, CLOTH, FELT, GOLD, TONES, moon, rack, shoe } from './corner.js';
+import { regularOf } from './games.js';
+import { BOWL, CLOTH, FELT, GOLD, RICH, TONES, moon, rack, shoe } from './salon.js';
 
 const { sin, cos, min, max, abs, ceil, PI } = Math;
-const HUB = 40, RING = 102, POCKET = 70, TRACK = 111; // çarkın göbeği, dönen kısmı, topun yuvası ve koştuğu yol
+const HUB = 40, RING = 102, POCKET = 70, RIM = 111; // çarkın göbeği, dönen kısmı, topun yuvası ve koştuğu yol
 export const FALLS = 0.62; // dönüşün bu kadarı geçince top yoldan aşağı iner
 
 // --- kartlar -----------------------------------------------------------------------------
@@ -16,7 +17,7 @@ export const FALLS = 0.62; // dönüşün bu kadarı geçince top yoldan aşağ�
 export const CARD = [62, 88];
 const RED = '#a32a26', DARK = '#1c2430';
 // Takımlar: mühür, çay, terazi, lale
-function suit(c, i, x, y, s) {
+export function suit(c, i, x, y, s) {
   c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = i % 2 ? RED : DARK; c.strokeStyle = c.fillStyle;
   if (i === 0) { c.beginPath(); c.roundRect(-3, -10, 6, 11, 3); c.fill(); c.beginPath(); c.arc(0, -8, 4.500, 0, TAU); c.fill(); c.beginPath(); c.roundRect(-9, 1, 18, 7, 2); c.fill(); }
   else if (i === 1) { c.beginPath(); c.moveTo(-6, -10); c.quadraticCurveTo(-1, -2, -6, 6); c.lineTo(6, 6); c.quadraticCurveTo(1, -2, 6, -10); c.closePath(); c.fill(); c.beginPath(); c.roundRect(-9, 7, 18, 3, 1.5); c.fill(); }
@@ -38,7 +39,7 @@ export function paintCard(c, v) {
   else shape(c, [[x - 14, y - 11], [x - 15, y - 25], [x - 7, y - 18], [x, y - 27], [x + 7, y - 18], [x + 15, y - 25], [x + 14, y - 11]], r === 12 ? GOLD : '#f5b5c6', 2);
 }
 // Bütün deste tek resimdedir: 13 sütun, dört takım; sonuncusu kapalı kart. k: kartın boyu, u: dönerkenki eni
-function drawCard(ctx, v, x, y, k, u = 1) {
+export function drawCard(ctx, v, x, y, k, u = 1) {
   const q = k > 0.7 ? 1 : 0.5, CW = CARD[0] * q, CH = CARD[1] * q, sheet = stamp(ctx, `deste|${q}`, CW * 14, CH * 4, (c) => { for (let i = -1; i < 52; i++) { c.save(); c.translate((i < 0 ? 13 : i % 13) * CW, (i < 0 ? 0 : suitOf(i)) * CH); c.scale(q, q); paintCard(c, i); c.restore(); } });
   const f = sheet.width / (CW * 14), col = v < 0 ? 13 : v % 13, row = v < 0 ? 0 : suitOf(v), w = CARD[0] * k * u, h = CARD[1] * k;
   ctx.drawImage(sheet, col * CW * f, row * CH * f, CW * f, CH * f, x - w / 2, y - h / 2, w, h);
@@ -46,14 +47,14 @@ function drawCard(ctx, v, x, y, k, u = 1) {
 
 // Fiş yığını: rengi sahibinin, boyu miktara göre
 const tall = (sum) => (sum >= 100 ? 5 : sum >= 50 ? 4 : sum >= 25 ? 3 : sum >= 10 ? 2 : 1);
-function chips(ctx, x, y, sum, tone, { k = 1, text = true } = {}) {
+export function chips(ctx, x, y, sum, tone, { k = 1, text = true } = {}) {
   const n = tall(sum);
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k); oval(ctx, 2, 5, 13, 8, 'rgba(8,20,16,.4)'); ctx.strokeStyle = INK; ctx.lineWidth = 2;
   for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.ellipse(0, -i * 5, 12, 8, 0, 0, TAU); ctx.fillStyle = tone; ctx.fill(); ctx.stroke(); ctx.fillStyle = PAPER; for (const q of [-9, -2, 5]) ctx.fillRect(q, -i * 5 + 4.500 - abs(q + 2) * 0.28, 4, 3); }
   oval(ctx, 0, -(n - 1) * 5 - 1, 7, 4, PAPER); if (text) outlined(ctx, sum, 0, -n * 5 - 11, 19); ctx.restore();
 }
-function outlined(ctx, text, x, y, px, fill = PAPER) { ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.font = `800 ${px}px "Barlow Condensed", "Arial Narrow", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.strokeText(text, x, y); ctx.fillStyle = fill; ctx.fillText(text, x, y); ctx.lineJoin = 'miter'; }
-const toneFor = (hall, id) => COLORS[hall.byId.get(id)?.color ?? 7].hex, seconds = (until, t) => max(0, ceil(until - t));
+export function outlined(ctx, text, x, y, px, fill = PAPER) { ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.font = `800 ${px}px "Barlow Condensed", "Arial Narrow", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.strokeText(text, x, y); ctx.fillStyle = fill; ctx.fillText(text, x, y); ctx.lineJoin = 'miter'; }
+export const toneFor = (hall, id) => (id < 0 ? ['#8a6a45', '#5d6f8a', '#8a4b6a', '#4f7a5a'][-id - 1] : COLORS[hall.byId.get(id)?.color ?? 7].hex), nameFor = (hall, id) => regularOf(id)?.name ?? hall.byId.get(id)?.name ?? '', seconds = (until, t) => max(0, ceil(until - t));
 
 // Çark ve top. k: boyu; ekranda 1, handaki masada küçük
 function wheel(ctx, hall, { x, y }, k) {
@@ -76,7 +77,7 @@ function wheel(ctx, hall, { x, y }, k) {
   const at = q.phase === 'open' ? q.last[0] : q.n;
   if (at !== undefined && at !== null) {
     const u = q.phase === 'spin' ? max(0, min(1, 1 - (q.until - hall.t) / SPINNING)) : 1, fall = max(0, min(1, (u - FALLS) / 0.3));
-    const a = turn + ORDER.indexOf(at) * slot - (1 - u) ** 2 * TAU * 7, r = POCKET + (TRACK - POCKET) * (1 - fall) ** 1.6 + (fall > 0 ? abs(sin(fall * PI * 3)) * 15 * (1 - fall) : 0), bx = cos(a) * r, by = sin(a) * r, s = k < 0.7 ? 10 : 6;
+    const a = turn + ORDER.indexOf(at) * slot - (1 - u) ** 2 * TAU * 7, r = POCKET + (RIM - POCKET) * (1 - fall) ** 1.6 + (fall > 0 ? abs(sin(fall * PI * 3)) * 15 * (1 - fall) : 0), bx = cos(a) * r, by = sin(a) * r, s = k < 0.7 ? 10 : 6;
     oval(ctx, bx + 2, by + 3, s, s * 0.85, 'rgba(8,10,16,.5)'); ctx.beginPath(); ctx.arc(bx, by, s, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.stroke();
   }
   ctx.restore();
@@ -90,12 +91,12 @@ const LARGE = { house: [0, 62], hands: [[-425, 106], [-172, 197], [172, 197], [4
 export class Felt {
   constructor(view) { this.view = view; this.near = CARD_TABLES.map(() => new Map()); this.far = CARD_TABLES.map(() => new Map()); }
 
-  // --- handaki küçük masalar -------------------------------------------------------------------
+  // --- salondaki küçük masalar -------------------------------------------------------------------
 
   room(now, hall) {
     const { view } = this, { ctx } = view;
     if (view.sees(ROULETTE.x, ROULETTE.y, ROULETTE.w, ROULETTE.h)) {
-      wheel(ctx, hall, BOWL, (BOWL.r - 4) / TRACK);
+      wheel(ctx, hall, BOWL, (BOWL.r - 4) / RIM);
       for (const b of hall.luck.wheel.bets) { const s = SPOTS[b.spot]; chips(ctx, CLOTH.x + (s.x + s.w / 2 - GRID.x) * CLOTH.k, CLOTH.y + (s.y + s.h / 2 - GRID.y) * CLOTH.k * 1.75, b.sum, toneFor(hall, b.id), { k: 0.42, text: false }); }
     }
     CARD_TABLES.forEach((q, k) => {
@@ -104,9 +105,9 @@ export class Felt {
       this.deal(ctx, q, t, this.far[k], now, SMALL);
       t.seats.forEach((s, n) => { if (s?.stake && !s.cards.length) chips(ctx, q.x + SMALL.hands[n][0], q.y + SMALL.hands[n][1] + 4, s.stake, toneFor(hall, s.id), { k: 0.8, text: false }); });
     });
-    // Tezgâhın yanındaki pano: en çok fişi olanlar
-    const top = this.rich(hall, 2), key = top.join('|');
-    ctx.drawImage(stamp(ctx, `sıra|${key}`, 124, 54, (c) => { panel(c, 2, 2, 120, 50, '#f8efd9', { r: 5, line: 3 }); write(c, 'EN ÇOK FİŞ', 62, 12, 14, RED, { gap: 1 }); top.forEach(([name, sum], i) => { write(c, name.slice(0, 9), 9, 27 + i * 16, 17, INK, { align: 'left', weight: 600 }); write(c, sum, 115, 27 + i * 16, 17, INK, { align: 'right' }); }); }), -262, HAN.y + 6, 124, 54);
+    // Duvardaki pano: en çok fişi olanlar
+    const top = this.rich(hall, 3), key = top.join('|'), r = RICH;
+    ctx.drawImage(stamp(ctx, `sıra|${key}`, r.w, r.h, (c) => { write(c, 'EN ÇOK FİŞ', r.w / 2, 14, 16, '#f8dc6b', { gap: 1 }); top.forEach(([name, sum], i) => { write(c, name.slice(0, 9), 8, 36 + i * 19, 18, PAPER, { align: 'left', weight: 600 }); write(c, sum, r.w - 8, 36 + i * 19, 18, '#f8dc6b', { align: 'right' }); }); }), r.x, r.y, r.w, r.h);
   }
   rich(hall, n) { return [...hall.luck.purse].map(([id, w]) => [hall.byId.get(id)?.name, w.chips]).filter(([name]) => name).sort((a, b) => b[1] - a[1]).slice(0, n); }
 
@@ -198,10 +199,13 @@ function paintCards(c) {
   write(c, `Memur ${HOUSE_STOP}'de durur. İlk iki kartta ${LIMIT}, bir buçuk kat kazandırır`, W / 2, 195, 23, 'rgba(243,246,245,.62)');
 }
 
-// Talih olayının handaki yeri; başka bir olaysa null
-const SOLO = new Set(['stake', 'unstake', 'win', 'lose', 'even', 'chair', 'ante', 'stay', 'bust', 'aid']), AT_TABLE = new Set(['card', 'flip']);
-export function luckSpot([kind, a], hall) {
-  if (kind === 'spin' || kind === 'drop') return BOWL;
+// Salondaki olayın yeri; başka bir olaysa null
+const SOLO = new Set(['stake', 'unstake', 'win', 'lose', 'even', 'chair', 'ante', 'stay', 'bust', 'aid', 'fold', 'check', 'call', 'raise', 'cash']), AT_TABLE = new Set(['card', 'flip']);
+const mid = (q) => ({ x: q.x + q.w / 2, y: q.y + q.h / 2 }), PLACE = { spin: BOWL, drop: BOWL, hole: POKER, street: POKER, throw: mid(BARBUT), dice: mid(BARBUT), race: mid(TRACK), finish: mid(TRACK), lift: mid(KITE), snap: mid(KITE) };
+export function luckSpot([kind, a, , k], hall) {
+  if (PLACE[kind]) return PLACE[kind];
   if (AT_TABLE.has(kind)) return CARD_TABLES[a];
-  return SOLO.has(kind) ? hall.byId.get(a) ?? BOWL : null;
+  if (kind === 'lever' || kind === 'jackpot') return hall.byId.get(a) ?? mid(SLOTS[k] ?? SLOTS[0]);
+  if (!SOLO.has(kind)) return null;
+  return hall.byId.get(a) ?? POKER.seats[hall.luck.poker.seats.findIndex((q) => q?.id === a)] ?? BOWL;
 }

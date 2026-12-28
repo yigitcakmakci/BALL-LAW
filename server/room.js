@@ -193,7 +193,7 @@ export class Room {
     Object.assign(account, { used: true });
     p.account = account;
     if (!this.players.some((q) => q !== p && q.name === account.name)) p.name = account.name;
-    if (luck) { luck.purse.set(p.id, account.purse); luck.dirty = true; }
+    if (luck) { luck.purse.set(p.id, account.purse); luck.mark('purse'); }
   }
 
   crowd(team) { return this.players.filter((p) => p.team === team).length; }
@@ -411,7 +411,7 @@ export class Room {
     const body = encodeTown(snap), id = frameId(snap);
     for (const p of this.players) if (p.send) this.deliver(p, body, id, snap.e, false);
     if (this.hall.isNews(snap.e)) this.broadcast(this.hall.news());
-    const luck = this.hall.luck.fresh(); if (luck) this.broadcast(luck);
+    for (const [to, m] of this.hall.luck.fresh()) this.find(to)?.send?.(JSON.stringify(m)); // salonda herkes kendi kartını görür
     if (snap.e.some((e) => e[0] === 'color')) { // kazana girenin rengi odada da değişir
       for (const b of this.hall.players) { const p = this.find(b.id); if (p) p.color = b.color; }
       this.sync();
@@ -1048,7 +1048,7 @@ export class Room {
         if (this.phase !== 'lobby') break;
         { const purse = p.account?.purse, before = purse?.broke;
           this.hall?.act(p.id);
-          const ids = purse?.broke > before ? award(p.account) : []; // hancıdan veresiye aldı
+          const ids = purse?.broke > before ? award(p.account) : []; // kasadan veresiye aldı
           if (ids.length) { this.sync(); this.honor(p, ids); }
           break; }
       case 'luck': if (this.phase === 'lobby') this.hall?.luck.play(p.id, m); break; // handaki masalarda fiş ve kart
@@ -1122,7 +1122,9 @@ export class Room {
   // Sonradan gelen, son konuşulanları ve mahallenin durumunu görür
   recall(p) {
     p.send?.(JSON.stringify({ t: 'chats', list: this.talk }));
-    if (this.hall) for (const m of [this.hall.news(), this.hall.luck.state()]) p.send?.(JSON.stringify(m));
+    if (!this.hall) return;
+    p.send?.(JSON.stringify(this.hall.news()));
+    this.hall.luck.seen.delete(p.id); // salondaysa masaların tamamı yeniden gider
   }
 
   // --- giden mesajlar --------------------------------------------------------------

@@ -4,7 +4,7 @@ Sırayla gidilir. Her iş önce oyundan ayrı, oynanır bir örnek olarak yapıl
 
 ## Sıradaki işler
 
-1. [ ] **Hanın alt katı: kumarhane.** Üst kat han, alt kat kumarhane. Rulet ve 21 aşağı iner, yanlarına poker ve başka oyunlar gelir.
+1. [x] **Hanın alt katı: kumarhane.** Oyunda. Rulet, 21, poker, barbut, salyangoz yarışı, uçurtma ve talih makinesi var. Müziği üç taslaktan (Kadife, Avize, İpek) seçilecek, o zamana kadar üçü sırayla çalar.
 2. [ ] **Emanet** (PvP)
 3. [ ] **Hisar Nöbeti** (strateji)
 4. [ ] **Hasımlar** (PvP)

@@ -3,9 +3,14 @@
 import { newer } from '../wire.js';
 import { PITCH, BALL_R, roomAt } from './plan.js';
 import { SONGS, doorOf, offerFor } from './rules.js';
-import { seatId } from './luck.js';
+import { POKER_SEAT, seatId } from './luck.js';
+import { JACKPOT, SNAILS } from './games.js';
 
-const quiet = () => ({ at: 0, wheel: { phase: 'open', until: 0, n: null, last: [], bets: [] }, tables: [0, 1].map(() => ({ phase: 'bet', until: 0, house: [], open: false, seats: [null, null, null, null] })), purse: new Map() });
+const quiet = () => ({
+  at: 0, wheel: { phase: 'open', until: 0, n: null, last: [], bets: [] }, tables: [0, 1].map(() => ({ phase: 'bet', until: 0, house: [], open: false, seats: [null, null, null, null] })), purse: new Map(),
+  poker: { phase: 'wait', until: 0, turn: -1, button: 0, board: [], level: 0, gap: 0, pot: 0, seats: Array(6).fill(null) }, slots: { pool: JACKPOT, list: Array.from({ length: 4 }, () => ({ by: null, until: 0, stops: [2, 10, 16], won: 0 })) },
+  dice: { phase: 'bet', until: 0, bets: [], last: [], by: null, dice: [5, 6] }, race: { phase: 'bet', until: 0, bets: [], last: [], odds: SNAILS.map(() => 5), ends: null, seed: 0, start: 0 }, kite: { phase: 'bet', until: 0, bets: [], last: [], start: 0, snap: 0, free: false },
+});
 
 const { min, max, hypot, cos, sin, PI } = Math;
 const MOVES = 120; // iki kare arasında bundan uzağa giden bir geçitten geçmiştir, arası çizilmez
@@ -22,7 +27,7 @@ export class Mirror {
 
   reset() {
     Object.assign(this, { snaps: [], late: [], offset: Infinity, shifted: 0, players: [], byId: new Map(), chain: [], puddles: [], bus: null, t: 0, clock: 0.52 });
-    this.luck = quiet(); this.dealt = []; // talih köşesi: ekrandaki durum ve saati gelince görünecekler
+    this.luck = quiet(); this.dealt = []; // kumar salonu: ekrandaki durum ve saati gelince görünecekler
     this.ball = { x: PITCH.x + PITCH.w / 2, y: PITCH.y + PITCH.h / 2, turn: 0, drop: 2 };
     this.arm = { phase: 'wait', pos: 0, t: 0, seats: [null, null] };
     this.cats = [0, 1, 2].map((i) => ({ i, x: -999, y: 0, vx: 0, vy: 0, fx: 1, mood: 'sit' }));
@@ -31,8 +36,9 @@ export class Mirror {
   resync() { this.late = []; this.shifted = 0; } // bağlantı yolu değişti
   news({ goals, seals, found, song }) { Object.assign(this, { goals, seals, found, song }); }
 
-  // Talih köşesinin durumu ayrı bir mesajla, yalnızca değişince gelir; karelerle aynı anda görünsün diye bekletilir
-  casino(m) { this.dealt.push({ ...m, purse: new Map(m.purse.map(([id, chips, broke]) => [id, { chips, broke }])) }); }
+  // Salonun durumu ayrı bir mesajla, yalnızca içeridekine ve yalnızca değişen bölümü gelir; öncekinin üstüne konur,
+  // karelerle aynı anda görünsün diye bekletilir
+  casino(m) { const was = this.dealt.at(-1) ?? this.luck; this.dealt.push({ ...was, ...m, purse: m.purse ? new Map(m.purse.map(([id, chips, broke]) => [id, { chips, broke }])) : was.purse }); }
 
   // --- kareler ----------------------------------------------------------------------
 
@@ -66,7 +72,7 @@ export class Mirror {
     const far = max(MOVES, span * 2.2), secs = max(span, 1) / 1000;
     this.t = max(0, t) / 1000;
     while (this.dealt.length && (this.dealt[0].at <= this.t || this.dealt.length > 40)) this.luck = this.dealt.shift();
-    const chairs = new Map(this.luck.tables.flatMap((q, table) => q.seats.map((s, i) => [s?.id, seatId(table, i)])));
+    const chairs = new Map([...this.luck.tables.flatMap((q, table) => q.seats.map((s, i) => [s?.id, seatId(table, i)])), ...this.luck.poker.seats.map((s, i) => [s?.id, POKER_SEAT + i])]);
     this.clock = next.clock;
 
     // o: çizilen nesne, a ve b: iki yanındaki kareler
