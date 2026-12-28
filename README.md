@@ -292,4 +292,8 @@ Testler: `npm test`
 
 Deneme: `npm run deneme`. Beş modu gerçek tarayıcıda (Edge ya da Chrome), iki ayrı oyuncu penceresiyle mahalleden başlatır; dolmuş, iki tur, yasa yazma, maç sonu ve mahalleye dönüş. Bir buçuk dakika sürer. Tarayıcıda ya da sunucuda tek hata çıkarsa, çizim durursa ya da ekran sunucuya yetişemezse geçmez. **Her pushtan önce çalıştırılır; geçmezse push yoktur.** Tek mod için `npm run deneme pvp`; `RESIM=klasör` her ekranın görüntüsünü yazar, `TUR=40` turları daha uzun oynatır.
 
-Yazı tipleri (Barlow Condensed, Courier Prime) SIL Open Font License ile dağıtılır; lisansları `public/fonts` içinde.
+## Lisans
+
+[PolyForm Noncommercial 1.0.0](LICENSE). Ticari olmayan her amaçla oynayabilir, değiştirebilir ve paylaşabilirsin. Kopyanın yanında `LICENSE` dosyası da gitsin. Ticari kullanım hakkı yalnızca proje sahibindedir, izin için ona ulaş.
+
+Başkasına ait parçalar kendi lisansındadır: yazı tipleri (Barlow Condensed, Courier Prime) SIL Open Font License ile dağıtılır, lisansları `public/fonts` içinde. `npm install` ile inen paketlerin lisansı da kendilerine aittir.
