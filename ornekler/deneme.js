@@ -1,5 +1,5 @@
-// Beş modu gerçek tarayıcıda baştan sona oynatır: npm run deneme  (yalnızca biri için: npm run deneme pvp)
-// Her modda iki ayrı oyuncu penceresi açılır: oda kurulur, dolmuşa binilir, iki tur oynanır, araya yasa yazılır, gazete çıkar, mahalleye dönülür.
+// Bütün modları gerçek tarayıcıda baştan sona oynatır: npm run deneme  (yalnızca biri için: npm run deneme pvp)
+// Her modda iki ayrı oyuncu penceresi açılır: oda kurulur, dolmuşa binilir, iki tur oynanır, araya yasa yazılır (Yol Çalışması'nda parça konur), gazete çıkar, mahalleye dönülür.
 // Tarayıcıda ya da sunucuda tek bir hata, duran bir çizim ya da yetişemeyen bir ekran denemeyi düşürür. RESIM=klasör verilirse her evrenin görüntüsü oraya yazılır.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,6 +12,7 @@ import { WIN_ROUNDS } from '../public/pvp.js';
 import { WIN_WARS } from '../public/ferman/rules.js';
 import { HOLD_WIN } from '../public/ferman/war.js';
 import { FX, GOALS } from '../public/derbi/rules.js';
+import { LAPS } from '../public/yol/race.js';
 
 const LIVE = Number(process.env.TUR ?? 5) * 1000, LIMIT = 100_000 + LIVE * 2, LAG = 9000; // modun en uzun süresi, ekranın sunucuya yetişme payı (yolculuk sürebilir), turun kendi hâlinde oynandığı süre
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -73,6 +74,11 @@ const PLAY = {
     buses.forEach((b, i) => { const { x, y, a } = road.at(road.finish - (b.id === loser.id ? 900 : 260), (i % 3 - 1) * 50); Object.assign(b, { x, y, a, vx: Math.cos(a) * 320, vy: Math.sin(a) * 320 }); });
     room.arena.closeAt = room.arena.t + 6;
   } },
+  yol: { near: ({ match }) => { match.rounds = 2; }, end: (room, loser) => { // herkes son turun sonuna konur, ikinci oyuncu biraz geriye
+    const { rigs, road } = room.arena;
+    rigs.forEach((b, i) => { const back = b.id === loser.id ? 1100 : 240, { x, y, a, s } = road.at(-back, (i % 3 - 1) * 60); Object.assign(b, { x, y, a, s, vx: Math.cos(a) * 280, vy: Math.sin(a) * 280, run: road.length * LAPS - back, lap: LAPS - 1 }); });
+    room.arena.closeAt = room.arena.t + 7;
+  } },
   derbi: { near: ({ match, arena }) => { match.wins = [GOALS - 2, GOALS - 2]; arena.sides.forEach((s) => { s.score = GOALS - 2; }); }, keep: ({ arena: { balls: [b] } }) => { if (Math.abs(b.x) > FX * 0.7) Object.assign(b, { owner: null, x: 0, vx: 0, vy: 0 }); }, // erken gol olmasın
     end: (room, loser) => { // topu kaleye yuvarlar
     const d = room.arena, [b] = d.balls;
@@ -91,6 +97,11 @@ const HANDS = {
     if (!await press('Hazırım')) await press('Eminim');
   },
   picking: async (p) => { await p.click('.pick.mine .card.who[aria-pressed=false]:not([disabled])'); await wait(200); await p.click('.pick.mine .card.what[aria-pressed=false]:not([disabled])'); await wait(200); await p.click('[data-key=enact]'); },
+  koy: async (p) => { // ikinci parçayı seçer, paftada uygun bir yer bulana kadar tıklar
+    if (!await p.js(`return !!document.querySelector('.st-kart')`)) return;
+    await p.key('Digit2', '2');
+    for (let i = 0; i < 6; i++) { const x = 240 + Math.random() * 800, y = 110 + Math.random() * 360; for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await p.cmd('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 }); }
+  },
   playing: async (p) => { const [code, key] = [['KeyW', 'w'], ['KeyA', 'a'], ['KeyS', 's'], ['KeyD', 'd'], ['Space', ' ']][Math.floor(Math.random() * 5)]; await p.key(code, key, 250); },
 };
 
@@ -122,7 +133,7 @@ async function play(browser, mode) {
     await until('Dolmuş', () => room.hall.bus);
 
     // Gözcü: evreler, ekranların yetişmesi ve kare sayısı
-    let phase = '', since = Date.now(), hurried = '', started = false, back = false;
+    let phase = '', since = Date.now(), hurried = '', started = false, back = false, laid = false;
     const seen = new Set(), loser = room.players.find((p) => p.name === GUEST);
     const watch = (async () => {
       while (busy) {
@@ -152,13 +163,15 @@ async function play(browser, mode) {
       for (const p of pages) if (shots && !p.lag && Date.now() - since > 1300 && p.taken !== phase && phase) { p.taken = phase; await p.shot(join(shots, `${mode}-${log.length}-${phase}-${p.name}.png`)); }
       if (room.phase === 'playing' && hurried !== phase && LIVE <= 5000) PLAY[mode].keep?.(room);
       if (room.phase === 'playing' && Date.now() - since > LIVE && (hurried !== phase || mode === 'derbi')) { hurried = phase; PLAY[mode].end(room, loser); }
+      if (room.phase === 'koy' && room.yol.lay.done && room.yol.lay.by === loser.id && Date.now() - since < 14_000) laid = true; // süre dolmadan, kendi eliyle
       if (room.phase === 'final' && Date.now() - since > 3000 && !a.lag) await a.click('[data-key=lobby]');
       const read = room.round > 1 || !['buy', 'tender', 'plan'].includes(room.phase) || Date.now() - since > 10_000; // ilk turda önce ipucu okunur
       if (Date.now() - since > 1500) for (const p of pages) if (!p.lag && (read || p.tips.length > (room.phase === 'plan'))) await HANDS[room.phase]?.(p);
       await wait(150);
     }
-    for (const p of ['countdown', 'playing', 'roundEnd', 'picking', 'final']) if (!seen.has(p)) late(`${p} evresi hiç görülmedi`);
-    if (!room.history.some((r) => r.owner === loser.id || LIVE > 5000)) late('Yasayı oyuncu yazamadı');
+    const pause = mode === 'yol' ? 'koy' : 'picking';
+    for (const p of ['countdown', 'playing', 'roundEnd', pause, 'final']) if (!seen.has(p)) late(`${p} evresi hiç görülmedi`);
+    if (mode === 'yol') { if (!laid) late('Parçayı oyuncu koyamadı'); } else if (!room.history.some((r) => r.owner === loser.id || LIVE > 5000)) late('Yasayı oyuncu yazamadı');
     if (room.gazette === undefined) late('Gazete çıkmadı');
     for (const p of pages) if (!p.tips.length) late(`${p.name} ilk maçında hiç ipucu görmedi`);
     if (process.env.IPUCU) for (const p of pages) log.push(`\n        ${p.name}: ${p.tips.join(' | ')}`);

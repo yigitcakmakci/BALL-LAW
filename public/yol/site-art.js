@@ -1,7 +1,7 @@
 // Şantiyedeki eşyanın resmi. Kalem (works-art.js: Pen) nesnenin kendi ölçüleriyle çizer: u cephe boyunca, v yola doğru, z yukarı.
-import { INK, TAU, oval, panel, write } from '../../public/town/art.js';
-import { art, tint } from '../../public/durak/flat-art.js';
-import { dice } from '../../public/durak/road.js';
+import { INK, TAU, oval, panel, write } from '../town/art.js';
+import { art, tint } from '../durak/flat-art.js';
+import { dice } from '../durak/road.js';
 const { sin, cos, min, floor, PI, abs } = Math;
 const YEL = '#f2c230', CREAM = '#f6efdc', RED = '#d9402f', CONC = '#cfcabd', WOOD = '#d2a05e', TIN = ['#3f7fc2', '#e8803a', '#e9e4d6', '#3f9a78', '#d9b23c'];
 

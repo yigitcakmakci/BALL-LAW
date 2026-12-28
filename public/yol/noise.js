@@ -1,8 +1,8 @@
 // Şantiyenin sesleri: dizel motorlar, kova, moloz, geri vites uyarısı, uzaktaki çekiçler. Hiçbiri kayıt değildir.
 // Çarpma, kırılma ve geri sayım sesleri SON DURAK'ın listesinden gelir.
-import { addClips, context, isMuted, outlet, play, playAt } from '../../public/sound.js';
-import { addLoops, air, loop, need, work } from '../../public/loops.js';
-import '../../public/durak/noise.js';
+import { addClips, context, isMuted, outlet, play, playAt } from '../sound.js';
+import { addLoops, air, loop, need, work } from '../loops.js';
+import '../durak/noise.js';
 const { sin, cos, exp, min, max, PI, abs, tanh, hypot, random } = Math, TAU = PI * 2;
 const rocks = (q, d, from, len, n, low, high, k = 0.5) => { for (let i = 0; i < n; i++) { const at = from + random() ** 1.4 * len; q.hiss(d, k * (0.5 + random() * 0.6), 0.008 + random() * 0.012, ['bp', low + random() * (high - low), 2.2], at); if (random() < 0.4) q.skin(d, 150 + random() * 120, 80, 0.01, k * 0.7, 0.03, at); } };
 

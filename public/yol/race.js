@@ -1,22 +1,23 @@
-// Bir yarış: üç tur, altı kepçe, yolda birikmiş parçalar. Saniyede 60 adım; çizim ve ses buradan çıkan olaylara bakar.
-import { dice } from '../../public/durak/road.js';
-import { TICK, clash, wall } from '../../public/durak/bus.js';
-import { PRIZE } from '../../public/durak/rules.js';
+// Yol Çalışması'nda bir yarış: üç tur, en çok sekiz kepçe, yolda birikmiş parçalar. Saniyede 60 adım; çizim ve ses buradan çıkan olaylara bakar.
+// Sunucu (server/yol.js) ile tarayıcıdaki kopyası (mirror.js) aynı kodu çalıştırır.
+import { dice } from '../durak/road.js';
+import { TICK, clash, wall } from '../durak/bus.js';
+import { PRIZE } from '../durak/rules.js';
 import { BURST, drive, rig } from './digger.js';
-import { act, dig, heaps, land } from './bucket.js';
+import { act, dig, heaps, heave, land } from './bucket.js';
 import { Loop } from './loop.js';
 import { Pilot } from './pilot.js';
 import { cones, pass } from './works.js';
 const { sin, cos, max, abs, floor } = Math;
 
-export const LAPS = 3, RACES = 5, COUNT = 3.6, CLOSING = 20;
+export const LAPS = 3, RACES = 5, COUNT = 3.6, CLOSING = 20; // tur, yarış, sayım ve birinciden sonra kalan süre (sn)
 export const ROAD = new Loop();
 
 export class Race {
   // crew: [{ id, name, color, bot, mine }] ızgara sırasıyla. works: yoldaki parçalar, yarıştan yarışa kalır
   constructor({ crew, works = [], seed = 1, clock = 0, start = COUNT, laps = LAPS }) {
-    Object.assign(this, { road: ROAD, rng: dice(seed), works, clock, laps, t: -start, tick: 0, serial: 0, events: [], arrived: 0, closeAt: null, over: null, props: cones(ROAD, works), wreck: new Set(), lumps: [], rubble: [], heaps: heaps(ROAD, works) }); const { road } = this;
-    for (const p of works) p.cover = 0;
+    Object.assign(this, { road: ROAD, rng: dice(seed), seed, works, clock, laps, t: -start, tick: 0, serial: 0, events: [], arrived: 0, closeAt: null, over: null, props: cones(ROAD, works), wreck: new Set(), lumps: [], rubble: [], heaps: heaps(ROAD, works) }); const { road } = this;
+    for (const p of works) { p.cover = 0; p.broke = {}; }
     this.rigs = crew.map((c, i) => {
       const run = -100 - floor(i / 3) * 176 - (i % 3) * 26, off = [-88, 0, 88][i % 3], p = road.at(run, off);
       return Object.assign(rig(p.x, p.y, p.a), { ...c, i, run, off, s: road.mod(run), half: p.half, zone: p.zone, ra: p.a, place: i + 1, done: null, lift: 0, flight: 0.95, from: 0, input: { gas: false, brake: false, steer: 0 }, keys: 0, hornAt: -9, free: new Map(), lately: new Map(), lost: 0, falls: 0 });
@@ -24,11 +25,14 @@ export class Race {
     this.byId = new Map(this.rigs.map((b) => [b.id, b])); this.pilots = new Map(this.rigs.map((b) => [b, new Pilot(this, b, dice(seed * 31 + b.id * 7))])); this.hits = new Map();
   }
   say(type, more) { this.events.push({ type, ...more }); }
+  // Olayın kendisinden çıkan rastgelelik (0-1): sunucu ile tarayıcı aynı sayıyı bulur, savrulan kepçe ikisinde de aynı yana döner
+  luck(b, n) { const v = sin(this.seed * 0.137 + b.id * 78.233 + n * 37.719 + max(0, floor(b.run / this.road.length)) * 11.13) * 43758.5453; return v - floor(v); }
+  heave(b, o) { heave(this, b, o); }
   note(what, b, p) { this.say('is', { what, id: b.id, work: p, x: b.x, y: b.y }); }
   // Molozu birini yakalayan
   count(id) { this.hits.set(id, (this.hits.get(id) ?? 0) + 1); }
   // Parçaya yakalandı; sondaki dökümde sayılır
-  caught(b, p, what) { if (b.done === null) { p.caught = (p.caught ?? 0) + 1; b.falls++; } this.note(what, b, p); }
+  caught(b, p, what) { if (b.done === null) { p.caught = (p.caught ?? 0) + 1; if (p.owner?.id === b.id) p.own = (p.own ?? 0) + 1; b.falls++; } this.note(what, b, p); }
   // Parçanın ustalık isteyen yerinden geçti: turbo ateşlenir
   skill(b, p, word) { if (b.done !== null) return; b.boost = BURST; this.say('usta', { id: b.id, word, work: p }); }
   thud(b, v) { if (this.t - (b.thudAt ?? -9) < 0.25) return; b.thudAt = this.t; this.say('wall', { id: b.id, v, x: b.hx ?? b.x, y: b.hy ?? b.y }); }
@@ -69,7 +73,7 @@ export class Race {
   step() {
     this.t += TICK; this.tick++; this.clock += TICK; if (this.over || this.t < 0) return;
     if (!this.off) { this.off = true; for (const b of this.rigs) if (b.bot ? this.rng() < 0.3 : b.input.gas && b.gasAt > -0.45) { b.boost = 0.6; this.say('turbo', { id: b.id }); } } // yeşille birlikte basan fırlar
-    for (const b of this.rigs) { if (b.bot || b.done !== null) b.input = this.pilots.get(b).think(); this.move(b); }
+    for (const b of this.rigs) { if (b.bot || b.auto || b.done !== null) b.input = this.pilots.get(b).think(); this.move(b); }
     land(this); this.collide(); this.rank();
     if (this.arrived === this.rigs.length || (this.closeAt !== null && this.t >= this.closeAt)) { this.over = this.result(); this.say('over', {}); }
   }

@@ -1,19 +1,19 @@
 // Yol Çalışması örneği: gündüz şantiyesinde kepçe yarışı, beş yarış. Her yarışın sonuncusu yola kalıcı bir parça koyar.
-// Yarış bu tarayıcıda, beş botla döner. Beğenilirse modüller oyuna bağlanır.
-import { LAPS, RACES, ROAD, Race } from './race.js';
-import { Site } from './site.js';
-import { Sight } from './sight.js';
-import { Board, icon } from './board.js';
-import { Din, readyLoops } from './sounds.js';
-import { Place } from './place.js';
-import { WORKS, label } from './works.js';
-import { NEEDS, PIECES } from './havasi.js';
-import { TICK } from '../../public/durak/bus.js';
-import { Aim, turned, wheel } from '../../public/durak/aim.js';
-import { makeKit, makeMaster } from '../../public/instruments.js';
-import { context, isMuted, onLoud, play, prepareNext, setMuted, unlock, warmClips } from '../../public/sound.js';
-import { COLORS } from '../../public/shared.js';
-import { dot, h } from '../../public/dom.js';
+// Yarış bu tarayıcıda, beş botla döner. Oyunun public/yol/ kodunu kullanır.
+import { LAPS, RACES, ROAD, Race } from '../public/yol/race.js';
+import { Site } from '../public/yol/site.js';
+import { Sight } from '../public/yol/sight.js';
+import { Board, icon } from '../public/yol/board.js';
+import { Din, readyLoops } from '../public/yol/noise.js';
+import { Place } from '../public/yol/place.js';
+import { WORKS, built, fit, label, refuse, spare } from '../public/yol/works.js';
+import { NEEDS, PIECES } from '../public/yol/havasi.js';
+import { TICK } from '../public/durak/bus.js';
+import { Aim, turned, wheel } from '../public/durak/aim.js';
+import { makeKit, makeMaster } from '../public/instruments.js';
+import { context, isMuted, onLoud, play, prepareNext, setMuted, unlock, warmClips } from '../public/sound.js';
+import { COLORS } from '../public/shared.js';
+import { dot, h } from '../public/dom.js';
 const { min, max, abs, sin, cos, atan2, random, floor, ceil } = Math, smooth = (t) => { const k = max(0, min(1, t)); return k * k * (3 - 2 * k); };
 
 const root = document.getElementById('santiye'), ME = 1, NAMES = ['Ekrem', 'Sevim', 'Kadir', 'Gülten', 'Rıza'], keep = (k, v) => localStorage.setItem(k, v), saved = (k, d) => localStorage.getItem(k) ?? d;
@@ -64,7 +64,10 @@ function results() {
   const go = () => { clearInterval(timer); if (end) final(); else choose(loser); }, text = end ? 'Yolun son hâli' : loser.mine ? 'Yola parça koy' : 'Devam', btn = h('button', { type: 'button', onclick: go }, text), timer = setInterval(() => { if (panel !== el) { clearInterval(timer); return; } if (--left <= 0) go(); }, 1000);
   const el = middle(h('div', { class: 'st-hakedis' }, h('h2', {}, `${round} no'lu hakediş`), h('p', {}, `Kavşak Şantiyesi, ${round}. yarış`), h('table', {}, h('tr', {}, h('th'), h('th', {}, 'Yüklenici'), h('th', {}, 'Süre'), h('th', {}, 'Vurduğu'), h('th', {}, 'Para'), h('th', {}, 'Kasa')), ...race.over.map((r) => h('tr', { class: r.mine ? 'me' : r === loser ? 'son' : '' }, h('td', {}, `${r.place}.`), h('td', {}, dot(r.color), r.name), h('td', {}, clock(r.time)), h('td', {}, String(r.hits)), h('td', {}, `${r.prize} ₺`), h('td', {}, `${total.get(r.id)} ₺`)))), h('p', { class: 'dip' }, end ? 'Yol trafiğe kapandı.' : loser.mine ? 'Sonuncusun: yola kalıcı bir parça koyacaksın.' : `Sonuncu ${loser.name} yola bir parça koyacak.`), btn)); show(el); setTimeout(() => btn.focus(), 700); setTimeout(() => { view.pads = end ? PADS.open : PADS.cards; }, 120);
 }
-function choose(loser) { show(null); stage = 'koy'; view.bits.length = view.junk.length = 0; board?.el.remove(); board = null; noise?.end(); noise = null; const b = race.byId.get(loser.id); view.pads = PADS.cards; place = new Place({ root, canvas, view, race, owner: { id: b.id, name: b.name, color: b.color, mine: !!b.mine, anon: !!b.anon }, done: put }); }
+function choose(loser) { show(null); stage = 'koy'; view.bits.length = view.junk.length = 0; board?.el.remove(); board = null; noise?.end(); noise = null; const b = race.byId.get(loser.id); view.pads = PADS.cards; const pool = Object.keys(WORKS).filter((k) => !works.some((p) => p.kind === k)), kinds = Array.from({ length: 3 }, () => pool.splice(floor(random() * pool.length), 1)[0]), owner = { id: b.id, name: b.name, color: b.color, mine: !!b.mine, anon: !!b.anon }, total = b.mine ? 15 : 3.8, from = performance.now(), left = () => 1 - (performance.now() - from) / 1000 / total; let shown = null;
+  const close = (q) => { if (!place) return; clearInterval(clock); place.end(); put(built(q, works.length + 1, owner)); }, tell = (m) => { shown = m; if (m.put) close(fit(ROAD, kinds[m.i], m.s, m.off)); }, look = () => { const i = floor(random() * 3), q = spare(ROAD, works, kinds[i], random); shown = { i, s: q.s, off: q.off }; place.aim(shown); };
+  let shows = 0; const clock = setInterval(() => { if (!place) return clearInterval(clock); if (!b.mine && left() < 0.95 - shows * 0.26 && shows < 3) { shows++; look(); } if (left() <= 0) close(shown && !refuse(ROAD, works, fit(ROAD, kinds[shown.i], shown.s, shown.off)) ? fit(ROAD, kinds[shown.i], shown.s, shown.off) : spare(ROAD, works, kinds[0], random)); }, 100);
+  place = new Place({ root, canvas, view, race, owner, kinds, left, tell }); }
 function put(p) { place = null; works = [...works, p]; race.works = works; view.setWorks(works); play('ycKoy'); const q = ROAD.at(p.s); for (let i = 0; i < 16; i++) view.puff(q.x + (random() - 0.5) * WORKS[p.kind].len, q.y + (random() - 0.5) * 200, 8, 1, { v: 120, up: 60, life: 1, r: 26, grow: 60, col: [0.9, 0.86, 0.8, 0.5], cell: 30, soft: true }); const el = h('p', { class: 'st-kondu' }, dot(p.owner.color), label(p)); show(el); round++; setTimeout(() => { if (stage === 'koy') start(); }, 1500); }
 function final() {
   stage = 'son'; board?.el.remove(); board = null; noise?.end(); noise = null; const all = race.rigs.map((b) => ({ ...b, sum: total.get(b.id) })).sort((a, b) => b.sum - a.sum), WORD = { rampa: 'uçuş', cukur: 'düşen', yag: 'kayan', gise: 'kırılan bariyer', kasis: 'sarsılan', tabela: 'savrulan', iskele: 'takılan', bant: 'geri giden' };
@@ -83,7 +86,7 @@ function frame(now) {
     const c = race.t < 0 && race.t > -3 ? ceil(-race.t) : race.t >= 0 && race.t < 0.5 ? 0 : null; if (c !== said && c !== null) { shout(c || 'Bas gaza!', c === 0); play(c ? 'sdBip' : 'sdBasla'); } if (c !== null) said = c; if (race.over && (over += dt) > 0.9) results();
   }
   if (stage === 'koy') { rise = min(1, rise + dt / 0.9); place?.update(dt); } const wide = stage === 'yaris' ? 1 - smooth(dive) : stage === 'koy' ? smooth(rise) : stage === 'son' ? 1 : 0, done = me.done !== null || race.over;
-  view.look(me, dt, stage === 'giris' ? { near: 0.62, at: 0.66 } : done && stage !== 'koy' ? { near: 0.25, at: 0.42 } : {}); view.draw(race, me, dt, { wide, ghost: wide >= 1 ? place?.ghost : null, crew: stage === 'yaris', names: stage !== 'son' }); if (wide >= 1) view.air(dt); if (stage !== 'yaris' || dive >= 0.55) board?.update(dt); if (stage !== 'yaris' || wide > 0.5) view.prepare(); if (stage === 'fis' || stage === 'giris') view.picture();
+  view.look(me, dt, stage === 'giris' ? { near: 0.62, at: 0.66 } : done && stage !== 'koy' ? { near: 0.25, at: 0.42 } : {}); view.draw(race, me, dt, { wide, ghost: wide >= 1 ? place?.ghost : null, crew: stage === 'yaris', names: stage !== 'son' }); if (wide >= 1) view.air(dt); if (board && (stage !== 'yaris' || dive >= 0.55)) { board.el.hidden = !!race.over; board.update(dt); } if (stage !== 'yaris' || wide > 0.5) view.prepare(); if (stage === 'fis' || stage === 'giris') view.picture();
   if (context()) { if (stage === 'yaris') noise?.update(); warmClips(1.5); readyLoops(); music(); if ((stage !== 'yaris' || race.t < 0) && ++ready % 5 === 0) prepareNext(ready % 15 ? 'yol' : 'durak'); } // kısa sesler yarış başlamadan hazır olsun
   // Yavaş bilgisayarda çözünürlük kendiliğinden düşer
   if (stage === 'yaris' && dive >= 1 && real < 0.2 && !document.hidden) { slow = slow * 0.97 + real * 0.03; if (++seen > 150 && slow > 0.0235 && view.quality > 0.55) { view.quality -= 0.15; seen = 0; } }

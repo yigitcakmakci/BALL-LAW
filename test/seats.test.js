@@ -31,7 +31,7 @@ test('dolu odaya gelen insana bot yer açar, takım sayıları bozulmaz; sekiz i
 });
 
 test('maç sürerken yer açan botun topu tur bitene kadar arenada, adı ekranda kalır', () => {
-  for (const mode of ['klasik', 'pvp', 'ferman', 'durak', 'derbi']) {
+  for (const mode of ['klasik', 'pvp', 'ferman', 'durak', 'yol', 'derbi']) {
     const { room, people: [a], come, next } = makeRoom(['Ayşe'], 7, mode); room.start(a.p);
     while (room.phase !== 'playing') next();
     const ids = room.players.filter((p) => p.bot).map((p) => p.id), b = come('Barış'), [gone] = a.view.gone;

@@ -1,7 +1,7 @@
 // Kepçenin resmi: ön ve arka gövde ayrı dilimlerdir, belinden kırılınca ayrı döner. Kova ve kollar ayrı çizilir.
-import { INK, TAU, oval, panel } from '../../public/town/art.js';
-import { art, model, tint } from '../../public/durak/flat-art.js';
-import { COLORS } from '../../public/shared.js';
+import { INK, TAU, oval, panel } from '../town/art.js';
+import { art, model, tint } from '../durak/flat-art.js';
+import { COLORS } from '../shared.js';
 const STEEL = '#8d94a8', DARK = '#2b2f3c', YEL = '#f2c230';
 const flat = (color) => (c) => { c.fillStyle = color; c.fillRect(-120, -60, 240, 120); }, box = (x0, x1, y, r = 5) => (c) => c.roundRect(x0, -y, x1 - x0, y * 2, r);
 const wheels = (x) => [2, 14, (c) => { for (const y of [-30, 15]) c.roundRect(x - 16, y, 32, 15, 5); }, '#1b1e27', (c) => { flat('#363a48')(c); c.fillStyle = '#1b1e27'; for (let i = -16; i < 18; i += 6) c.fillRect(x + i, -30, 2.6, 60); }];

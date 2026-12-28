@@ -1,12 +1,12 @@
 // Yarışın ve proje paftasının görüntüsü. Gündüz şantiyesi: ışık haritası yok, gölgeler yere işlenmiştir.
 // Eğik bakışın hesabı, dilimlerden araç, uçuşan parçacıklar SON DURAK'ınkidir (durak/flat.js); gerisi buradadır.
-import { INK, TAU, oval, panel, write } from '../../public/town/art.js';
-import { C } from '../../public/durak/atlas.js';
-import { Flat } from '../../public/durak/flat.js';
-import { LIFT, ball, tick, tint } from '../../public/durak/flat-art.js';
-import { WALK, dice } from '../../public/durak/road.js';
-import { drop, onWipe, store } from '../../public/vault.js';
-import { COLORS } from '../../public/shared.js';
+import { INK, TAU, oval, panel, write } from '../town/art.js';
+import { C } from '../durak/atlas.js';
+import { Flat } from '../durak/flat.js';
+import { LIFT, ball, tick, tint } from '../durak/flat-art.js';
+import { WALK, dice } from '../durak/road.js';
+import { drop, onWipe, store } from '../vault.js';
+import { COLORS } from '../shared.js';
 import { HIGH, Pen, YEL, bodyOf, floorOf } from './works-art.js';
 import { WORKS, label, turnOf } from './works.js';
 import { COVER, HEAP, HURL, mark } from './bucket.js';
@@ -21,7 +21,7 @@ const CHIP = [[0.79, 0.73, 0.65, 1], [0.66, 0.6, 0.54, 1], [0.76, 0.33, 0.24, 1]
 
 export class Sight extends Flat {
   constructor(canvas, road, site) {
-    super(canvas, road, site); Object.assign(this, { site, eye: null, works: [], tiles: new Map(), pads: { l: 24, r: 24, t: 20, b: 176 }, clock: 0, raceT: 0, hint: null });
+    super(canvas, road, site); Object.assign(this, { site, eye: null, works: [], tiles: new Map(), pads: { l: 24, r: 24, t: 20, b: 176 }, corner: [460, 78], clock: 0, raceT: 0, hint: null });
     const { x0, x1, y0, y1 } = road.box, m = SKID; this.wear = Object.assign(document.createElement('canvas'), { width: ceil((x1 - x0 + m * 2) * WEAR), height: ceil((y1 - y0 + m * 2) * WEAR) }); this.worn = this.wear.getContext('2d'); this.worn.setTransform(WEAR, 0, 0, WEAR, -(x0 - m) * WEAR, -(y0 - m) * WEAR); this.worn.lineCap = 'round';
     onWipe(() => { this.tiles.clear(); this.far = null; });
   }
@@ -164,7 +164,7 @@ export class Sight extends Flat {
     this.stands(add); list.sort((a, b) => a[0] - b[0]); const a = ctx.globalAlpha; for (const [, kind, q] of list) { this[kind](q); ctx.globalAlpha = a; } for (const p of this.works) this.tops(p);
   }
   // Adlar yolun dışına yazılır; üst üste gelen öbür yana geçer
-  names() { const k = this.dpr, taken = [{ x: 0, y: 0, w: 460 * k, h: 78 * k }]; for (const p of this.works) this.name(p, k, taken); }
+  names() { const k = this.dpr, taken = [{ x: 0, y: 0, w: this.corner[0] * k, h: this.corner[1] * k }]; for (const p of this.works) this.name(p, k, taken); }
   name(p, k, taken) {
     const { ctx, road } = this, q = road.at(p.s), out = q.half + WALK + 34, flat = abs(cos(q.a)) > 0.6, first = flat ? (cos(q.a) > 0 ? -1 : 1) : sin(q.a) > 0 ? -1 : 1, text = label(p); ctx.font = '800 17px "Barlow Condensed", sans-serif'; ctx.setTransform(1, 0, 0, 1, 0, 0); const w = ctx.measureText(text).width + 34, put = (side) => { const e = road.at(p.s, side * out), [x, y] = this.at(e.x, e.y); return { x: x - (flat ? w / 2 : side === first ? 0 : w) * k, y: y + (flat ? (side === first ? -23 : -3) : -13) * k, w: w * k, h: 26 * k }; }, free = (r) => r.y > 2 && !taken.some((o) => r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h), box = [put(first), put(-first)].find(free) ?? put(first); taken.push(box); ctx.setTransform(k, 0, 0, k, box.x, box.y + 13 * k); panel(ctx, 0, -13, w, 26, YEL, { r: 5, line: 2.5 }); write(ctx, text, 27, 1.5, 17, INK, { align: 'left' }); ctx.translate(14, 0); this.head(ball(p.owner.color), null, 8, 0.6);
   }

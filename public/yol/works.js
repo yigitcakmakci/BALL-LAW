@@ -1,6 +1,6 @@
 // Yola konan parçalar: nereye sığar, üstünden geçene ne yapar, ustası nereden geçer.
 // u: parçanın ortasından yol boyunca uzaklık, v: yolun ortasından sağa uzaklık. Resimleri works-art.js'tedir.
-import { TICK } from '../../public/durak/bus.js';
+import { TICK } from '../durak/bus.js';
 import { TOP, TURBO } from './digger.js';
 const { sin, cos, min, max, abs, hypot, sign, exp } = Math, clamp = (v, a, b) => max(a, min(b, v));
 
@@ -30,6 +30,11 @@ export function refuse(road, works, { kind, s }) {
   if (road.cross.s.some((q) => abs(road.gap(q, s)) < 210 + r)) return 'Dörtyol boş kalmalı';
   if (works.some((q) => abs(road.gap(q.s, s)) < r + WORKS[q.kind].len / 2 + 46)) return 'Burada bir parça var'; return null;
 }
+
+// Parçanın sığacağı rastgele bir yer; rampayı viraja koymaz
+export function spare(road, works, kind, rng) { for (let k = 0; k < 400; k++) { const q = fit(road, kind, rng() * road.length, (rng() - 0.5) * 240); if (!refuse(road, works, q) && (kind !== 'rampa' || !road.bend(q.s))) return q; } return null; }
+// Yoldaki parça: numarası, resminin tohumu ve sahibi
+export const built = (q, id, owner) => ({ ...q, id, seed: id * 7 + Math.floor(q.s), owner });
 
 // Ustanın geçtiği çizgi; yoksa null
 export function master(p, half) { return { rampa: p.off, cukur: p.off, kasis: -p.side * (half - 28), iskele: 0, bant: beltAt(p, half).fast }[p.kind] ?? null; }
@@ -82,7 +87,7 @@ const ACT = {
     if (p.cover > race.clock) { b.plank = null; return; }
     const d = abs(v - p.off); if (abs(u) > 52 || d > PIT.w + 6 || (b.free.get(p) ?? -9) > race.t) { b.plank = b.plank === p && abs(u) <= 52 ? p : null; return; }
     if (b.plank !== p && was < -52 && d < PIT.plank) { b.plank = p; return; } if (b.plank === p && d < PIT.plank + 9) { if (u > 30) { b.plank = null; b.free.set(p, race.t + 1.5); race.skill(b, p, 'Kalastan geçtin'); } return; }
-    b.plank = null; b.free.set(p, race.t + 1.5); slow(b, d > PIT.w - 12 ? 0.72 : 0.42); if (d < PIT.w - 12) b.fx.flat = max(b.fx.flat, 0.9); b.w += (race.rng() - 0.5) * 5; b.dip = race.t; race.caught(b, p, 'dustu');
+    b.plank = null; b.free.set(p, race.t + 1.5); slow(b, d > PIT.w - 12 ? 0.72 : 0.42); if (d < PIT.w - 12) b.fx.flat = max(b.fx.flat, 0.9); b.w += (race.luck(b, p.id * 10) - 0.5) * 5; b.dip = race.t; race.caught(b, p, 'dustu');
   },
   yag(race, b, p, u, was, v) {
     if (b.greasy === p && u > 128) { b.greasy = null; if (abs(sin(b.a - b.ra)) < 0.2 && b.f > 400) race.skill(b, p, 'Yağdan düz çıktın'); } if (p.cover > race.clock) return;
@@ -98,7 +103,7 @@ const ACT = {
   kasis(race, b, p, u, was, v, half) {
     const clear = v * -p.side > half - BUMPS.gap + 14;
     for (const k of BUMPS.at) if (was < k && u >= k) {
-      if (clear || b.f < 260) continue; const fast = b.f > (TOP + TURBO) / 2; slow(b, 1 - 0.15 * min(1, b.f / TOP)); b.w += (race.rng() - 0.5) * 1.6; b.jolt = race.t; if ((b.free.get(p) ?? -9) < race.t) race.caught(b, p, 'sarsildi'); else race.note('kasis', b, p); b.free.set(p, race.t + 1);
+      if (clear || b.f < 260) continue; const fast = b.f > (TOP + TURBO) / 2; slow(b, 1 - 0.15 * min(1, b.f / TOP)); b.w += (race.luck(b, p.id * 10 + k) - 0.5) * 1.6; b.jolt = race.t; if ((b.free.get(p) ?? -9) < race.t) race.caught(b, p, 'sarsildi'); else race.note('kasis', b, p); b.free.set(p, race.t + 1);
       if (fast) { b.fx.air = b.flight = 0.36; b.from = 0; b.jump = null; } // gaza abanan sekerek geçer, arkadaki çukura da düşmez
     }
   },

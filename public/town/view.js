@@ -20,7 +20,7 @@ const any = (a, b) => a + Math.random() * (b - a);
 const MUTTER = ['Bir çay daha!', 'Kaybeden kural koysun', 'Şu halaya bak', 'Benim numara kaçtı?', 'Eskiden burası dutluktu', 'Ofsayt!', 'Bu kedi kimin?', 'Hesabı kim ödüyor?', 'Aç şunun sesini'];
 const HOPES = ['17 geliyor, hissediyorum', 'Son elim, valla son', 'Memur bana göz kırptı', 'Dün gece kazanıyordum', 'Kırmızıdan şaşma', 'Fişim nereye gitti?', 'Bir el daha, sonra eve'];
 const SCRAPS = ['#f8dc6b', '#f5b5c6', '#b9d5cd', '#f3f6f5'];
-const LINES = { klasik: ['SUMO', '#4b2ba0'], pvp: ['PvP ARENA', '#c0392b'], ferman: ['FERMAN', '#1d4a9a'], durak: ['SON DURAK', '#8a4b10'], derbi: ['GECE DERBİSİ', '#1d6b3c'] };
+const LINES = { klasik: ['SUMO', '#4b2ba0'], pvp: ['PvP ARENA', '#c0392b'], ferman: ['FERMAN', '#1d4a9a'], durak: ['SON DURAK', '#8a4b10'], derbi: ['GECE DERBİSİ', '#1d6b3c'], yol: ['YOL ÇALIŞMASI', '#9a5b00'] };
 
 // Günün ışığı: [saat (0-1), renk]
 const SKY = [[0, 66, 80, 148], [0.2, 74, 88, 152], [0.27, 214, 162, 154], [0.34, 255, 244, 226], [0.5, 255, 255, 255], [0.66, 255, 238, 208], [0.74, 255, 190, 136], [0.8, 152, 120, 176], [0.87, 74, 88, 154], [1, 66, 80, 148]];

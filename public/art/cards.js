@@ -90,6 +90,7 @@ export const SCENES = {
   },
 
   durak: RACE,
+  yol: {}, // bu modda yasa yok
   derbi: DERBY,
 };
 

@@ -1,6 +1,6 @@
 // Kepçenin sürüşü: ağır, çabuk hızlanır, belinden kırılarak döner. Tarayıcısız çalışır.
 // Duvar ve araç çarpışması SON DURAK'ınkiyle aynıdır (durak/bus.js: wall, clash).
-import { TICK, speedOf } from '../../public/durak/bus.js';
+import { TICK, speedOf } from '../durak/bus.js';
 const { sin, cos, exp, min, max, abs, sign, atan2 } = Math;
 
 export const TOP = 540, TURBO = 800, BURST = 0.95, BACK = 260; // hız, turbo hızı, turbonun süresi, geri vites

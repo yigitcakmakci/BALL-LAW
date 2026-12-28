@@ -1,6 +1,6 @@
 // Şantiyenin müziği: sol majör, dokuz sekizlik roman havası. Klarnet söyler, tuba yürür, örs ve çubuk işçilerin elindedir.
 // Ezgi öbür parçalar gibi yedi heceyi söyler: "kay-be-den ku-ral ko-yar".
-import { line, placed, sing7 } from '../../public/music.js';
+import { line, placed, sing7 } from '../music.js';
 const { floor, random } = Math, chance = (p) => random() < p;
 const CHORDS = { G: { r: 43, f: 38, t: [59, 62, 67] }, C: { r: 36, f: 43, t: [60, 64, 67] }, D: { r: 38, f: 45, t: [57, 62, 66] }, Em: { r: 40, f: 47, t: [59, 64, 67] } }, SCALE = [7, 9, 11, 0, 2, 4, 6];
 const TUNE = {

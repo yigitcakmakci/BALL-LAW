@@ -203,7 +203,7 @@
 /* Ayarlardaki FERMAN'a özel bölüm */
 .war-only, .race-only { display: none; }
 [data-mode=ferman] #tune { --ground: var(--pano); --glow: var(--sec); --ink: var(--pano-yazi); border: 3px solid var(--kenarlik); border-radius: var(--yuva); box-shadow: var(--golge); width: min(430px, calc(100vw - 16px)); max-height: calc(100vh - 90px); overflow: auto; }
-[data-mode=ferman] .war-only, [data-mode=durak] .race-only { display: contents; }
+[data-mode=ferman] .war-only, :is([data-mode=durak], [data-mode=yol]) .race-only { display: contents; }
 #tune .race-only button { padding: 2px 6px; white-space: nowrap; }
 .war-only p { grid-column: 1 / -1; font-size: 16px; line-height: 1.25; margin-top: -4px; }
 :is(.war-only, .race-only) hr { grid-column: 1 / -1; width: 100%; margin: 2px 0; border: 0; border-top: 2px solid var(--glow); opacity: .5; }

@@ -8,6 +8,7 @@ Maç beklerken mahallede gezilir. Oyunlar Tab'da açılan lobide türlerine gör
 - **PvP Arena:** İki takım, silahlar ve para. 6 tur alan takım kazanır.
 - **FERMAN:** Strateji. Özel birlik için gizli teklif verilir, herkes bir ordu kurar, yolunu çizer, savaşta emrini ulakla yollar. 4 savaş alan takım kazanır.
 - **SON DURAK:** Gece dolmuş yarışı. Yolcunu kap, son durağa ilk var. 5 seferin sonunda kasası en dolu olan kazanır.
+- **YOL ÇALIŞMASI:** Gündüz şantiyesinde kepçe yarışı. Kovayı molozla doldur, rakibine savur. Sonuncu, yola maç bitene kadar kalan bir parça koyar.
 - **GECE DERBİSİ:** İki takım, bir top, bir hakem. Yasalar yalnızca hakem görürse işler. İlk 5 golü atan kazanır.
 
 ## Arkadaşlarla oynamak
@@ -75,7 +76,7 @@ Enter'a basınca sağ altta sohbet kutusu açılır, yine Enter gönderir, Esc k
 
 Tab'daki lobiden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosunda toplanır.
 
-- **Puanlar:** SUMO ve SON DURAK'ta ilk üç 4, 2, 1 puan alır. PvP, FERMAN ve GECE DERBİSİ'nde kazanan takımın her oyuncusu 3, her takımın en iyisi 1 puan daha alır. Gecenin son maçı iki kat sayılır.
+- **Puanlar:** SUMO, SON DURAK ve YOL ÇALIŞMASI'nda ilk üç 4, 2, 1 puan alır. PvP, FERMAN ve GECE DERBİSİ'nde kazanan takımın her oyuncusu 3, her takımın en iyisi 1 puan daha alır. Gecenin son maçı iki kat sayılır.
 - **Sıradaki oyun:** İlk modu oda sahibi seçer. Sonrakiler oylanır: herkesin bir oyu var, en çok oy alan mod oynanır, az önce oynanan mod da seçilebilir. Eşitlikte önde olanlar arasında kura çekilir. Oylama 30 saniye sürer, herkes oy verince beklemeden biter; botlar oy kullanmaz. Haritayı tablonun sonundaki oyuncu seçer, maçı yine oda sahibi başlatır.
 - **Takımlar:** Takımlı maçlardan önce puana göre dengelenir, lobide değiştirilebilir.
 - **Ayrılanlar:** Çıkan oyuncunun puanı durur, aynı adla dönerse geri alır. Oda sahibi geceyi erken bitirebilir.
@@ -124,6 +125,15 @@ Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları v
 - **Yol:** Taksi, kamyonet ve otobüsler iki yönde akar, kavşaklarda ışık, bir yerde tren geçidi vardır. Noktalı ara sokaklar kestirmedir. Öndeki aracın arkasına takılmak ve trafikten sıyrılmak gazı doldurur, boşluk onu harcar.
 - **Yasa:** Son durağa en son varan yazar, herkesi bağlar. Örnek: "Kornaya basan havaya fırlar". Son seferde yasaların etkisi iki katına çıkar.
 - **Kalkış:** İlk seferde sıra kurayladır, sonrakilerde kasası dolu olan en arkadan kalkar.
+
+## YOL ÇALIŞMASI
+
+- **Yarış:** Kavşak Şantiyesi'nde sekiz biçimli bir pist, üç tur, beş yarış. İlk yarışta ızgara kurayla, sonrakilerde geçen yarışın sonuncusu önde kalkar. Birinci varınca kalanların 20 saniyesi olur.
+- **Kova:** Molozun içinden geçince dolar. Doluyken **Boşluk** molozu savurur, isabet eden yavaşlar. Boşken öndeki rakibi havaya kaldırıp geri bırakır.
+- **Para:** Varış sırasına göre 100, 75, 55, 40, 28, 18, 9₺. Beş yarışın sonunda kasası en dolu olan kazanır.
+- **Parça:** Bu modda yasa yazılmaz. Her yarışın sonuncusu, önüne gelen üç parçadan birini paftada istediği yere koyar; parça maç bitene kadar orada kalır, koyanı da yakalar. Yolu kapatan ya da başka parçaya binen yer seçilemez.
+- **Maç sonu:** Gazetenin altında yolun ilk projesi ile son hâli yan yana durur, her parçanın kaç kişiyi yakaladığı yazar.
+- Tuşlar ve bakış SON DURAK ile ortaktır, Ayarlar'dan değişir.
 
 ## GECE DERBİSİ
 
@@ -267,7 +277,10 @@ GECE DERBİSİ:
 - `public/noir/`: PvP'nin havası. `ride.js` tünelden geçen dolmuş, `outside.js` haritaların çevresi, `scene.js` olay yeri, `desk.js` ve `report.js` yasanın yazıldığı masa, `dossier.js` maç sonu dosyası, `impact.js` ateşin ve isabetin hissi (namlu alevi, kovan, kıvılcım, isabet işareti, kısa titreme), `shots.js` silah ve isabet sesleri, `ambience.js` ve `noises.js` sesleri
 - `public/sefer/`: FERMAN'ın havası. `ride.js` camı minyatüre dönüşen dolmuş, `leaf.js` ve `folio.js` savaşın çizilen yaprağı, `tent.js` ve `edict.js` yasanın yazıldığı otağ ve ferman, `crier.js` tellal, `book.js` ve `plates.js` maç sonu kitabı, `figures.js` ortak çizimler, `air.js` ve `noises.js` sesleri
 - `public/durak/`: SON DURAK. Yarışın kuralları (`race.js`, `bus.js`, `rules.js`), yolu (`road.js`, `city.js`), bot şoför (`driver.js`), ağ biçimi ve tarayıcıdaki tahmini (`frames.js`, `mirror.js`), çizimi (`flat.js`, `flat-art.js`, `atlas.js`, `moments.js`), göstergesi (`hud.js`, `durak.css`), garajdan çıkış (`ride.js`), sesi ve radyosu (`noise.js`, `radyo.js`)
-- `public/durak-client.js`, `server/durak.js`: yarışın ekranı ve tuşları; maçın akışı, girdilerin sırası, seferin parası
+- `public/steer.js`: iki yarışın ortak direksiyonu; tuş düzeni, bakış yönü ve ayarları
+- `public/yol/`: YOL ÇALIŞMASI. Yarışın kuralları (`race.js`, `digger.js`, `bucket.js`), yola konan parçalar (`works.js`), bot operatör (`pilot.js`), ağ biçimi ve tarayıcıdaki tahmini (`frames.js`, `mirror.js`), şantiyenin çizimi (`sight.js`, `site.js`, `ground.js`, `site-art.js`, `digger-art.js`, `works-art.js`), parça koyma ekranı (`place.js`), göstergesi (`board.js`, `yol.css`), sesi ve müziği (`noise.js`, `loop.js`, `havasi.js`)
+- `public/yol-client.js`, `server/yol.js`: yarışın ekranı; maçın akışı, parçanın yerinin denetimi, hakedişler
+- `public/durak-client.js`, `server/durak.js`: yarışın ekranı; maçın akışı, girdilerin sırası, seferin parası
 - `public/derbi/`: GECE DERBİSİ. Maçın kuralları (`rules.js`, `match.js`), bot futbolcu (`bot.js`), ağ biçimi ve tarayıcıdaki tahmini (`frames.js`, `mirror.js`), çizimi (`view.js`, `art.js`), göstergesi (`hud.js`, `derbi.css`), tünelden çıkış (`ride.js`), sesleri ve marşı (`noise.js`, `mars.js`)
 - `public/derbi-client.js`, `server/derbi.js`: maçın ekranı ve tuşları; akışı, primleri, bağlantısı kopanın yerini tutan bot. Girdilerin sırası SON DURAK ile ortaktır (`server/inbox.js`)
 - `public/journey.js`, `public/loops.js`, `public/backdrop.js`, `public/scribe.js`: iki modun havasında ortak olanlar; yolculuğun kabuğu, çevre sesi motoru, panonun arkasındaki sahne, paylaşılan görsellerin yazısı
@@ -279,7 +292,7 @@ GECE DERBİSİ:
 - `public/sound.js`: efektler; `public/cues.js`: menü, uyarı ve geçiş seslerinin tarifi; `public/buttons.js`: hangi düğmenin üstüne gelince ve basınca ne ses vereceği
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik ayarı
 - `ornekler/son-durak.html`: SON DURAK'ın yedi bot şoförle tek seferlik denemesi (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/son-durak.html). Oyunun `public/durak/` kodunu kullanır
-- `ornekler/yol-calismasi.html`: Yarış türünde ikinci oyun için deneme: gündüz şantiyesinde kepçelerle beş yarış. Kova moloz doldurur, savurur, öndekini kaldırır; her yarışın sonuncusu yola kalıcı bir parça koyar (http://localhost:3140/ornekler/yol-calismasi.html). Oyuna bağlı değildir
+- `ornekler/yol-calismasi.html`: YOL ÇALIŞMASI'nın botlarla oynanan denemesi (http://localhost:3140/ornekler/yol-calismasi.html). Oyunun `public/yol/` kodunu kullanır
 - `ornekler/gece-derbisi.html`: GECE DERBİSİ'nin botlarla oynanan denemesi (http://localhost:3140/ornekler/gece-derbisi.html). Oyunun `public/derbi/` kodunu kullanır
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/muzik.html adresinde açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 - `ornekler/sesler.html`: efekt sesleri; tek tek ya da oyundaki sırasıyla dinlenir, aynı adresten açılır
@@ -290,7 +303,7 @@ GECE DERBİSİ:
 
 Testler: `npm test`
 
-Deneme: `npm run deneme`. Beş modu gerçek tarayıcıda (Edge ya da Chrome), iki ayrı oyuncu penceresiyle mahalleden başlatır; dolmuş, iki tur, yasa yazma, maç sonu ve mahalleye dönüş. Bir buçuk dakika sürer. Tarayıcıda ya da sunucuda tek hata çıkarsa, çizim durursa ya da ekran sunucuya yetişemezse geçmez. **Her pushtan önce çalıştırılır; geçmezse push yoktur.** Tek mod için `npm run deneme pvp`; `RESIM=klasör` her ekranın görüntüsünü yazar, `TUR=40` turları daha uzun oynatır.
+Deneme: `npm run deneme`. Altı modu gerçek tarayıcıda (Edge ya da Chrome), iki ayrı oyuncu penceresiyle mahalleden başlatır; dolmuş, iki tur, yasa yazma (YOL ÇALIŞMASI'nda parça koyma), maç sonu ve mahalleye dönüş. Bir buçuk dakika sürer. Tarayıcıda ya da sunucuda tek hata çıkarsa, çizim durursa ya da ekran sunucuya yetişemezse geçmez. **Her pushtan önce çalıştırılır; geçmezse push yoktur.** Tek mod için `npm run deneme pvp`; `RESIM=klasör` her ekranın görüntüsünü yazar, `TUR=40` turları daha uzun oynatır.
 
 ## Lisans
 

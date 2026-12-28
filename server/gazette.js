@@ -1,6 +1,7 @@
 // Maç sonu gazetesi. Haberler maç boyunca tutulan sayılardan yazılır, uydurma yoktur.
 // Adlara ek getirilmez ("Can'ın" gibi), çünkü ünlü uyumu her adda tutmaz.
 import { MODES, ruleText as textOf, worth } from '../public/modes.js';
+import { label } from '../public/yol/works.js';
 import { total } from './evening.js';
 
 const MAX_ITEMS = 5;
@@ -8,8 +9,8 @@ const MAX_PER_PERSON = 2;
 
 // players: { id, name, bot, score, wins, ownGoals, deeds }, history: maçta yazılan bütün yasalar
 // PvP'de score düşürülen rakip sayısıdır; ayrıca team, deaths, shots, hits ve pvp.wins kullanılır. FERMAN'da score ve deaths askerdir.
-// derbi.wins atılan gollerdir, score oyuncunun primidir.
-export function writeGazette({ players, history, mode = 'klasik', pvp = null, ferman = null, derbi = null, rng = Math.random }) {
+// derbi.wins atılan gollerdir, score oyuncunun primidir. yol.works yola konan parçalardır.
+export function writeGazette({ players, history, mode = 'klasik', pvp = null, ferman = null, derbi = null, yol = null, rng = Math.random }) {
   const ruleText = (r) => textOf(r, mode), pay = (n) => worth(n, mode), race = mode === 'durak', caught = race || !!derbi;
   const rank = [...players].sort((a, b) => b.score - a.score || b.wins - a.wins);
   const deed = (p, key) => p.deeds[key] ?? 0;
@@ -30,13 +31,14 @@ export function writeGazette({ players, history, mode = 'klasik', pvp = null, fe
   if (n > 1) add(2 + n, 'Cömert vatandaş', `${p.name}, istediği yasalar için ${pay(n)} ödedi.`, p);
   ({ p, n } = most((q) => deed(q, 'first')));
   const laws = (q) => history.filter((r) => r.owner === q.id).length;
-  if (n > 2) add(2 + n, 'Meclisin gediklisi', derbi ? `${p.name} ${n} golde topu kaptıran oldu, ${laws(p)} yasa yazdı.` : race ? `${p.name} ${n} kez son durağa en son vardı, ${laws(p)} yasa yazdı.` : ferman ? `${p.name} ${n} kez takımının en ağır kaybını verdi, ${laws(p)} yasa yazdı.` : `${p.name} ${n} kez ilk düşen oldu, ${laws(p)} yasa yazdı.`, p);
+  if (n > 2 && !yol) add(2 + n, 'Meclisin gediklisi', derbi ? `${p.name} ${n} golde topu kaptıran oldu, ${laws(p)} yasa yazdı.` : race ? `${p.name} ${n} kez son durağa en son vardı, ${laws(p)} yasa yazdı.` : ferman ? `${p.name} ${n} kez takımının en ağır kaybını verdi, ${laws(p)} yasa yazdı.` : `${p.name} ${n} kez ilk düşen oldu, ${laws(p)} yasa yazdı.`, p);
   ({ p, n } = most((q) => deed(q, 'pushed')));
   if (ferman) warNews({ players, most, deed, add });
   else if (n > 1) add(1 + n * (derbi ? 0.15 : 0.6), 'Meydanın hâkimi', derbi ? `${p.name}, ${n} kez birini yere serdi.` : pvp ? `${p.name}, ${n} rakibini eledi.` : `${p.name}, ${n} kez birini aşağı itti.`, p);
   if (pvp) battleNews({ players, most, deed, add });
   if (race) roadNews({ players, most, deed, add });
   if (derbi) pitchNews({ players, most, deed, add });
+  if (yol) siteNews({ works: yol.works, most, deed, add });
   ({ p, n } = most((q) => deed(q, 'betWon')));
   if (n > 1) add(2 + n, 'Şehrin falcısı', `${p.name}, sıradaki düşeni ${n} kez bildi.`, p);
   ({ p, n } = most((q) => (deed(q, 'betWon') ? 0 : deed(q, 'betLost'))));
@@ -74,6 +76,13 @@ export function writeGazette({ players, history, mode = 'klasik', pvp = null, fe
   }
 
   const [first, second] = rank, last = rank.at(-1);
+  if (yol) {
+    const champ = [...rank].sort((a, b) => b.wins - a.wins)[0], sum = yol.works.reduce((s, q) => s + (q.caught ?? 0), 0);
+    if (champ !== first && champ.wins > first.wins) add(5, 'Kupa onda, para başkasında', `${champ.name} ${champ.wins} yarışta birinci oldu ama kasası yetmedi.`, champ);
+    if (last !== first) add(0.5, 'Mazot parası çıkmadı', `${last.name} şantiyeyi ${last.score}₺ ile son sırada kapattı.`, last);
+    if (yol.works.length) add(0, 'Yolun bilançosu', `Yola ${yol.works.length} parça kondu, ${sum ? `${sum} kez birini yakaladılar` : 'hiçbiri kimseyi yakalamadı'}.`);
+    return { lead: siteLead(first, second), items: choose(news) };
+  }
   if (race) {
     const champ = [...players].sort((a, b) => b.wins - a.wins)[0];
     if (champ !== first && champ.wins > first.wins) add(5, 'Kupa onda, para başkasında', `${champ.name} ${champ.wins} seferde birinci oldu ama kasası yetmedi.`, champ);
@@ -181,6 +190,30 @@ function roadLead(w, second) {
   if (gap <= 15) return { ...base, title: 'Kıl payı', text: `Kasasında ${w.score}₺. ${second.name} yalnızca ${gap}₺ geride.` };
   if (!w.wins) return { ...base, title: 'Birinci gelmeden zengin', text: `Hiçbir seferde ilk varmadı, yine de ${w.score}₺ ile maçı aldı.` };
   if (gap >= 150) return { ...base, title: 'Hattı kapattı', text: `Kasasında ${w.score}₺. En yakın rakibi ${gap}₺ geride.` };
+  return base;
+}
+
+// Yol Çalışması: sayılar yarıştan (server/yol.js) ve yoldaki parçalardan gelir
+function siteNews({ works, most, deed, add }) {
+  const line = (weight, min, key, title, text, k = 0.5) => { const { p, n } = most((q) => deed(q, key)); if (n >= min) add(weight + n * k, title, text(p.name, n), p); };
+  line(2, 3, 'y_moloz', 'Moloz yağmuru', (who, n) => `${who}, rakiplerini ${n} kez moloza buladı.`, 0.3);
+  line(2, 3, 'y_devir', 'Kepçeden lunapark', (who, n) => `${who}, kovasıyla ${n} rakibini havaya kaldırdı.`, 0.3);
+  line(1, 12, 'y_yakalandi', 'Sakar operatör', (who, n) => `${who}, parçalara ve moloza ${n} kez yakalandı.`, 0.12);
+  line(3, 2, 'y_yolda', 'Mesai bitti, yol bitmedi', (who, n) => `${who}, ${n} yarışta süreye yetişemedi.`, 1.5);
+  const boss = [...new Set(works.map((p) => p.owner.id))].map((id) => works.filter((p) => p.owner.id === id)).sort((a, b) => b.length - a.length)[0];
+  if (boss?.length > 1) add(2 + boss.length, 'Müteahhidin gözdesi', `${boss[0].owner.name} ${works.length} parçanın ${boss.length} tanesini tek başına koydu.`, boss[0].owner);
+  const [worst] = [...works].sort((a, b) => (b.caught ?? 0) - (a.caught ?? 0)), [own] = works.filter((p) => p.own).sort((a, b) => b.own - a.own);
+  if (worst?.caught > 4) add(3 + worst.caught / 10, 'Yolun en belalı parçası', `${label(worst)} ${worst.caught} kez birini yakaladı.`);
+  if (own) add(3 + own.own * 0.6, 'Kendi kazdığı kuyu', `${own.owner.name}, yola kendi koyduğu parçaya ${own.own} kez yakalandı.`, own.owner);
+}
+
+function siteLead(w, second) {
+  const gap = second ? w.score - second.score : w.score, base = { name: w.name, title: 'İhale onda kaldı', text: `Kasasında ${w.score}₺, ${w.wins} birincilik.` };
+  if (!second) return { ...base, title: 'Tek teklif' };
+  if (gap === 0) return { ...base, title: 'Eşit kasa, tek kazanan', text: `${second.name} ile ${w.score}₺ üzerinde kaldılar.` };
+  if (gap <= 15) return { ...base, title: 'Kıl payı', text: `Kasasında ${w.score}₺. ${second.name} yalnızca ${gap}₺ geride.` };
+  if (!w.wins) return { ...base, title: 'Birinci gelmeden zengin', text: `Hiçbir yarışı kazanmadı, yine de ${w.score}₺ ile maçı aldı.` };
+  if (gap >= 150) return { ...base, title: 'Şantiyenin patronu', text: `Kasasında ${w.score}₺. En yakın rakibi ${gap}₺ geride.` };
   return base;
 }
 

@@ -1,8 +1,8 @@
 // Parçaların resmi. Her parça yol boyunca (u) ve yola dik (v) ölçülerle anlatılır; kalem bunları yarışta kıvrılan yola,
 // kuşbakışında küçük piste, kartta düz bir yol parçasına aynı biçimde döker.
-import { INK, TAU, panel, write } from '../../public/town/art.js';
-import { CREAM, LIFT, tint } from '../../public/durak/flat-art.js';
-import { WALK, dice } from '../../public/durak/road.js';
+import { INK, TAU, panel, write } from '../town/art.js';
+import { CREAM, LIFT, tint } from '../durak/flat-art.js';
+import { WALK, dice } from '../durak/road.js';
 import { BELT, BOOTH, BUMPS, FRAME, OIL, PIT, RAMP, SIGN, WORKS, beltAt, gate, master } from './works.js';
 const { sin, cos, min, max, abs, PI, floor, ceil, atan2 } = Math;
 export const YEL = '#f2c230', RED = '#d9402f', GAS = '#4fe3ff', WOOD = '#c08a4e', STEEL = '#9aa1b5', GO = '#3df08a';

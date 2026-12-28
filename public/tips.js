@@ -45,6 +45,15 @@ export const TIPS = {
     { id: 'durak-don', on: FIGHT, when: (s) => s.stuck > 2.5, text: 'Sıkıştıysan [R] seni yola döndürür.', phone: null },
     ...LAW,
   ],
+  yol: [
+    { id: 'yol-tus', on: START, text: (s) => s.keys, phone: 'Gaz kendiliğinden basılı: sol altta sağa sola sürükle, frene aşağı çek.' },
+    { id: 'yol-moloz', on: FIGHT, when: (s) => s.t > 7 && !s.load, done: (s) => s.load, text: 'Yol kenarındaki moloz yığınının içinden geç, kovan dolsun.' },
+    { id: 'yol-savur', on: FIGHT, when: (s) => s.load, done: (s) => s.used, text: '[Boşluk] molozu öne savurur, frenle birlikte arkana döker.', phone: null },
+    { id: 'yol-kaldir', on: FIGHT, when: (s) => s.near, text: 'Kovan boşken önündeki rakibe [Boşluk]: havaya kaldırırsın.', phone: null },
+    { id: 'yol-parca', on: FIGHT, when: (s) => s.t > 3 && s.next < 1500, text: 'Sıradaki parça sağ üstte yanar; doğru yerinden geçersen turbo kazanırsın.' },
+    { id: 'yol-don', on: FIGHT, when: (s) => s.stuck > 2.5, text: 'Sıkıştıysan [R] seni yola döndürür.', phone: null },
+    { id: 'yol-koy', on: ['koy'], when: (s) => s.mine && s.age > 1.2, text: 'Paftada yerini göster ve tıkla; koyduğun parça seni de yakalar.', phone: 'Paftada parmağını sürükle, kaldırınca konur; koyduğun parça seni de yakalar.' },
+  ],
   derbi: [
     { id: 'derbi-top', on: FIGHT, when: (s) => s.ball, text: 'Top sende: sol tuşa dokun, pas ver; basılı tutup bırak, şut çek.', phone: 'Top sende: sahaya dokun, pas ver; basılı tutup bırak, şut çek.' },
     { id: 'derbi-kos', on: START, when: (s) => !s.ball, text: '[W][A][S][D] ile koş, topa değince top ayağına gelir.', phone: 'Sol altı sürükleyip koş, topa değince top ayağına gelir.' },

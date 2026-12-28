@@ -1,6 +1,6 @@
 // Pistin çevresindeki şantiye: hangi eşya nerede durur. Resimleri site-art.js'tedir.
-import { WALK, dice } from '../../public/durak/road.js';
-import { Grid } from '../../public/durak/city.js';
+import { WALK, dice } from '../durak/road.js';
+import { Grid } from '../durak/city.js';
 const { sin, cos, min, max, abs, floor, hypot, PI } = Math;
 
 export const SUN = [0.5, 0.36]; // birim yüksekliğin yere düşen gölgesi

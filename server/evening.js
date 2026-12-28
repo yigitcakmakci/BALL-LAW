@@ -82,7 +82,7 @@ export class Evening {
     const deadly = [...history].sort((a, b) => b.kills - a.kills)[0];
     this.matches.push({
       mode, twice: twice > 1, map: MODES[mode].maps?.[match?.map && mode === 'pvp' ? match.map : room.map] ?? null,
-      winner: wins ? MODES[mode].teams[team] : winners.map((p) => p.name).join(', ') || '?', score: wins ? `${wins[team]} - ${wins[1 - team]}` : `${winners[0]?.score ?? 0}${mode === 'durak' ? '₺' : ' puan'}`,
+      winner: wins ? MODES[mode].teams[team] : winners.map((p) => p.name).join(', ') || '?', score: wins ? `${wins[team]} - ${wins[1 - team]}` : `${winners[0]?.score ?? 0}${MODES[mode].point ? '₺' : ' puan'}`,
       winners: winners.map((p) => p.name), laws: history.length,
       deadly: deadly?.kills ? { text: ruleText(deadly, mode), kills: deadly.kills, by: deadly.ownerName } : null,
     });

@@ -1,6 +1,6 @@
 // Kapalı pist: köşeleri yuvarlatılmış bir çokgen, kendini bir kez dörtyol ağzında keser.
 // Arayüzü durak/road.js'teki yolla aynıdır (at, near), böylece sürüş ve duvar kodu değişmeden çalışır.
-import { WALK } from '../../public/durak/road.js';
+import { WALK } from '../durak/road.js';
 const { sin, cos, tan, atan2, hypot, min, max, floor, ceil, abs, sign } = Math, wrap = (a) => atan2(sin(a), cos(a));
 
 // Köşe: [x, y, yarıçap, köşeden sonraki yarı genişlik, köşeden sonraki bölüm]. Yarış başlangıçtan sağa doğru başlar

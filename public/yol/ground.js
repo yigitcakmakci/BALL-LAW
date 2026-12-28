@@ -1,7 +1,7 @@
 // Şantiyenin yere yatan resmi: çimen, toprak, yolun beş ayrı zemini, bariyerler ve güneşin gölgeleri.
 // Bir kez kurulur; karelere bölünüp saklanır (sight.js). Proje paftası da aynı yollardan çizilir.
-import { INK, TAU, write } from '../../public/town/art.js';
-import { WALK, dice } from '../../public/durak/road.js';
+import { INK, TAU, write } from '../town/art.js';
+import { WALK, dice } from '../durak/road.js';
 import { SUN, corners } from './site.js';
 const { sin, cos, min, max, abs, floor, hypot, sign, PI } = Math;
 export const YEL = '#f2c230', RED = '#d9402f', CREAM = '#f6efdc', GRASS = '#a3c266', SOIL = '#dcb482';

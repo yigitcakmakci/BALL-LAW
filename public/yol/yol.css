@@ -1,5 +1,6 @@
 /* Yol Çalışması: gündüz şantiyesi. Sarı geçici yol levhaları, beyaz kâğıt, mavi pafta; gece panosu yok */
-#santiye { --sari: #f2c230; --ink: #1c2430; --kagit: #fbf7ec; --kirmizi: #d9402f; --mavi: #1f55a0; --serit: repeating-linear-gradient(115deg, var(--ink) 0 14px, var(--sari) 14px 28px);
+:is(#santiye, [data-mode=yol]) { --sari: #f2c230; --ink: #1c2430; --kagit: #fbf7ec; --kirmizi: #d9402f; --serit: repeating-linear-gradient(115deg, #1c2430 0 14px, #f2c230 14px 28px); }
+#santiye {
   position: fixed; inset: 0; overflow: hidden; background: #dcb482; color: var(--ink); font: 600 17px/1.25 var(--yazi); user-select: none; }
 #santiye canvas.yol { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 :where(#santiye) :where(h1, h2, p, ol, dl, dd, figure) { margin: 0; padding: 0; list-style: none; }
@@ -37,7 +38,7 @@
 
 /* Sonuç: hakediş kâğıdı */
 .st-orta { position: absolute; inset: 0; display: grid; place-items: center; background: #1c243059; }
-.st-hakedis { width: 520px; background: var(--kagit); border: 3px solid var(--ink); padding: 20px 26px 22px; box-shadow: 9px 9px 0 #1c243066; animation: st-in .18s ease-out; } .st-hakedis h2 { font: 800 38px/1 var(--yazi); } .st-hakedis > p { font-size: 17px; color: #5d5a52; } .st-hakedis table { width: 100%; border-collapse: collapse; margin: 13px 0 12px; font-size: 19px; } .st-hakedis th { text-align: left; font-size: 15px; color: #5d5a52; border-bottom: 3px solid var(--ink); padding: 3px 7px; } .st-hakedis td { border-bottom: 1.5px solid #1c243030; padding: 5px 7px; font-variant-numeric: tabular-nums; } .st-hakedis td .dot { margin-right: 8px; vertical-align: -1px; } .st-hakedis :is(td, th):nth-child(n+3) { text-align: right; } .st-hakedis tr.me td { background: var(--sari); font-weight: 800; } .st-hakedis tr.son td { background: #d9402f24; } .st-hakedis .dip { color: var(--ink); font: 800 21px/1.2 var(--yazi); margin-bottom: 14px; } .st-hakedis button { width: 100%; }
+.st-hakedis { width: 520px; max-width: 100%; background: var(--kagit); color: var(--ink); border: 3px solid var(--ink); padding: 20px 26px 22px; box-shadow: 9px 9px 0 #1c243066; animation: st-in .18s ease-out; } .st-hakedis h2 { font: 800 38px/1 var(--yazi); } .st-hakedis > p { font-size: 17px; color: #5d5a52; } .st-hakedis table { width: 100%; border-collapse: collapse; margin: 13px 0 12px; font-size: 19px; } .st-hakedis th { text-align: left; font-size: 15px; color: #5d5a52; border-bottom: 3px solid var(--ink); padding: 3px 7px; } .st-hakedis td { border-bottom: 1.5px solid #1c243030; padding: 5px 7px; font-variant-numeric: tabular-nums; } .st-hakedis td .dot { margin-right: 8px; vertical-align: -1px; } .st-hakedis :is(td, th):nth-child(n+3) { text-align: right; } .st-hakedis tr.me td { background: var(--sari); font-weight: 800; } .st-hakedis tr.son td { background: #d9402f24; } .st-hakedis .dip { color: var(--ink); font: 800 21px/1.2 var(--yazi); margin-bottom: 14px; } .st-hakedis button { width: 100%; }
 
 /* Parça koyma */
 .st-koy { position: absolute; inset: 0; pointer-events: none; } .st-baslik { position: absolute; left: 24px; top: 18px; } .st-baslik h2 { font: 800 33px/1 var(--yazi); display: flex; align-items: center; gap: 11px; padding: 9px 18px 10px 14px; background: var(--sari); border: 3px solid var(--ink); border-radius: 6px; } #santiye .st-baslik .dot { width: 23px; height: 23px; } .neden { display: inline-block; margin-top: 8px !important; padding: 4px 13px !important; background: var(--kirmizi); color: #fff; border: 3px solid var(--ink); border-radius: 5px; font: 800 20px/1.2 var(--yazi); } .neden:empty { display: none; }
@@ -54,3 +55,32 @@
 @media (max-width: 900px) { .st-kartlar { grid-template-columns: repeat(3, 30vw); } .st-tabela { left: 12px; } }
 @media (prefers-reduced-motion: reduce) { .st-kondu, .st-note p, .st-hakedis { animation: none; } }
 @media (min-width: 1700px) and (min-height: 940px) { :is(.st-tabela, .st-hakedis, .st-son, .st-sira, .st-liste, .st-kova, .st-harita, .st-note) { zoom: 1.22; } }
+
+/* --- oyunun içinde: panoların rengi, sıra ve hakediş --- */
+[data-mode=yol] {
+  --sumen: #dcb482; --sumen-koyu: #9b6a3c; --perde: 28 36 48; --cizgi: #d8cfb8; --pembe: #f5b79f; --murekkep: #1c2430; --soluk: #5d5a52;
+  --istampa: #1f55a0; --well: #efe6cf; --edge: #1c2430; --accent: #f2c230; --press: #1c2430; --on: #1c2430; --round: 6px;
+}
+[data-mode=yol] #bar { background: var(--sari); color: var(--ink); border: 3px solid var(--ink); border-radius: 6px; box-shadow: 0 4px 0 #1c243055; padding: 0 4px 0 12px; } [data-mode=yol] #audio { margin: 0; } [data-mode=yol] #audio button { color: var(--ink); padding: 6px 7px; } [data-mode=yol] #audio button:hover { background: #ffd95a; }
+[data-mode=yol] #scores { margin-top: 9px; border-radius: 6px; } [data-mode=yol] #scores:has(.st-sira) { background: none; padding: 0; margin: 9px 0 0 -12px; } [data-phase=koy] #scores { display: none; } /* paftanın üstü boş kalsın */
+#scores .st-sira { color: var(--ink); } #scores .st-sira li { min-height: 0; border: 0; font-size: 17px; gap: 7px; } #scores .st-sira .ping { font-size: 13px; color: #7a766a; } #scores .st-sira .ping.slow { color: #b3261a; }
+.st-hud.izleyen .st-kova { display: none; }
+[data-mode=yol]:is([data-phase=countdown], [data-phase=playing]) #toasts { bottom: 112px; } [data-mode=yol]:is([data-phase=countdown], [data-phase=playing]) #chat { bottom: 194px; } /* kovanın ve paftanın üstünde */
+[data-mode=yol] .toast { background: var(--ink); color: #fff; border-radius: 6px; } [data-mode=yol] .toast.coin { background: var(--sari); color: var(--ink); } [data-mode=yol] .toast.report { background: var(--kirmizi); }
+[data-mode=yol] #tip { bottom: 40px; max-width: min(400px, calc(100vw - 32px)); border-radius: 6px; } [data-mode=yol][data-phase=koy] #tip { inset: 14px 20px auto auto; translate: none; }
+/* Parça konurken fare paftaya değsin */
+[data-mode=yol][data-phase=koy] :is(#hud, #overlay) { pointer-events: none; } [data-mode=yol][data-phase=koy] #bar { pointer-events: auto; } [data-mode=yol][data-phase=koy] #touch { display: none; }
+[data-mode=yol] .st-baslik { left: 292px; top: 14px; } [data-mode=yol][data-phase=koy] #chat { bottom: 200px; }
+[data-phase=roundEnd][data-mode=yol] #overlay { background: #1c243059; }
+/* Pano: üst kenarda şantiye şeridi. Süre, şeridin kendisidir */
+[data-mode=yol] .form { border: 3px solid var(--ink); border-radius: 8px; padding-top: 34px; box-shadow: 0 10px 0 #1c243040; }
+[data-mode=yol] .form::before, [data-mode=yol] .timer { content: ""; position: absolute; inset: 0 0 auto; height: 14px; background: var(--serit); border-bottom: 3px solid var(--ink); } [data-mode=yol] .form::before { border-radius: 5px 5px 0 0; } [data-mode=yol] .form:has(.timer)::before { opacity: .2; }
+.play[data-mode=yol] span { background: #f2c230; color: #1c2430; }
+#curtain[data-mode=yol] { background: #f2c230; color: #1c2430; } #curtain[data-mode=yol]::before, #curtain[data-mode=yol]::after { content: ""; position: absolute; inset: 0 0 auto; height: 34px; background: repeating-linear-gradient(115deg, #1c2430 0 34px, #f2c230 34px 68px); } #curtain[data-mode=yol]::after { inset: auto 0 0; }
+.st-pafta canvas { display: block; width: 100%; border: 3px solid #1c2430; border-radius: 6px; }
+/* Maç sonu gazetesinin altında proje ile uygulama */
+.final .st-son figure, .st-pafta { margin: 0; } .final .st-son { width: auto; gap: 10px; padding: 12px 0 0; background: none; border: 0; border-top: 3px solid var(--edge); border-radius: 0; box-shadow: none; } .final .st-son h2 { font-size: 26px; } .final .st-son figcaption { font-size: 18px; padding-top: 5px; } .final .st-resim { gap: 12px; }
+.final .st-parca { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; } .final .st-parca li { display: flex; align-items: center; gap: 8px; font-size: 17px; line-height: 1.1; } .final .st-parca span { flex: 1; } .final .st-parca i { font-style: normal; } .final .st-parca img { width: 54px; height: 31px; }
+@media (min-width: 1700px) and (min-height: 940px) { [data-mode=yol] :is(#toasts) { bottom: 130px !important; } [data-mode=yol]:is([data-phase=countdown], [data-phase=playing]) #chat { bottom: 232px; } .final .st-son { zoom: 1; } }
+@media (pointer: coarse) { [data-mode=yol] .st-hud > :is(.st-kova, .st-harita, .st-liste) { display: none; } [data-mode=yol] .st-levha { width: 76px; height: 76px; border-width: 10px; } [data-mode=yol] .st-levha b { font-size: 44px; } [data-mode=yol] .st-sira ol { display: none; } }
+[data-mode=yol] #tune { --ground: #1c2430; --glow: #f2c230; border-radius: 6px; }

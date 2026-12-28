@@ -5,6 +5,7 @@ import * as mahalle from '../public/music.js';
 import * as voltaj from '../public/voltaj.js';
 import * as radyo from '../public/durak/radyo.js';
 import * as mars from '../public/derbi/mars.js';
+import * as santiye from '../public/yol/havasi.js';
 
 // Ses kartı yerine her çağrıyı denetleyen sahte bağlam: geçersiz sayı ve geçmişe nota yazmak hatadır
 function fakeAudio() {
@@ -48,6 +49,7 @@ const SCENES = [
   ['ferman', { state: 'plan' }, 34], ['ferman', { state: 'war', heat: 0, close: 0 }, 50], ['ferman', { state: 'war', heat: 0.5, close: 0 }, 50], ['ferman', { state: 'war', heat: 1, close: 1 }, 50],
   ...[[0.15, 0], [0.6, 0], [1, 1]].map(([heat, son]) => ['durak', { heat, son }, 40]),
   ...[[0.1, 0, 0], [0.5, -1, 0], [1, 1, 1]].map(([heat, lean, son]) => ['derbi', { heat, lean, son }, 40]),
+  ...[[0.12, 0], [0.6, 0], [1, 1]].map(([heat, son]) => ['yol', { heat, son }, 40]),
 ];
 
 // Mahalle setinde yarışın parçası kendi dosyasından gelir (soundtrack.js de böyle bağlar)
@@ -55,6 +57,8 @@ mahalle.PIECES.durak = radyo.PIECES.yaris;
 mahalle.NEEDS.durak = radyo.NEEDS.yaris;
 mahalle.PIECES.derbi = mars.PIECES.derbi;
 mahalle.NEEDS.derbi = mars.NEEDS.derbi;
+mahalle.PIECES.yol = santiye.PIECES.santiye;
+mahalle.NEEDS.yol = santiye.NEEDS.santiye;
 
 for (const [title, set] of [['Mahalle', mahalle], ['Voltaj', voltaj]]) {
 for (const [name, values, steps] of SCENES) {
