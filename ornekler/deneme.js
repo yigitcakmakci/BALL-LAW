@@ -115,6 +115,7 @@ async function play(browser, mode) {
     await until('Mahalle', () => a.js(`return document.body.dataset.phase === 'lobby' && document.body.dataset.mode !== ''`));
     await wait(800);
     await a.key('Tab', 'Tab');
+    await until('Tür', () => a.click(`[data-kind=${MODES[mode].kind}]`));
     await until('Lobi panosu', () => a.click(`[data-key=mod-${mode}]`));
     for (let n = 3; n <= 4; n++) { await until('Bot ekle', () => a.js(`const b = [...document.querySelectorAll('#overlay button')].find((b) => b.textContent === 'Bot ekle'); b?.click(); return !!b`)); await until('Bot', () => room.players.length === n); }
     await until('Maçı başlat', () => a.click('[data-key=start]'));

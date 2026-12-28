@@ -203,7 +203,7 @@ function enter(m) {
   const swap = room ? outside(m) && (m.phase !== room.phase || (m.mode !== room.mode && (m.phase !== 'lobby' || town.shown)) || !!m.evening?.closed !== !!room.evening?.closed) : overlay.dataset.view === 'home';
   if (!swap || document.hidden) return setRoom(m);
   // Daire, basılan mod kartından ya da girişteki düğmeden açılır
-  const from = (room ? room.mode !== m.mode && document.querySelector(`[data-key=mod-${m.mode}]`) : overlay.querySelector('.primary'))?.getBoundingClientRect?.(), start = performance.now();
+  const from = (room ? room.mode !== m.mode && (document.querySelector(`[data-key=mod-${m.mode}]`) ?? document.querySelector(`[data-kind=${MODES[m.mode].kind}]`)) : overlay.querySelector('.primary'))?.getBoundingClientRect?.(), start = performance.now();
   hold(m, (go) => {
     // Mahallenin ve FERMAN'ın zemini önceden boyanır
     const ready = () => (m.phase === 'lobby' ? town.ahead() : m.mode !== 'ferman' || !outside(m)) || document.body.classList.contains('camp') || ferman.ahead(m.ferman?.map ?? m.map) || performance.now() - start > 1500;
@@ -661,7 +661,7 @@ const lobby = createLobby({
   open: () => town.toggle(true),
   redraw: again,
   create: (name, mode) => join(name, { t: 'create', mode }), join: (name, code) => join(name, { t: 'join', code }),
-  how: { pvp: () => pvp.how(), ferman: () => ferman.how(), durak: () => durak.how(), derbi: () => derbi.how() }, keys: { durak: () => durak.keyRow() }, maps: { pvp: () => pvp.mapPicker(), ferman: () => ferman.mapPicker(), durak: () => durak.mapPicker(), derbi: () => derbi.mapPicker() },
+  how: { pvp: () => pvp.how(), ferman: () => ferman.how(), durak: () => durak.how(), derbi: () => derbi.how() }, keys: { durak: () => durak.keyRow() }, settings: { durak: () => durak.settings() }, maps: { pvp: () => pvp.mapPicker(), ferman: () => ferman.mapPicker(), durak: () => durak.mapPicker(), derbi: () => derbi.mapPicker() },
 });
 function join(name, msg) {
   localStorage.setItem('ad', name);

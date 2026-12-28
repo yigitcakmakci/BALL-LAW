@@ -5,6 +5,7 @@ import { CUES } from '../public/cues.js';
 import { makeTools } from '../public/instruments.js';
 import { MODES } from '../public/modes.js';
 import { GEAR, GUNS } from '../public/pvp.js';
+import { KINDS, gamesOf } from '../public/modes.js';
 import { SHOP } from '../public/ferman/war.js';
 
 // Sayfadaki düğmenin yerine geçen en küçük şey
@@ -18,6 +19,7 @@ test('her silahın, eşyanın, askerin ve modun üzerine gelme sesi var', () => 
   const all = [
     ...wares.map((id) => [button('ware', `al-${id}`), 'pvp']), ...SHOP.map((id) => [button('troop', `asker-${id}`), 'ferman']),
     ...Object.keys(MODES).flatMap((id) => [[button('play', `mod-${id}`, { mode: id }), id], [button('act', 'cik'), id]]),
+    ...Object.keys(KINDS).map((k) => [button('kind', `tur-${gamesOf(k)[0]}`), 'klasik']),
     [button('', undefined), ''], [button('card who', 'who-idle'), 'klasik'], [button('chart-pick', 'harita-null'), 'pvp'], [button('seat mine', 'renk'), 'klasik'],
     ...Array.from({ length: 12 }, (_, i) => [button('', `renk-${i}`, { inside: ['#paint'] }), 'klasik']),
   ];
@@ -27,6 +29,11 @@ test('her silahın, eşyanın, askerin ve modun üzerine gelme sesi var', () => 
     assert.ok(vol > 0 && vol < 2 && rate > 0.5 && rate < 4, `${name} ${vol} ${rate}`);
   }
   assert.equal(new Set(wares.map((id) => soundOf(button('ware', `al-${id}`), { mode: 'pvp', phase: 'buy' })[0])).size, wares.length, 'her eşya ayrı duyulur');
+});
+
+test('her oyun lobide bir türün altındadır, boş tür yoktur', () => {
+  assert.deepEqual(Object.keys(KINDS).flatMap(gamesOf).sort(), Object.keys(MODES).sort());
+  for (const k of Object.keys(KINDS)) assert.ok(gamesOf(k).length, k);
 });
 
 test('basılamayan düğme susar, parası yetmeyen silah kısık duyulur, çatışmada panolar ses vermez', () => {

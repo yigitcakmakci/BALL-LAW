@@ -128,7 +128,8 @@ export function createDurak(app) {
     const k = ahead().map(([list, what]) => `${list.map((x) => `[${x}]`).join('')} ${what.toLocaleLowerCase('tr').replace(',', ' ve')}`);
     return { keys: `${k.join(', ')}.`, t: race.t, tank: b.tank, boosted, stuck: still, stop: stop ? stop.s - b.s : -1, cut: cut ? cut.from - b.s : -1 };
   }
-  const mapPicker = () => [h('h3', {}, `${LINE_NAME}, beş sefer`), route(), h('div', { class: 'secim' }, choices('lobi')), h('p', { class: 'hat-not' }, 'Bir sefer iki dakika kadar sürer. Trafik ve yolcular her seferde değişir; noktalı yollar kestirmedir.')];
+  const settings = () => h('div', { class: 'secim' }, choices('lobi')); // lobide tuşların altında
+  const mapPicker = () => [h('h3', {}, `${LINE_NAME}, beş sefer`), route(), h('p', { class: 'hat-not' }, 'Bir sefer iki dakika kadar sürer. Trafik ve yolcular her seferde değişir; noktalı yollar kestirmedir.')];
   const how = () => [
     ['Yarış', 'Garajdan iskeleye ilk varan en çok parayı alır. Beş sefer sonunda kasası en dolu olan kazanır.'],
     ['Tuşlar', pick.way === 'araba' ? 'W ileri, S fren ve geri, A ile D dönüş. W ile S birlikte: yan yan kayarsın.' : pick.look === 'arka' ? 'Bastığın yöne gidersin: W ileri, A ile D sola sağa, S fren ve geri. W ile S birlikte, A ya da D ile: yan yan kayarsın.' : 'Bastığın yöne gidersin: D ileri, W ile S yukarı aşağı, A fren ve geri. A ile D birlikte, W ya da S ile: yan yan kayarsın.', 'Gaz kendiliğinden basılı. Sol altı sürükle, aşağı çekince fren'],
@@ -140,7 +141,7 @@ export function createDurak(app) {
   ];
 
   return {
-    clue, active, draw, onRoom, scores, receipt, how, mapPicker, keyRow, frame(s) { if (race && s.tour === tour) race.frame(s); },
+    clue, active, draw, onRoom, scores, receipt, how, mapPicker, keyRow, settings, frame(s) { if (race && s.tour === tour) race.frame(s); },
     boost() { tap = 4; },
     // Müziğin havası: hızlandıkça ve boğuştukça ısınır, son düzlükte açılır
     mood() {
