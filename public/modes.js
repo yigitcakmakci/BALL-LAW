@@ -7,6 +7,7 @@ import { EMANET_WHAT, EMANET_WHO } from './emanet/rules.js';
 import { MAPS as LANDS } from './ferman/land.js';
 import { FERMAN_WHAT, FERMAN_WHO, POINT as FERMAN_POINT } from './ferman/rules.js';
 import { DURAK_WHAT, DURAK_WHO, POINT as DURAK_POINT } from './durak/rules.js';
+import { HISAR_WHAT, HISAR_WHO, NIGHTS, POINT as HISAR_POINT } from './hisar/rules.js';
 import { DERBI_WHAT, DERBI_WHO, POINT as DERBI_POINT, TEAMS as CLUBS } from './derbi/rules.js';
 
 // Lobideki türler, bu sırayla. Her türün altında bir ya da daha çok oyun olur
@@ -18,6 +19,7 @@ export const MODES = {
   pvp: { kind: 'pvp', name: 'PvP Arena', hint: 'İki takım, silahlar ve para. Turu kaybeden takım yasa yazar.', who: PVP_WHO, what: PVP_WHAT, teams: TEAMS, maps: MAPS, point: POINT },
   emanet: { kind: 'pvp', of: 'pvp', name: 'EMANET', hint: 'Tik tak eden bir çanta. Kimin yarısında patlarsa o takım yasa yazar.', who: EMANET_WHO, what: EMANET_WHAT, teams: TEAMS, maps: MAPS, point: POINT },
   ferman: { kind: 'strateji', name: 'FERMAN', hint: 'Orduyu sen kurar, emri ulakla yollarsın. Savaşı kaybeden takım yasa yazar.', who: FERMAN_WHO, what: FERMAN_WHAT, teams: TEAMS, maps: Object.fromEntries(Object.values(LANDS).map((l) => [l.id, l.name])), point: FERMAN_POINT },
+  hisar: { kind: 'strateji', name: 'HİSAR NÖBETİ', hint: 'Herkes aynı kalede, gün doğana kadar altı nöbet. Kapısı ilk düşen yasa yazar.', who: HISAR_WHO, what: HISAR_WHAT, maps: NIGHTS, point: HISAR_POINT },
   durak: { kind: 'yaris', name: 'SON DURAK', hint: 'Gece yarısı dolmuş yarışı. Son durağa en son varan yasa yazar.', who: DURAK_WHO, what: DURAK_WHAT, point: DURAK_POINT },
   yol: { kind: 'yaris', name: 'YOL ÇALIŞMASI', hint: 'Şantiyede kepçe yarışı. Sonuncu, yola kalıcı bir parça koyar.', who: {}, what: {}, point: DURAK_POINT }, // yasası yoldaki parçadır
   derbi: { kind: 'futbol', name: 'GECE DERBİSİ', hint: 'İki takım, bir top, bir hakem. Golü yiyen takım yasa yazar.', who: DERBI_WHO, what: DERBI_WHAT, teams: CLUBS.map((t) => t.name), point: DERBI_POINT },

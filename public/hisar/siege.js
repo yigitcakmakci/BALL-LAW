@@ -1,7 +1,7 @@
 // Hisar Nöbeti'nin kuralları: FERMAN'ın askerleri, ortada hep birlikte savunulan bir kale. Ekrandan habersizdir.
-import { FLAT } from '../../public/ferman/land.js';
-import { TICK, TROOPS, War, dice } from '../../public/ferman/war.js';
-import { CX, CY, DOOR, GAP, H, THICK, W, castle, lateral, perch, perched, probe, route, spot, way } from './keep.js';
+import { FLAT } from '../ferman/land.js';
+import { TICK, TROOPS, War, dice } from '../ferman/war.js';
+import { CX, CY, DOOR, H, THICK, W, aim, castle, lateral, opening, perch, perched, probe, route, spot, way } from './keep.js';
 const { hypot, atan2, cos, sin, min, max, abs, floor, round, PI } = Math;
 export { TICK, TROOPS, dice };
 
@@ -17,9 +17,9 @@ const IN = -(THICK / 2 + 34), OUT = THICK / 2 + 34;
 
 // Yalnızca kuşatanda olanlar. gate: kapıya kaç kat vurur, pour: ziftten kaç kat etkilenir
 Object.assign(TROOPS, {
-  ram: { name: 'Koçbaşı', price: 160, n: 1, hp: 95, speed: 31, hit: 24, every: 1.7, reach: 30, cols: 1, r: 25, arrow: 0.3, pour: 4, foe: {} },
-  bluff: { name: 'Boş meşale', price: 20, n: 2, hp: 5, speed: 52, hit: 0.5, every: 1, reach: 16, cols: 2, r: 9, foe: {} },
-});
+  ram: { name: 'Koçbaşı', price: 160, n: 1, hp: 95, speed: 31, hit: 24, every: 1.7, reach: 30, cols: 1, r: 25, arrow: 0.3, pour: 4, foe: {}, rare: true },
+  bluff: { name: 'Boş meşale', price: 20, n: 2, hp: 5, speed: 52, hit: 0.5, every: 1, reach: 16, cols: 2, r: 9, foe: {}, rare: true },
+}); // rare: FERMAN'da kurulamazlar
 const GATE = { elephant: 2.6, horse: 0.6, archer: 0.4 };
 
 // İki nöbet arasında üçünden biri seçilir
@@ -48,6 +48,12 @@ const WAVES = [
 const CREW = { 3: 1.17, 4: 1.07, 5: 1.02, 6: 0.96, 7: 0.94, 8: 0.9 }; // kalabalık kalede yardım geç yetişir, az kişide kolay: ölçülerek eşitlendi
 export const LEVELS = { az: 0.75, orta: 1, cok: 1.25 };
 
+// Kapıların, burçların ve dışarıdaki bölüklerin ışığı
+export function lampsOf({ keep, gates, units, daylight }) {
+  const wide = 1 + daylight * 2.4;
+  return [...gates.map((g) => ({ x: g.x, y: g.y, r: g.lamp * wide })), ...keep.posts.map(([x, y]) => ({ x, y, r: 150 * wide })), ...units.filter((u) => !u.side && u.live && probe(keep, u.cx, u.cy).s > 0).map((u) => ({ x: u.cx, y: u.cy, r: 130 }))];
+}
+
 export class Siege extends War {
   // players: kapı sırasıyla oyuncular { bot }. Kapı sayısı kişi sayısıdır
   constructor({ players, level = 'orta', seed = 1 }) {
@@ -58,7 +64,7 @@ export class Siege extends War {
     this.gates = this.keep.sides.map((q) => ({ i: q.i, x: q.x, y: q.y, max: GATE_HP, hp: GATE_HP, open: false, k: 0, broken: false, hurt: 9, low: 1, lamp: LAMP, pot: { load: 1, r: POT, rate: 1 }, bell: 0, jam: 0 }));
     this.guards = players.map((p, i) => ({ i, bot: !!p.bot, kills: 0, aid: 0, burnt: 0, fell: 0, offer: null, picked: null }));
     Object.assign(this, { pools: [], flag: 1, watch: 0, phase: 'rest', left: REST, plan: [], first: null, author: null, retreat: false, won: false });
-    this.pass = (i) => (this.gates[i].broken ? GAP / 2 : this.gates[i].k > 0.55 ? DOOR / 2 : 0);
+    this.pass = (i) => opening(this.gates[i]);
     for (const g of this.gates) { this.post(g.i, 'archer', 1); this.post(g.i, 'spear', -1); }
     this.dawn();
   }
@@ -91,14 +97,7 @@ export class Siege extends War {
     Object.assign(u, { mode: 'march', path: [at], wall: null, goal: wall, free: 0.9, fight: false });
     return true;
   }
-  // Tıklanan yerin karşılığı: okçu sura çıkar, öbürleri surun içine ya da dışına
-  aim(type, x, y) {
-    x = max(20, min(W - 20, x)); y = max(20, min(H - 20, y));
-    const { s, i } = probe(this.keep, x, y), q = this.keep.sides[i];
-    if (type === 'archer' && s > -78 && s < THICK) { const wall = { i, l: perch(q, lateral(q, x, y)) }; return { wall, at: spot(q, 0, wall.l) }; }
-    const edge = THICK / 2 + 20, l = max(-q.half + 30, min(q.half - 30, lateral(q, x, y)));
-    return { wall: null, at: s > -edge && s <= THICK / 2 ? spot(q, -edge - 8, l) : s > 0 && s < edge ? spot(q, edge, l) : [x, y] };
-  }
+  aim(type, x, y) { return aim(this.keep, type, x, y); }
   trace(u, at = u.path[0]) { return route(this.keep, u.cx, u.cy, ...at, this.pass, u.owner); } // çizilecek yol
   toggle(p) { const g = this.gates[p]; if (this.over || g.broken) return false; g.open = !g.open; this.say('door', { g: p, x: g.x, y: g.y, open: g.open }); return true; }
   pour(p) {
@@ -184,12 +183,10 @@ export class Siege extends War {
     if (this.over) return this.after(dt);
     this.t += dt;
     if (this.phase === 'rest') {
-      this.left -= dt;
-      if (this.left < 4 || this.guards.every((q) => q.bot || q.picked)) this.left = min(this.left, 4);
-      if (this.left <= 0) { for (const q of this.guards) if (!q.picked) this.choose(q.i, 0); this.phase = 'fight'; this.clock = 0; this.first = null; this.say('horn', { watch: this.watch }); }
+      this.idle(dt);
     } else { this.clock += dt; this.arrive(this.clock); }
     for (const g of this.gates) this.hinge(g, dt);
-    for (const p of this.pools) { p.t += dt; if (p.t < 3) for (const m of this.men) if (m.hp > 0 && m.u.mode !== 'gone' && hypot(m.x - p.x, m.y - p.y) < p.r && !m.up) this.harm(m, 2.4 * dt, { side: 0, u: { owner: p.by } }); }
+    for (const p of this.pools) { p.t += dt; if (p.t < 3) for (const m of this.men) if (m.hp > 0 && m.u.mode !== 'gone' && hypot(m.x - p.x, m.y - p.y) < p.r && !m.up) this.harm(m, 2.4 * dt, { side: 0, u: { owner: p.by } }, 1, p); }
     this.pools = this.pools.filter((p) => p.t < 6);
     this.feel();
     for (const u of this.units) if (u.live && u.mode !== 'gone') this.lead(u, dt);
@@ -199,6 +196,13 @@ export class Siege extends War {
     this.fly(dt);
     this.judge(dt);
   }
+
+  idle(dt) { // herkes seçince ya da süre dolunca nöbet başlar
+    this.left -= dt;
+    if (this.left < 4 || this.guards.every((q) => q.bot || q.picked)) this.left = min(this.left, 4);
+    if (this.left <= 0) this.begin();
+  }
+  begin() { for (const q of this.guards) if (!q.picked) this.choose(q.i, 0); this.phase = 'fight'; this.clock = 0; this.first = null; this.say('horn', { watch: this.watch }); }
 
   get daylight() { return this.watch === WATCHES - 1 && this.phase === 'fight' ? max(0, min(1, (this.clock - 34) / 34)) : 0; } // son nöbette gün ağarır
   get hour() { return this.over?.won ? 1 : max(0, min(0.985, (this.watch + (this.phase === 'fight' ? min(1, this.clock / 66) * 0.9 : -0.1 * (this.left / REST))) / WATCHES)); } // gecenin neresindeyiz: 0 akşam, 1 gün
@@ -227,8 +231,7 @@ export class Siege extends War {
 
   // Karanlıktaki düşmanın yalnız meşalesi görünür
   scout() {
-    const sun = this.daylight, lamps = [...this.gates.map((g) => ({ x: g.x, y: g.y, r: g.lamp * (1 + sun * 2.4) })), ...this.keep.posts.map(([x, y]) => ({ x, y, r: 150 * (1 + sun * 2.4) })), ...this.units.filter((u) => !u.side && u.live && probe(this.keep, u.cx, u.cy).s > 0).map((u) => ({ x: u.cx, y: u.cy, r: 130 }))];
-    this.lamps = lamps;
+    const lamps = this.lamps = lampsOf(this);
     for (const u of this.units) if (u.side && u.live && u.mode !== 'gone') { u.hidden = u.lit <= 0 && probe(this.keep, u.cx, u.cy).s > 0 && !lamps.some((l) => hypot(l.x - u.cx, l.y - u.cy) < l.r); if (!u.hidden) u.seen = true; }
   }
 
@@ -247,7 +250,9 @@ export class Siege extends War {
     if (!u.live) return;
     u.cx = men.reduce((a, m) => a + m.x, 0) / u.live; u.cy = men.reduce((a, m) => a + m.y, 0) / u.live;
     u.free = max(0, u.free - dt); u.lit = max(0, u.lit - dt); u.calm += dt; u.aim = null; u.ram = null;
+    for (const k of ['haste', 'ice', 'rage']) if (u[k] > 0) u[k] -= dt; // yasaların bıraktığı
     const here = probe(this.keep, u.cx, u.cy); u.z = here.s < 0 || u.wall ? -1 : 1;
+    if (u.ice > 0) { u.fight = false; return; }
     if (u.mode === 'rout') return u.side ? this.flee(u) : this.gather(u, dt);
     if (u.calm > 3) u.morale = min(100, u.morale + 5 * dt);
     if (!(T.mad || (u.side && u.z < 0) || u.type === 'ram')) { // kaleye giren düşman artık kaçmaz
@@ -256,7 +261,7 @@ export class Siege extends War {
     }
     return u.side ? this.raid(u, T, dt) : this.guard(u, T, dt);
   }
-  flee(u) { if (u.cx < -40 || u.cy < -40 || u.cx > W + 40 || u.cy > H + 40) u.mode = 'gone'; }
+  flee(u) { if (!u.back && (u.cx < -40 || u.cy < -40 || u.cx > W + 40 || u.cy > H + 40)) u.mode = 'gone'; }
   gather(u) { // dağılan bölük sancağın dibinde toparlanır
     if (hypot(u.cx - CX, u.cy - CY) < 120 && u.calm > 2.2) { u.morale = 78; Object.assign(u, { mode: 'hold', x: u.cx, y: u.cy, post: { x: CX, y: CY + 40 } }); this.say('rally', { side: 0, id: u.id }); }
   }
@@ -327,7 +332,7 @@ export class Siege extends War {
     const [ax, ay] = way(this.keep, u.x, u.y, x, y, this.pass, u.side ? u.goal : u.owner), l = hypot(ax - u.x, ay - u.y) || 1, s = min(l, ax === x && ay === y ? d - stop : l, T.speed * this.gait(u) * dt);
     u.x += ((ax - u.x) / l) * s; u.y += ((ay - u.y) / l) * s;
   }
-  gait(u) { return u.side ? 1 : u.mode === 'march' ? 1.4 : 1.2; } // savunan koşar
+  gait(u) { return (u.side ? 1 : u.mode === 'march' ? 1.4 : 1.2) * (u.haste > 0 ? 1.7 : 1); } // savunan koşar
 
   // --- askerler ---------------------------------------------------------------------------------
 
@@ -335,6 +340,7 @@ export class Siege extends War {
     const { u } = m, T = TROOPS[u.type], { keep } = this;
     m.cool -= dt; m.load -= dt; m.look -= dt; m.hurt += dt; m.swing += dt;
     m.up = !!u.wall && abs(m.at.s) < THICK / 2 + 8; m.behind = m.up; // mazgalın arkası
+    if (u.ice > 0) { m.vx = m.vy = m.rush = 0; return; }
     let tx, ty, speed = T.speed * this.gait(u), close = false, still = false;
     for (const p of this.pools) if (p.t < 4 && !m.up && hypot(m.x - p.x, m.y - p.y) < p.r) speed *= 0.5;
     if (u.mode === 'rout') {
@@ -351,7 +357,7 @@ export class Siege extends War {
       } else if (u.ram !== null && !T.range) { // kapıya yüklenir
         const q = keep.sides[u.ram], i = u.men.filter((o) => o.hp > 0).indexOf(m), cols = T.r > 15 ? 2 : 4, lane = ((i % cols) - (min(cols, u.live) - 1) / 2) * T.r * 1.85;
         [tx, ty] = spot(q, THICK / 2 + T.r + 1 + floor(i / cols) * 17, lane);
-        if (m.at.s < THICK / 2 + T.r + 20 && m.at.i === u.ram && abs(lateral(q, m.x, m.y)) < DOOR / 2 + 10) { if (m.cool <= 0) { m.cool = T.every * (0.85 + this.rng() * 0.3); m.swing = 0; const [x, y] = spot(q, THICK / 2, lateral(q, m.x, m.y)); this.batter(this.gates[u.ram], SOFT * T.hit * (GATE[u.type] ?? 1), T.r > 15, x, y); } }
+        if (m.at.s < THICK / 2 + T.r + 20 && m.at.i === u.ram && abs(lateral(q, m.x, m.y)) < DOOR / 2 + 10) { if (m.cool <= 0) { m.cool = T.every * (0.85 + this.rng() * 0.3); m.swing = 0; const [x, y] = spot(q, THICK / 2, lateral(q, m.x, m.y)); this.batter(this.gates[u.ram], SOFT * T.hit * this.force(u) * (GATE[u.type] ?? 1), T.r > 15, x, y); } }
       } else {
         [tx, ty] = this.slot(u, u.men.filter((o) => o.hp > 0).indexOf(m), u.live);
         if (u.aim && m.load <= 0) this.shoot(m, u.aim, T);
@@ -397,17 +403,18 @@ export class Siege extends War {
     if (foes > ours) this.flag -= (dt / FALL) * min(1.6, 0.5 + (foes - ours) / 7); else if (!foes) this.flag = min(1, this.flag + dt / 26);
     if (this.flag <= 0) { this.flag = 0; this.close_(false); return; }
     if (this.phase !== 'fight') return;
-    const alive = this.units.filter((u) => u.side && u.live && u.mode !== 'gone' && u.mode !== 'rout');
+    const alive = this.units.filter((u) => u.side && u.live && u.mode !== 'gone' && (u.mode !== 'rout' || u.back)); // back: korkutan yasadan sonra dönecek
     if (this.clock > RUSH && !this.retreat) { this.retreat = true; this.say('retreat', {}); }
     if (this.clock > RUSH + 45) for (const u of alive) u.mode = 'gone'; // içeride kalan üç beş kişi teslim olur
     if (this.plan.length || alive.some((u) => u.type !== 'bluff')) return;
     this.calmed = (this.calmed ?? 0) + dt;
     if (this.calmed < 1.6) return;
     this.calmed = 0;
-    this.author = this.first ?? this.gates.reduce((a, g) => (g.low < a.low ? g : a)).i; // yasayı, kapısı ilk düşen yazar; kimseninki düşmediyse en çok yara alan
+    this.author = this.first ?? this.worst().i; // yasayı, kapısı ilk düşen yazar; kimseninki düşmediyse en çok yara alan
     this.say('held', { watch: this.watch, author: this.author, first: this.first });
-    if (++this.watch >= WATCHES) return this.close_(true);
-    this.dawn();
+    this.held();
   }
+  worst() { return this.gates.reduce((a, g) => (g.low < a.low ? g : a)); }
+  held() { if (++this.watch >= WATCHES) this.close_(true); else this.dawn(); } // nöbet tutuldu
   close_(won) { this.won = won; this.author ??= this.first ?? 0; this.over = { won, watch: this.watch }; this.say('over', this.over); }
 }

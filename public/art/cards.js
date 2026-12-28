@@ -3,6 +3,7 @@ import { BLUE, FLOOR, FOE, GREEN, INK, LAMP, MEADOW, ORANGE, PALE, PAPER, PINK, 
 import { RACE } from './race.js';
 import { DERBY } from './pitch.js';
 import { EMANET } from './bag.js';
+import { hisarScenes } from './keep.js';
 
 const HALL = PLANKS + lamp(80, 62), ICE = '#bfe3f7', crown = (x, y, s = 1) => fill(`M${x - 13 * s} ${y}l-2-${15 * s} ${8 * s} ${7 * s} ${7 * s}-${11 * s} ${7 * s} ${11 * s} ${8 * s}-${7 * s}-2 ${15 * s}z`, SUN, `stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"`);
 const gone = (x, y, r, color = '#7d8894') => dizzy(x, y, r, color);
@@ -96,6 +97,7 @@ export const SCENES = {
 };
 const { alone, ...arena } = SCENES.pvp; // EMANET'te tek kalan yok, çantanın iki kartı var
 SCENES.emanet = { ...arena, ...EMANET };
+SCENES.hisar = hisarScenes(SCENES.ferman);
 
 const BLANK = `<rect width="160" height="96" fill="#fdfaf0"/>${line('M26 34h70M26 50h54M26 66h36', '#b9c2c0', 4)}${fill('M150 6Q104 16 88 66l-6 22 6-4 6-16Q134 58 150 6z', STAMP, `stroke="${INK}" stroke-width="1.6"`)}${line('M140 18Q108 40 92 72', '#fff', 1.6)}`;
 const SECRET = `<rect width="160" height="96" fill="#12161d"/><rect x="0" y="22" width="160" height="52" fill="#05070a"/><text x="80" y="66" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="56" fill="#e8edf0">?</text>`;

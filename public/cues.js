@@ -39,6 +39,8 @@ export const CUES = {
   'over-derbi': [0.1, (d, q) => { q.skin(d, 210, 130, 0.01, 0.8, 0.022); q.hiss(d, 0.35, 0.004, ['bp', 1500, 1]); }, 2, 0.24],
   // Kürek sapı: tok tahta, ucunda biraz çakıl
   'over-yol': [0.12, (d, q) => { knock(d, q, 460, 0.9); q.hiss(d, 0.35, 0.012, ['bp', 1700, 1.2], 0.012); }, 2, 0.24],
+  // Kapı kolu: demir halkanın tahtaya değmesi
+  'over-hisar': [0.13, (d, q) => { knock(d, q, 390, 0.9); q.ring(d, [[1320, 0.3, 0.02], [2210, 0.14, 0.012]], 0.006); }, 2, 0.24],
   'over-ball': [0.14, (d, q) => pop(d, q, 520), 1, 0.16],
   'over-card': [0.13, (d, q) => paper(d, q, 2700, 0.1), 3, 0.17],
   'over-map': [0.2, (d, q) => paper(d, q, 1500, 0.17), 3, 0.15],
@@ -47,6 +49,8 @@ export const CUES = {
   'tile-pvp': [0.2, (d, q) => { click(d, q, 1250); click(d, q, 1850, 0.9, 0.075); }, 1, 0.34],
   'tile-emanet': [0.34, (d, q) => { for (const [at, f] of [[0, 1], [0.17, 0.74]]) { q.hiss(d, 1, 0.0025, ['bp', 3900 * f, 1.1], at); q.ring(d, [[2450 * f, 0.7, 0.009], [1180 * f, 0.5, 0.013]], at); q.skin(d, 330 * f, 230 * f, 0.01, 0.6, 0.02, at); } }, 1, 0.34],
   'tile-ferman': [0.5, (d, q) => { q.skin(d, 150, 78, 0.03, 1, 0.1); q.hiss(d, 0.4, 0.01, ['lp', 900]); }, 1, 0.62],
+  // Kapı tokmağı: iki tok vuruş
+  'tile-hisar': [0.46, (d, q) => { for (const [at, a] of [[0, 0.8], [0.17, 1]]) { knock(d, q, 210, a, at); q.skin(d, 170, 92, 0.02, a, 0.06, at); q.ring(d, [[980, a * 0.22, 0.05], [1630, a * 0.1, 0.03]], at); } }, 1, 0.52],
   // Kısa iki korna
   'tile-durak': [0.4, (d, q) => { for (const [at, len, a] of [[0, 0.09, 0.8], [0.14, 0.15, 1]]) for (let i = floor(at * q.SR), n = floor(len * q.SR), k = 0; k < n && i + k < d.length; k++) { const t = k / q.SR, env = min(1, k / (0.006 * q.SR), (n - k) / (0.03 * q.SR)); d[i + k] += a * env * tanh(1.6 * (sin(TAU * 415 * t) + 0.8 * sin(TAU * 523 * t) + 0.3 * sin(TAU * 830 * t))) * 0.6; } }, 1, 0.12],
   // İki kısa düdük
@@ -82,6 +86,7 @@ export const CUES = {
   'press-durak': [0.2, (d, q) => { click(d, q, 980); q.skin(d, 260, 150, 0.012, 0.7, 0.024); click(d, q, 1420, 0.5, 0.05); }, 2, 0.46],
   'press-derbi': [0.22, (d, q) => { q.skin(d, 180, 78, 0.014, 1, 0.045); q.hiss(d, 0.6, 0.006, ['bp', 1200, 0.8]); }, 2, 0.5],
   'press-yol': [0.26, (d, q) => { knock(d, q, 380); q.skin(d, 170, 90, 0.014, 0.8, 0.034); q.hiss(d, 0.6, 0.02, ['bp', 900, 0.9], 0.03); }, 2, 0.5],
+  'press-hisar': [0.26, (d, q) => { knock(d, q, 290); q.skin(d, 160, 84, 0.018, 0.8, 0.045); q.ring(d, [[1180, 0.2, 0.03]], 0.01); }, 2, 0.5],
   'press-ferman': [0.2, (d, q) => { knock(d, q, 340); q.skin(d, 190, 120, 0.015, 0.7, 0.03); }, 2, 0.55],
   buy: [0.45, (d, q) => { knock(d, q, 420, 0.5); for (const [at, a] of [[0, 0.8], [0.055, 1], [0.13, 0.7]]) coin(d, q, a, at); }, 3, 0.26],
   sell: [0.4, (d, q) => { q.hiss(d, 0.35, 0.03, ['bp', 2200, 0.8]); coin(d, q, 0.7, 0.05, 1.05); coin(d, q, 1, 0.15, 0.94); knock(d, q, 300, 0.4, 0.15); }, 2, 0.24],

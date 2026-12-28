@@ -1,8 +1,7 @@
 // Kalenin sesleri: çan, kapının gıcırtısı, koçbaşının vuruşu, dökülen zift, kırılan kapı ve sabahın horozu.
-import { addClips } from '../../public/sound.js';
 const { random, sin, exp, min, max, PI, tanh } = Math, TAU = PI * 2, any = (a, b) => a + random() * (b - a);
 
-addClips({
+export const NIGHT_NOISES = {
   // Yardım çanı: iki hızlı vuruş, bronzun kendi kısmileri
   'hn-can': [2.4, (d, q) => { for (const [at, a] of [[0, 1], [0.2, 0.85], [0.62, 1], [0.82, 0.85]]) { q.ring(d, [[587, 0.7, 0.5], [294, 0.35, 0.7], [704, 0.4, 0.34], [880, 0.34, 0.26], [1174, 0.3, 0.2], [1766, 0.16, 0.1], [2480, 0.09, 0.05]].map(([f, k, tau]) => [f, k * a, tau]), at); q.hiss(d, 0.5 * a, 0.004, ['bp', 3200, 0.8], at); } }, 1, 0.34],
   // Kapı: demir menteşenin inlemesi, ardından ağır tahta
@@ -20,4 +19,4 @@ addClips({
     for (let i = 0; i < d.length; i++) { const t = i / q.SR, s = parts.find(([at, len]) => t >= at && t < at + len); if (!s) { d[i] = (f1(0) + f2(0)) * 0.5; continue; } const [at, len, a, b] = s, u = (t - at) / len, f = (a + (b - a) * (len > 1 ? u ** 1.6 : u)) * (1 + 0.012 * sin(TAU * 27 * t)); ph += f / q.SR; const saw = 2 * (ph % 1) - 1, env = min(1, u * 9) * min(1, (1 - u) * 5) ** 0.8, x = (saw + (random() * 2 - 1) * 0.16) * env; d[i] = f1(x) * 1.5 + f2(x) * 1.1 + x * 0.12; }
     const late = Math.floor(0.19 * q.SR); for (let i = d.length - 1; i >= late; i--) d[i] += d[i - late] * 0.2 * max(0, 1 - i / d.length);
   }, 1, 0.4],
-});
+};

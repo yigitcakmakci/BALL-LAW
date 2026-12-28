@@ -70,6 +70,17 @@ export function route(keep, x, y, gx, gy, pass, own) {
   return out;
 }
 
+// Tıklanan yerin karşılığı: okçu sura çıkar, öbürleri surun içine ya da dışına
+export function aim(keep, type, x, y) {
+  x = max(20, min(W - 20, x)); y = max(20, min(H - 20, y));
+  const { s, i } = probe(keep, x, y), q = keep.sides[i];
+  if (type === 'archer' && s > -78 && s < THICK) { const wall = { i, l: perch(q, lateral(q, x, y)) }; return { wall, at: spot(q, 0, wall.l) }; }
+  const edge = THICK / 2 + 20, l = max(-q.half + 30, min(q.half - 30, lateral(q, x, y)));
+  return { wall: null, at: s > -edge && s <= THICK / 2 ? spot(q, -edge - 8, l) : s > 0 && s < edge ? spot(q, edge, l) : [x, y] };
+}
+// Kapının geçilen yarı genişliği: kırıksa gedik, açıksa kapı, kapalıysa 0
+export const opening = (g) => (g.broken ? GAP / 2 : g.k > 0.55 ? DOOR / 2 : 0);
+
 // Okçunun surun üstünde duracağı yer: kapının sağı ya da solu
 export function perch(q, l) { const lo = GAP / 2 + 16, hi = q.half - TOWER - 6, k = l < 0 ? -1 : 1; return k * max(lo, min(hi, abs(l))); }
 export function perched(q, l, i, n) { // surda i. asker

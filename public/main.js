@@ -5,6 +5,8 @@ import { createFerman } from './ferman-client.js';
 import { createSteer } from './steer.js';
 import { LINE_NAME, createDurak } from './durak-client.js';
 import { SITE_NAME, createYol } from './yol-client.js';
+import { createHisar } from './hisar-client.js';
+import { NIGHT_NOISES } from './hisar/noises.js';
 import { ride as rollout } from './durak/ride.js';
 import { createDerbi } from './derbi-client.js';
 import { ride as walkout } from './derbi/ride.js';
@@ -102,13 +104,13 @@ function incoming(data) {
   if (m.t === 'room') m.at = performance.now();
   if (['room', 'plan', 'bid'].includes(m.t)) pass(m, receive); else receive(m);
 }
-const watch = (snap) => (snap.battle ? pvp : snap.war ? ferman : snap.trip ? durak : snap.derby ? derbi : snap.dig ? yol : snap.town ? town : renderer)[snap.battle || snap.war || snap.trip || snap.derby || snap.dig ? 'frame' : 'push'](snap);
+const watch = (snap) => (snap.battle ? pvp : snap.war ? ferman : snap.trip ? durak : snap.derby ? derbi : snap.dig ? yol : snap.siege ? hisar : snap.town ? town : renderer)[snap.battle || snap.war || snap.trip || snap.derby || snap.dig || snap.siege ? 'frame' : 'push'](snap);
 const pass = (x, use) => { if (held) waiting.push([x, use]); else use(x); };
 
 const viaTunnel = (m) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
 const send = (m) => { if (!direct?.send(JSON.stringify(m))) viaTunnel(m); };
 const acks = receipts((k, w) => send({ t: 'a', k, w }));
-const steer = () => pvp.active() || (['ferman', 'durak', 'derbi', 'yol'].includes(room?.mode) && room.phase !== 'lobby') || send({ t: 'in', x: heading[0], y: heading[1], s: ++moves });
+const steer = () => pvp.active() || (['ferman', 'durak', 'derbi', 'yol', 'hisar'].includes(room?.mode) && room.phase !== 'lobby') || send({ t: 'in', x: heading[0], y: heading[1], s: ++moves });
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 const savedName = () => localStorage.getItem('ad') ?? '';
 
@@ -154,6 +156,7 @@ function receive(m) {
     durak.reset();
     derbi.reset();
     yol.reset();
+    hisar.reset();
     town.reset();
     direct?.close();
     direct = isLocal ? null : directLink({ signal: (s) => viaTunnel({ t: 'rtc', ...s }), message: incoming });
@@ -164,6 +167,7 @@ function receive(m) {
     renderer.resync(); // iki yolun gecikmesi farklı
     pvp.view.resync();
     ferman.resync();
+    hisar.resync();
     town.resync();
     direct?.path(m.dogrudan);
     steer(); // kopan yolda kaybolan son yön basılı kalmasın
@@ -203,7 +207,7 @@ function enter(m) {
     if (room.phase === 'lobby' && m.mode === 'klasik' && m.phase === 'countdown' && !calm) return hold(m, (go) => outing({ riders: others, me: m.players.find((p) => p.id === me.id) ?? { id: 0, name: '', color: 0 }, place: m.evening ? opening(m).title : 'SUMO', note: m.evening ? opening(m).note : `${m.rounds} tur, tek kazanan` }, go));
     if (room.phase === 'lobby' && m.mode === 'durak' && m.phase === 'countdown' && !calm) return hold(m, (go) => rollout({ crew: m.durak.crew, me: m.durak.crew.find((p) => p.id === me.id) ?? m.durak.crew[0], place: m.evening ? opening(m).title.toLocaleUpperCase('tr') : 'SON DURAK', note: m.evening ? opening(m).note : `${LINE_NAME}, ${m.rounds} sefer` }, go));
     if (room.phase === 'lobby' && m.mode === 'derbi' && m.phase === 'countdown' && !calm) return hold(m, (go) => walkout({ crew: m.derbi.crew, me: m.derbi.crew.find((p) => p.id === me.id) ?? m.derbi.crew[0], place: m.evening ? opening(m).title : MODES.derbi.name, note: m.evening ? opening(m).note : MODES.derbi.teams.join(', ') }, go));
-    return hold(m, (go) => curtain({ mode: skin(m.mode), ...opening(m) }, go, () => m.mode !== 'ferman' || ferman.fits()));
+    return hold(m, (go) => curtain({ mode: skin(m.mode), ...opening(m) }, go, () => (m.mode === 'hisar' ? hisar.fits(m) : m.mode !== 'ferman' || ferman.fits())));
   }
   const swap = room ? outside(m) && (m.phase !== room.phase || (m.mode !== room.mode && (m.phase !== 'lobby' || town.shown)) || !!m.evening?.closed !== !!room.evening?.closed) : overlay.dataset.view === 'home';
   if (!swap || document.hidden) return setRoom(m);
@@ -231,8 +235,8 @@ function hold(m, start) {
   });
 }
 const opening = (m) => (m.evening ? { title: `${m.evening.no}. maç`, note: `${MODES[m.mode].name}${m.evening.final ? ', puanlar iki kat' : ''}` } : {
-  title: m.mode === 'ferman' ? `${m.round}. savaş` : m.mode === 'durak' ? `${m.round}. sefer` : m.mode === 'derbi' ? MODES.derbi.name : m.mode === 'yol' ? 'Yol Çalışması' : `${m.round}. tur`,
-  note: m.mode === 'durak' ? LINE_NAME : m.mode === 'derbi' ? MODES.derbi.teams.join(', ') : m.mode === 'yol' ? `${SITE_NAME}, ${m.rounds} yarış` : m.mode === 'klasik' ? SHAPES[m.arena?.shape]?.name ?? 'Düz arena' : MODES[m.mode].maps[(m.pvp ?? m.ferman)?.map] ?? '',
+  title: m.mode === 'ferman' ? `${m.round}. savaş` : m.mode === 'durak' ? `${m.round}. sefer` : m.mode === 'derbi' ? MODES.derbi.name : m.mode === 'yol' ? 'Yol Çalışması' : m.mode === 'hisar' ? `${m.round}. nöbet` : `${m.round}. tur`,
+  note: m.mode === 'durak' ? LINE_NAME : m.mode === 'derbi' ? MODES.derbi.teams.join(', ') : m.mode === 'yol' ? `${SITE_NAME}, ${m.rounds} yarış` : m.mode === 'hisar' ? `${MODES.hisar.maps[m.hisar.night]}, sabaha ${m.hisar.rounds} nöbet` : m.mode === 'klasik' ? SHAPES[m.arena?.shape]?.name ?? 'Düz arena' : MODES[m.mode].maps[(m.pvp ?? m.ferman)?.map] ?? '',
 });
 
 // --- arena ------------------------------------------------------------------------
@@ -255,6 +259,8 @@ const wheel = createSteer({ racing: () => ['durak', 'yol'].includes(room?.mode) 
 const durak = createDurak({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), reportButton: (p) => reportButton(p), steer: wheel });
 const yol = createYol({ room: () => room, me: () => me, send, left: () => Math.max(0, endsAt - performance.now()), steer: wheel });
 const derbi = createDerbi({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), face: bearer, heading: () => heading, reportButton: (p) => reportButton(p), sheet: () => sheet() });
+const hisar = createHisar({ room: () => room, me: () => me, send, left: () => Math.max(0, endsAt - performance.now()), flashLaw, sheet: () => watchSheet() });
+const watchSheet = () => show(hisar.opened ? `nobet${room.round}` : '', hisar.opened ? hisar.receipt() : null); // nöbetin cetveli, kaleye bir an bakıldıktan sonra açılır
 // Son golün sevincinden sonra maçın cetveli açılır
 const sheet = () => { if (room.phase === 'roundEnd') show(derbi.ended && room.derbi.sheet ? 'cetvel' : '', derbi.ended && room.derbi.sheet ? derbi.sheet() : null); };
 
@@ -271,6 +277,7 @@ const TALK = {
   durak: { round: (n) => (n === room.rounds ? 'Son sefer' : `${n}. sefer`), writer: 'Son durağa en son sen vardın.', binds: 'seni de', cash: 'paran', none: 'Son durağa en son varan, ilk yasayı yazar.', victim: 'kez', turn: 'sefer', count: (n) => `${n} sefer` },
   derbi: { round: (n) => `${n}. gol`, writer: 'Topu takımından en son sen kaptırdın.', binds: 'iki takımı da', cash: 'primin', none: 'Golü yiyen takım, ilk yasayı yazar.', victim: 'kez', count: (n) => `${n} gol`,
     once: 'İki gol arasında tek tahmin hakkın var.', again: 'Tahminini kullandın, ilk golden sonra yine dene.', trial: 'Duruşma ilk golden sonra başlar.' },
+  hisar: { round: (n) => (n === room.hisar?.rounds ? 'Son nöbet' : `${n}. nöbet`), writer: room => (room.hisar.result?.fallen ? 'İlk senin kapın düştü.' : 'En çok senin kapın hasar aldı.'), binds: 'düşmanı da sizi de', cash: 'paran', none: 'Kapısı ilk düşen, ilk yasayı yazar.', victim: 'asker', turn: 'nöbet', count: (n) => `${n} nöbet` },
   yol: { round: (n) => (n === room.rounds ? 'Son yarış' : `${n}. yarış`), count: (n) => `${n} yarış` }, // yasası yok
 };
 const talk = () => TALK[room.mode];
@@ -279,7 +286,7 @@ const match = () => room.pvp ?? room.ferman ?? room.derbi; // takımlı maç sü
 // Seçili modun kartları ve para birimi
 const deck = () => MODES[room.mode];
 const worth = (points) => worthIn(points, room.mode);
-const wallet = () => room.durak ?? room.derbi; // paranın puan hanesinde durduğu modlar
+const wallet = () => room.durak ?? room.derbi ?? room.hisar; // paranın puan hanesinde durduğu modlar
 const purse = () => (wallet() ? Math.floor((myself()?.score ?? 0) / wallet().point) : match() ? Math.floor(match().money / match().point) : myself()?.score ?? 0);
 
 function flashLaw(id) {
@@ -347,9 +354,9 @@ function clinched() {
 function facts() {
   const mine = myself();
   if (!room || !mine || held || quiet || replay.on || outside(room) || cazgir.speaking() || $('ride') || document.querySelector(':popover-open')) return null;
-  const { mode, phase, round, pick, rules } = room, own = mode === 'klasik' ? (mine.in && mine.alive ? { alive: true, close: phase === 'playing' && clinched(), tossed } : phase === 'picking' ? {} : null) : { pvp, ferman, durak, derbi, yol }[skin(mode)].clue();
+  const { mode, phase, round, pick, rules } = room, own = mode === 'klasik' ? (mine.in && mine.alive ? { alive: true, close: phase === 'playing' && clinched(), tossed } : phase === 'picking' ? {} : null) : { pvp, ferman, durak, derbi, yol, hisar }[skin(mode)].clue();
   return own && {
-    mode, phase, round, touch: matchMedia('(pointer: coarse)').matches, coin: match() || room.durak ? 'para' : 'puan', crowd: room.players.some((p) => p.team === mine.team && p.id !== me.id && !p.bot && p.on),
+    mode, phase, round, touch: matchMedia('(pointer: coarse)').matches, coin: match() || wallet() ? 'para' : 'puan', crowd: room.players.some((p) => p.team === mine.team && p.id !== me.id && !p.bot && p.on),
     bribe: phase === 'picking' && bribable(), secret: rules.some(canGuess), appeal: rules.some(canAppeal), laws: rules.length > 0, ...own,
   };
 }
@@ -366,6 +373,7 @@ function paint(now, dt) {
   if (!durak.active()) durak.rest();
   if (!derbi.active()) derbi.rest();
   if (!yol.active()) yol.rest();
+  if (!hisar.active()) hisar.rest();
   if (room?.mode === 'klasik' && !outside(room)) fair(); else { cazgir.rest(); stands(null); if (room?.phase === 'lobby' && room.mode === 'klasik') prepareFair(); }
   if (rerun(now, dt)) return tickTimers(now);
   const over = !!room?.pvp && room.phase === 'roundEnd' && now - endedAt > 1150;
@@ -378,6 +386,7 @@ function paint(now, dt) {
   if (durak.active()) { durak.draw(dt); return tickTimers(now); }
   if (derbi.active()) { derbi.draw(dt); return tickTimers(now); }
   if (yol.active()) { yol.draw(dt); return tickTimers(now); }
+  if (hisar.active()) { hisar.draw(now, dt); return tickTimers(now); }
   const camp = ferman.camp(now, dt); // FERMAN gazetesinin kendi sahnesi var
   if (pvp.active()) {
     pvp.draw(now, dt, surveying);
@@ -397,12 +406,13 @@ requestAnimationFrame(frame);
 // Sahnenin müziği. Yasa yazılırken ve mahkemede boğuklaşır; lobide seçili modun müziği hazırlanır.
 function score() {
   const phase = room?.phase, hush = phase === 'picking' || phase === 'court' || replay.on;
-  if (!room || phase === 'lobby' || phase === 'final') follow('menu', {}, { soon: room && (room.mode === 'klasik' ? 'sumo' : skin(room.mode)), hush: phase === 'lobby' && town.deep() });
+  if (!room || phase === 'lobby' || phase === 'final') follow('menu', {}, { soon: room && ({ klasik: 'sumo', hisar: 'ferman' }[room.mode] ?? skin(room.mode)), hush: phase === 'lobby' && town.deep() });
   else if (room.pvp) follow('pvp', pvp.mood(), { hush });
   else if (room.ferman) follow('ferman', ferman.mood(), { hush: hush || phase === 'roundEnd' });
   else if (room.durak) follow('durak', durak.mood(), { hush });
   else if (room.derbi) follow('derbi', derbi.mood(), { hush: hush || derbi.hushed() });
   else if (room.yol) follow('yol', yol.mood(), { hush: phase !== 'playing' });
+  else if (room.hisar) follow('ferman', hisar.mood(), { hush });
   else follow('sumo', { heat: renderer.crowd.heat, laws: Math.min(LAW_BAND.length, room.rules.length) }, { hush });
   if (room && phase !== 'lobby') yieldTo(room.pvp && pvp.alone() ? 0 : cazgir.speaking() ? 0.45 : 1);
 }
@@ -439,7 +449,7 @@ const myself = () => room?.players.find((p) => p.id === me?.id);
 const nameOf = (id) => room?.all.find((p) => p.id === id)?.name ?? '?';
 
 const walk = setupInput({
-  enabled: () => (room?.phase === 'lobby' ? town.roaming() : room?.mode !== 'ferman' && (!['durak', 'derbi', 'yol'].includes(room?.mode) || matchMedia('(pointer: coarse)').matches) && ['playing', 'countdown', 'roundEnd'].includes(room?.phase)),
+  enabled: () => (room?.phase === 'lobby' ? town.roaming() : !['ferman', 'hisar'].includes(room?.mode) && (!['durak', 'derbi', 'yol'].includes(room?.mode) || matchMedia('(pointer: coarse)').matches) && ['playing', 'countdown', 'roundEnd'].includes(room?.phase)),
   onMove: (x, y) => { heading = [x, y]; steer(); if (room?.phase === 'lobby') town.moved(x, y); },
   onDash: () => {
     if (room?.phase === 'lobby') return town.dash();
@@ -456,7 +466,7 @@ const walk = setupInput({
 // Elenenler arenaya tıklayarak iter
 $('stage').addEventListener('pointerdown', (e) => {
   if (cazgir.pass()) return;
-  if (match() || room?.durak || room?.yol || room?.phase !== 'playing' || myself()?.alive || !myself()?.in) return;
+  if (match() || room?.durak || room?.yol || room?.hisar || room?.phase !== 'playing' || myself()?.alive || !myself()?.in) return;
   const [x, y] = renderer.toWorld(e.clientX, e.clientY);
   send({ t: 'ghost', x, y });
 });
@@ -468,6 +478,7 @@ addClips(NOISES, { lazy: true, of: 'pvp' });
 addClips(BAG_NOISES, { lazy: true, of: 'emanet' });
 addClips(CAMPAIGN, { lazy: true, of: 'ferman' });
 addClips(FAIR, { lazy: true, of: 'klasik' });
+addClips(NIGHT_NOISES, { lazy: true, of: 'hisar' });
 addClips(CUES, { lazy: true });
 addClips(CLINKS, { lazy: true });
 watchHover(play);
@@ -534,6 +545,7 @@ renderAudio();
 function finish(mine) {
   const teams = match(), over = room.phase === 'final', winner = teams && (over ? Number(teams.wins[1] > teams.wins[0]) : room.last.winner);
   if (!over && room.last.void) return play('stamp'); // sayılmayan tur
+  if (room.hisar && !room.hisar.won) return play('defeat'); // kale hepinizin
   if (teams && winner !== mine?.team) return play(over ? 'defeat' : room.pvp ? 'lost' : 'guilty');
   play('win');
   if (over) setTimeout(() => play('applause'), 380);
@@ -566,14 +578,14 @@ function onRoom(prev) {
   const dawn = !!room.evening?.closed && !prev?.evening?.closed; // gecenin gazetesi açıldı
   if (prev?.phase !== phase || prev?.round !== room.round || dawn) {
     if (phase === 'countdown' || phase === 'lobby') steer(); // tuşu basılı tutan yeni yerde de yürüsün
-    if (phase === 'countdown' && !match() && !room.durak && !room.yol) renderer.reset();
-    if (room.parade || ((room.durak || room.derbi || room.yol) && phase === 'countdown' && room.round === 1)) send({ t: 'pass', of: 'ride' }); // yol bitti, meydandayım
+    if (phase === 'countdown' && !match() && !room.durak && !room.yol && !room.hisar) renderer.reset();
+    if (room.parade || ((room.durak || room.derbi || room.yol || room.hisar) && phase === 'countdown' && room.round === 1)) send({ t: 'pass', of: 'ride' }); // yol bitti, meydandayım
     if (phase === 'playing') {
-      if (!room.durak && !room.derbi && !room.yol) play(room.pvp ? 'power' : 'go');
+      if (!room.durak && !room.derbi && !room.yol && !room.hisar) play(room.pvp ? 'power' : 'go');
       if (matchMedia('(pointer: coarse)').matches) openLaw = null; // telefonda panel tuşların üstünü örter
     }
     if (phase === 'roundEnd') endedAt = performance.now();
-    if ((phase === 'roundEnd' && !room.durak && !room.derbi && !room.yol) || phase === 'final') finish(mine);
+    if ((phase === 'roundEnd' && !room.durak && !room.derbi && !room.yol && !room.hisar) || phase === 'final') finish(mine);
   }
   if (prev?.phase === 'picking' && phase !== 'picking' && room.newRule) { if (room.ferman) setTimeout(() => play('tugra'), 40); setTimeout(() => play('stamp'), room.ferman ? 640 : 120); }
   if (phase === 'court') { // toplanırken iki, karar çıkınca bir vuruş
@@ -591,11 +603,12 @@ function onRoom(prev) {
 
   $('round').className = room.evening ? 'two' : '';
   $('dash').textContent = { durak: 'Gaz', derbi: 'Kay', yol: 'Kova' }[phase !== 'lobby' && room.mode] ?? 'Atıl';
-  $('round').textContent = phase === 'lobby' ? '' : (room.evening ? `${room.evening.no}. maç\n` : '') + (!match() && !room.durak && !room.yol && room.round === room.rounds ? 'Final turu' : talk().round(room.round));
+  $('round').textContent = phase === 'lobby' ? '' : (room.evening ? `${room.evening.no}. maç\n` : '') + (!match() && !room.durak && !room.yol && !room.hisar && room.round === room.rounds ? 'Final turu' : talk().round(room.round));
   ferman.onRoom();
   durak.onRoom();
   derbi.onRoom();
   yol.onRoom();
+  hisar.onRoom();
   renderScores();
   renderBets();
   renderLaws();
@@ -613,6 +626,7 @@ function onRoom(prev) {
   else if (phase === 'roundEnd' && room.durak) show(`fis${room.round}`, durak.receipt());
   else if (phase === 'roundEnd' && room.derbi) sheet();
   else if (phase === 'roundEnd' && room.yol) show(`hakedis${room.round}`, yol.receipt());
+  else if (phase === 'roundEnd' && room.hisar) watchSheet();
   else if (phase === 'picking') show(`pick${room.round}`, pickView());
   else if (phase === 'court') show(`court${room.court.rule.id}`, courtView());
   else if (phase === 'final') show(room.evening?.closed ? 'dawn' : 'final', room.evening?.closed ? dawnView() : finalView());
@@ -685,7 +699,7 @@ const lobby = createLobby({
   open: () => town.toggle(true),
   redraw: again,
   create: (name, mode) => join(name, { t: 'create', mode }), join: (name, code) => join(name, { t: 'join', code }),
-  how: { pvp: () => pvp.how(), emanet: () => pvp.howBag(), ferman: () => ferman.how(), durak: () => durak.how(), derbi: () => derbi.how(), yol: () => yol.how() }, keys: { durak: () => durak.keyRow(), yol: () => yol.keyRow() }, settings: { durak: () => durak.settings(), yol: () => yol.settings() }, maps: { pvp: () => pvp.mapPicker(), emanet: () => pvp.mapPicker(), ferman: () => ferman.mapPicker(), durak: () => durak.mapPicker(), derbi: () => derbi.mapPicker(), yol: () => yol.mapPicker() },
+  how: { pvp: () => pvp.how(), emanet: () => pvp.howBag(), ferman: () => ferman.how(), durak: () => durak.how(), derbi: () => derbi.how(), yol: () => yol.how(), hisar: () => hisar.how() }, keys: { durak: () => durak.keyRow(), yol: () => yol.keyRow() }, settings: { durak: () => durak.settings(), yol: () => yol.settings() }, maps: { pvp: () => pvp.mapPicker(), emanet: () => pvp.mapPicker(), ferman: () => ferman.mapPicker(), durak: () => durak.mapPicker(), derbi: () => derbi.mapPicker(), yol: () => yol.mapPicker(), hisar: () => hisar.mapPicker() },
 });
 function join(name, msg) {
   localStorage.setItem('ad', name);
@@ -734,7 +748,7 @@ function pickView() {
   return h('section', { class: `form pick${mine ? ' mine' : ''}` },
     h('i', { class: 'timer', 'data-timer': pick.total }),
     h('header', {}, face(author, { look: [0, 1] }), h('div', {},
-      h('h2', {}, mine ? `${talk().writer} Yasayı sen yazıyorsun.` : `Yasayı yazan: ${author?.name ?? '?'}`),
+      h('h2', {}, mine ? `${typeof talk().writer === 'function' ? talk().writer(room) : talk().writer} Yasayı sen yazıyorsun.` : `Yasayı yazan: ${author?.name ?? '?'}`),
       h('p', { class: 'lead' }, mine ? `Bir "kim", bir "ne olur" kartı seç. Yasa ${talk().binds} bağlar.` : `Yazarken etkilemeye çalış, ${room.ferman ? 'tuğradan' : 'damgadan'} sonra tek yol mahkeme.`))),
     pick.secret && h('p', { class: 'warn' }, mine
       ? `Gizli madde: "kim" kısmını senden başkası göremeyecek. İlk çözen ${worth(GUESS_POINTS)} alır, belli etme.`
@@ -833,10 +847,10 @@ function finalView() {
   const rank = [...room.players].sort((a, b) => b.score - a.score || b.wins - a.wins);
   const laws = room.history, e = room.evening;
   const top = Math.max(0, ...laws.map((l) => l.kills));
-  const teams = match(), best = teams && Number(teams.wins[1] > teams.wins[0]), rounds = teams ? room.round : room.rounds;
+  const teams = match(), best = teams && Number(teams.wins[1] > teams.wins[0]), rounds = teams || room.hisar ? room.round : room.rounds;
   if (teams) rank.sort((a, b) => (b.team === best) - (a.team === best) || b.score - a.score || a.deaths - b.deaths);
-  const cur = ['durak', 'derbi', 'yol'].includes(room.mode) ? '₺' : '', TEAMS = deck().teams, played = (p) => { const r = room.derbi?.sheet?.find((q) => q.id === p.id); return [[r?.goals, 'gol'], [r?.assists, 'asist'], [r?.steals, 'top çalma']].filter(([n]) => n).map(([n, what]) => `, ${n} ${what}`).join(''); };
-  const note = (p) => (room.ferman ? `${TEAMS[p.team]}, ${p.deaths} asker kaybetti` : room.pvp ? `${TEAMS[p.team]}, ${p.deaths} kez düştü` : room.derbi ? `${TEAMS[p.team]}${played(p)}` : ['durak', 'yol'].includes(room.mode) ? `${p.wins} birincilik` : `${p.wins} tur`);
+  const cur = ['durak', 'derbi', 'yol', 'hisar'].includes(room.mode) ? '₺' : '', TEAMS = deck().teams, played = (p) => { const r = room.derbi?.sheet?.find((q) => q.id === p.id); return [[r?.goals, 'gol'], [r?.assists, 'asist'], [r?.steals, 'top çalma']].filter(([n]) => n).map(([n, what]) => `, ${n} ${what}`).join(''); };
+  const note = (p) => (room.ferman ? `${TEAMS[p.team]}, ${p.deaths} asker kaybetti` : room.pvp ? `${TEAMS[p.team]}, ${p.deaths} kez düştü` : room.derbi ? `${TEAMS[p.team]}${played(p)}` : ['durak', 'yol'].includes(room.mode) ? `${p.wins} birincilik` : room.hisar ? hisar.note(p) : `${p.wins} tur`);
   const earned = (p) => { const n = e?.rows.find((r) => r.id === p.id)?.points.at(-1); return e && h('em', { class: n ? '' : 'nil', title: 'Gece puanı' }, `+${n ?? 0}`); };
   const data = { code: room.code, rounds: talk().count(rounds), gazette: room.gazette, rank: rank.map((p) => ({ ...p, note: note(p) })) };
 
@@ -858,8 +872,8 @@ function finalView() {
   return h('section', { class: 'form final' },
     h('div', { class: 'col' }, ...frontPage([today(), `Oda ${room.code}`, talk().count(rounds)], data), book),
     h('div', { class: 'col' },
-      h('div', { class: 'top' }, h('h2', {}, teams ? `Maçı ${TEAMS[best]} aldı, ${teams.wins[best]} - ${teams.wins[1 - best]}` : `Kazanan ${rank[0].name}`), h('i', { class: 'gap' }), soundButton()),
-      podium(rank, teams ? best : null),
+      h('div', { class: 'top' }, h('h2', {}, teams ? `Maçı ${TEAMS[best]} aldı, ${teams.wins[best]} - ${teams.wins[1 - best]}` : room.hisar ? (room.hisar.won ? 'Gün doğdu, kale sizin' : `Kale ${room.round}. nöbette düştü`) : `Kazanan ${rank[0].name}`), h('i', { class: 'gap' }), soundButton()),
+      room.hisar ? garrison(rank) : podium(rank, teams ? best : null),
       h('ol', { class: 'rank' }, rank.map((p) => h('li', {}, face(p), h('b', {}, p.name), h('span', {}, note(p)), h('strong', {}, `${p.score}${cur}`), earned(p)))), ...next));
 }
 
@@ -894,6 +908,8 @@ function dawnView() {
       room.host === me.id ? h('button', { type: 'button', class: 'primary again', key: 'lobby', onclick: () => send({ t: 'lobby' }) }, 'Lobiye dön') : h('p', { class: 'wait again' }, `Lobiye ${nameOf(room.host)} döndürebilir.`)));
 }
 
+// Hisar Nöbeti'nde kürsü yoktur, kazanan da kaybeden de bütün kaledir
+const garrison = (rank) => h('div', { class: `podium kadro${room.hisar.won ? '' : ' yenik'}` }, rank.map((p, i) => face(p, room.hisar.won ? { look: [i % 2 ? -0.4 : 0.4, -0.5] } : { look: [0, 1] })));
 // Kürsü: SUMO'da ilk üç, takımlı modlarda kazanan takım
 function podium(rank, best) {
   const step = (p, place) => h('li', { class: `step s${place}` }, face(p, { crown: place === 1, look: [place === 2 ? 0.7 : place === 3 ? -0.7 : 0, -0.4] }), h('b', {}, p.name), h('i', {}, String(place)));
@@ -910,7 +926,7 @@ function renderScores() {
   $('scores').replaceChildren(h('ol', {}, rank.map((p) => h('li', { class: [['playing', 'roundEnd'].includes(room.phase) && p.in && !p.alive && 'out', !p.on && 'off', p.id === me.id && 'me'].filter(Boolean).join(' ') },
     dot(p.color), h('b', {}, p.name), bettors(p.id), !p.bot && p.on && h('span', { class: 'ping', 'data-ping': p.id }),
     reportButton(p),
-    h('strong', {}, `${p.score}${room.durak || room.yol ? '₺' : ''}`)))));
+    h('strong', {}, `${p.score}${room.durak || room.yol || room.hisar ? '₺' : ''}`)))));
   renderPings();
 }
 
@@ -972,7 +988,7 @@ function renderLaws() {
 const redacted = () => h('span', { class: 'redacted', role: 'img', 'aria-label': 'karalanmış' });
 const lawText = (r) => (r.hidden ? [redacted(), ` ${deck().what[r.what].text}`] : [r.text]);
 
-const courtClosed = () => (match() ? match().final : room.round === room.rounds) && ['playing', 'roundEnd'].includes(room.phase);
+const courtClosed = () => (match() ?? room.hisar ? (match() ?? room.hisar).final : room.round === room.rounds) && ['playing', 'roundEnd'].includes(room.phase);
 const canGuess = (r) => r.hidden && !myself()?.guessed;
 const canAppeal = (r) => r.owner !== me.id && !r.trial && !myself()?.appealed && !courtClosed();
 
@@ -991,7 +1007,7 @@ function renderSheet() {
   if (!r || (!r.hidden && !canAppeal(r))) { openLaw = null; sheet.hidden = true; $('laws').style.maxHeight = ''; return; }
   const close = () => { openLaw = null; renderSheet(); };
   const focused = document.activeElement?.dataset?.key;
-  const when = talk().trial && room.phase !== 'picking' ? talk().trial : { ...(!match() && { countdown: 'Duruşma hemen başlar.' }), picking: 'Duruşma yeni yasa yazılınca başlar.' }[room.phase] ?? `Duruşma ${talk().turn} bitince başlar.`;
+  const when = talk().trial && room.phase !== 'picking' ? talk().trial : { ...(room.mode === 'klasik' && { countdown: 'Duruşma hemen başlar.' }), picking: 'Duruşma yeni yasa yazılınca başlar.' }[room.phase] ?? `Duruşma ${talk().turn} bitince başlar.`;
   sheet.hidden = false;
   sheet.replaceChildren(...[
     !beside && h('div', { class: 'paper wide' }, strip(r, room.mode), h('p', { class: 'law' }, lawText(r))),
@@ -1039,9 +1055,10 @@ function renderBanner() {
       ...(newRule && !room.ferman ? [decree(newRule)] : []),
       ...(room.pvp ? [h('p', { class: 'finale' }, room.pvp.final ? 'Karar turu: bütün etkiler iki kat' : `${pvp.mapName()}, ${TEAMS[0]} ${room.pvp.wins.join(' - ')} ${TEAMS[1]}`)] : []),
       ...(room.ferman?.final ? [h('p', { class: 'finale' }, 'Karar savaşı: bütün etkiler iki kat')] : []),
-      ...(!match() && !room.yol && room.round === room.rounds ? [h('p', { class: 'finale' }, room.durak ? 'Son sefer: yasaların etkisi daha uzun' : 'Final turu: bütün etkiler iki kat')] : []),
+      ...(room.hisar?.final && room.rules.length ? [h('p', { class: 'finale' }, 'Son nöbet: bütün etkiler iki kat')] : []),
+      ...(!match() && !room.yol && !room.hisar && room.round === room.rounds ? [h('p', { class: 'finale' }, room.durak ? 'Son sefer: yasaların etkisi daha uzun' : 'Final turu: bütün etkiler iki kat')] : []),
       ...(SHAPES[room.arena?.shape]?.name ? [h('p', { class: 'finale' }, SHAPES[room.arena.shape].name)] : []),
-      ...(room.durak || room.derbi || room.yol ? [] : [h('div', { id: 'count', class: room.pvp ? 'bulbs' : room.ferman && 'kettles' }, match() ? [h('i'), h('i'), h('i')] : [])]));
+      ...(room.durak || room.derbi || room.yol || room.hisar ? [] : [h('div', { id: 'count', class: room.pvp ? 'bulbs' : room.ferman && 'kettles' }, match() ? [h('i'), h('i'), h('i')] : [])]));
   } else if (room.phase === 'roundEnd' && pvp.bagged()) {
     banner.replaceChildren(h('div', { class: `slip result${surveying ? ' findings' : ''}` }, pvp.verdict(last, trial ? 'Önce mahkeme toplanıyor. ' : '')));
   } else if (room.phase === 'roundEnd' && room.pvp) {
@@ -1054,7 +1071,7 @@ function renderBanner() {
     banner.replaceChildren(ferman.result(trial));
   } else if (document.body.classList.contains('fallen') && !pvp.bagged()) { // EMANET'te sayaç söyler
     banner.replaceChildren(h('p', { class: 'hint' }, `Düştün. Takımını izliyorsun, ${matchMedia('(pointer: coarse)').matches ? 'dokununca' : 'tıklayınca'} sıradakine geçer.`));
-  } else if (room.phase === 'roundEnd' && !room.durak && !room.derbi && !room.yol) {
+  } else if (room.phase === 'roundEnd' && !room.durak && !room.derbi && !room.yol && !room.hisar) {
     banner.replaceChildren(h('div', { class: 'slip result' },
       h('b', {}, `Turu kazanan: ${nameOf(last.winner)}`),
       h('span', {}, room.round < room.rounds ? `İlk düşen: ${nameOf(last.loser)}. ${trial ? 'Önce mahkeme toplanıyor.' : 'Yasayı o yazacak.'}` : 'Son tur bitti.')));
@@ -1064,7 +1081,7 @@ function renderBanner() {
 }
 
 onWipe(() => { if (room && !held) setRoom(room); }); // ekrandaki küçük çizimler de yenilenir
-if (['localhost', '127.0.0.1'].includes(location.hostname)) Object.assign(window, { pvp, ferman, town, durak, derbi, yol }); // denemek ve ölçmek için
+if (['localhost', '127.0.0.1'].includes(location.hostname)) Object.assign(window, { pvp, ferman, town, durak, derbi, yol, hisar }); // denemek ve ölçmek için
 
 function toast(text, kind = 'ok') {
   const el = h('p', { class: `toast ${kind}` }, text);

@@ -2,9 +2,14 @@
 import { EVENING } from '../public/shared.js';
 import { MODES, ruleText } from '../public/modes.js';
 
-// Bir maçın geceye yazdığı puanlar: oyuncu -> { points, won }. wins: takımlı modda takımların skoru
-export function matchPoints(players, wins = null) {
+// Bir maçın geceye yazdığı puanlar: oyuncu -> { points, won }. wins: takımlı modda takımların skoru, coop: herkesin aynı tarafta olduğu modda sonuç
+export function matchPoints(players, wins = null, coop = null) {
   const out = new Map(), { places, win, star } = EVENING;
+  if (coop) {
+    const top = Math.max(1, ...players.map((p) => p.score));
+    for (const p of players) out.set(p.id, { points: (coop.won ? win : 0) + (p.score === top ? star : 0), won: coop.won });
+    return out;
+  }
   if (!wins) {
     for (const p of players) {
       const place = players.filter((q) => q.score > p.score || (q.score === p.score && q.wins > p.wins)).length; // eşitler aynı sırayı alır
@@ -67,7 +72,7 @@ export class Evening {
   // Biten maçı tabloya işler
   record(room) {
     const { players, history, mode, match } = room, k = this.matches.length, twice = this.final ? 2 : 1;
-    const scored = matchPoints(players.filter((p) => p.played), match?.wins);
+    const scored = matchPoints(players.filter((p) => p.played), match?.wins, match?.coop);
     for (const p of players) {
       const row = this.seat(p, players), got = scored.get(p.id);
       for (const [key, n] of Object.entries(p.deeds)) if (typeof n === 'number') row.deeds[key] = (row.deeds[key] ?? 0) + n;
@@ -82,7 +87,7 @@ export class Evening {
     const deadly = [...history].sort((a, b) => b.kills - a.kills)[0];
     this.matches.push({
       mode, twice: twice > 1, map: MODES[mode].maps?.[match?.map && MODES[mode].kind === 'pvp' ? match.map : room.map] ?? null,
-      winner: wins ? MODES[mode].teams[team] : winners.map((p) => p.name).join(', ') || '?', score: wins ? `${wins[team]} - ${wins[1 - team]}` : `${winners[0]?.score ?? 0}${MODES[mode].point ? '₺' : ' puan'}`,
+      winner: match?.coop ? (match.coop.won ? 'Kale' : 'Düşman') : wins ? MODES[mode].teams[team] : winners.map((p) => p.name).join(', ') || '?', score: match?.coop ? `${room.round}${match.coop.won ? '' : '.'} nöbet` : wins ? `${wins[team]} - ${wins[1 - team]}` : `${winners[0]?.score ?? 0}${MODES[mode].point ? '₺' : ' puan'}`,
       winners: winners.map((p) => p.name), laws: history.length,
       deadly: deadly?.kills ? { text: ruleText(deadly, mode), kills: deadly.kills, by: deadly.ownerName } : null,
     });

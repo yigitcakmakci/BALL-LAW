@@ -75,6 +75,11 @@ const PLAY = {
     p.backAt = 0; b.rise(); b.take(p); Object.assign(p, b.map.spawns[p.team][0], { vx: 0, vy: 0 }); b.fuse = b.t + 0.8;
   } },
   ferman: { near: ({ match }) => { match.wins = [WIN_WARS - 2, WIN_WARS - 2]; }, end: (room, loser) => { room.arena.hold[1 - loser.team] = HOLD_WIN; } },
+  hisar: { near() {}, end: ({ match: { hold, crew } }, loser) => { // ikinci oyuncunun kapısı kırılır, düşman biter; ikinci nöbette gün doğar
+    const g = hold.gates[crew.findIndex((q) => q.id === loser.id)];
+    hold.batter(g, 1e5, true, g.x, g.y); hold.plan.length = 0;
+    for (const u of hold.units) if (u.side) { u.live = 0; for (const m of u.men) m.hp = 0; }
+  } },
   durak: { near: ({ match }) => { match.rounds = 2; }, end: (room, loser) => { // herkes bitiş çizgisinin önüne konur, ikinci oyuncu biraz geriye
     const { buses, road } = room.arena;
     buses.forEach((b, i) => { const { x, y, a } = road.at(road.finish - (b.id === loser.id ? 900 : 260), (i % 3 - 1) * 50); Object.assign(b, { x, y, a, vx: Math.cos(a) * 320, vy: Math.sin(a) * 320 }); });
@@ -95,6 +100,10 @@ const PLAY = {
 
 // Ekrandaki düğmelerle oynar; her evrede yeni gelen birinin basacağı şeyler
 const HANDS = {
+  countdown: async (p) => { // Hisar Nöbeti: takviye seçer, ikinci bölüğü sancağa yollar
+    if (!await p.click('.hn-takviye button')) return;
+    await p.key('Digit2', '2'); for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await p.cmd('Input.dispatchMouseEvent', { type, x: 640, y: 400, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 });
+  },
   buy: async (p) => { await p.click('.ware[aria-pressed=false]:not([disabled])'); await wait(250); await p.click('[data-key=hazir][aria-pressed=false]'); },
   tender: async (p) => { await p.js(`const b = [...document.querySelectorAll('#tender button')].find((b) => b.textContent.startsWith('Zarfı kapat')); b?.click()`); },
   plan: async (p) => {

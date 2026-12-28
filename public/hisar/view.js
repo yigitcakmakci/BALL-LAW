@@ -1,8 +1,8 @@
 // Gece kuşatmasının çizimi: meşale ışığında bir kale, karanlıkta yalnızca ateşi görünen düşman. Top askerler FERMAN'ın çizimidir.
-import { SIDES, View } from '../../public/ferman/view.js';
-import { TROOPS } from '../../public/ferman/war.js';
-import { grain, scatter } from '../../public/ferman/scenery.js';
-import { drop, guard } from '../../public/vault.js';
+import { SIDES, View } from '../ferman/view.js';
+import { TROOPS } from '../ferman/war.js';
+import { grain, scatter } from '../ferman/scenery.js';
+import { drop, guard } from '../vault.js';
 import { CX, CY, DOOR, GAP, H, THICK, TOWER, W, probe, spot } from './keep.js';
 import { FLAG } from './siege.js';
 const { PI, cos, sin, hypot, atan2, min, max, floor, ceil, round, abs } = Math, TAU = PI * 2;
@@ -250,10 +250,10 @@ export class Ramparts extends View {
     const { ctx: c } = this, glow = this.glow('255,150,60');
     for (const u of siege.units) {
       if (!u.side || !u.live || u.mode === 'gone' || (u.mode === 'rout' && !u.hidden)) continue;
-      const men = u.men.filter((m) => m.hp > 0), n = u.type === 'bluff' ? u.torch : min(u.torch, men.length), a = u.a;
+      const men = u.men.filter((m) => m.hp > 0), n = u.lights ? u.lights.length : u.type === 'bluff' ? u.torch : min(u.torch, men.length), a = u.a; // lights: karanlıktakinin yalnız ateşi geldi
       for (let i = 0; i < n; i++) {
         let x, y;
-        if (u.type === 'bluff') { const [bx, by] = at(men[i % men.length]), l = ((i % 3) - 1) * 44, d = floor(i / 3) * 26; x = u.cx + (bx - men[i % men.length].x) - sin(a) * l - cos(a) * d; y = u.cy + (by - men[i % men.length].y) + cos(a) * l - sin(a) * d; } else [x, y] = at(men[i ? men.length - 1 : 0]);
+        if (u.lights) [x, y] = u.lights[i]; else if (u.type === 'bluff') { const [bx, by] = at(men[i % men.length]), l = ((i % 3) - 1) * 44, d = floor(i / 3) * 26; x = u.cx + (bx - men[i % men.length].x) - sin(a) * l - cos(a) * d; y = u.cy + (by - men[i % men.length].y) + cos(a) * l - sin(a) * d; } else [x, y] = at(men[i ? men.length - 1 : 0]);
         y -= 20 + (calm.matches ? 0 : abs(sin(now / 150 + u.id + i * 1.3)) * 3);
         c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = u.hidden ? 0.6 : 0.3; c.drawImage(glow, x - 34, y - 34, 68, 68); c.restore();
         if (!u.hidden) { c.strokeStyle = '#3a2412'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y + 15); c.lineTo(x, y); c.stroke(); }

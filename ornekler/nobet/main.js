@@ -3,17 +3,17 @@ import { h } from '../../public/dom.js';
 import { COLORS } from '../../public/shared.js';
 import { SIDES } from '../../public/ferman/view.js';
 import '../../public/ferman/noise.js';
-import './noises.js';
+import { NIGHT_NOISES } from '../../public/hisar/noises.js';
 import { CUES } from '../../public/cues.js';
 import { addClips, isMuted, play, playAt, setMuted, unlock, warmClips } from '../../public/sound.js';
 import { follow, isMusicOff, setMusicOff } from '../../public/soundtrack.js';
-import { W } from './keep.js';
-import { Mate } from './mates.js';
-import { RUSH, SUPPLY, Siege, TICK, TROOPS, WATCHES, dice } from './siege.js';
-import { FOE, Ramparts, hueOf } from './view.js';
+import { W } from '../../public/hisar/keep.js';
+import { Mate } from '../../public/hisar/mates.js';
+import { RUSH, SUPPLY, Siege, TICK, TROOPS, WATCHES, dice } from '../../public/hisar/siege.js';
+import { FOE, Ramparts, hueOf } from '../../public/hisar/view.js';
 
 const { hypot, max, min, round, ceil, floor, random, abs, PI } = Math, $ = (id) => document.getElementById(id), field = $('field');
-addClips(CUES, { lazy: true });
+addClips(NIGHT_NOISES); addClips(CUES, { lazy: true });
 const store = (k, v) => (v === undefined ? localStorage.getItem(`hisar-${k}`) : localStorage.setItem(`hisar-${k}`, v));
 const NAMES = ['Bot Cemal', 'Bot Nuri', 'Bot Rıza', 'Bot Şükran', 'Bot Hale', 'Bot Perihan', 'Bot Kadir'], PAINT = ['mavi', 'sarı', 'yeşil', 'turuncu', 'mor', 'pembe', 'turkuaz', 'kırmızı'].map((n) => COLORS.find((c) => c.name === n).hex);
 const ME = 1; // kapım: hep sağ yanda, hiçbir panonun altında değil

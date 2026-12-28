@@ -20,8 +20,9 @@ import { FermanMatch } from './ferman.js';
 import { DurakMatch } from './durak.js';
 import { DerbiMatch } from './derbi.js';
 import { YolMatch } from './yol.js';
+import { HisarMatch } from './hisar.js';
 
-const MATCHES = { pvp: PvpMatch, emanet: EmanetMatch, ferman: FermanMatch, durak: DurakMatch, derbi: DerbiMatch, yol: YolMatch }; // öbür modların maç akışı; SUMO'nunki bu dosyadadır
+const MATCHES = { pvp: PvpMatch, emanet: EmanetMatch, ferman: FermanMatch, durak: DurakMatch, derbi: DerbiMatch, yol: YolMatch, hisar: HisarMatch }; // öbür modların maç akışı; SUMO'nunki bu dosyadadır
 const BOT_NAMES = ['Bot Nuri', 'Bot Şükran', 'Bot Cemal', 'Bot Perihan', 'Bot Rıza', 'Bot Müjgan', 'Bot Hilmi'];
 
 export const TIMING = {
@@ -46,6 +47,11 @@ export const TIMING = {
   lay: 15_000, // Yol Çalışması'nda parçanın yerini seçme süresi
   botLay: 3800,
   laid: 1600, // konan parçaya bakılan süre
+  watchRest: 15_000, // Hisar Nöbeti'nde iki nöbetin arası: takviye seçilir, kapıya dönülür
+  watchSoon: 4000, // herkes takviyesini seçince kalan
+  watchLaw: 8000, // yeni yasa okunacaksa en az bu kadar
+  watchEnd: 5500, // tutulan nöbetin cetveli
+  nightEnd: 8000, // gün doğarken ya da kale düşerken
   whistle: 3000, // derbide başlama vuruşu
   whistleWithRule: 5200,
   goal: 3400, // golün sevinci
@@ -131,6 +137,7 @@ export class Room {
   get durak() { return this.match instanceof DurakMatch ? this.match : null; }
   get derbi() { return this.match instanceof DerbiMatch ? this.match : null; }
   get yol() { return this.match instanceof YolMatch ? this.match : null; }
+  get hisar() { return this.match instanceof HisarMatch ? this.match : null; }
 
   // Haritayı seçen: oda sahibi, gecenin ilk maçından sonra ise tablonun sonuncusu
   chooser() { return this.evening?.matches.length ? this.find(this.evening.picker(this.players)) : this.host(); }
@@ -579,7 +586,7 @@ export class Room {
   runLoop() {
     clearInterval(this.loop);
     const arena = this.arena, every = arena.every ?? TICK; // FERMAN'ın savaşı saniyede 30 adımdır
-    this.tape = this.emanet || this.ferman || this.durak || this.derbi || this.yol ? null : new Tape();
+    this.tape = this.emanet || this.ferman || this.durak || this.derbi || this.yol || this.hisar ? null : new Tape();
     let prev = performance.now(), acc = 0, sent = arena.tick, falls = 0, pingAt = prev + 1000;
     this.loop = setInterval(() => {
       const now = performance.now();
@@ -711,7 +718,7 @@ export class Room {
 
   // Sicil: en az iki insanın sonuna kadar oynadığı maç hesaplara yazılır
   register() {
-    const crew = this.humans().filter((p) => p.played), scored = matchPoints(this.players.filter((p) => p.played), this.match?.wins);
+    const crew = this.humans().filter((p) => p.played), scored = matchPoints(this.players.filter((p) => p.played), this.match?.wins, this.match?.coop);
     if (crew.length < 2) return [];
     for (const p of crew) if (p.account) addMatch(p.account, this.mode, { won: !!scored.get(p.id)?.won, laws: this.history.filter((r) => r.owner === p.id).length });
     const honored = crew.filter((p) => p.account).map((p) => ({ p, name: p.name, ids: award(p.account, countOf(p, this)) })).filter(({ ids }) => ids.length);
@@ -896,7 +903,7 @@ export class Room {
     if (this.phase === 'lobby' || this.phase === 'final') return;
     const rule = this.rules.find((r) => r.id === ruleId);
     if (!rule?.secret || rule.owner === p.id || !Object.hasOwn(MODES[this.mode].who, who) || rule.wrong.includes(who)) return;
-    if (p.guessRound === this.round) return this.tell(p, `Bu ${this.ferman ? 'savaştaki' : this.durak ? 'seferdeki' : this.derbi ? 'goldeki' : 'turdaki'} tahminini kullandın.`);
+    if (p.guessRound === this.round) return this.tell(p, `Bu ${this.ferman ? 'savaştaki' : this.durak ? 'seferdeki' : this.derbi ? 'goldeki' : this.hisar ? 'nöbetteki' : 'turdaki'} tahminini kullandın.`);
     p.guessRound = this.round;
     if (rule.who === who) {
       rule.secret = false;
@@ -925,7 +932,7 @@ export class Room {
     const rule = this.rules.find((r) => r.id === ruleId);
     if (!rule || rule.owner === p.id || this.onTrial(rule)) return;
     if (p.appealed) return this.tell(p, 'Bu maçtaki dava hakkını kullandın.');
-    if (this.lastRound() && (this.phase === 'playing' || this.phase === 'roundEnd')) return this.tell(p, `${this.derbi ? 'Altın gol' : `Son ${this.ferman ? 'savaş' : this.durak ? 'sefer' : 'tur'}`} oynanıyor, mahkeme kapandı.`);
+    if (this.lastRound() && (this.phase === 'playing' || this.phase === 'roundEnd')) return this.tell(p, `${this.derbi ? 'Altın gol' : `Son ${this.ferman ? 'savaş' : this.durak ? 'sefer' : this.hisar ? 'nöbet' : 'tur'}`} oynanıyor, mahkeme kapandı.`);
     if (!this.juryFor(p.id, rule).length) return this.tell(p, 'Oy verecek tarafsız kimse yok. Mahkeme için en az 3 oyuncu gerekir.');
     p.appealed = true;
     this.cases.push({ by: p.id, rule });
@@ -1090,6 +1097,7 @@ export class Room {
       case 'say': this.say(p, m.text); break;
       case 'back': if (this.phase === 'playing' && (this.durak || this.yol)) this.arena.back(p.id); break; // sıkışan araç yola döner
       case 'koy': this.yol?.handle(p, m); break; // yola parça
+      case 'h': this.hisar?.handle(p, m); break; // kalenin emirleri
       case 'flare': if (Number.isFinite(m.x) && Number.isFinite(m.y)) this.derbi?.derby?.flare(p.id, m.x, m.y); break; // tribünün meşalesi
       case 'var': this.derbi?.derby?.review(p.id); break;
       case 'c': if (this.durak || this.derbi || this.yol) this.arena?.command(p.id, m.k, m.v); else if (this.pvp && (this.phase === 'playing' || this.phase === 'roundEnd')) this.arena.command(p.id, m.k, m.v, m.c); break;
@@ -1158,6 +1166,7 @@ export class Room {
       durak: this.durak?.state() ?? null,
       derbi: this.derbi?.state() ?? null,
       yol: this.yol?.state() ?? null,
+      hisar: this.hisar?.state() ?? null,
       evening: this.evening?.state({ phase: this.phase, players: this.players, host: this.host()?.id ?? null, total: this.timing.choose }) ?? null,
       phase: this.phase,
       leaving: this.phase === 'lobby' && !!this.hall?.bus, // dolmuş yolda

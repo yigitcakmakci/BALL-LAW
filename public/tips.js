@@ -49,6 +49,15 @@ export const TIPS = {
     { id: 'ferman-parali', on: FIGHT, when: (s) => s.sale && s.age > 14, text: 'Düşmanın paralı askerine tıkla, daha çok para gönder, sana geçsin.' },
     MARK, ...LAW,
   ],
+  hisar: [
+    { id: 'hisar-is', on: START, done: (s) => s.sent, text: 'Bir bölüğünü tut, gideceği yere sürükle: kapının arkasına, komşuna ya da dışarı.', phone: 'Bir bölüğüne dokun, sonra gideceği yere dokun.' },
+    { id: 'hisar-mesale', on: FIGHT, when: (s) => s.torches && s.age > 5, text: 'Karanlıkta yalnız meşaleler görünür, bazılarının altında kimse yoktur.' },
+    { id: 'hisar-zift', on: FIGHT, when: (s) => s.crowd, done: (s) => s.poured, text: '[Boşluk] kapının önüne zift döker; orada kendi askerin varsa o da yanar.', phone: 'Zift dök tuşu kapının önünü yakar; orada kendi askerin varsa o da yanar.' },
+    { id: 'hisar-kapi', on: FIGHT, when: (s) => s.open, done: (s) => s.toggled, text: 'Kapın açık ve düşman yaklaşıyor: [E] kapatır.', phone: 'Kapın açık ve düşman yaklaşıyor: tuşuyla kapat.' },
+    { id: 'hisar-cagri', on: FIGHT, when: (s) => s.low, done: (s) => s.called, text: '[F] çanı çalar, komşuların kime koşacağını görür.', phone: 'Yardım tuşu çanı çalar, komşuların kime koşacağını görür.' },
+    { id: 'hisar-sancak', on: FIGHT, when: (s) => s.sink, text: 'Düşman sancağın dibinde sizden kalabalık: oraya asker yolla, sancak dibe inerse kale düşer.' },
+    ...LAW,
+  ],
   durak: [
     { id: 'durak-tus', on: START, text: (s) => s.keys, phone: 'Gaz kendiliğinden basılı: sol altta sağa sola sürükle, frene aşağı çek.' },
     { id: 'durak-yolcu', on: FIGHT, when: (s) => s.stop > 260 && s.stop < 1200, text: 'Önündeki durakta bekleyenler var: yavaşlayıp yanaş, inerken sana para öderler.' },

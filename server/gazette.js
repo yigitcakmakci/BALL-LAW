@@ -9,8 +9,8 @@ const MAX_PER_PERSON = 2;
 
 // players: { id, name, bot, score, wins, ownGoals, deeds }, history: maçta yazılan bütün yasalar
 // PvP'de score düşürülen rakip sayısıdır; ayrıca team, deaths, shots, hits ve pvp.wins kullanılır. FERMAN'da score ve deaths askerdir.
-// derbi.wins atılan gollerdir, score oyuncunun primidir. yol.works yola konan parçalardır.
-export function writeGazette({ players, history, mode = 'klasik', pvp = null, ferman = null, derbi = null, yol = null, rng = Math.random }) {
+// derbi.wins atılan gollerdir, score oyuncunun primidir. yol.works yola konan parçalardır. hisar.coop.won: kale sabaha çıktı mı.
+export function writeGazette({ players, history, mode = 'klasik', pvp = null, ferman = null, derbi = null, yol = null, hisar = null, rng = Math.random }) {
   const ruleText = (r) => textOf(r, mode), pay = (n) => worth(n, mode), race = mode === 'durak', caught = race || !!derbi, bag = mode === 'emanet', often = bag ? 0.25 : 1; // often: EMANET'te düşen döndüğü için düşüşler dört kat sıktır
   const rank = [...players].sort((a, b) => b.score - a.score || b.wins - a.wins);
   const deed = (p, key) => p.deeds[key] ?? 0;
@@ -22,7 +22,7 @@ export function writeGazette({ players, history, mode = 'klasik', pvp = null, fe
   const add = (weight, title, text, who) => news.push({ weight: (weight + rng() * 1.5) * (who?.bot ? 0.7 : 1), title, text, who: who?.id ?? null });
 
   let { p, n } = most((q) => q.ownGoals);
-  if (n && ferman) add(2 + n * 0.25, 'Kendi kazdığı kuyu', `${p.name}, kendi yazdığı yasaya ${n} asker verdi.`, p);
+  if (n && (ferman || hisar)) add(2 + n * 0.25, 'Kendi kazdığı kuyu', `${p.name}, kendi yazdığı yasaya ${n} asker verdi.`, p);
   else if (n && caught) add(2 + n * 0.6, 'Kendi kazdığı kuyu', `${p.name}, kendi yazdığı yasaya ${n} kez yakalandı.`, p);
   else if (n) add(2 + n * 2, 'Kendi kazdığı kuyu', `${p.name}, kendi yazdığı yasaya ${n} kez düştü.`, p);
   ({ p, n } = most((q) => deed(q, 'bribeIn')));
@@ -31,7 +31,7 @@ export function writeGazette({ players, history, mode = 'klasik', pvp = null, fe
   if (n > 1) add(2 + n, 'Cömert vatandaş', `${p.name}, istediği yasalar için ${pay(n)} ödedi.`, p);
   ({ p, n } = most((q) => deed(q, 'first')));
   const laws = (q) => history.filter((r) => r.owner === q.id).length;
-  if (n > 2 && !yol) add(2 + n, 'Meclisin gediklisi', derbi ? `${p.name} ${n} golde topu kaptıran oldu, ${laws(p)} yasa yazdı.` : race ? `${p.name} ${n} kez son durağa en son vardı, ${laws(p)} yasa yazdı.` : bag ? `Kaybedilen ${n} turda çantaya takımından son dokunan ${p.name} oldu, ${laws(p)} yasa yazdı.` : ferman ? `${p.name} ${n} kez takımının en ağır kaybını verdi, ${laws(p)} yasa yazdı.` : `${p.name} ${n} kez ilk düşen oldu, ${laws(p)} yasa yazdı.`, p);
+  if (n > 2 && !yol) add(2 + n, 'Meclisin gediklisi', hisar ? `${n} nöbette en çok dayak yiyen kapı ${p.name} nöbetindeydi, ${laws(p)} yasa yazdı.` : derbi ? `${p.name} ${n} golde topu kaptıran oldu, ${laws(p)} yasa yazdı.` : race ? `${p.name} ${n} kez son durağa en son vardı, ${laws(p)} yasa yazdı.` : bag ? `Kaybedilen ${n} turda çantaya takımından son dokunan ${p.name} oldu, ${laws(p)} yasa yazdı.` : ferman ? `${p.name} ${n} kez takımının en ağır kaybını verdi, ${laws(p)} yasa yazdı.` : `${p.name} ${n} kez ilk düşen oldu, ${laws(p)} yasa yazdı.`, p);
   ({ p, n } = most((q) => deed(q, 'pushed')));
   if (ferman) warNews({ players, most, deed, add });
   else if (n > 1) add(1 + n * (derbi ? 0.15 : 0.6 * often), 'Meydanın hâkimi', derbi ? `${p.name}, ${n} kez birini yere serdi.` : pvp ? `${p.name}, ${n} rakibini eledi.` : `${p.name}, ${n} kez birini aşağı itti.`, p);
@@ -39,6 +39,7 @@ export function writeGazette({ players, history, mode = 'klasik', pvp = null, fe
   if (race) roadNews({ players, most, deed, add });
   if (derbi) pitchNews({ players, most, deed, add });
   if (yol) siteNews({ works: yol.works, most, deed, add });
+  if (hisar) watchNews({ players, most, deed, add, won: hisar.coop.won });
   ({ p, n } = most((q) => deed(q, 'betWon')));
   if (n > 1) add(2 + n, 'Şehrin falcısı', `${p.name}, sıradaki düşeni ${n} kez bildi.`, p);
   ({ p, n } = most((q) => (deed(q, 'betWon') ? 0 : deed(q, 'betLost'))));
@@ -56,7 +57,7 @@ export function writeGazette({ players, history, mode = 'klasik', pvp = null, fe
 
   const [deadly] = [...history].sort((a, b) => b.kills - a.kills);
   if (deadly?.kills && caught) add(2 + deadly.kills / 6, 'Hiç durmayan yasa', `"${ruleText(deadly)}" ${deadly.kills} kez uygulandı. Yazan: ${deadly.ownerName}.`);
-  else if (deadly?.kills) add(ferman ? 2 + deadly.kills / 8 : 2 + deadly.kills, 'En ölümcül yasa', `"${ruleText(deadly)}" ${deadly.kills} ${ferman ? 'askere mal oldu' : 'kurban aldı'}. Yazan: ${deadly.ownerName}.`);
+  else if (deadly?.kills) add(ferman || hisar ? 2 + deadly.kills / (hisar ? 20 : 8) : 2 + deadly.kills, 'En ölümcül yasa', `"${ruleText(deadly)}" ${deadly.kills} ${ferman || hisar ? 'askere mal oldu' : 'kurban aldı'}. Yazan: ${deadly.ownerName}.`);
   const own = history.findLast((r) => r.text);
   if (own) add(6, 'Halk istedi, yasa oldu', `"${own.text}" Yazan: ${own.ownerName}.`);
   const struck = history.find((r) => r.cancelled);
@@ -68,6 +69,12 @@ export function writeGazette({ players, history, mode = 'klasik', pvp = null, fe
   if (ferman) return { lead: teamLead(ferman.wins, players, MODES.ferman.teams, 3), items: choose(news) };
   if (pvp) add(0, 'Nüfus sayımı', `Maç boyunca ${players.reduce((s, q) => s + deed(q, 'fell'), 0)} kayıp, ${history.length} yasa.`);
   if (pvp) return { lead: teamLead(pvp.wins, players, MODES[mode].teams), items: choose(news) };
+
+  if (hisar) {
+    const all = (key) => players.reduce((s, q) => s + deed(q, key), 0);
+    add(0, 'Gecenin bilançosu', `Kapılara gelen ${all('h_oldurdu')} asker düştü, ${history.length} yasa çıktı.`);
+    return { lead: watchLead(hisar, rank[0]), items: choose(news) };
+  }
 
   if (derbi) {
     const all = (key) => players.reduce((s, q) => s + deed(q, key), 0);
@@ -126,8 +133,8 @@ export function writeEvening(evening, rng = evening.rng) {
     const climb = rows.slice(1).map((r) => ({ r, n: Math.max(0, ...r.places.filter(Number.isFinite)) - rows.indexOf(r) })).sort((a, b) => b.n - a.n)[0];
     if (climb?.n > 2) add(3 + climb.n, 'Merdiveni üçer üçer çıktı', `${climb.r.name}, ${rows.indexOf(climb.r) + climb.n + 1}. sıradan ${rows.indexOf(climb.r) + 1}. sıraya yükseldi.`, climb.r);
   }
-  const deadly = matches.filter((m) => m.deadly).map((m) => ({ ...m, k: m.deadly.kills / ({ ferman: 8, durak: 6, derbi: 6 }[m.mode] ?? 1) })).sort((a, b) => b.k - a.k)[0];
-  if (deadly) add(4, 'Gecenin en ölümcül yasası', `"${deadly.deadly.text}" ${deadly.deadly.kills} ${{ ferman: 'askere mal oldu', durak: 'kez uygulandı', derbi: 'kez uygulandı' }[deadly.mode] ?? 'kurban aldı'}. Yazan: ${deadly.deadly.by}.`);
+  const deadly = matches.filter((m) => m.deadly).map((m) => ({ ...m, k: m.deadly.kills / ({ ferman: 8, hisar: 20, durak: 6, derbi: 6 }[m.mode] ?? 1) })).sort((a, b) => b.k - a.k)[0];
+  if (deadly) add(4, 'Gecenin en ölümcül yasası', `"${deadly.deadly.text}" ${deadly.deadly.kills} ${{ ferman: 'askere mal oldu', hisar: 'askere mal oldu', durak: 'kez uygulandı', derbi: 'kez uygulandı' }[deadly.mode] ?? 'kurban aldı'}. Yazan: ${deadly.deadly.by}.`);
   if (rows[end] && rows[end] !== first) add(1, 'Umut bir sonraki geceye', `${rows[end].name} geceyi ${total(rows[end])} puanla son sırada kapattı.`, rows[end]);
   add(0, 'Gecenin bilançosu', `${count} maç oynandı, ${matches.reduce((a, m) => a + m.laws, 0)} yasa yazıldı.`);
   return { lead: first ? eveningLead(first, second, rows) : { name: '?', title: 'Gece erken bitti', text: '' }, items: choose(news) };
@@ -224,6 +231,23 @@ function siteLead(w, second) {
   if (!w.wins) return { ...base, title: 'Birinci gelmeden zengin', text: `Hiçbir yarışı kazanmadı, yine de ${w.score}₺ ile maçı aldı.` };
   if (gap >= 150) return { ...base, title: 'Şantiyenin patronu', text: `Kasasında ${w.score}₺. En yakın rakibi ${gap}₺ geride.` };
   return base;
+}
+
+// Hisar Nöbeti: sayılar nöbetlerin cetvelinden gelir (server/hisar.js, endRound)
+function watchNews({ players, most, deed, add, won }) {
+  const line = (weight, min, key, title, text, k) => { const { p, n } = most((q) => deed(q, `h_${key}`)); if (n >= min) add(weight + n * k, title, text(p.name, n), p); };
+  line(2, 40, 'oldurdu', 'Karanlıkta iyi görüyor', (who, n) => `${who} komutasındaki bölükler gece boyunca ${n} asker düşürdü.`, 0.01);
+  line(3, 10, 'yardim', 'Komşuluk ölmemiş', (who, n) => `${who}, başkalarının kapısında ${n} asker düşürdü.`, 0.04);
+  line(3, 8, 'zift', 'Kazan hep kaynadı', (who, n) => `${who}, döktüğü ziftle ${n} askeri yakaladı.`, 0.05);
+  line(3, 2, 'dustu', 'Kapıcı aranıyor', (who, n) => `Gece boyunca en çok kırılan kapı ${who} nöbetindeydi: ${n} kez.`, 0.8);
+  const sound = players.filter((q) => q.played > 2 && !deed(q, 'h_dustu')).sort((a, b) => b.score - a.score);
+  if (won && sound.length && sound.length < players.length) add(3, 'Kapısından kuş uçmadı', `${sound[0].name}, kapısını sabaha kadar hiç kırdırmadı.`, sound[0]);
+}
+
+function watchLead({ coop, rounds, room }, star) {
+  const best = star?.score ? ` En çok ulufeyi ${star.name} aldı: ${star.score}₺.` : '', left = rounds - room.round;
+  return coop.won ? { name: 'Kale düşmedi', title: 'Gün doğdu', text: `${rounds} nöbetin hepsi tutuldu.${best}` }
+    : { name: 'Kale düştü', title: 'Sancak indi', text: `${room.round}. nöbette düştü, sabaha ${left ? `${left} nöbet` : 'saniyeler'} kalmıştı.${best}` };
 }
 
 // Gece Derbisi: sayılar maçtan gelir (server/derbi.js)

@@ -1,0 +1,68 @@
+/* Hisar Nöbeti: kalenin göstergeleri, nöbet cetveli ve modun renkleri */
+:is(#hisar, [data-mode=hisar]) { --gece: rgb(15 13 32 / .86); --mum: #ffcf6a; --kemik: #f0e6d2; }
+#hisar { position: fixed; inset: 0; overflow: hidden; background: #0b0d1c; color: var(--kemik); font: 600 17px/1.2 var(--yazi); user-select: none; -webkit-user-select: none; }
+#hisar[hidden], #hisar [hidden] { display: none !important; }
+#hisar .kale { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#hisar .kale.sec { cursor: pointer; } #hisar .kale.yolla { cursor: crosshair; }
+#hisar :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* gök: ay ilerler, altı nöbet geçer */
+.hn-gece { position: absolute; top: 12px; left: 50%; translate: -50% 0; width: min(460px, calc(100vw - 640px)); display: grid; justify-items: center; gap: 5px; pointer-events: none; }
+.hn-gok { position: relative; width: 100%; height: 14px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+.hn-gok i { outline: 1px solid rgb(240 230 210 / .35); } .hn-gok i:nth-child(1) { background: #6a3a72; } .hn-gok i:nth-child(2) { background: #332a66; } .hn-gok i:nth-child(3) { background: #1b1c48; } .hn-gok i:nth-child(4) { background: #1c2a5e; } .hn-gok i:nth-child(5) { background: #4a5a96; } .hn-gok i:nth-child(6) { background: #e8955a; }
+.hn-gok canvas { position: absolute; top: -5px; left: 0; width: 24px; height: 24px; margin-left: -12px; }
+.hn-durum { padding: 2px 12px 3px; background: var(--gece); font-size: 22px; font-weight: 800; line-height: 1.1; } .hn-durum.acil { color: #ff9b85; } .hn-durum:empty { display: none; }
+.hn-haber { position: absolute; top: 70px; left: 50%; translate: -50% 0; width: max-content; max-width: min(560px, 92vw); padding: 5px 14px; background: var(--gece); font-size: 20px; font-weight: 700; text-align: center; text-wrap: balance; pointer-events: none; }
+
+/* bölükler solda, kapı ve kazan sağda */
+.hn-ordu, .hn-is { position: absolute; bottom: 10px; display: flex; gap: 6px; } .hn-ordu { left: 12px; } .hn-is { right: 12px; }
+:is(.hn-ordu, .hn-is, .hn-takviye) button { position: relative; padding: 3px 4px 5px; border: 1px solid rgb(240 230 210 / .3); border-radius: 0; background: var(--gece); color: var(--kemik); font: 600 15px/1.05 var(--yazi); cursor: pointer; }
+:is(.hn-ordu, .hn-is, .hn-takviye) button:hover:not(:disabled) { background: #2b2550; }
+:is(.hn-ordu, .hn-is) button { display: grid; justify-items: center; align-content: end; width: 72px; height: 88px; min-height: 0; }
+.hn-ordu canvas { width: 62px; height: 49px; margin-bottom: -2px; } .hn-ordu b { font-size: 19px; line-height: 1; font-weight: 800; } .hn-ordu .can { width: 100%; height: 4px; margin-top: 3px; background: rgb(255 255 255 / .16); } .hn-ordu .can i { display: block; height: 100%; background: #8fdc8a; }
+.hn-ordu [aria-pressed=true] { border-color: var(--mum); box-shadow: inset 0 0 0 1px var(--mum); } .hn-ordu .kacti { opacity: .62; } .hn-ordu .bitti { opacity: .4; }
+:is(.hn-ordu, .hn-is) kbd { position: absolute; left: 4px; top: 3px; min-width: 17px; padding: 0 4px; background: rgb(240 230 210 / .17); color: var(--kemik); font: 800 13px/17px var(--yazi); text-align: center; }
+.hn-is button { width: 98px; align-content: center; gap: 5px; padding-top: 18px; font-size: 17px; font-weight: 700; } .hn-is svg { width: 34px; height: 30px; } .hn-is button:disabled { opacity: .5; cursor: default; }
+.hn-zift { overflow: hidden; isolation: isolate; } .hn-zift::before { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: calc(var(--dolu, 1) * 100%); background: #6b3417; } #hisar .hn-zift.hazir { border-color: #ff9a3d; } .hn-zift.hazir::before { background: #a34c17; }
+#hisar .hn-kapi.acik { border-color: #ff9b85; } #hisar .hn-kapi.kirik { color: #ff9b85; }
+.hn-takviye { position: absolute; bottom: 10px; left: 50%; translate: -50% 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(640px, calc(100vw - 740px)); }
+.hn-takviye p { grid-column: 1 / -1; justify-self: center; padding: 3px 12px; background: var(--gece); font-size: 18px; font-weight: 700; }
+.hn-takviye button { display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 0 6px; min-height: 84px; padding: 5px 8px 5px 4px; text-align: left; font-size: 19px; border-color: var(--mum); } .hn-takviye canvas { width: 58px; height: 46px; } .hn-takviye small { display: block; margin-top: 3px; font-size: 15px; line-height: 1.12; color: #cbbfd0; font-weight: 600; }
+
+/* --- modun renkleri: gece moru, taş ve meşale --- */
+[data-mode=hisar] {
+  --sumen: #191433; --sumen-koyu: #0f0c22; --perde: 11 9 26; --kagit: #f3e8d2; --murekkep: #221a2c; --cizgi: #cfbe9b; --soluk: #63564f;
+  --sari: #ffd98f; --pembe: #f0b9a2; --istampa: #8c2f24; --kirmizi: #a62b1c; --well: #e6d8bb; --edge: #221a2c; --accent: #f0a02c; --press: #9a5a10; --on: #221a2c; --round: 2px;
+}
+[data-mode=hisar] #hud { color: var(--kemik); } [data-mode=hisar] #audio button { color: var(--kemik); border-color: transparent; }
+/* Fare göstergelerin arasından kaleye geçer */
+[data-mode=hisar]:not([data-phase=picking], [data-phase=court]) #hud { pointer-events: none; } [data-mode=hisar] :is(#bar, #laws, #scores button) { pointer-events: auto; } [data-mode=hisar] #touch { display: none; }
+[data-mode=hisar] :is(#bar, #scores) { background: var(--gece); padding-inline: 12px; margin-left: -8px; } [data-mode=hisar] #bar { min-height: 44px; justify-self: stretch; } [data-mode=hisar] #scores { padding-block: 0 6px; } [data-mode=hisar] #scores li { min-height: 25px; font-size: 16.5px; border-color: rgb(240 230 210 / .13); }
+[data-mode=hisar] #laws { padding: 7px 12px 9px; max-height: 44dvh; justify-self: end; width: min(100%, 300px); } [data-mode=hisar] #laws h2 { font-size: 20px; border-bottom: 2px solid var(--istampa); }
+[data-mode=hisar] #laws li { grid-template-columns: auto 76px minmax(0, 1fr); gap: 0 8px; padding: 5px 2px; } [data-mode=hisar] #laws b { font: 600 17px/1.12 var(--yazi); } [data-mode=hisar] #laws .by { font-size: 14px; } [data-mode=hisar] #laws p { padding-top: 6px; font-size: 17px; }
+[data-mode=hisar]:is([data-phase=countdown], [data-phase=playing], [data-phase=roundEnd]) #toasts { bottom: 112px; left: 12px; } [data-mode=hisar]:is([data-phase=countdown], [data-phase=playing], [data-phase=roundEnd]) #chat { bottom: 110px; right: 12px; }
+/* İpucu kalenin solunda, bölüklerin üstünde durur; bildirimler onun üstüne çıkar */
+[data-mode=hisar]:not([data-phase=picking], [data-phase=court]) #tip { left: 12px; bottom: 112px; translate: none; width: max-content; max-width: min(320px, calc(100vw - 24px)); text-align: left; border-radius: 2px; background: rgb(15 13 32 / .95); } [data-mode=hisar]:has(#tip.on) #toasts { bottom: 236px !important; }
+[data-mode=hisar] .toast { background: #2a2350; color: var(--kemik); } [data-mode=hisar] .toast:is(.coin, .solved) { background: var(--mum); color: #221a2c; } [data-mode=hisar] .toast:is(.report, .guilty) { background: #8c2f24; }
+/* Yeni yasa birkaç saniye okunur, sonra kapıları örtmesin */
+[data-mode=hisar] #banner { justify-content: flex-start; padding-top: 104px; } [data-mode=hisar] #banner > :is(.decree, .finale) { animation: hn-oku 9s both; }
+@keyframes hn-oku { 0% { opacity: 0; translate: 0 -14px; } 4%, 90% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -8px; } }
+/* Panonun üst kenarı surun mazgalları, süre de mazgallarda eksilir */
+[data-mode=hisar] .form { border: 3px solid var(--edge); box-shadow: 0 14px 40px #000a; --mazgal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='18'%3E%3Cpath d='M1.500 20V1.500h29V20' fill='%23f3e8d2' stroke='%23221a2c' stroke-width='3'/%3E%3C/svg%3E"); --mum-mazgal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='18'%3E%3Cpath d='M1.500 20V1.500h29V20' fill='%23f0a02c' stroke='%23221a2c' stroke-width='3'/%3E%3C/svg%3E"); margin-top: 20px; }
+[data-mode=hisar] :is(.form::before, .timer) { content: ""; position: absolute; left: 10px; right: 10px; top: -18px; bottom: auto; height: 18px; background: var(--mazgal) round; background-size: 52px 18px; }
+[data-mode=hisar] .timer { background-image: var(--mum-mazgal); }
+.play[data-mode=hisar] span { background: #221a3e; color: #ffcf6a; }
+#curtain[data-mode=hisar] { background: #17122e; color: #ffcf6a; }
+[data-phase=roundEnd][data-mode=hisar] #overlay { background: rgb(11 9 26 / .5); }
+
+/* nöbet cetveli */
+.hn-cetvel { width: min(780px, 100%); gap: 10px; } .hn-cetvel h2 { font-size: 38px; line-height: 1.05; }
+.hn-cetvel table { width: 100%; border-collapse: collapse; font-size: 19px; font-variant-numeric: tabular-nums; } .hn-cetvel :is(th, td) { padding: 4px 8px; text-align: right; border-bottom: 1px solid var(--cizgi); } .hn-cetvel :is(th, td):first-child { text-align: left; } .hn-cetvel th { font-size: 16px; font-weight: 600; line-height: 1.1; color: var(--soluk); vertical-align: bottom; } .hn-cetvel td .dot { margin-right: 8px; } .hn-cetvel tr.ben { font-weight: 800; background: var(--sari); } .hn-cetvel .dustu { color: var(--kirmizi); font-weight: 700; } .hn-cetvel .dip { font-size: 20px; }
+.podium.kadro { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 10px 14px 12px; } .podium.kadro > .token { width: 66px; height: 66px; } .podium.kadro.yenik { opacity: .75; }
+.hn-geceler { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .hn-geceler button { display: grid; gap: 3px; text-align: left; align-content: start; padding: 9px 11px; } .hn-geceler small { font-size: 15px; line-height: 1.15; color: var(--soluk); font-weight: 600; }
+
+@media (max-width: 1240px) { .hn-takviye { bottom: 106px; width: min(640px, calc(100vw - 24px)); } }
+@media (max-width: 860px) {
+  .hn-gece { width: calc(100vw - 24px); top: 62px; } .hn-haber { top: 110px; font-size: 17px; } :is(.hn-ordu, .hn-is) button { width: 56px; height: 76px; } .hn-is button { width: 62px; font-size: 14px; } .hn-is { bottom: 92px; } .hn-takviye { bottom: 178px; } .hn-takviye button { grid-template-columns: 1fr; justify-items: center; text-align: center; font-size: 16px; } .hn-takviye small { display: none; }
+  [data-mode=hisar] #scores { display: none; } [data-mode=hisar] #laws { max-height: 24dvh; } .hn-geceler { grid-template-columns: 1fr; } .hn-cetvel table { font-size: 15px; } .hn-cetvel th { font-size: 12px; } .hn-cetvel :is(th, td) { padding: 3px 4px; }
+}
