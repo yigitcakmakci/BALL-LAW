@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PvP: Emanet denemesi</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/screens.css">
+<link rel="stylesheet" href="/noir/noir.css">
+<style>
+#stage { position: fixed; inset: 0; }
+#kit .cash { display: none; }
+#kit.yuk .slot:first-child { opacity: .3; }
+body.kart { cursor: auto !important; }
+#serit { position: fixed; top: 14px; left: 50%; translate: -50% 0; width: min(560px, calc(100vw - 24px)); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 14px; pointer-events: none; color: #e8edf0; user-select: none; }
+#serit > b { font-size: 40px; font-weight: 800; line-height: 1; min-width: 26px; text-align: center; }
+#serit > b:first-child { color: #c8b6ff; } #serit > b:last-of-type { color: #ff9087; }
+.yari { position: relative; height: 34px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 17px; font-weight: 800; line-height: 34px; }
+.yari span { padding: 0 10px; background: #241d3a; color: #c8b6ff; transition: background .15s; } .yari span + span { background: #3a1a1a; color: #ff9087; text-align: right; }
+.yari span.var { background: #6a4fc0; color: #fff; } .yari span + span.var { background: #c0352b; color: #fff; }
+.yari i { position: absolute; top: -6px; left: calc(50% - 5px); width: 6px; height: 46px; margin-left: 2px; background: #e8edf0; }
+.yari em { position: absolute; top: 3px; width: 34px; height: 28px; margin-left: -17px; border: 3px solid #10161f; border-radius: 5px; background: #ffc65c; }
+.yari em::before { content: ""; position: absolute; left: 8px; top: -10px; width: 12px; height: 7px; border: 3px solid #ffc65c; border-bottom: 0; border-radius: 6px 6px 0 0; filter: drop-shadow(0 0 1px #10161f); }
+.yari em::after { content: ""; position: absolute; left: 8px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: #10161f; }
+#serit p { grid-column: 1 / -1; justify-self: center; margin-top: 10px; display: flex; gap: 10px; font-size: 19px; line-height: 1.2; }
+#serit p > * { padding: 3px 12px; background: rgb(10 14 20 / .82); }
+#serit p b { color: #ffc65c; } #serit p b.sen { background: #ffc65c; color: #10161f; } #serit p em { font-style: normal; color: #a3b0bb; } #serit p em.kizgin { color: #ff9087; font-weight: 800; }
+#geri { position: fixed; left: 50%; bottom: 40px; translate: -50% 0; display: flex; align-items: center; gap: 16px; padding: 8px 24px 10px; background: rgb(10 14 20 / .86); color: #e8edf0; pointer-events: none; font-size: 24px; } #geri b { min-width: 34px; text-align: center; font-size: 64px; line-height: 1; font-weight: 800; color: #ffc65c; }
+#akis { position: fixed; right: 18px; top: 16px; display: grid; justify-items: end; gap: 4px; pointer-events: none; font-size: 17px; } #akis li { padding: 2px 10px; background: rgb(10 14 20 / .78); color: #e8edf0; } #akis li.ben { color: #ffc65c; }
+#menu { position: fixed; left: 16px; top: 14px; min-height: 38px; background: rgb(10 14 20 / .78); border-color: #3b4657; color: #e8edf0; }
+#kart { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px; overflow: auto; background: rgb(5 8 12 / .62); }
+#kart.son { place-items: end center; background: none; pointer-events: none; padding-bottom: 28px; } #kart.son .form { pointer-events: auto; }
+#kart .form { width: min(860px, 100%); gap: 16px; }
+#kart .form.sonuc { width: min(900px, 100%); grid-template-columns: minmax(0, 1fr) 250px; align-items: center; gap: 8px 24px; padding: 26px 24px 18px; } .sonuc h1 { margin-bottom: 4px; }
+#kart h1 { font-size: 46px; line-height: 1; } #kart .ozet { font-size: 22px; line-height: 1.25; text-wrap: balance; }
+#kart .kural { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 26px; font-size: 18px; line-height: 1.25; } #kart .kural li { padding-left: 14px; border-left: 4px solid #ffc65c; }
+#kart .tus { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 17px; color: var(--soluk); }
+#kart kbd { display: inline-block; padding: 0 7px; background: #2a3442; color: #dfe6ea; font: 800 .9em/1.45 var(--yazi); }
+#kart .sec { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 8px 12px; } #kart .sec > span { font-size: 18px; color: var(--soluk); }
+#kart .sec div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+#kart .sec button { min-height: 40px; padding: 4px 6px; font-size: 17px; background: var(--well); color: var(--murekkep); } #kart .sec .silah button { display: grid; justify-items: center; padding: 6px; } #kart .sec .silhouette { height: 26px; }
+#kart .sec [aria-pressed=true] { border-color: #ffc65c; box-shadow: inset 0 0 0 1px #ffc65c; }
+.sonuc h1.iyi { color: #c8b6ff; } .sonuc h1.kotu { color: #ff9087; } .sonuc p { font-size: 20px; line-height: 1.3; } .sonuc .fine { font-size: 17px; color: var(--soluk); }
+#touch { position: fixed; z-index: 2; }
+@media (max-height: 800px) { #kart .form { gap: 11px; } #kart h1 { font-size: 38px; } #kart .ozet { font-size: 20px; } #kart .kural { font-size: 17px; gap: 7px 22px; } }
+@media (max-width: 700px) { #kart .kural { grid-template-columns: 1fr; } #kart :is(.sec, .form.sonuc) { grid-template-columns: 1fr; } #akis { display: none; } }
+</style>
+</head>
+<body class="night kart" data-mode="pvp" data-phase="countdown">
+<canvas id="arena"></canvas>
+<div id="stage"></div>
+<section id="kit" aria-label="Can ve silah" hidden></section>
+<div id="bos" hidden></div>
+<div id="serit" hidden><b id="biz">0</b><div class="yari"><span>Bizim yarı</span><span>Karşı yarı</span><i></i><em id="canta"></em></div><b id="onlar">0</b><p id="durum" role="status"></p></div>
+<div id="geri" hidden></div>
+<ol id="akis"></ol>
+<button id="menu" type="button" hidden>Ayarlar (Esc)</button>
+<div id="touch" aria-hidden="true"><div id="stick"><i></i></div><button id="dash" type="button" tabindex="-1">Atıl</button><div id="tools"><button type="button" tabindex="-1" data-bit="8">Silah</button><button type="button" tabindex="-1" data-bit="128">Fırlat</button></div><div id="aim"><i></i></div></div>
+<main id="kart"></main>
+<script type="module" src="emanet/page.js"></script>
+</body>
+</html>

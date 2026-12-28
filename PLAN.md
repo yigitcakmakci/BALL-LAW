@@ -4,8 +4,8 @@ Sırayla gidilir. Her iş önce oyundan ayrı, oynanır bir örnek olarak yapıl
 
 ## Sıradaki işler
 
-1. [x] **Hanın alt katı: kumarhane.** Oyunda. Rulet, 21, poker, barbut, salyangoz yarışı, uçurtma ve talih makinesi var. Müziği üç taslaktan (Kadife, Avize, İpek) seçilecek, o zamana kadar üçü sırayla çalar.
-2. [ ] **Emanet** (PvP)
+1. [x] **Hanın alt katı: kumarhane.** Oyunda. Rulet, 21, poker, barbut, salyangoz yarışı, uçurtma ve talih makinesi var. Müziği Kadife, Avize ve İpek; üçü sırayla çalar.
+2. [ ] **Emanet** (PvP). Oynanır örneği hazır: `ornekler/emanet.html`. Beğenilirse oyuna girer.
 3. [ ] **Hisar Nöbeti** (strateji)
 4. [ ] **Hasımlar** (PvP)
 5. [ ] **Divan** (strateji)
@@ -22,7 +22,8 @@ FERMAN'ın denge önerileri (aşağıda) sıraya bağlı değil, seçilince uygu
 - Tik tak eden bir çanta elden ele geçer, ne zaman patlayacağını kimse bilmez.
 - Taşıyan yavaşlar, yalnızca tabanca kullanır, çantayı takım arkadaşına atabilir.
 - Çanta kimin yarısında patlarsa o takım turu kaybeder.
-- Yasayı çantaya son dokunan yazar.
+- Yasayı, kaybeden takımdan çantaya son dokunan yazar.
+- Örnekte eklenenler: çanta 25 ile 70. saniye arasında patlar; düşen 5 saniyede döner, turu yalnızca çanta bitirir; taşıyanı herkes görür; atılıp çarpan çantayı düşürtür; alan 0,8 saniye geçmeden atamaz.
 - PvP'nin silah dengesine dokunulmaz.
 
 ### Hisar Nöbeti
