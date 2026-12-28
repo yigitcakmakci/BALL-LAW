@@ -1,9 +1,9 @@
-// EMANET'te botların kafası. Nişan ve çatışma oyunun PvP botundan (server/battle-bots.js) gelir; burada yalnızca
+// EMANET'te botların kafası. Nişan ve çatışma PvP botundan (battle-bots.js) gelir; burada yalnızca
 // çantaya göre nereye gidecekleri ve ne zaman atacakları karara bağlanır. İnsanlarla aynı şeyi bilirler, süreyi bilmezler.
-import { think, wayTo } from '../../server/battle-bots.js';
-import { CELL, cellCenter, clear, isWall, ray } from '../../public/maps.js';
-import { B_DASH, B_FRAG, aimOf, angleOf, radiusOf } from '../../public/pvp.js';
-import { HURL, REACH, SAFE } from './bag.js';
+import { think, wayTo } from './battle-bots.js';
+import { CELL, cellCenter, clear, isWall, ray } from '../public/maps.js';
+import { B_DASH, B_FRAG, aimOf, angleOf, radiusOf } from '../public/pvp.js';
+import { HURL, REACH, SAFE } from '../public/emanet/rules.js';
 
 const { hypot, cos, sin, atan2, min, max, abs, PI } = Math;
 const DEEP = 260; // çanta karşı yarıda bu kadar içerideyse başında beklenir

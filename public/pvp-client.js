@@ -1,14 +1,18 @@
-// PvP Arena'nın tarayıcı tarafı: öngörü, kontroller, mağaza, skor ve can göstergesi.
+// PvP Arena'nın tarayıcı tarafı: öngörü, kontroller, mağaza, skor ve can göstergesi. Çeşidi EMANET de buradan oynanır;
+// ona özgü olan yalnızca maçta çanta varken (bagged) işler.
 import { F_HIDE, MARK } from './shared.js';
 import { MAPS, clear, loadMap } from './maps.js';
 import { LOOKS } from './night.js';
 import { dice, ware } from './art/lobby.js';
-import { ARMOR, GEAR, GUNS, MONEY, NADES, TEAMS, WIN_ROUNDS, ZONE_END, ZONE_START, angleOf } from './pvp.js';
-import { BattleView } from './battle-render.js';
+import { ARMOR, B_FRAG, GEAR, GUNS, MONEY, NADES, TEAMS, WIN_ROUNDS, ZONE_END, ZONE_START, angleOf } from './pvp.js';
+import { BACK, HURL, LAST, PAY, SAFE, burden } from './emanet/rules.js';
+import { Scene } from './emanet/scene.js';
+import { createStrip } from './emanet/strip.js';
 import { LOW, createKit } from './kit.js';
 import { Pilot, battleInput } from './pilot.js';
 import { dot, h } from './dom.js';
 import { chooserOf } from './evening.js';
+import { skin } from './modes.js';
 import { play, playAt } from './sound.js';
 import { Marks } from './marks.js';
 import { night, prepareNight } from './noir/ambience.js';
@@ -16,10 +20,11 @@ import { dossier, drawDossier } from './noir/dossier.js';
 import { report, signed } from './noir/report.js';
 
 const $ = (id) => document.getElementById(id);
-const HOW = { frag: 'el bombası', law: 'yasa bombası', dash: 'çarparak', zone: 'mürekkepte kaldı' };
+const HOW = { frag: 'el bombası', law: 'yasa bombası', dash: 'çarparak', zone: 'mürekkepte kaldı', canta: 'çanta' };
 const LIVE = ['playing', 'roundEnd'];
 // Mağazadaki çubuklar: hasar, hız, menzil. En güçlü silah çubuğu doldurur
 const POWER = [['Hasar', (g) => g.damage * g.pellets / 1.1], ['Hız', (g) => 7.5 / g.every], ['Menzil', (g) => g.range / 17]];
+const power = (gun) => h('div', { class: 'power' }, POWER.flatMap(([name, of]) => [name, h('i', { style: { '--v': Math.round(Math.max(6, Math.min(100, of(gun)))) } })]));
 // Haritanın kuşbakışı küçük çizimi
 function sketch(id) {
   const m = loadMap(id), c = Object.assign(document.createElement('canvas'), { width: 192, height: 108 }), x = c.getContext('2d'), k = Math.min(184 / m.w, 100 / m.h);
@@ -37,34 +42,53 @@ export function mapPicker(app) {
     type: 'button', class: 'chart-pick', key: `harita-${id}`, disabled: !host, 'aria-pressed': String(room.map === id), onclick: () => app.send({ t: 'map', map: id }),
   }, id ? sketch(id) : dice(), name)))];
 }
-export const how = () => [
+const CONTROLS = [
   ['Hareket', 'WASD', 'Sol altı sürükle'], ['Ateş', 'Fareyle nişan al, sol tuş', 'Sağ altı sürükle, sona itince ateş eder'],
   ['Şarjör', 'R (bitince kendiliğinden)', 'Bitince kendiliğinden'], ['Silah', '1, 2 ya da tekerlek', 'Silah tuşu'],
   ['Bombalar', '3, 4, 5 ya da sağ tuş', 'Bomba tuşları'], ['İşaret', 'F ya da tekerleğe bas; yalnızca takımın görür'], ['Atıl', 'Boşluk; çarptığını yaralar', 'Atıl tuşu; çarptığını yaralar'],
   ['Görüş', 'Yalnızca takımının gördüğü düşman görünür. Silah sesi yerini belli eder.'],
+];
+export const how = () => [...CONTROLS,
   ['Mürekkep', '50. saniyeden sonra kenarlardan basar, içinde kalan can kaybeder.'],
   ['Yasa', 'Turu kaybeden takımdan ilk düşen yazar, iki takımı da bağlar.'],
+];
+export const howBag = () => [
+  ['Çanta', 'Dokunan alır. Çanta kimin yarısında patlarsa o takım turu kaybeder.'],
+  ['Atmak', 'Çanta sendeyken sağ tuş, imlecin olduğu yere', 'Çanta sendeyken bir bomba tuşu'],
+  ['Taşımak', 'Taşıyan yavaş yürür, yalnızca tabanca kullanır ve onu herkes görür.'],
+  ['Kapmak', 'Atılıp taşıyana çarparsan çantayı düşürür.'],
+  ['Saat', `İlk ${SAFE} saniye patlamaz. Sonra ${LAST}. saniyeye kadar her an patlayabilir.`],
+  ['Dönüş', `Düşen ${BACK} saniyede döner. Turu yalnızca çanta bitirir.`],
+  ...CONTROLS,
+  ['Yasa', 'Turu kaybeden takımdan çantaya son dokunan yazar, iki takımı da bağlar.'],
 ];
 
 // app: { room(), me(), send(m), toast(text, kind), nameOf(id), flashLaw(id), pad(el, fn) }
 export function createPvp(app) {
-  const active = () => app.room()?.mode === 'pvp' && !['lobby', 'final'].includes(app.room().phase);
+  const active = () => !!app.room()?.pvp && !['lobby', 'final'].includes(app.room().phase);
+  const bagged = () => !!app.room()?.pvp?.bag; // EMANET mi oynanıyor
+  let load = null; // çantanın son bilinen hâli: [x, y, taşıyan, cızırtı, dönmeme kalan]
+  const holds = () => !!load && load[2] === app.me()?.id;
   const live = () => active() && LIVE.includes(app.room().phase);
   const mine = () => app.room()?.players.find((p) => p.id === app.me()?.id);
   const input = battleInput({
     assist, pad: (fn) => app.pad($('aim'), fn), toWorld: (x, y) => view.toWorld(x, y), enabled: live,
-    wantSlot: (slot) => !!pilot.me && pilot.me.slot !== slot && !!pilot.me.guns[slot],
+    wantSlot: (slot) => !holds() && !!pilot.me && pilot.me.slot !== slot && !!pilot.me.guns[slot],
   });
   const pilot = new Pilot({
     send: (k, c) => app.send({ t: 'c', k, v: Math.round(view.shown), c }),
-    read: (me, peek) => input.read(me, peek),
+    read(me, peek) { // çanta sendeyken bomba tuşları onu atar, yürüyüş ağırlaşır
+      if (peek || !holds()) return input.read(me, peek);
+      const go = input.state.once & (HURL | 128), cmd = burden(input.read(me));
+      return { ...cmd, bits: (cmd.bits & ~HURL) | (go ? B_FRAG : 0) };
+    },
     fired: (gun) => { view.fire(app.me()?.id, gun, pilot.me.x, pilot.me.y, angleOf(pilot.me.aim)); play('shot', gun); if (every('shell', 130)) setTimeout(play, gun === 'shotgun' || gun === 'sniper' ? 750 : 400, 'shell'); },
     struck: (x, y, a) => view.chip(x, y, a),
   });
-  const view = new BattleView($('arena'), $('stage'), { onEvent });
+  const view = new Scene($('arena'), $('stage'), { onEvent });
 
   // --- takım işareti: F ya da orta tuş ---
-  let marked = false, dashed = false; // ipuçları için: bunları zaten yaptım mı
+  let marked = false, dashed = false, took = false, threw = false; // ipuçları için: bunları zaten yaptım mı
   const marks = new Marks(), canMark = () => active() && !!pilot.me && ['countdown', 'playing'].includes(app.room().phase);
   function place(e) {
     const at = input.state.pointer;
@@ -111,7 +135,7 @@ export function createPvp(app) {
       case 'n': playAt(e[3] < 0 ? 'boom' : 'shot', { ...from(e[1], e[2]), vol: from(e[1], e[2]).vol * 0.6 }, Object.keys(GUNS)[e[3]]); break;
       case 'h': if (e[3] === id) { if (every('wound', 60)) play('wound', Math.min(1, 0.55 + e[5] / 80)); } else if (e[4] === id) { if (every('struck', 45)) landed(); } else if (every('hit', 45)) playAt('hit', from(e[1], e[2]), 0.3); break;
       case 'chip': if (every('chip', 40)) playAt('chip', { ...from(e[1], e[2]), dip: 1 }); break;
-      case 'x': playAt('boom', from(e[1], e[2])); break;
+      case 'x': if (!(bagged() && e[3] >= 300)) playAt('boom', from(e[1], e[2])); break; // çantanın patlaması ayrı duyulur
       case 'q': playAt('flash', from(e[1], e[2])); break;
       case 's': playAt('smoke', from(e[1], e[2])); break;
       case 'd': playAt('dash', spot(e[1])); break;
@@ -122,6 +146,13 @@ export function createPvp(app) {
       case 'f': fallen(e, id); break;
       case 'r': if (e[4] > 1) play('chain', e[4]); app.flashLaw(e[1]); break;
       case 'lamp': playAt('breaker', { ...from(e[1], e[2]), dip: 1 }); break; // tur başında yanan lamba
+      case 'tik': case 'fitil': { const q = view.bag ? from(view.bag.x, view.bag.y) : { vol: 1, pan: 0 }; if (e[0] === 'tik') playAt(e[1] % 2 ? 'em-tak' : 'em-tik', { vol: 0.3 + 0.7 * q.vol, pan: q.pan * 0.7, dip: 1 }); else playAt('em-fitil', { vol: 0.4 + 0.6 * q.vol, pan: q.pan }); break; } // tik tak her yerden duyulur
+      case 'al': playAt('em-al', e[1] === id ? { vol: 1, pan: 0 } : from(e[2], e[3])); if (e[1] === id) took = true; break;
+      case 'at': playAt('em-at', from(e[2], e[3])); if (e[1] === id) threw = true; break;
+      case 'tak': if (every('tak', 60)) playAt('em-dus', { ...from(e[1], e[2]), dip: 1 }); break;
+      case 'dustu': playAt('em-dus', from(e[2], e[3])); break;
+      case 'patladi': playAt('em-infilak', { vol: 0.65 + 0.35 * from(e[1], e[2]).vol, pan: from(e[1], e[2]).pan, dip: 0.1 }); break;
+      case 'dondu': if (e[1] === id) play('shield'); break;
       case 'photo': playAt('shutter', { vol: 0.8, pan: Math.max(-0.6, Math.min(0.6, e[1] / 1100)), dip: 1 }); break;
     }
   }
@@ -133,7 +164,7 @@ export function createPvp(app) {
     const law = app.room()?.rules.find((r) => r.id === ruleId);
     const [who, by] = caption({ id, by: killer, how }), parts = [who, by];
     if (law) parts.push(`${law.ownerName} Yasası`);
-    if (killer === self) parts.push(`+${MONEY.kill}₺`);
+    if (killer === self) parts.push(`+${(bagged() ? PAY : MONEY).kill}₺`);
     app.toast(parts.join(' · '), killer === self ? 'coin' : 'fall');
     if (killer === self && id !== self) { play('down'); setTimeout(play, 110, 'coin'); } else play(id === self ? 'fall' : 'swap');
   }
@@ -145,7 +176,7 @@ export function createPvp(app) {
     if (jam && !jammed) play('jam');
     jammed = jam;
     if (!on) inked = false;
-    else if (!inked && view.time > ZONE_START - 1.5) { inked = true; if (view.time < ZONE_START + 2) play('ink'); } // sesin vuruşu daralmanın başına denk gelir
+    else if (!inked && !bagged() && view.time > ZONE_START - 1.5) { inked = true; if (view.time < ZONE_START + 2) play('ink'); } // sesin vuruşu daralmanın başına denk gelir
     if (!on || !(me?.hp > 0 && me.hp <= LOW)) beats = 0;
     else if (now > nextBeat) { nextBeat = now + 950; play('heart', beats++ < 3 ? 1 : 0.5); }
   }
@@ -154,7 +185,7 @@ export function createPvp(app) {
   let hinted = 0;
   function alone() {
     const room = app.room(), team = mine()?.team, squad = room.players.filter((p) => p.in && p.team === team), up = squad.filter((p) => p.alive);
-    const last = room.phase === 'playing' && squad.length > 1 && up.length === 1;
+    const last = !bagged() && room.phase === 'playing' && squad.length > 1 && up.length === 1;
     if (last && up[0].id === app.me()?.id && hinted !== room.round) { hinted = room.round; app.toast('Takımından bir tek sen kaldın.', 'solo'); }
     if (!last && room.phase !== 'playing') hinted = 0;
     return last;
@@ -182,7 +213,25 @@ export function createPvp(app) {
     const { me } = pilot, room = app.room();
     if (!me || !['playing', 'countdown', 'roundEnd'].includes(room.phase)) return kit.hide();
     kit.show(me, room.pvp.money);
-    nadeKeys.forEach((el, i) => { el.hidden = !(me.nades & (1 << i)); });
+    $('kit').classList.toggle('yuk', holds());
+    nadeKeys.forEach((el, i) => { el.hidden = holds() ? i > 0 : !(me.nades & (1 << i)); });
+    nadeKeys[0].textContent = holds() ? 'At' : 'Bomba';
+  }
+
+  const strip = createStrip($('serit'), $('geri'));
+  function renderStrip(survey) {
+    const room = app.room(), { bag } = view, team = mine()?.team ?? 0, by = bag?.by;
+    if (!bag || survey || !STREET.includes(room.phase)) return strip.hide();
+    const half = view.burnt === null ? (bag.x < -1 ? 0 : bag.x > 1 ? 1 : null) : view.burnt < 0 ? null : view.burnt;
+    strip.show({ team, x: bag.x, w: view.map.w, half, by: !by ? null : by === app.me()?.id ? 'ben' : app.teamOf(by) === team ? 'biz' : 'onlar', name: by ? app.nameOf(by) : '', t: view.time ?? 0, phase: room.phase, wait: load?.[4] ?? 0 });
+  }
+
+  // Turun sonucu: çanta kimin yarısında, kimin elinde patladı
+  function verdict(last, note) {
+    if (last.void) return [h('b', {}, 'Çantaya kimse dokunmadı'), h('span', {}, 'Bu tur sayılmadı, yenisi başlıyor.')];
+    const ours = last.winner === mine()?.team, { wins } = app.room().pvp, held = load?.[2];
+    return [h('b', {}, `${ours ? 'Tur sizin' : 'Tur onların'}: ${wins[last.winner]} - ${wins[1 - last.winner]}`),
+      h('span', {}, `Çanta ${ours ? 'karşı yarıda' : 'sizin yarınızda'}${held ? `, ${app.nameOf(held)} taşırken` : ''} patladı. `, wins[last.winner] >= app.room().pvp.goal ? `Maçı ${TEAMS[last.winner]} aldı.` : `${note}Yasayı, takımından çantaya son dokunan ${app.nameOf(last.loser)} yazacak.`)];
   }
 
   // --- ekranlar --------------------------------------------------------------------------
@@ -197,22 +246,22 @@ export function createPvp(app) {
   }
 
   function shopView() {
-    const room = app.room(), { money, kit, cart } = room.pvp, me = mine();
-    const { total } = room.pvp;
+    const room = app.room(), { money, kit, cart, total, bag } = room.pvp, me = mine();
     const card = (id, item, slot) => {
-      const now = !!cart && cart[slot] === id, own = !now && (slot === 'gun' ? kit.gun === id : slot === 'armor' ? kit.armor >= ARMOR : !!kit[slot]);
+      const now = !!cart && cart[slot] === id, own = !now && !bag && (slot === 'gun' ? kit.gun === id : slot === 'armor' ? kit.armor >= ARMOR : !!kit[slot]);
       const back = slot === 'gun' && cart?.gun ? GUNS[cart.gun].price : 0;
       const poor = !now && !own && money + back < item.price;
       return h('button', { type: 'button', class: `ware${now ? ' now' : ''}`, key: `al-${id}`, disabled: own || poor, 'aria-pressed': String(now || own), onclick: () => app.send({ t: 'buy', item: id }) },
         ware(id), h('b', {}, item.name), h('strong', {}, own ? 'Sende var' : now ? 'Aldın, geri ver' : `${item.price}₺`), h('span', {}, item.hint),
-        slot === 'gun' && h('div', { class: 'power' }, POWER.flatMap(([name, of]) => [name, h('i', { style: { '--v': Math.round(Math.max(6, Math.min(100, of(item)))) } })])));
+        slot === 'gun' && power(item));
     };
     const mates = room.players.filter((p) => p.team === me?.team && p.on), waiting = room.players.filter((p) => !p.ready && p.on && p.in);
+    const news = [room.pvp.final && h('p', { class: 'warn' }, 'Bu turu alan maçı alır. Yasaların etkisi iki kat.'), room.newRule && h('p', { class: 'warn' }, `Yeni yasa: `, app.lawText(room.newRule))];
+    if (bag) return armory(me, { news, waiting, mates });
     return h('section', { class: 'form shop' },
       h('i', { class: 'timer', 'data-timer': total }),
       h('header', {}, h('h2', {}, room.pvp.final ? 'Karar turu' : `${room.round}. tur`), h('strong', { class: 'money' }, `${money}₺`)),
-      room.pvp.final && h('p', { class: 'warn' }, 'Bu turu alan maçı alır. Yasaların etkisi iki kat.'),
-      room.newRule && h('p', { class: 'warn' }, `Yeni yasa: `, app.lawText(room.newRule)),
+      news,
       me?.in
         ? [h('div', { class: 'wares' }, Object.entries(GUNS).filter(([id]) => id !== 'pistol').map(([id, g]) => card(id, g, 'gun'))),
           h('div', { class: 'wares' }, Object.entries(GEAR).map(([id, g]) => card(id, g, id))),
@@ -222,44 +271,67 @@ export function createPvp(app) {
       h('p', { class: 'fine' }, `Tabanca bedava ve hep yanında. Hayatta kalan, eşyalarını sonraki tura taşır. ${WIN_ROUNDS} tur alan takım kazanır.`));
   }
 
+  // EMANET'te dükkân yok: silah bedava, zırh ve bombalar herkeste
+  function armory(me, { news, waiting, mates }) {
+    const room = app.room(), { kit, total, final, goal } = room.pvp, home = me?.team === 1 ? 'sağ' : 'sol';
+    return h('section', { class: 'form shop arms' },
+      h('i', { class: 'timer', 'data-timer': total }),
+      h('header', {}, h('h2', {}, `${final ? 'Karar turu' : `${room.round}. tur`}: silahını seç`)),
+      news,
+      me?.in
+        ? [h('div', { class: 'wares' }, Object.entries(GUNS).filter(([id]) => id !== 'pistol').map(([id, g]) => h('button', { type: 'button', class: `ware${kit.gun === id ? ' now' : ''}`, key: `sec-${id}`, disabled: kit.gun === id, 'aria-pressed': String(kit.gun === id), onclick: () => app.send({ t: 'buy', item: id }) },
+            ware(id), h('b', {}, g.name), h('strong', {}, kit.gun === id ? 'Seçtin' : 'Seç'), h('span', {}, g.hint), power(g)))),
+          h('button', { type: 'button', class: 'primary', key: 'hazir', 'aria-pressed': String(me.ready), onclick: () => app.send({ t: 'ready' }) }, me.ready ? `Hazırsın, bekleniyor: ${waiting.map((p) => p.name).join(', ')}` : 'Hazırım')]
+        : h('p', { class: 'wait' }, 'Sonraki tur oyuna gireceksin.'),
+      h('ul', { class: 'mates' }, mates.map((p) => h('li', {}, dot(p.color), h('span', {}, p.name), p.ready && !p.bot && h('em', {}, 'hazır')))),
+      h('p', { class: 'fine' }, me && h('b', {}, `Sizin yarınız haritanın ${home} tarafı. `), `Silahlar bedava; tabanca, zırh ve üç bomba herkeste var. ${goal} tur alan takım kazanır.`));
+  }
+
   // İpuçlarının baktığı durum
   const NADE = [{ key: 3, name: 'el bombasını' }, { key: 4, name: 'sis bombasını' }, { key: 5, name: 'flaşı' }];
   function clue() {
     const { me } = pilot, { cart } = app.room().pvp ?? {}, self = mine(), gun = me && GUNS[me.guns[me.slot]];
     if (!self?.in) return null;
     dashed ||= me?.dashCd > 0;
-    return { bought: Object.values(cart ?? {}).some(Boolean), t: view.time, alive: !!me && me.hp > 0, marked, dashed, ...(me && { hurt: me.hp < me.maxHp * 0.8, loading: me.reload > 0, low: me.ammo[me.slot] <= gun.mag / 4, nade: NADE.find((_, i) => me.nades & (1 << i)) }) };
+    const { bag } = view, by = bag?.by, team = self.team, carry = !bag ? null : !by ? 'yerde' : by === app.me()?.id ? 'ben' : app.teamOf(by) === team ? 'biz' : 'onlar';
+    return { carry, took, threw, home: !!bag && bag.x < 0 === (team === 0), near: carry === 'onlar' && !!me && Math.hypot(me.x - bag.x, me.y - bag.y) < 260, bought: Object.values(cart ?? {}).some(Boolean), t: view.time, alive: !!me && me.hp > 0, marked, dashed, ...(me && { hurt: me.hp < me.maxHp * 0.8, loading: me.reload > 0, low: me.ammo[me.slot] <= gun.mag / 4, nade: carry === 'ben' ? null : NADE.find((_, i) => me.nades & (1 << i)) }) };
   }
 
   return {
-    clue, alone, evidence, typing, sealed, closing, picture, caption, goal: WIN_ROUNDS, active, input, view, pilot, scores, shopView, mapPicker: () => mapPicker(app), how, live,
+    clue, alone, evidence, verdict, typing, sealed, closing, picture, caption, bagged, active, input, view, pilot, scores, shopView, mapPicker: () => mapPicker(app), how, howBag, live,
     mapName: () => MAPS[app.room()?.pvp?.map],
-    frame(snap) { view.push(snap); pilot.frame(snap); },
+    frame(snap) {
+      view.push(snap); pilot.frame(snap);
+      if (snap.n === pilot.newest) load = snap.bag ?? null;
+    },
     // Müziğin havası: alışverişte gergin, çatışmada sessiz, mürekkep daraldıkça sıkışır
     mood() {
-      const { phase } = app.room(), left = (view.time - ZONE_START + 4) / (ZONE_END - ZONE_START + 4);
+      const { phase } = app.room();
+      if (bagged()) return { state: phase === 'playing' && view.hot ? 'ink' : LIVE.includes(phase) ? 'fight' : 'buy', close: view.hot ? Math.min(1, (view.time - SAFE) / (LAST - SAFE)) : 0 }; // tur uzadıkça sıkışır
+      const left = (view.time - ZONE_START + 4) / (ZONE_END - ZONE_START + 4);
       if (phase === 'playing' && left > 0) return { state: 'ink', close: Math.min(1, left) };
       return { state: LIVE.includes(phase) ? 'fight' : 'buy' };
     },
     // Maç dışında: ses kesilir, PvP seçiliyse yolun ve haritanın sesleri hazırlanır
-    rest() { night(null); if (app.room()?.phase === 'lobby' && app.room().mode === 'pvp') prepareNight(app.room().map); },
+    rest() { night(null); strip.hide(); if (app.room()?.phase === 'lobby' && skin(app.room().mode) === 'pvp') prepareNight(app.room().map); },
     draw(now, dt, survey = false) {
       const room = app.room();
       view.setMap(room.pvp.map);
       pilot.map = view.map;
       input.state.x = app.heading()[0]; input.state.y = app.heading()[1];
       pilot.update(dt, live(), view.bodies.filter((b) => b.id !== app.me()?.id && app.teamOf(b.who) !== mine()?.team));
-      view.draw(now, dt, { room, left: app.left(), survey, meId: app.me()?.id, pilot, pointer: input.state.pointer ?? (matchMedia('(pointer: coarse)').matches ? null : { x: innerWidth / 2 + 100, y: innerHeight / 2 }) });
+      view.draw(now, dt, { room, left: app.left(), survey, meId: app.me()?.id, pilot, pointer: input.state.pointer ?? (matchMedia('(pointer: coarse)').matches ? null : { x: innerWidth / 2 + 100, y: innerHeight / 2 }), floor: (px) => kit.floor(px, view.box.top + view.box.height) });
       if (LIVE.includes(room.phase) || room.phase === 'countdown') {
         const { x, y, s } = view.view, b = view.box;
         if (!(pilot.me?.flash > 25)) marks.draw(view.ctx, now, { s, ox: x + view.cam.x, oy: y + view.cam.y, k: view.dpr, box: { left: b.left, top: b.top, right: b.left + b.width, bottom: b.top + b.height, floor: (px) => kit.floor(px, b.top + b.height) }, life: MARK.pvp, who: app.face });
       } else marks.clear();
       renderKit();
+      renderStrip(survey);
       alarms(now);
       night(room.pvp.map, { near: !STREET.includes(room.phase) ? 0.3 : alone() ? 2.2 : 1, lamp: STREET.includes(room.phase) ? view.hum(now) : null });
     },
     rehearse: (now) => view.rehearse(now),
     mark(m) { marks.add(m); playAt(m.foe ? 'beacon-foe' : 'beacon', { vol: 1, pan: from(m.x, m.y).pan }); },
-    reset() { marks.clear(); view.reset(); view.tour = null; pilot.clear(); pilot.tour = null; input.calm(); },
+    reset() { marks.clear(); load = null; view.reset(); view.tour = null; pilot.clear(); pilot.tour = null; input.calm(); },
   };
 }

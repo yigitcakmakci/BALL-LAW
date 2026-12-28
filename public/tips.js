@@ -11,6 +11,12 @@ const LAW = [
   { id: 'yasa-dava', on: FIGHT, when: (s) => s.appeal && s.round > 2 && s.age > 12, text: 'Beğenmediğin bir yasaya maçta bir kez dava açabilirsin: sağ üstte üstüne tıkla.' },
 ];
 const MARK = { id: 'isaret', on: FIGHT, when: (s) => s.round > 1 && s.crowd && s.age > 6, done: (s) => s.marked, text: '[F] imlecin olduğu yeri takımına gösterir, rakip bunu görmez.', phone: null };
+const WALK = { id: 'pvp-tus', on: START, text: '[W][A][S][D] yürür, imleç nişan alır, sol tık ateş eder.', phone: 'Sol altı sürükle, yürü; sağ altı sürükle, nişan al ve ateş et.' };
+const GUN = [
+  { id: 'pvp-sarjor', on: FIGHT, when: (s) => s.alive && s.low, done: (s) => s.loading, text: 'Şarjörün bitiyor: önce sipere gir, sonra [R] ile doldur.', phone: null },
+  { id: 'pvp-atil', on: FIGHT, when: (s) => s.alive && s.hurt, done: (s) => s.dashed, text: 'Ateş altında [Boşluk] ile sipere atıl.', phone: null },
+  { id: 'pvp-bomba', on: FIGHT, when: (s) => s.alive && s.nade && s.age > 5, text: (s) => `[${s.nade.key}] ${s.nade.name} imlecin olduğu yere atar.`, phone: null },
+];
 export const TIPS = {
   klasik: [
     { id: 'sumo-it', on: START, text: '[W][A][S][D] yürütür, [Boşluk] atılır: öbürlerini halkanın dışına it.', phone: 'Sol altı sürükle, sağdaki tuşla atıl: öbürlerini halkanın dışına it.' },
@@ -20,12 +26,17 @@ export const TIPS = {
   ],
   pvp: [
     { id: 'pvp-al', on: ['buy'], done: (s) => s.bought, text: 'İlk turda en iyi alışveriş zırhtır, silahın parası sonraki turlarda birikir.' },
-    { id: 'pvp-tus', on: START, text: '[W][A][S][D] yürür, imleç nişan alır, sol tık ateş eder.', phone: 'Sol altı sürükle, yürü; sağ altı sürükle, nişan al ve ateş et.' },
+    WALK,
     { id: 'pvp-alan', on: FIGHT, when: (s) => s.t > 49 && s.alive, text: 'Mürekkep dıştan içeri basıyor ve can yakıyor: ortaya yürü.' },
-    { id: 'pvp-sarjor', on: FIGHT, when: (s) => s.alive && s.low, done: (s) => s.loading, text: 'Şarjörün bitiyor: önce sipere gir, sonra [R] ile doldur.', phone: null },
-    { id: 'pvp-atil', on: FIGHT, when: (s) => s.alive && s.hurt, done: (s) => s.dashed, text: 'Ateş altında [Boşluk] ile sipere atıl.', phone: null },
-    { id: 'pvp-bomba', on: FIGHT, when: (s) => s.alive && s.nade && s.age > 5, text: (s) => `[${s.nade.key}] ${s.nade.name} imlecin olduğu yere atar.`, phone: null },
-    MARK, ...LAW,
+    ...GUN, MARK, ...LAW,
+  ],
+  emanet: [
+    { id: 'emanet-is', on: START, text: 'Çantaya dokun, karşı yarıya götür: kimin yarısında patlarsa o takım kaybeder.' },
+    WALK,
+    { id: 'emanet-at', on: FIGHT, when: (s) => s.carry === 'ben', done: (s) => s.threw, text: 'Çanta sende: [Sağ tık] onu imlecin olduğu yere fırlatır.', phone: 'Çanta sende: At tuşu onu baktığın yere fırlatır.' },
+    { id: 'emanet-kap', on: FIGHT, when: (s) => s.alive && s.near, text: 'Çantayı taşıyana [Boşluk] ile atılıp çarp, elinden düşer.', phone: 'Çantayı taşıyana atılıp çarp, elinden düşer.' },
+    { id: 'emanet-saat', on: FIGHT, when: (s) => s.t > 25 && s.home, text: 'Artık her an patlayabilir ve çanta sizin yarınızda: hemen karşıya geçirin.' },
+    ...GUN, MARK, ...LAW,
   ],
   ferman: [
     { id: 'ferman-ihale', on: ['tender'], when: (s) => s.open, done: (s) => s.bid, text: 'Bu birliği istiyorsan sürgüyle zarfa para koy; istemiyorsan boş bırak, paran orduna kalsın.' },

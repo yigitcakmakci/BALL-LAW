@@ -1,8 +1,9 @@
 // Oyun modları. Yeni mod: buraya adı ve kartları, server/room.js içindeki MATCHES'a maç akışı eklenir.
-// kind: lobide hangi türün altında durduğu, teams: takımlı modlarda takımların adları, maps: seçilebilen haritalar, point: rüşvet ve davada 1 puanın para karşılığı (yoksa puanla ödenir)
+// kind: lobide hangi türün altında durduğu, of: görünüşünü ve seslerini aldığı mod (çeşitlerde), teams: takımlı modlarda takımların adları, maps: seçilebilen haritalar, point: rüşvet ve davada 1 puanın para karşılığı (yoksa puanla ödenir)
 import { WHAT, WHO } from './shared.js';
 import { MAPS } from './maps.js';
 import { POINT, PVP_WHAT, PVP_WHO, TEAMS } from './pvp.js';
+import { EMANET_WHAT, EMANET_WHO } from './emanet/rules.js';
 import { MAPS as LANDS } from './ferman/land.js';
 import { FERMAN_WHAT, FERMAN_WHO, POINT as FERMAN_POINT } from './ferman/rules.js';
 import { DURAK_WHAT, DURAK_WHO, POINT as DURAK_POINT } from './durak/rules.js';
@@ -15,11 +16,14 @@ export const gamesOf = (kind) => Object.keys(MODES).filter((id) => MODES[id].kin
 export const MODES = {
   klasik: { kind: 'meydan', name: 'SUMO', hint: 'Rakiplerini mühürden aşağı it. İlk düşen yasa yazar.', who: WHO, what: WHAT },
   pvp: { kind: 'pvp', name: 'PvP Arena', hint: 'İki takım, silahlar ve para. Turu kaybeden takım yasa yazar.', who: PVP_WHO, what: PVP_WHAT, teams: TEAMS, maps: MAPS, point: POINT },
+  emanet: { kind: 'pvp', of: 'pvp', name: 'EMANET', hint: 'Tik tak eden bir çanta. Kimin yarısında patlarsa o takım yasa yazar.', who: EMANET_WHO, what: EMANET_WHAT, teams: TEAMS, maps: MAPS, point: POINT },
   ferman: { kind: 'strateji', name: 'FERMAN', hint: 'Orduyu sen kurar, emri ulakla yollarsın. Savaşı kaybeden takım yasa yazar.', who: FERMAN_WHO, what: FERMAN_WHAT, teams: TEAMS, maps: Object.fromEntries(Object.values(LANDS).map((l) => [l.id, l.name])), point: FERMAN_POINT },
   durak: { kind: 'yaris', name: 'SON DURAK', hint: 'Gece yarısı dolmuş yarışı. Son durağa en son varan yasa yazar.', who: DURAK_WHO, what: DURAK_WHAT, point: DURAK_POINT },
   yol: { kind: 'yaris', name: 'YOL ÇALIŞMASI', hint: 'Şantiyede kepçe yarışı. Sonuncu, yola kalıcı bir parça koyar.', who: {}, what: {}, point: DURAK_POINT }, // yasası yoldaki parçadır
   derbi: { kind: 'futbol', name: 'GECE DERBİSİ', hint: 'İki takım, bir top, bir hakem. Golü yiyen takım yasa yazar.', who: DERBI_WHO, what: DERBI_WHAT, teams: CLUBS.map((t) => t.name), point: DERBI_POINT },
 };
+
+export const skin = (mode) => MODES[mode]?.of ?? mode; // ekranın biçimi, düğme sesleri ve müzik buna göre seçilir
 
 export const ruleText = (rule, mode = 'klasik') =>
   rule.text ?? `${MODES[mode].who[rule.who].text} ${MODES[mode].what[rule.what].text}`;

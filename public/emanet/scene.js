@@ -1,8 +1,9 @@
 // EMANET'in çizimi: PvP'nin sahnesine (public/battle-render.js) çantayı, orta çizgiyi ve iki yarının rengini ekler.
-import { BattleView } from '../../public/battle-render.js';
-import { BRASS, FOE, FRIEND, PALE } from '../../public/night.js';
-import { ray } from '../../public/maps.js';
-import { BLAST_R, REACH } from './bag.js';
+// Karede çanta yoksa PvP Arena oynanıyordur; hiçbir şey eklemez.
+import { BattleView } from '../battle-render.js';
+import { BRASS, FOE, FRIEND, PALE } from '../night.js';
+import { ray } from '../maps.js';
+import { BLAST_R, GRIP, REACH, SAFE } from './rules.js';
 
 const { min, max, sin, cos, atan2, hypot, abs, random, exp, PI } = Math, TAU = PI * 2, any = (a, b) => a + random() * (b - a);
 const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif', INK = '#10161f';
@@ -12,15 +13,20 @@ export class Scene extends BattleView {
     super.reset();
     this.bag = null; // { x, y, by, fizz, vx, vy }
     this.beatAt = -1e9; // son tik
+    this.ticks = 0; // saatin ibresi
+    this.gripUntil = 0; // çantayı alan, bu ana kadar atamaz
     this.sheets = []; // patlamada savrulan evrak
     this.burnt = null; // çantanın patladığı yarı
     this.core = null; // patlama yeri: olay yerinde tek numara
   }
 
+  get hot() { return !!this.bag && this.time >= SAFE; } // artık her an patlayabilir
+
   sample(now) {
-    const s = super.sample(now); if (!s) return s;
-    const q = this.snaps; let i = q.length - 1; while (i > 0 && q[i].n > this.shown) i--;
-    const a = q[i].bag, next = q[i + 1], b = next?.bag ?? a, f = next ? max(0, min(1, (this.shown - q[i].n) / (next.n - q[i].n))) : 0, far = hypot(b[0] - a[0], b[1] - a[1]) > 160 ? 0 : f;
+    const s = super.sample(now), q = this.snaps; if (!s) return s;
+    if (!q.at(-1).bag) { this.bag = null; return s; }
+    let i = q.length - 1; while (i > 0 && (q[i].n > this.shown || !q[i].bag)) i--;
+    const a = q[i].bag ?? q.at(-1).bag, next = q[i + 1], b = next?.bag ?? a, f = next ? max(0, min(1, (this.shown - q[i].n) / (next.n - q[i].n))) : 0, far = hypot(b[0] - a[0], b[1] - a[1]) > 160 ? 0 : f;
     this.bag = { x: a[0] + (b[0] - a[0]) * far, y: a[1] + (b[1] - a[1]) * far, by: a[2] || null, fizz: !!a[3], gone: this.burnt !== null };
     const p = this.bag.by && s.players.find((o) => o.id === this.bag.by); if (p) { this.bag.x = p.x; this.bag.y = p.y; }
     return s;
@@ -28,8 +34,8 @@ export class Scene extends BattleView {
 
   event(e, snap) {
     const { bag } = this, now = performance.now();
-    if (e[0] === 'tik') { this.beatAt = now; if (bag) this.rings.push({ x: bag.x, y: bag.y, from: 22, to: bag.by ? 58 : 84, color: this.hot ? FOE : BRASS, life: 0.4, t: 0, w: bag.by ? 4 : 6 }); }
-    else if (e[0] === 'al') this.rings.push({ x: e[2], y: e[3], from: 52, to: 20, color: BRASS, life: 0.22, t: 0, w: 6 });
+    if (e[0] === 'tik') { this.beatAt = now; this.ticks = e[1]; if (bag) this.rings.push({ x: bag.x, y: bag.y, from: 22, to: bag.by ? 58 : 84, color: this.hot ? FOE : BRASS, life: 0.4, t: 0, w: bag.by ? 4 : 6 }); }
+    else if (e[0] === 'al') { if (e[1] === this.meId) this.gripUntil = now + GRIP * 1000; this.rings.push({ x: e[2], y: e[3], from: 52, to: 20, color: BRASS, life: 0.22, t: 0, w: 6 }); }
     else if (e[0] === 'dondu') this.rings.push({ x: e[2], y: e[3], from: 90, to: 26, color: PALE, life: 0.35, t: 0, w: 5 });
     else if (e[0] === 'patladi') this.explode(e[1], e[2], e[3]);
     super.event(e, snap);
@@ -47,6 +53,7 @@ export class Scene extends BattleView {
   // Zeminin üstüne: iki yarının rengi ve aradaki çizgi. Çantanın olduğu yarı her tikte koyulaşır
   drawFloor(room, myTeam) {
     super.drawFloor(room, myTeam);
+    if (!this.bag) return;
     const { ctx, map, bag } = this, w = map.w / 2, h = map.h / 2, beat = exp(-(performance.now() - this.beatAt) / 260), half = this.burnt ?? (bag ? (bag.x < 0 ? 0 : 1) : null);
     for (const t of [0, 1]) {
       ctx.globalAlpha = 0.07 + (half === t ? (this.burnt === null ? 0.07 + 0.09 * beat : 0.3) : 0);
@@ -60,6 +67,7 @@ export class Scene extends BattleView {
 
   // Düşen geri döndüğü için ölenlere numara konmaz; sonunda yalnızca patlama yeri çevrilir
   drawMarks(over) {
+    if (!this.bag) return super.drawMarks(over);
     if (!this.survey || !this.core) return;
     const all = this.marks; this.marks = [this.core]; super.drawMarks(over); this.marks = all;
   }
@@ -96,7 +104,7 @@ export class Scene extends BattleView {
     ctx.fillStyle = '#95602f'; ctx.fillRect(-19, -11, 38, 10);
     ctx.fillStyle = BRASS; ctx.fillRect(-14, -3, 5, 5); ctx.fillRect(9, -3, 5, 5);
     ctx.fillStyle = '#f3ecd9'; ctx.beginPath(); ctx.arc(0, 2, 8, 0, TAU); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
-    const turn = (this.ticks ?? 0) * (TAU / 12) - PI / 2; ctx.strokeStyle = FOE; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(cos(turn) * 6, 2 + sin(turn) * 6); ctx.stroke();
+    const turn = this.ticks * (TAU / 12) - PI / 2; ctx.strokeStyle = FOE; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(cos(turn) * 6, 2 + sin(turn) * 6); ctx.stroke();
     ctx.fillStyle = beat > 0.25 || fizz ? '#ff5a4d' : '#5a1712'; ctx.beginPath(); ctx.arc(14, 9, 2.8, 0, TAU); ctx.fill();
     ctx.restore();
     if (fizz && random() < 0.8) this.bits.push({ x, y: y - 10, vx: any(-220, 220), vy: any(-320, -60), r: any(2, 4), color: random() < 0.5 ? BRASS : '#fff3cf', t: 0, life: any(0.15, 0.35) });
@@ -117,20 +125,19 @@ export class Scene extends BattleView {
 
   draw(now, dt, o) {
     super.draw(now, dt, o);
-    if (o.survey || o.room.phase === 'countdown' && !this.bag) return;
-    const { ctx, bag } = this; if (!bag || bag.gone) return;
+    const { ctx, bag } = this; if (o.survey || !bag || bag.gone || o.room.phase === 'buy') return;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     const own = o.pilot.pose();
-    if (own && bag.by === o.meId && o.room.phase === 'playing') this.drawThrow(own, o.pointer, this.snaps.at(-1).me);
+    if (own && bag.by === o.meId && o.room.phase === 'playing') this.drawThrow(own, o.pointer);
     this.drawWay(o.floor);
   }
 
   // Taşırken: atarsan nereye varır
-  drawThrow(own, pointer, me) {
+  drawThrow(own, pointer) {
     const { ctx, view } = this, far = pointer ? max(90, min(REACH, hypot(...this.toWorld(pointer.x, pointer.y).map((v, i) => v - [own.x, own.y][i])))) : 380, c = cos(own.a), s = sin(own.a), wall = ray(this.map, own.x, own.y, c, s, far + 15), d = min(far, wall - 15);
     if (d < 60) return;
     ctx.save(); ctx.translate(view.x + this.cam.x, view.y + this.cam.y); ctx.scale(view.s, view.s);
-    ctx.strokeStyle = BRASS; ctx.globalAlpha = me?.tossAt > this.shown * 0.06 ? 0.25 : 0.8; ctx.lineWidth = 4; ctx.setLineDash([4, 14]); // tutma süresi dolana kadar soluk ctx.lineCap = 'round';
+    ctx.strokeStyle = BRASS; ctx.globalAlpha = performance.now() < this.gripUntil ? 0.25 : 0.8; ctx.lineWidth = 4; ctx.setLineDash([4, 14]); // tutma süresi dolana kadar soluk
     ctx.beginPath(); ctx.moveTo(own.x + c * 44, own.y + s * 44); ctx.lineTo(own.x + c * d, own.y + s * d); ctx.stroke(); ctx.setLineDash([]);
     ctx.lineWidth = 3.5; ctx.beginPath(); ctx.ellipse(own.x + c * d, own.y + s * d, 26, 20, 0, 0, TAU); ctx.stroke();
     ctx.restore();

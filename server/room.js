@@ -15,12 +15,13 @@ import { award, countOf, honorNews } from './titles.js';
 import { TITLES } from '../public/titles.js';
 import { writeEvening, writeGazette } from './gazette.js';
 import { PvpMatch } from './pvp.js';
+import { EmanetMatch } from './emanet.js';
 import { FermanMatch } from './ferman.js';
 import { DurakMatch } from './durak.js';
 import { DerbiMatch } from './derbi.js';
 import { YolMatch } from './yol.js';
 
-const MATCHES = { pvp: PvpMatch, ferman: FermanMatch, durak: DurakMatch, derbi: DerbiMatch, yol: YolMatch }; // öbür modların maç akışı; SUMO'nunki bu dosyadadır
+const MATCHES = { pvp: PvpMatch, emanet: EmanetMatch, ferman: FermanMatch, durak: DurakMatch, derbi: DerbiMatch, yol: YolMatch }; // öbür modların maç akışı; SUMO'nunki bu dosyadadır
 const BOT_NAMES = ['Bot Nuri', 'Bot Şükran', 'Bot Cemal', 'Bot Perihan', 'Bot Rıza', 'Bot Müjgan', 'Bot Hilmi'];
 
 export const TIMING = {
@@ -34,6 +35,7 @@ export const TIMING = {
   roundEndPlain: 3800, // tekrarlanacak bir vuruş yoksa
   crime: 1700, // PvP'de tekrardan sonra olay yerine bakılan ek süre
   buy: 25_000, // PvP alışverişi; herkes hazırsa beklenmez
+  arm: 12_000, // EMANET'te silah seçimi; o da
   plan: 100_000, // FERMAN'da ilk ordunun kurulması
   planNext: 75_000,
   tender: 22_000, // FERMAN ihalesi; herkes zarfını kapatınca beklenmez
@@ -123,7 +125,8 @@ export class Room {
 
   // --- oyuncular ---------------------------------------------------------
 
-  get pvp() { return this.match instanceof PvpMatch ? this.match : null; }
+  get pvp() { return this.match instanceof PvpMatch ? this.match : null; } // EMANET de bundandır
+  get emanet() { return this.match instanceof EmanetMatch ? this.match : null; }
   get ferman() { return this.match instanceof FermanMatch ? this.match : null; }
   get durak() { return this.match instanceof DurakMatch ? this.match : null; }
   get derbi() { return this.match instanceof DerbiMatch ? this.match : null; }
@@ -576,7 +579,7 @@ export class Room {
   runLoop() {
     clearInterval(this.loop);
     const arena = this.arena, every = arena.every ?? TICK; // FERMAN'ın savaşı saniyede 30 adımdır
-    this.tape = this.ferman || this.durak || this.derbi || this.yol ? null : new Tape();
+    this.tape = this.emanet || this.ferman || this.durak || this.derbi || this.yol ? null : new Tape();
     let prev = performance.now(), acc = 0, sent = arena.tick, falls = 0, pingAt = prev + 1000;
     this.loop = setInterval(() => {
       const now = performance.now();

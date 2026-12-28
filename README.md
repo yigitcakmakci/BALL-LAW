@@ -6,6 +6,7 @@ Maç beklerken mahallede gezilir. Oyunlar Tab'da açılan lobide türlerine gör
 
 - **SUMO:** Rakiplerini mühürden aşağı it. İlk düşen yasa yazar, maç 10 tur sürer.
 - **PvP Arena:** İki takım, silahlar ve para. 6 tur alan takım kazanır.
+- **EMANET:** PvP'nin tik tak eden çantalı hâli. Çanta kimin yarısında patlarsa o takım turu kaybeder. 4 tur alan kazanır.
 - **FERMAN:** Strateji. Özel birlik için gizli teklif verilir, herkes bir ordu kurar, yolunu çizer, savaşta emrini ulakla yollar. 4 savaş alan takım kazanır.
 - **SON DURAK:** Gece dolmuş yarışı. Yolcunu kap, son durağa ilk var. 5 seferin sonunda kasası en dolu olan kazanır.
 - **YOL ÇALIŞMASI:** Gündüz şantiyesinde kepçe yarışı. Kovayı molozla doldur, rakibine savur. Sonuncu, yola maç bitene kadar kalan bir parça koyar.
@@ -90,7 +91,7 @@ Tab'daki lobiden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosu
 
 ## Yasalar
 
-Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları vardır: SUMO'da 12'şer, PvP Arena'da 12 ve 13, FERMAN'da 14 ve 12, SON DURAK'ta 12'şer, GECE DERBİSİ'nde 12 ve 13. Aşağıdaki ödül ve cezalar SUMO dışında puan yerine parayla ödenir (1 puan, PvP'de 500₺, FERMAN'da 50₺, SON DURAK'ta ve GECE DERBİSİ'nde 10₺).
+Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları vardır: SUMO'da 12'şer, PvP Arena'da 12 ve 13, EMANET'te 13'er, FERMAN'da 14 ve 12, SON DURAK'ta 12'şer, GECE DERBİSİ'nde 12 ve 13. Aşağıdaki ödül ve cezalar SUMO dışında puan yerine parayla ödenir (1 puan, PvP'de ve EMANET'te 500₺, FERMAN'da 50₺, SON DURAK'ta ve GECE DERBİSİ'nde 10₺).
 
 - **Gizli madde:** Bazı yasaların kimi tetiklediği karalanır, yalnızca yazan bilir. Yasanın yanındaki "Tahmin et" ile her tur bir tahmin yapılır, ilk bilen 2 puan alır.
 - **Anayasa Mahkemesi:** Herkes maçta bir kez, başkasının yasasına "İtiraz et" ile dava açabilir. Oyu taraf olmayanlar verir (tarafsız insan yoksa botlar), 10 saniye sürer. Çoğunluk isterse yasa kalkar; yoksa davayı açan 2 puan kaybeder.
@@ -106,6 +107,17 @@ Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları v
 - **Yasa:** Turu kaybeden takımdan ilk düşen yazar, iki takımı da bağlar. Örnek: "Şarjör değiştiren bomba bırakır".
 - **Haritalar:** Altı tane: Adliye, Arşiv, Meydan, Metro (uzun koridorlar, uzaktan nişan), Matbaa (dar odalar, yakın dövüş), Liman (ortası açık, konteynerlerin arkasından dolanılır). Kutuların üstündeki harf ve numara yer tarif etmek içindir ("B3'ün arkasında").
 - 5-5 olursa son tur karar turudur, yasaların etkisi iki katına çıkar.
+
+## EMANET
+
+PvP Arena'nın haritaları ve silahlarıyla oynanır, silahların gücü aynıdır.
+
+- **Çanta:** Orta çizgide başlar, dokunan alır. İlk 25 saniye patlamaz, sonra 70. saniyeye kadar her an patlayabilir. Kimin yarısındaysa o takım turu kaybeder; 4 tur alan kazanır.
+- **Taşıyan:** Yavaşlar, yalnızca tabanca kullanır ve yerini herkes görür. Çantayı sağ tıkla atar; aldıktan sonra 0,8 saniye beklemesi gerekir. Ona atılıp çarpan çantayı düşürtür.
+- **Düşen** 5 saniye sonra döner. Turu yalnızca çanta bitirir, mürekkep yoktur.
+- **Silah:** Her tur bedava seçilir. Tabanca, zırh, el bombası, sis ve flaş herkeste vardır.
+- **Yasa:** Kaybeden takımdan çantaya son dokunan yazar. PvP'nin kartlarına "Çantayı alan" ve "Çantayı atan" eklenir. Para yalnızca rüşvet, tahmin ve dava içindir.
+- Çantaya kimse dokunmadan patlarsa tur sayılmaz.
 
 ## FERMAN
 
@@ -212,6 +224,7 @@ PvP Arena:
 | Şarjör | R (bitince kendiliğinden) | Bitince kendiliğinden |
 | Silah değiştir | 1, 2, Q ya da tekerlek | Silah tuşu |
 | El bombası, sis, flaş | 3, 4, 5 (sağ tuş eldeki ilkini atar) | Kendi tuşları |
+| Çantayı at (EMANET) | Sağ tuş | At tuşu |
 | Takım işareti | F ya da tekerleğe basmak | Yok |
 | Sohbet | Enter | Sohbet düğmesi, dövüş dışında |
 | Atıl (çarptığını yaralar) | Boşluk | Atıl tuşu |
@@ -258,6 +271,8 @@ GECE DERBİSİ:
 - `server/battle.js`, `server/battle-bots.js`: PvP turunun simülasyonu, görüş, yasa etkileri ve botlar
 - `server/pvp.js`: PvP maçının akışı, alışveriş ve para
 - `public/pvp-client.js`, `public/battle-render.js`, `public/battle-wire.js`: PvP ekranları, çizimi ve ağ biçimi
+- `public/emanet/`: EMANET'in kuralları ve kartları (`rules.js`), çanta ve yarıların çizimi (`scene.js`), üstteki şerit (`strip.js`), sesleri (`noises.js`)
+- `server/emanet-battle.js`, `server/emanet-bots.js`, `server/emanet.js`: PvP turunun üstüne çanta, botların çantayla oynayışı, EMANET maçının akışı
 - `public/kit.js`: PvP göstergeleri; solda can, zırh ve atılma, sağda silah, şarjör ve eşya tuşları
 - `public/vault.js`: bellekte saklanan zemin ve asker resimleri; ekran kartı sıfırlanıp silinirlerse fark eder ve yeniden çizdirir
 - `public/ferman/`: FERMAN'ın savaş kuralları (`war.js`), haritaları (`land.js`), kartları ve parası (`rules.js`), hazır ordular ve bot komutan (`rival.js`), çizimi (`view.js`, `look-*.js`, `scenery.js`), sesleri (`noise.js`), ağ biçimi (`frames.js`, `front.js`)
@@ -301,7 +316,7 @@ GECE DERBİSİ:
 - `ornekler/son-durak.html`: SON DURAK'ın yedi bot şoförle tek seferlik denemesi (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/son-durak.html). Oyunun `public/durak/` kodunu kullanır
 - `ornekler/yol-calismasi.html`: YOL ÇALIŞMASI'nın botlarla oynanan denemesi (http://localhost:3140/ornekler/yol-calismasi.html). Oyunun `public/yol/` kodunu kullanır
 - `ornekler/sumo-hareket.html`: SUMO için üç hareket denemesi. Aşırma seçildi ve oyunda, Karşılama ile Çalım yalnızca burada: tek tek çalışılır, botlarla maçta açılıp kapatılır (http://localhost:3140/ornekler/sumo-hareket.html). Oyunun kurallarını kullanır, oyuna bağlı değildir
-- `ornekler/emanet.html`: PvP çeşidi EMANET'in botlarla oynanan denemesi (http://localhost:3140/ornekler/emanet.html). PvP'nin kurallarını ve çizimini kullanır, üstüne tik tak eden çantayı koyar; oyuna bağlı değildir
+- `ornekler/emanet.html`: EMANET'in botlarla oynanan, yasasız denemesi (http://localhost:3140/ornekler/emanet.html). Oyunun `public/emanet/` ve `server/emanet-battle.js` kodunu kullanır
 - `ornekler/gece-derbisi.html`: GECE DERBİSİ'nin botlarla oynanan denemesi (http://localhost:3140/ornekler/gece-derbisi.html). Oyunun `public/derbi/` kodunu kullanır
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/muzik.html adresinde açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 - `ornekler/sesler.html`: efekt sesleri; tek tek ya da oyundaki sırasıyla dinlenir, aynı adresten açılır
@@ -313,7 +328,7 @@ GECE DERBİSİ:
 
 Testler: `npm test`
 
-Deneme: `npm run deneme`. Altı modu gerçek tarayıcıda (Edge ya da Chrome), iki ayrı oyuncu penceresiyle mahalleden başlatır; dolmuş, iki tur, yasa yazma (YOL ÇALIŞMASI'nda parça koyma), maç sonu ve mahalleye dönüş. Bir buçuk dakika sürer. Tarayıcıda ya da sunucuda tek hata çıkarsa, çizim durursa ya da ekran sunucuya yetişemezse geçmez. **Her pushtan önce çalıştırılır; geçmezse push yoktur.** Tek mod için `npm run deneme pvp`; `RESIM=klasör` her ekranın görüntüsünü yazar, `TUR=40` turları daha uzun oynatır.
+Deneme: `npm run deneme`. Yedi modu gerçek tarayıcıda (Edge ya da Chrome), iki ayrı oyuncu penceresiyle mahalleden başlatır; dolmuş, iki tur, yasa yazma (YOL ÇALIŞMASI'nda parça koyma), maç sonu ve mahalleye dönüş. Bir buçuk dakika sürer. Tarayıcıda ya da sunucuda tek hata çıkarsa, çizim durursa ya da ekran sunucuya yetişemezse geçmez. **Her pushtan önce çalıştırılır; geçmezse push yoktur.** Tek mod için `npm run deneme pvp`; `RESIM=klasör` her ekranın görüntüsünü yazar, `TUR=40` turları daha uzun oynatır.
 
 ## Lisans
 

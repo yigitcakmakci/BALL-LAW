@@ -8,13 +8,14 @@ import { play } from './sound.js';
 import { keep, onAdopt } from './prefs.js';
 import { EVENING_RULE, ballots, eveningBar, pointsNote, standings, turnLine, underway, votersOf } from './evening.js';
 
-const $ = (id) => document.getElementById(id), HINT = { klasik: 'Rakibini mühürden aşağı it', pvp: 'İki takım, silah ve para', ferman: 'Ordunu kur, emri ulakla yolla', durak: 'Yolcunu kap, son durağa ilk var', derbi: 'Hakemi kolla, golü at', yol: 'Sonuncu yola kalıcı parça koyar' };
-const CALL = { klasik: "SUMO'ya", pvp: "PvP Arena'ya", ferman: "FERMAN'a", durak: "SON DURAK'a", derbi: "GECE DERBİSİ'ne", yol: "YOL ÇALIŞMASI'na" };
+const $ = (id) => document.getElementById(id), HINT = { klasik: 'Rakibini mühürden aşağı it', pvp: 'İki takım, silah ve para', emanet: 'Tik tak eden çantayı karşı yarıya at', ferman: 'Ordunu kur, emri ulakla yolla', durak: 'Yolcunu kap, son durağa ilk var', derbi: 'Hakemi kolla, golü at', yol: 'Sonuncu yola kalıcı parça koyar' };
+const CALL = { klasik: "SUMO'ya", pvp: "PvP Arena'ya", emanet: "EMANET'e", ferman: "FERMAN'a", durak: "SON DURAK'a", derbi: "GECE DERBİSİ'ne", yol: "YOL ÇALIŞMASI'na" };
 const PATHS = { dogrudan: ['doğrudan', 'Doğrudan bağlı'], tunel: ['tünelden', 'Tünelden bağlı'] };
 // Tek satırlık tarif. [tuşlar, ne yapar]; phone: dokunmatik ekranda
 const KEYS = {
   klasik: { desk: [[['W', 'A', 'S', 'D'], 'Hareket'], [['Boşluk'], 'Atıl'], [[], 'İlk düşen, oyuna yasa yazar']], phone: [[['Sol altı sürükle'], 'Hareket'], [['Sağ alttaki tuş'], 'Atıl']] },
   pvp: { desk: [[['W', 'A', 'S', 'D'], 'Hareket'], [['Sol tuş'], 'Ateş'], [['R'], 'Şarjör'], [['3', '4', '5'], 'Bombalar'], [['Boşluk'], 'Atıl'], [['F'], 'Takıma işaret']], phone: [[['Sol altı sürükle'], 'Hareket'], [['Sağ altı sürükle'], 'Nişan ve ateş']] },
+  emanet: { desk: [[['W', 'A', 'S', 'D'], 'Hareket'], [['Sol tuş'], 'Ateş'], [['Sağ tuş'], 'Çantayı at'], [['Boşluk'], 'Atıl, çarptığın çantayı düşürür'], [['F'], 'Takıma işaret']], phone: [[['Sol altı sürükle'], 'Hareket'], [['Sağ altı sürükle'], 'Nişan ve ateş'], [['At tuşu'], 'Çantayı at']] },
   ferman: { desk: [[['Karta tıkla'], 'Asker kur'], [['Sürükle'], 'Yol çiz, emir ver'], [['F'], 'Takıma işaret'], [[], 'Ortadaki mührü 35 saniye tutan kazanır']] },
   durak: { phone: [[['Sol altı sürükle'], 'Direksiyon, aşağısı fren'], [['Sağ alttaki tuş'], 'Gaza aban']] },
   yol: { phone: [[['Sol altı sürükle'], 'Direksiyon, aşağısı fren'], [['Sağ alttaki tuş'], 'Kova']] },

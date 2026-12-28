@@ -9,6 +9,7 @@ import { WebSocket } from 'ws';
 import { createGame, listen } from '../server/index.js';
 import { MODES } from '../public/modes.js';
 import { WIN_ROUNDS } from '../public/pvp.js';
+import { GOAL as BAG_ROUNDS } from '../public/emanet/rules.js';
 import { WIN_WARS } from '../public/ferman/rules.js';
 import { HOLD_WIN } from '../public/ferman/war.js';
 import { FX, GOALS } from '../public/derbi/rules.js';
@@ -68,6 +69,10 @@ const PLAY = {
   klasik: { near() {}, keep: ({ arena }) => { for (const p of arena.alive()) if (Math.hypot(p.x, p.y) > arena.radius * 0.55) { p.x *= 0.5; p.y *= 0.5; } }, // kendi kendine düşen olmasın, ilk düşen belli olsun
     end: (room, loser) => { for (const p of room.arena.alive()) if (p.id === loser.id || p.bot) p.x = p.id === loser.id ? 4000 : 3000; } },
   pvp: { near: ({ match }) => { match.wins = [WIN_ROUNDS - 2, WIN_ROUNDS - 2]; }, end: (room, loser) => { const b = room.arena; for (const p of [b.byId.get(loser.id), ...b.players]) if (p.alive && p.team === loser.team) b.eliminate(p, null, 'gun', null); } },
+  emanet: { near: ({ match }) => { match.wins = [BAG_ROUNDS - 2, BAG_ROUNDS - 2]; }, end: (room, loser) => { // çanta ikinci oyuncunun elinde, kendi yarısında patlar
+    const b = room.arena, p = b.byId.get(loser.id);
+    p.backAt = 0; b.rise(); b.take(p); Object.assign(p, b.map.spawns[p.team][0], { vx: 0, vy: 0 }); b.fuse = b.t + 0.8;
+  } },
   ferman: { near: ({ match }) => { match.wins = [WIN_WARS - 2, WIN_WARS - 2]; }, end: (room, loser) => { room.arena.hold[1 - loser.team] = HOLD_WIN; } },
   durak: { near: ({ match }) => { match.rounds = 2; }, end: (room, loser) => { // herkes bitiş çizgisinin önüne konur, ikinci oyuncu biraz geriye
     const { buses, road } = room.arena;

@@ -1,26 +1,27 @@
-// EMANET denemesi: PvP'nin ilk çeşidi, botlarla. Maç bu tarayıcıda oynanır; PvP'nin kurallarını, çizimini ve seslerini
-// olduğu gibi kullanır, üstüne çantayı koyar. Oyuna bağlı değildir.
-import { BACK, Emanet, HURL, SAFE, burden } from './bag.js';
-import { BAG_NOISES } from './noises.js';
-import { Scene } from './scene.js';
-import { h } from '../../public/dom.js';
-import { setupInput, stickPad } from '../../public/input.js';
-import { LOW, createKit } from '../../public/kit.js';
-import { MAPS } from '../../public/maps.js';
-import { Pilot, battleInput } from '../../public/pilot.js';
-import { ARMOR, B_FRAG, GUNS, NADES, STEP, angleOf } from '../../public/pvp.js';
-import { ware } from '../../public/art/lobby.js';
-import { CUES } from '../../public/cues.js';
-import { night, prepareNight } from '../../public/noir/ambience.js';
-import { NOISES } from '../../public/noir/noises.js';
-import { SHOTS } from '../../public/noir/shots.js';
-import { addClips, isMuted, play, playAt, prepareNext, setMuted, unlock, warmClips } from '../../public/sound.js';
-import { follow, isMusicOff, setMusicOff } from '../../public/soundtrack.js';
+// EMANET denemesi: PvP'nin ilk çeşidi, botlarla ve yasasız. Maç sunucusuz, bu tarayıcıda oynanır; kuralları, çizimi ve sesleri oyununkidir.
+import { EmanetBattle } from '../server/emanet-battle.js';
+import { BACK, GOAL, HURL, LAST, SAFE, burden } from '../public/emanet/rules.js';
+import { BAG_NOISES } from '../public/emanet/noises.js';
+import { Scene } from '../public/emanet/scene.js';
+import { createStrip } from '../public/emanet/strip.js';
+import { h } from '../public/dom.js';
+import { setupInput, stickPad } from '../public/input.js';
+import { LOW, createKit } from '../public/kit.js';
+import { MAPS } from '../public/maps.js';
+import { Pilot, battleInput } from '../public/pilot.js';
+import { ARMOR, B_FRAG, GUNS, NADES, STEP, angleOf } from '../public/pvp.js';
+import { ware } from '../public/art/lobby.js';
+import { CUES } from '../public/cues.js';
+import { night, prepareNight } from '../public/noir/ambience.js';
+import { NOISES } from '../public/noir/noises.js';
+import { SHOTS } from '../public/noir/shots.js';
+import { addClips, isMuted, play, playAt, prepareNext, setMuted, unlock, warmClips } from '../public/sound.js';
+import { follow, isMusicOff, setMusicOff } from '../public/soundtrack.js';
 
 const { hypot, random, min, max, ceil, floor } = Math, $ = (id) => document.getElementById(id), store = (k, v) => (v === undefined ? localStorage.getItem(`emanet-${k}`) : localStorage.setItem(`emanet-${k}`, v));
 addClips(BAG_NOISES); addClips(SHOTS, { lazy: true, of: 'pvp' }); addClips(NOISES, { lazy: true, of: 'pvp' }); addClips(CUES, { lazy: true });
 
-const ME = 1, TEAM = 0, GOAL = 4, COUNT = 3000, SHOW = 1000, REST = 8000; // GOAL: maçı alan tur sayısı. SHOW: patlamadan sonuca, REST: sonuçtan yeni tura (ms)
+const ME = 1, TEAM = 0, COUNT = 3000, SHOW = 1000, REST = 8000; // SHOW: patlamadan sonuca, REST: sonuçtan yeni tura (ms)
 const NAMES = ['Sen', 'Bot Cemal', 'Bot Nuri', 'Bot Rıza', 'Bot Şükran', 'Bot Hale', 'Bot Perihan', 'Bot Kadir'], FOR_BOTS = ['smg', 'shotgun', 'rifle', 'rifle', 'sniper'];
 const pick = { map: store('harita') ?? 'rastgele', gun: store('silah') ?? 'rifle', size: Number(store('kisi') ?? 3) }, ids = Object.keys(MAPS);
 let battle = null, phase = 'home', until = 0, round = 0, wins = [0, 0], tour = 0, acc = 0, last = 0, map = null, paused = false, clock = 0, survey = false, shown = false, steer = [0, 0];
@@ -29,7 +30,7 @@ const name = (id) => NAMES[id - 1] ?? '', team = (id) => (id - 1) % 2, live = ()
 
 // --- görüntü ve kontrol ---
 
-const view = new Scene($('arena'), $('stage'), { onEvent }), kit = createKit($('kit'), $('bos'));
+const view = new Scene($('arena'), $('stage'), { onEvent }), kit = createKit($('kit'), $('bos')), strip = createStrip($('serit'), $('geri'));
 const input = battleInput({ pad: (fn) => stickPad($('aim'), fn), toWorld: (x, y) => view.toWorld(x, y), enabled: live, assist: (me, a) => a, wantSlot: (slot) => !holds() && !!pilot.me && pilot.me.slot !== slot && !!pilot.me.guns[slot] });
 const pilot = new Pilot({
   send: (k, list) => battle.command(ME, k, Math.round(view.shown), list),
@@ -52,9 +53,9 @@ function start(fresh = false) {
   if (pick.map !== 'rastgele') map = pick.map; else if (!map || round % 2 === 0) map = ids.filter((id) => id !== map)[floor(random() * (ids.length - 1))];
   const guns = Array.from({ length: pick.size }, () => FOR_BOTS[floor(random() * FOR_BOTS.length)]); // iki takımın botlarına aynı silahlar
   const players = Array.from({ length: pick.size * 2 }, (_, i) => { const mine = i === 0, n = floor(random() * 3), gun = mine ? pick.gun : guns[i >> 1]; return { id: i + 1, team: i % 2, bot: !mine, kit: { gun: gun === 'pistol' ? null : gun, armor: ARMOR, ...(mine ? Object.fromEntries(NADES.map((k) => [k, true])) : { [NADES[n]]: true }) } }; });
-  battle = new Emanet({ players, map }); round++; tour = (tour + 1) % 256; room.round = round; acc = 0; survey = shown = false; clock = 0;
+  battle = new EmanetBattle({ players, map }); round++; tour = (tour + 1) % 256; room.round = round; acc = 0; survey = shown = false; clock = 0;
   room.players = players.map((p) => ({ id: p.id, name: p.id === ME ? 'Sen' : name(p.id), color: (p.id * 3 - 3) % 8, team: p.team, in: true, on: true }));
-  view.setMap(map); view.reset(); view.tour = null; view.hot = false; view.ticks = 0; pilot.map = view.map; pilot.clear(); pilot.tour = null; input.calm(); keys.release();
+  view.setMap(map); view.reset(); view.tour = null; pilot.map = view.map; pilot.clear(); pilot.tour = null; input.calm(); keys.release();
   phase = 'countdown'; until = performance.now() + COUNT; $('akis').replaceChildren(); card(null); send(true);
 }
 function send(still = false) { const [s] = battle.views([{ id: ME, team: TEAM }]); s.tour = tour; s.still = still; view.push(s); pilot.frame(s); }
@@ -72,7 +73,7 @@ function landed() { const now = performance.now(); row = now - rowAt < 900 ? row
 function onEvent(e) {
   const [type, a, b, c] = e, ids = Object.keys(GUNS);
   switch (type) {
-    case 'tik': { view.ticks = a; const q = view.bag ? from(view.bag.x, view.bag.y) : { vol: 1, pan: 0 }; playAt(a % 2 ? 'em-tak' : 'em-tik', { vol: 0.3 + 0.7 * q.vol, pan: q.pan * 0.7, dip: 1 }); break; } // tik tak her yerden duyulur
+    case 'tik': { const q = view.bag ? from(view.bag.x, view.bag.y) : { vol: 1, pan: 0 }; playAt(a % 2 ? 'em-tak' : 'em-tik', { vol: 0.3 + 0.7 * q.vol, pan: q.pan * 0.7, dip: 1 }); break; } // tik tak her yerden duyulur
     case 'fitil': { const q = view.bag ? from(view.bag.x, view.bag.y) : { vol: 1, pan: 0 }; playAt('em-fitil', { vol: 0.4 + 0.6 * q.vol, pan: q.pan }); break; }
     case 'al': playAt('em-al', a === ME ? { vol: 1, pan: 0 } : from(b, c)); break;
     case 'at': playAt('em-at', from(b, c)); break;
@@ -107,14 +108,10 @@ function fallen([, id, , , killer, , how]) {
 const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 function hud(now) {
   const on = phase !== 'home', { bag } = battle ?? {}, me = battle?.byId.get(ME);
-  $('serit').hidden = $('menu').hidden = !on || paused; if (!on) return;
+  $('biz').hidden = $('onlar').hidden = $('menu').hidden = !on || paused; if (!on || paused) strip.hide(); if (!on) return;
   put($('biz'), String(wins[0])); put($('onlar'), String(wins[1]));
-  const x = view.bag?.x ?? bag.x, half = (view.burnt ?? -1) >= 0 ? view.burnt : x < -1 ? 0 : x > 1 ? 1 : null, w = view.map.w; $('canta').style.left = `${(50 + (x / w) * 96).toFixed(2)}%`;
-  document.querySelectorAll('.yari span').forEach((el, i) => el.classList.toggle('var', half === i));
-  const by = view.bag?.by, where = phase === 'countdown' ? 'Çanta orta çizgide' : !by ? 'Çanta yerde' : by === ME ? 'Çanta sende: sağ tıkla at' : team(by) === TEAM ? `Çanta takımında: ${name(by)}` : `Çanta rakipte: ${name(by)}`;
-  const safe = ceil(SAFE - battle.t), text = phase === 'roundEnd' ? '' : `${where}|${safe > 0 ? `${safe} sn patlamaz` : 'Her an patlayabilir'}`;
-  if (hud.text !== text) { hud.text = text; const [a, b] = text.split('|'); $('durum').replaceChildren(...(b ? [h('b', { class: by === ME ? 'sen' : '' }, a), h('em', { class: safe > 0 ? '' : 'kizgin' }, b)] : [])); }
-  const back = phase === 'playing' && me && !me.alive ? max(1, ceil(me.backAt - battle.t)) : 0; $('geri').hidden = !back; if (back && hud.back !== back) $('geri').replaceChildren(h('b', {}, String(back)), 'saniye sonra dönüyorsun'); hud.back = back;
+  const at = view.bag ?? { x: bag.x, by: bag.by }, half = (view.burnt ?? -1) >= 0 ? view.burnt : at.x < -1 ? 0 : at.x > 1 ? 1 : null;
+  if (!paused) strip.show({ team: TEAM, x: at.x, w: view.map.w, half, by: !at.by ? null : at.by === ME ? 'ben' : team(at.by) === TEAM ? 'biz' : 'onlar', name: name(at.by), t: battle.t, phase, wait: me && !me.alive ? me.backAt - battle.t : 0 });
   if (pilot.me && !paused && !shown) { kit.show(pilot.me, 0); $('kit').classList.toggle('yuk', holds()); } else kit.hide();
   if (live() && pilot.me?.hp > 0 && pilot.me.hp <= LOW) { if (now > nextBeat) { nextBeat = now + 950; play('heart', beats++ < 3 ? 1 : 0.5); } } else beats = 0;
 }
@@ -135,7 +132,7 @@ function menu() {
 function result() {
   const { loser, author } = battle, won = loser === 1, done = max(...wins) >= GOAL, whose = `Yasayı ${author === ME ? 'sen yazardın' : `${name(author)} yazardı`}: ${won ? 'rakip' : 'sizin'} takımdan çantaya son ${author === ME ? 'sen dokundun' : 'o dokundu'}.`;
   return h('section', { class: 'form sonuc' }, h('div', {}, h('h1', { class: loser === null ? '' : won ? 'iyi' : 'kotu' }, loser === null ? 'Kimse dokunmadı' : done ? `Maçı ${won ? 'aldınız' : 'kaybettiniz'}: ${wins.join('-')}` : `Turu ${won ? 'aldınız' : 'kaybettiniz'}`),
-    loser !== null && h('p', {}, `Çanta ${won ? 'karşı' : 'sizin'} yarıda patladı.`), loser !== null && h('p', { class: 'fine' }, `${whose} Bu denemede yasa yazılmaz.`)),
+    loser !== null && h('p', {}, `Çanta ${won ? 'karşı yarıda' : 'sizin yarınızda'} patladı.`), loser !== null && h('p', { class: 'fine' }, `${whose} Bu denemede yasa yazılmaz.`)),
     h('button', { type: 'button', class: 'primary', onclick: () => start() }, done ? 'Yeni maç' : 'Sonraki tur (Boşluk)'));
 }
 
@@ -150,14 +147,13 @@ function frame(now) {
     if (phase === 'playing' || phase === 'roundEnd') { acc += dt; while (acc >= STEP) { acc -= STEP; battle.step(); send(); } }
     if (battle.over && phase === 'playing') finish(now);
     if (phase === 'roundEnd' && now >= until) { if (!shown) { shown = survey = true; until = now + REST; play(battle.loser === null ? 'stamp' : battle.winner === TEAM ? 'win' : 'lost'); card(result()); } else if (max(...wins) < GOAL) start(); }
-    view.hot = battle.t >= SAFE;
   }
   if (battle) {
     [input.state.x, input.state.y] = live() ? steer : [0, 0];
     pilot.update(paused ? 0 : dt, live(), (view.bodies ?? []).filter((b) => b.id !== ME && team(b.who) !== TEAM));
     if (!paused) view.draw(now, dt, { room, left: until - now, survey, meId: ME, pilot, pointer: input.state.pointer ?? (matchMedia('(pointer: coarse)').matches ? null : { x: innerWidth / 2 + 100, y: innerHeight / 2 }), floor: (x) => kit.floor(x, innerHeight) });
     night(paused ? null : map, { near: 1, lamp: phase === 'playing' ? view.hum(now) : null });
-    const hot = battle.t - SAFE; follow('pvp', phase === 'playing' && hot > 0 ? { state: 'ink', close: min(1, hot / 45) } : { state: phase === 'playing' ? 'fight' : 'buy', close: 0 }, { hush: paused });
+    const hot = battle.t - SAFE; follow('pvp', phase === 'playing' && hot > 0 ? { state: 'ink', close: min(1, hot / (LAST - SAFE)) } : { state: phase === 'playing' ? 'fight' : 'buy', close: 0 }, { hush: paused });
   } else prepareNight(map);
   hud(now); warmClips(); if (floor(now / 300) !== floor((now - dt * 1000) / 300)) prepareNext('pvp');
 }

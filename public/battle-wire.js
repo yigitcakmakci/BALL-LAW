@@ -2,22 +2,22 @@
 // İlk bayt wire.js ile ortaktır: 1 duran kare, 2 PvP karesi. Olayları sona wire.js ekler.
 import { GUN_IDS } from './pvp.js';
 
-const HEAD = 15, ME = 48, PLAYER = 14, DECOY = 13, BOMB = 7, BULLET = 10, NADE = 7, SMOKE = 6;
+const HEAD = 16, ME = 48, PLAYER = 14, DECOY = 13, BOMB = 7, BULLET = 10, NADE = 7, SMOKE = 6, BAG = 8;
 const pos = (v) => Math.max(-32767, Math.min(32767, Math.round(v * 10)));
 const u8 = (v) => Math.max(0, Math.min(255, Math.round(v)));
 const gun = (id) => (id ? GUN_IDS.indexOf(id) + 1 : 0);
 const gunId = (n) => GUN_IDS[n - 1] ?? null;
 
-// s: { still, n, tour, R, me, p, d, b, q, g, m }
+// s: { still, n, tour, R, me, p, d, b, q, g, m, bag }  bag yalnızca EMANET'te vardır: [x, y, taşıyan, cızırdıyor mu, bakanın dönmesine kalan saniye]
 export function encodeBattle(s) {
   const buf = new Uint8Array(HEAD + (s.me ? ME : 0) + s.p.length * PLAYER + s.d.length * DECOY + s.b.length * BOMB
-    + s.q.length * BULLET + s.g.length * NADE + s.m.length * SMOKE);
+    + s.q.length * BULLET + s.g.length * NADE + s.m.length * SMOKE + (s.bag ? BAG : 0));
   const v = new DataView(buf.buffer);
   v.setUint8(0, (s.still ? 1 : 0) | 2);
   v.setUint32(1, s.n);
   v.setUint16(5, s.R);
   v.setUint8(7, s.tour);
-  [s.me ? 1 : 0, s.p.length, s.d.length, s.b.length, s.q.length, s.g.length, s.m.length].forEach((c, i) => v.setUint8(8 + i, c));
+  [s.me ? 1 : 0, s.p.length, s.d.length, s.b.length, s.q.length, s.g.length, s.m.length, s.bag ? 1 : 0].forEach((c, i) => v.setUint8(8 + i, c));
   let o = HEAD;
   if (s.me) {
     const { me } = s;
@@ -54,6 +54,7 @@ export function encodeBattle(s) {
     v.setInt16(o, x); v.setInt16(o + 2, y); v.setUint8(o + 4, u8(r)); v.setUint8(o + 5, u8(left * 10));
     o += SMOKE;
   }
+  if (s.bag) { const [x, y, by, fizz, wait] = s.bag; v.setInt16(o, pos(x)); v.setInt16(o + 2, pos(y)); v.setUint16(o + 4, by); v.setUint8(o + 6, fizz); v.setUint8(o + 7, u8(wait * 10)); }
   return buf;
 }
 
@@ -61,7 +62,7 @@ export function encodeBattle(s) {
 export function decodeBattle(v) {
   const s = { t: 's', battle: true, n: v.getUint32(1), R: v.getUint16(5), tour: v.getUint8(7), me: null, p: [], d: [], b: [], q: [], g: [], m: [], e: [] };
   if (v.getUint8(0) & 1) s.still = true;
-  const [me, p, d, b, q, g, m] = [0, 1, 2, 3, 4, 5, 6].map((i) => v.getUint8(8 + i));
+  const [me, p, d, b, q, g, m, bag] = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => v.getUint8(8 + i));
   let o = HEAD;
   const at = (i) => v.getInt16(o + i) / 10;
   if (me) {
@@ -79,5 +80,6 @@ export function decodeBattle(v) {
   for (let i = 0; i < q; i++, o += BULLET) s.q.push([v.getUint16(o), v.getUint16(o + 2), at(4), at(6), v.getUint16(o + 8)]);
   for (let i = 0; i < g; i++, o += NADE) s.g.push([v.getUint16(o), v.getUint8(o + 2), at(3), at(5)]);
   for (let i = 0; i < m; i++, o += SMOKE) s.m.push([v.getInt16(o), v.getInt16(o + 2), v.getUint8(o + 4), v.getUint8(o + 5) / 10]);
+  if (bag) { s.bag = [at(0), at(2), v.getUint16(o + 4), v.getUint8(o + 6), v.getUint8(o + 7) / 10]; o += BAG; }
   return { s, end: o };
 }

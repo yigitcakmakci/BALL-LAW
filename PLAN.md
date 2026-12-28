@@ -5,7 +5,7 @@ Sırayla gidilir. Her iş önce oyundan ayrı, oynanır bir örnek olarak yapıl
 ## Sıradaki işler
 
 1. [x] **Hanın alt katı: kumarhane.** Oyunda. Rulet, 21, poker, barbut, salyangoz yarışı, uçurtma ve talih makinesi var. Müziği Kadife, Avize ve İpek; üçü sırayla çalar.
-2. [ ] **Emanet** (PvP). Oynanır örneği hazır: `ornekler/emanet.html`. Beğenilirse oyuna girer.
+2. [x] **Emanet** (PvP). Oyunda, PvP türünün altında.
 3. [ ] **Hisar Nöbeti** (strateji)
 4. [ ] **Hasımlar** (PvP)
 5. [ ] **Divan** (strateji)
@@ -23,7 +23,8 @@ FERMAN'ın denge önerileri (aşağıda) sıraya bağlı değil, seçilince uygu
 - Taşıyan yavaşlar, yalnızca tabanca kullanır, çantayı takım arkadaşına atabilir.
 - Çanta kimin yarısında patlarsa o takım turu kaybeder.
 - Yasayı, kaybeden takımdan çantaya son dokunan yazar.
-- Örnekte eklenenler: çanta 25 ile 70. saniye arasında patlar; düşen 5 saniyede döner, turu yalnızca çanta bitirir; taşıyanı herkes görür; atılıp çarpan çantayı düşürtür; alan 0,8 saniye geçmeden atamaz.
+- Yaparken eklenenler: çanta 25 ile 70. saniye arasında patlar; düşen 5 saniyede döner, turu yalnızca çanta bitirir; taşıyanı herkes görür; atılıp çarpan çantayı düşürtür; alan 0,8 saniye geçmeden atamaz.
+- Oyuna girerken eklenenler: silah her tur bedava seçilir, para yalnızca rüşvet, tahmin ve dava içindir; iki yeni kart var (Çantayı alan, Çantayı atan); çantaya kimse dokunmazsa tur sayılmaz.
 - PvP'nin silah dengesine dokunulmaz.
 
 ### Hisar Nöbeti
@@ -74,11 +75,12 @@ Arkadaşlarla oynandıkça bakılacak, sorun çıkarsa öne alınır:
 - PvP: vuruş hissi, iki köşeye ayrılan göstergeler
 - FERMAN: sarsılma ve "ölümüne diren" emri
 - Mahalle, geniş kamera
+- EMANET: tur süresi, çantanın hızı, bedava silah
 - Hesaplar, unvanlar, ilk maç ipuçları
 
 ## Bitenler
 
-- [x] Altı modu baştan sona oynatan deneme (`npm run deneme`)
+- [x] Yedi modu baştan sona oynatan deneme (`npm run deneme`)
 - [x] İlk maç ipuçları ve FERMAN'da hazır ordu
 - [x] Denge ölçümü
 - [x] Lobide türlere ayrılmış oyunlar

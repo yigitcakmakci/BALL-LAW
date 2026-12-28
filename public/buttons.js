@@ -24,7 +24,7 @@ export function pressOf(el, { mode }) {
   const is = (name) => el.classList.contains(name), key = el.dataset.key ?? '', on = el.getAttribute('aria-pressed') === 'true', plain = [[0, `press-${mode || 'klasik'}`]];
   if (el.closest('#touch')) return [];
   if (el.disabled) return (is('ware') && !on) || el.closest('#war') ? [[0, 'denied']] : [];
-  if (is('ware')) return on ? [[0, 'sell']] : [[0, 'buy'], [150, `over-${key.split('-')[1]}`, 1.6]];
+  if (is('ware')) return on ? [[0, 'sell']] : key.startsWith('sec-') ? [[0, `over-${key.slice(4)}`, 1.6]] : [[0, 'buy'], [150, `over-${key.split('-')[1]}`, 1.6]];
   if (is('card')) return [[0, 'pick']];
   if (is('ballot')) return [[0, 'vote']];
   if (key === 'teklif' || (is('go') && el.closest('#squad'))) return [[0, 'offer']];

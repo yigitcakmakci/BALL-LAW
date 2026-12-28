@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { pressOf, soundOf } from '../public/buttons.js';
 import { CUES } from '../public/cues.js';
 import { makeTools } from '../public/instruments.js';
-import { MODES } from '../public/modes.js';
+import { MODES, skin } from '../public/modes.js';
 import { GEAR, GUNS } from '../public/pvp.js';
 import { KINDS, gamesOf } from '../public/modes.js';
 import { SHOP } from '../public/ferman/war.js';
@@ -18,7 +18,7 @@ test('her silahın, eşyanın, askerin ve modun üzerine gelme sesi var', () => 
   const wares = [...Object.keys(GUNS).filter((id) => id !== 'pistol'), ...Object.keys(GEAR)];
   const all = [
     ...wares.map((id) => [button('ware', `al-${id}`), 'pvp']), ...SHOP.map((id) => [button('troop', `asker-${id}`), 'ferman']),
-    ...Object.keys(MODES).flatMap((id) => [[button('play', `mod-${id}`, { mode: id }), id], [button('act', 'cik'), id]]),
+    ...Object.keys(MODES).flatMap((id) => [[button('play', `mod-${id}`, { mode: id }), skin(id)], [button('act', 'cik'), skin(id)]]),
     ...Object.keys(KINDS).map((k) => [button('kind', `tur-${gamesOf(k)[0]}`), 'klasik']),
     [button('', undefined), ''], [button('card who', 'who-idle'), 'klasik'], [button('chart-pick', 'harita-null'), 'pvp'], [button('seat mine', 'renk'), 'klasik'],
     ...Array.from({ length: 12 }, (_, i) => [button('', `renk-${i}`, { inside: ['#paint'] }), 'klasik']),
@@ -48,6 +48,7 @@ test('basınca düğmenin işine göre ses gelir', () => {
   const press = (el, mode = 'pvp') => pressOf(el, { mode, phase: 'buy' }).map(([, name]) => name);
   assert.deepEqual(press(button('ware', 'al-smg')), ['buy', 'over-smg']);
   assert.deepEqual(press(button('ware', 'al-smg', { on: true })), ['sell']);
+  assert.deepEqual(press(button('ware', 'sec-smg')), ['over-smg'], "EMANET'te silah bedava");
   assert.deepEqual(press(button('ware', 'al-smg', { disabled: true })), ['denied']);
   assert.deepEqual(press(button('ware', 'al-armor', { disabled: true, on: true })), [], 'zaten sende olan eşya');
   assert.deepEqual(press(button('primary', 'hazir')), ['ready']);
@@ -57,7 +58,7 @@ test('basınca düğmenin işine göre ses gelir', () => {
   assert.deepEqual(press(button('ballot', 'oy-true')), ['vote']);
   assert.deepEqual(press(button('primary', 'enact')), [], 'sesi damga verir');
   assert.deepEqual(press(button('act', 'cik'), ''), ['press-klasik']);
-  for (const name of ['buy', 'sell', 'denied', 'ready', 'offer', 'vote', 'pick', ...Object.keys(MODES).map((m) => `press-${m}`)]) assert.ok(CUES[name], name);
+  for (const name of ['buy', 'sell', 'denied', 'ready', 'offer', 'vote', 'pick', ...Object.keys(MODES).map((m) => `press-${skin(m)}`)]) assert.ok(CUES[name], name);
 });
 
 test('sesler kısa, geçerli ve hesaplaması anlık', () => {

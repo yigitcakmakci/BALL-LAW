@@ -42,9 +42,10 @@ export const CUES = {
   'over-ball': [0.14, (d, q) => pop(d, q, 520), 1, 0.16],
   'over-card': [0.13, (d, q) => paper(d, q, 2700, 0.1), 3, 0.17],
   'over-map': [0.2, (d, q) => paper(d, q, 1500, 0.17), 3, 0.15],
-  // Mod kartları: iki top, silahın kurulması, uzaktan kös
+  // Mod kartları: iki top, silahın kurulması, çantanın tik takı, uzaktan kös
   'tile-klasik': [0.2, (d, q) => { pop(d, q, 520); pop(d, q, 730, 0.8, 0.07); }, 1, 0.17],
   'tile-pvp': [0.2, (d, q) => { click(d, q, 1250); click(d, q, 1850, 0.9, 0.075); }, 1, 0.34],
+  'tile-emanet': [0.34, (d, q) => { for (const [at, f] of [[0, 1], [0.17, 0.74]]) { q.hiss(d, 1, 0.0025, ['bp', 3900 * f, 1.1], at); q.ring(d, [[2450 * f, 0.7, 0.009], [1180 * f, 0.5, 0.013]], at); q.skin(d, 330 * f, 230 * f, 0.01, 0.6, 0.02, at); } }, 1, 0.34],
   'tile-ferman': [0.5, (d, q) => { q.skin(d, 150, 78, 0.03, 1, 0.1); q.hiss(d, 0.4, 0.01, ['lp', 900]); }, 1, 0.62],
   // Kısa iki korna
   'tile-durak': [0.4, (d, q) => { for (const [at, len, a] of [[0, 0.09, 0.8], [0.14, 0.15, 1]]) for (let i = floor(at * q.SR), n = floor(len * q.SR), k = 0; k < n && i + k < d.length; k++) { const t = k / q.SR, env = min(1, k / (0.006 * q.SR), (n - k) / (0.03 * q.SR)); d[i + k] += a * env * tanh(1.6 * (sin(TAU * 415 * t) + 0.8 * sin(TAU * 523 * t) + 0.3 * sin(TAU * 830 * t))) * 0.6; } }, 1, 0.12],

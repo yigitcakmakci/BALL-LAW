@@ -18,24 +18,26 @@ export class PvpMatch {
     this.ready = new Set();
     this.bought = new Map(); // oyuncu -> bu tur aldıkları
     this.before = new Map(); // oyuncu -> alışverişten önceki eşyaları
-    for (const p of room.players) Object.assign(p, { money: MONEY.start, kit: {}, deaths: 0, shots: 0, hits: 0 });
+    for (const p of room.players) Object.assign(p, { money: this.cash.start, kit: {}, deaths: 0, shots: 0, hits: 0 });
   }
 
   standIns = true; // çıkanın yerine bot gelir
+  get cash() { return MONEY; } // EMANET kendi sayılarını koyar
+  get goal() { return WIN_ROUNDS; }
   get battle() { return this.room.arena; }
   crew(team) { return this.room.players.filter((p) => p.team === team); } // kopan da sahadadır, yerine bot oynar
   // Bundan sonra kesinlikle tur kalmıyor mu?
-  lastRound() { return this.wins.every((w) => w === WIN_ROUNDS - 1); }
+  lastRound() { return this.wins.every((w) => w === this.goal - 1); }
 
   penalty = 'kontroller ters!'; // ihbarla suçlu bulunanın cezası
   purse(p) { return Math.floor(p.money / POINT); }
   pay(p, points) { this.earn(p, points * POINT); }
-  earn(p, amount) { p.money = Math.max(0, Math.min(MONEY.max, p.money + amount)); }
+  earn(p, amount) { p.money = Math.max(0, Math.min(this.cash.max, p.money + amount)); }
 
   // Maç ortasında gelen, takımının ortalama parasıyla başlar
   join(p) {
     const mates = this.room.players.filter((q) => q !== p && q.team === p.team);
-    p.money = Math.max(MONEY.start, Math.round(mates.reduce((s, q) => s + q.money, 0) / (mates.length || 1) / 50) * 50);
+    p.money = Math.max(this.cash.start, Math.round(mates.reduce((s, q) => s + q.money, 0) / (mates.length || 1) / 50) * 50);
   }
 
   // --- tur başı -----------------------------------------------------------------
@@ -48,21 +50,28 @@ export class PvpMatch {
     this.bought.clear();
     this.before.clear();
     const list = [...this.crew(0), ...this.crew(1)];
-    for (const p of list) {
-      this.before.set(p.id, { ...p.kit });
-      this.bought.set(p.id, {});
-      if (p.bot || !p.connected) this.shop(p);
-    }
+    for (const p of list) this.bought.set(p.id, {});
+    this.outfit(list);
     room.tour = (room.tour + 1) % 256;
-    room.arena = new Battle({
+    room.arena = this.field({
       map: this.map, rng: room.rng, power: this.lastRound() ? 2 : 1, rules: room.rules.filter((r) => r.who),
       players: list.map((p) => ({ id: p.id, team: p.team, bot: p.bot, kit: p.kit })),
     });
     for (const p of list) if (!p.connected) room.arena.setInput(p.id);
-    room.setPhase('buy', room.timing.buy + (room.round === 1 && room.rode ? room.timing.ride : 0), () => this.countdown());
+    room.setPhase('buy', this.armTime + (room.round === 1 && room.rode ? room.timing.ride : 0), () => this.countdown());
     room.sync();
     this.send(true);
   }
+
+  // Tur başında herkesin eşyası ve sahası
+  outfit(list) {
+    for (const p of list) {
+      this.before.set(p.id, { ...p.kit });
+      if (p.bot || !p.connected) this.shop(p);
+    }
+  }
+  field(options) { return new Battle(options); }
+  get armTime() { return this.room.timing.buy; }
 
   // Aynı eşyaya ikinci kez basınca iade edilir. Yeni silah, bu tur alınanın yerine geçer.
   buy(p, item) {
@@ -155,7 +164,7 @@ export class PvpMatch {
     if (how === 'frag' && by === id) room.note(id, 'own');
     if (hunter) {
       hunter.score++;
-      this.earn(hunter, MONEY.kill);
+      this.earn(hunter, this.cash.kill);
       room.note(killer, 'pushed');
       room.note(killer, `by_${how}`);
       room.grudge(hunter, id);
@@ -165,7 +174,7 @@ export class PvpMatch {
     const owner = room.find(rule.owner);
     if (!owner) return;
     if (owner === victim) owner.ownGoals++;
-    else if (victim && owner.team !== victim.team) { this.earn(owner, MONEY.law); room.note(owner.id, 'lawMoney', MONEY.law); }
+    else if (victim && owner.team !== victim.team) { this.earn(owner, this.cash.law); room.note(owner.id, 'lawMoney', this.cash.law); }
   }
 
   endRound() {
@@ -192,7 +201,7 @@ export class PvpMatch {
     room.last = { winner: won, loser: order[0] };
     room.setPhase('roundEnd', room.epilogue() + room.timing.crime, () => {
       clearInterval(room.loop);
-      if (this.wins[won] >= WIN_ROUNDS) room.finish();
+      if (this.wins[won] >= this.goal) room.finish();
       else room.hearCases(() => room.startPick(order));
     });
     room.sync();
@@ -202,6 +211,6 @@ export class PvpMatch {
 
   state(viewer) {
     const cart = this.bought.get(viewer.id);
-    return { map: this.map, wins: this.wins, money: viewer.money, kit: viewer.kit, cart: cart ?? null, final: this.lastRound(), point: POINT, total: this.room.timing.buy };
+    return { map: this.map, wins: this.wins, money: viewer.money, kit: viewer.kit, cart: cart ?? null, final: this.lastRound(), point: POINT, goal: this.goal, total: this.armTime };
   }
 }
