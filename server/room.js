@@ -11,6 +11,8 @@ import { Evening, matchPoints } from './evening.js';
 import { Hall } from './hall.js';
 import { Tape } from './tape.js';
 import { addMatch, card } from './accounts.js';
+import { award, countOf, honorNews } from './titles.js';
+import { TITLES } from '../public/titles.js';
 import { writeEvening, writeGazette } from './gazette.js';
 import { PvpMatch } from './pvp.js';
 import { FermanMatch } from './ferman.js';
@@ -691,17 +693,23 @@ export class Room {
       const best = (key) => { const [a, b] = [...this.players].sort((x, y) => key(y) - key(x)); return a && key(a) > (b ? key(b) : 0) ? a.id : null; };
       this.past = { champ: best((q) => q.score), fallen: best((q) => q.deeds.fell ?? 0) };
     }
-    this.register();
+    const honored = this.register();
     this.evening?.record(this);
     this.setPhase('final');
     this.sync();
+    for (const { p, ids } of honored) this.honor(p, ids);
   }
 
   // Sicil: en az iki insanın sonuna kadar oynadığı maç hesaplara yazılır
   register() {
     const crew = this.humans().filter((p) => p.played), scored = matchPoints(this.players.filter((p) => p.played), this.match?.wins);
-    if (crew.length > 1) for (const p of crew) if (p.account) addMatch(p.account, this.mode, { won: !!scored.get(p.id)?.won, laws: this.history.filter((r) => r.owner === p.id).length });
+    if (crew.length < 2) return [];
+    for (const p of crew) if (p.account) addMatch(p.account, this.mode, { won: !!scored.get(p.id)?.won, laws: this.history.filter((r) => r.owner === p.id).length });
+    const honored = crew.filter((p) => p.account).map((p) => ({ p, name: p.name, ids: award(p.account, countOf(p, this)) })).filter(({ ids }) => ids.length);
+    if (honored.length) this.gazette.items = [honorNews(honored), ...this.gazette.items].slice(0, 5);
+    return honored;
   }
+  honor(p, ids) { if (ids.length) p.send?.(JSON.stringify({ t: 'toast', kind: 'coin', text: `Yeni unvanın: ${ids.map((id) => TITLES[id].name).join(', ')}. Sicil'den takabilirsin.` })); }
 
   // --- kural koyma ----------------------------------------------------------
 
@@ -854,6 +862,7 @@ export class Room {
     this.pay(p, offer.points);
     this.note(payer.id, 'bribeOut', offer.points);
     this.note(p.id, 'bribeIn', offer.points);
+    this.note(p.id, 'bribes');
     pick.deal = { ...offer, name: payer.name };
     pick.offers = [];
     if (offer.want) pick.sel[offer.kind] = offer.card;
@@ -1029,7 +1038,13 @@ export class Room {
         if (this.phase === 'lobby') this.hall?.pressDash(p.id);
         else if (!this.match && this.phase === 'playing') this.arena.pressDash(p.id);
         break;
-      case 'act': if (this.phase === 'lobby') this.hall?.act(p.id); break; // mahallede E
+      case 'act': // mahallede E
+        if (this.phase !== 'lobby') break;
+        { const purse = p.account?.purse, before = purse?.broke;
+          this.hall?.act(p.id);
+          const ids = purse?.broke > before ? award(p.account) : []; // hancıdan veresiye aldı
+          if (ids.length) { this.sync(); this.honor(p, ids); }
+          break; }
       case 'luck': if (this.phase === 'lobby') this.hall?.luck.play(p.id, m); break; // handaki masalarda fiş ve kart
       case 'song': if (this.phase === 'lobby' && this.hall?.request(p.id, m.id) === false) this.tell(p, 'Az önce istedin, biraz bekle.'); break;
       case 'note': if (this.phase === 'lobby' && Number.isInteger(m.n)) this.hall?.note(p.id, m.n); break;

@@ -8,6 +8,7 @@ import { BOARDING, BUS, SEALS, SIP, SONGS } from './rules.js';
 import { CANOPY, FONT, SKYLINE, GLOW, INK, PAPER, ROOFS, ROOF_GLOW, SIDES, SPRITES, STAMP, TAU, TRUNK, TYPE, glass, oval, paintTile, panel, shape, vanBody, write } from './art.js';
 import { tool } from './tools.js';
 import { toneOf } from './luck.js';
+import { TITLES } from '../titles.js';
 import { BOWL, TONES, laundry } from './corner.js';
 import { Felt, luckSpot } from './felt.js';
 
@@ -572,10 +573,13 @@ export class View {
   name(p, mine, hall) {
     if (p.fly || !this.sees(p.x - 100, p.y - 70, 200, 90)) return;
     const text = mine ? `${p.seat >= 2 ? '▲' : '▼'} ${p.name}` : p.name, px = mine ? 22 : 19, w = text.length * px * 0.62 + 14, up = (BODY * p.size + 17 * this.big + this.hop(hall, p) + (hall.chain[0] === p.id ? 20 : 0)) * (p.seat >= 2 ? -1 : 1); // 21'de ad altta durur, kartları örtmez
-    this.label(`ad|${text}|${mine}`, p.x, p.y - up, w, 30, (c) => {
-      c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = PAPER; c.font = `${mine ? 800 : 600} ${px}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.strokeText(text, w / 2, 15); c.fillStyle = INK; c.fillText(text, w / 2, 15);
+    const put = (key, line, y, size, weight, wide) => this.label(key, p.x, y, wide, 30, (c) => {
+      c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = PAPER; c.font = `${weight} ${size}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.strokeText(line, wide / 2, 15); c.fillStyle = INK; c.fillText(line, wide / 2, 15);
     });
+    const title = TITLES[p.title]?.name, below = up < 0; // unvan hep adın altındadır, başın üstündeyse ad yukarı kayar
+    put(`ad|${text}|${mine}`, text, p.y - up - (title && !below ? 21 * this.big : 0), px, mine ? 800 : 600, w);
+    if (title) put(`unvan|${title}`, title, p.y - up + (below ? 21 : -1) * this.big, 16, 600, title.length * 10 + 14);
   }
   tag(text, x, y) {
     const w = text.length * 9.5 + 24;

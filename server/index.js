@@ -41,7 +41,7 @@ export function createGame({ roomOptions = {}, accounts = new Accounts() } = {})
   // Dosyalar baştan belleğe alınır: oyun açıkken klasörde yapılan değişiklik oynayanları etkilemez.
   const files = new Map(listFiles(PUBLIC).map((f) => ['/' + relative(PUBLIC, f).split(sep).join('/'), { ext: extname(f), body: readFileSync(f) }]));
   const rooms = new Map();
-  const desk = createDesk(accounts);
+  const desk = createDesk(accounts, (a) => { for (const r of rooms.values()) if (!r.running && r.players.some((p) => p.account === a)) r.sync(); });
   let link = { url: null, pending: false };
 
   const http = createServer((req, res) => {

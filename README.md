@@ -27,6 +27,7 @@ Giriş ekranında **Misafir**, **Giriş yap** ve **Hesap aç** vardır. Misafir 
 - **Saklananlar:** renk, ses ve kontrol ayarları, talih köşesindeki fişler ve sicil (maç, galibiyet, yazılan yasa, birinci bitirilen oyun gecesi). Bozulan maçlar ve tek insanın botlarla oynadıkları sicile yazılmaz.
 - **Ad:** Hesabı olan bir adı başkası kullanamaz. Büyük küçük harf, Türkçe harf ve boşluk farkı yeni ad sayılmaz.
 - **Sicil:** Lobideki **Sicil** düğmesi odadaki hesapları yan yana gösterir. Misafir de buradan, odadan çıkmadan hesap açabilir; elindeki fişler hesabına geçer. Şifre de buradan değişir.
+- **Unvanlar:** Maçta ya da handa başına gelenlerden kazanılır, hesaba bir kez yazılır, güç vermez. Kazanınca maç sonunun gazetesinde duyurulur. Sicil'den takılan unvan mahallede adın altında durur; kazanılmayanlar orada yazmaz. Misafir ve botlarla tek başına oynayan kazanamaz.
 - **Oturum:** Davet linki değişince tarayıcı kimseyi tanıyamaz, o yüzden yeni linkte bir kez giriş yapılır. Aynı adreste kaldıkça giriş açık durur.
 - **Dosya:** Hesaplar oyunu açan bilgisayarda, `veri/hesaplar.json` içinde durur; şifrelerin kendisi değil özeti yazılır. Klasör git'e girmez, yedeklemek için kopyalaman yeter. Başka bir klasör için `VERI` ortam değişkeni verilir.
 
@@ -250,6 +251,7 @@ GECE DERBİSİ:
 - `server/accounts.js`, `server/desk.js`: hesapların saklanması, giriş ve şifre; tarayıcıdan gelen `/hesap/` istekleri
 - `public/tips.js`: ilk kez oynayana ipuçları, ne zaman çıktıkları ve kartın kendisi
 - `public/account.js`, `public/prefs.js`: giriş alanı ve sicil panosu; tarayıcıda ve hesapta saklanan ayarların listesi
+- `public/titles.js`, `server/titles.js`: unvanların adları ve kaç kez gerektiği; maçtan sayılıp hesaba yazılmaları
 - `server/direct.js`, `public/direct.js`: tünele uğramayan doğrudan bağlantı (`node-datachannel`, isteğe bağlı)
 - `public/wire.js`, `server/pace.js`: karelerin sıkışık ağ biçimi ve oyuncunun hattına göre kare sıklığı
 - `public/main.js`, `public/render.js`: ekranlar ve çizim

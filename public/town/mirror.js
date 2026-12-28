@@ -82,7 +82,7 @@ export class Mirror {
       if (!o) this.byId.set(p.id, o = { id: p.id, size: 1 });
       const { x, y, fly, ...rest } = b;
       if (rest.seat === null) rest.seat = chairs.get(p.id) ?? null;
-      go(Object.assign(o, rest, { name: p.name, color: p.color, team: p.team, bot: p.bot }), a?.alive ? a : null, b);
+      go(Object.assign(o, rest, { name: p.name, color: p.color, team: p.team, bot: p.bot, title: p.card?.title }), a?.alive ? a : null, b);
       o.fly = fly && { t: blend(a?.fly?.k ?? 0, fly.k, min(1, k)) * 1.4, life: 1.4, turn: fly.turn };
       this.players.push(o);
     }

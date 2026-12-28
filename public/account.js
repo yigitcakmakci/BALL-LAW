@@ -4,6 +4,7 @@ import { MODES } from './modes.js';
 import { h } from './dom.js';
 import { token } from './art/lobby.js';
 import { adopt, myPrefs, onKeep } from './prefs.js';
+import { TITLES } from './titles.js';
 
 const $ = (id) => document.getElementById(id);
 const WAYS = { misafir: 'Misafir', giris: 'Giriş yap', yeni: 'Hesap aç' };
@@ -78,9 +79,22 @@ export function createAccount(app) {
     const num = (n) => h('td', { class: n ? '' : 'nil' }, String(n));
     return h('table', { class: 'table' }, h('thead', {}, h('tr', {}, h('th', {}), h('th', {}, 'Oyuncu'), ['Maç', 'Galibiyet', 'Yasa', 'Gece', 'Fiş'].map((t) => h('th', {}, t)))),
       h('tbody', {}, rows.map(({ card, color }, i) => h('tr', { class: card.name === me?.name ? 'me' : '' }, h('td', { class: 'no' }, String(i + 1)),
-        h('td', { class: 'who' }, h('div', { class: 'seat' }, face(color), h('b', {}, card.name))), num(card.matches), h('td', { class: 'sum' }, String(card.wins)), num(card.laws), num(card.nights), num(card.chips)))));
+        h('td', { class: 'who' }, h('div', { class: 'seat' }, face(color), h('span', {}, h('b', {}, card.name), TITLES[card.title] && h('small', {}, TITLES[card.title].name)))), num(card.matches), h('td', { class: 'sum' }, String(card.wins)), num(card.laws), num(card.nights), num(card.chips)))));
   }
   const byMode = (card) => h('ul', { class: 'modes' }, Object.entries(MODES).filter(([id]) => card.modes[id]).map(([id, m]) => h('li', {}, h('b', {}, m.name), `${card.modes[id][0]} maç, ${card.modes[id][1]} galibiyet`)));
+
+  // Kazandığı unvanlar. Kazanılmayanlar burada yazmaz, sürpriz kalır
+  function titles(card) {
+    const wear = async (id) => {
+      const got = await ask('unvan', { id: card.title === id ? null : id });
+      if (got.text) return app.toast(got.text, 'report');
+      Object.assign(card, me = got.me); paint();
+      box.querySelector(`.unvanlar [data-id=${id}]`)?.focus();
+    };
+    return card.titles.length ? h('div', { class: 'unvanlar' }, h('p', { class: 'note' }, 'Taktığın unvan mahallede adının altında durur. Çıkarmak için yeniden bas.'),
+      card.titles.filter((id) => TITLES[id]).map((id) => h('button', { type: 'button', 'data-id': id, 'aria-pressed': String(card.title === id), onclick: () => wear(id) }, h('b', {}, TITLES[id].name), h('small', {}, TITLES[id].why))))
+      : h('p', { class: 'note' }, 'Henüz unvanın yok. Maçta başına gelenlerden kazanılır, ne olduklarını gazeteden öğrenirsin.');
+  }
 
   // Misafir, odadan çıkmadan hesap açabilir
   function join() {
@@ -114,7 +128,7 @@ export function createAccount(app) {
     const room = app.room(), rows = room ? room.players.filter((p) => p.card).sort((a, b) => b.card.wins - a.card.wins || b.card.matches - a.card.matches) : me ? [{ card: me, color: Number(localStorage.getItem('renk') ?? 7) }] : [];
     const own = rows.find((r) => r.card.name === me?.name)?.card, guests = room?.players.filter((p) => !p.bot && !p.card).map((p) => p.name) ?? [];
     box.replaceChildren(h('h2', {}, 'Sicil'), ...[rows.length > 0 && table(rows), rows.length > 0 && h('p', { class: 'note' }, 'Yasa: yazdığı yasa. Gece: birinci bitirdiği oyun gecesi. Fiş: hanın talih köşesinde. En az iki kişinin bitirdiği maçlar yazılır.'),
-      own && own.matches > 0 && h('h3', {}, 'Sen, modlara göre'), own && own.matches > 0 && byMode(own), guests.length > 0 && me && h('p', { class: 'note' }, `Misafirlerin sicili tutulmaz: ${guests.join(', ')}`), me ? rekey() : join(),
+      own && own.matches > 0 && h('h3', {}, 'Sen, modlara göre'), own && own.matches > 0 && byMode(own), own && h('h3', {}, 'Unvanların'), own && titles(own), guests.length > 0 && me && h('p', { class: 'note' }, `Misafirlerin sicili tutulmaz: ${guests.join(', ')}`), me ? rekey() : join(),
       h('button', { type: 'button', popovertarget: 'sicil', popovertargetaction: 'hide' }, 'Kapat')].filter(Boolean));
   }
   box.addEventListener('beforetoggle', (e) => { said = ''; open = false; if (e.newState === 'open') paint(); });
@@ -127,6 +141,6 @@ export function createAccount(app) {
     set way(v) { way = v; },
     label: () => WAYS[way],
     // Oda bilgisi yenilenince açık panodaki tablo da yenilenir; yazılan bir şey varsa dokunulmaz
-    renew() { if (box.matches(':popover-open') && ![...box.querySelectorAll('input')].some((i) => i.value || i === document.activeElement) && !box.querySelector('details[open]')) paint(); },
+    renew() { if (box.matches(':popover-open') && ![...box.querySelectorAll('input:not([hidden])')].some((i) => i.value || i === document.activeElement) && !box.querySelector('details[open]')) paint(); },
   };
 }

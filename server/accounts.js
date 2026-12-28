@@ -31,7 +31,7 @@ async function lock(pass) { const salt = randomBytes(16); return { salt: salt.to
 // Herkesin görebileceği kadarı
 export const card = (a) => {
   const rows = Object.values(a.record);
-  return { name: a.name, matches: rows.reduce((s, r) => s + r[0], 0), wins: rows.reduce((s, r) => s + r[1], 0), modes: a.record, laws: a.laws, nights: a.nights, chips: a.purse.chips, since: a.since };
+  return { name: a.name, title: a.title, titles: a.titles, matches: rows.reduce((s, r) => s + r[0], 0), wins: rows.reduce((s, r) => s + r[1], 0), modes: a.record, laws: a.laws, nights: a.nights, chips: a.purse.chips, since: a.since };
 };
 // Biten maçı sicile işler
 export function addMatch(a, mode, { won = false, laws = 0 } = {}) {
@@ -74,7 +74,8 @@ export class Accounts {
   stamp() { try { const s = statSync(this.file); return `${s.mtimeMs}|${s.size}`; } catch { return ''; } }
 
   // Dosyadan gelen hesap. Odalar cüzdanın kendisini tuttuğu için nesneler değişmez, içleri değişir
-  adopt(a) {
+  adopt(raw) {
+    const a = { tally: {}, titles: [], title: null, ...raw }; // unvanlardan önce açılmış hesaplarda bunlar yok
     const old = this.list.get(a.id);
     if (old) { Object.assign(old.purse, a.purse); Object.assign(old, a, { purse: old.purse }); }
     const mine = old ?? a;
@@ -136,7 +137,7 @@ export class Accounts {
     if (this.list.size >= MOST) return { error: 'Yeni hesap için yer kalmadı.' };
     const key = await lock(pass), at = this.now();
     if (this.find(name)) return taken; // özet hesaplanırken başkası aldı
-    const a = { id: randomUUID(), name, key, since: at, at, doors: [], prefs: cleanPrefs(prefs), purse: { chips: PURSE, broke: 0 }, used: false, record: {}, laws: 0, nights: 0 };
+    const a = { id: randomUUID(), name, key, since: at, at, doors: [], prefs: cleanPrefs(prefs), purse: { chips: PURSE, broke: 0 }, used: false, record: {}, laws: 0, nights: 0, tally: {}, titles: [], title: null };
     this.list.set(a.id, a);
     this.names.set(fold(name), a);
     return { account: a, token: this.open(a) };

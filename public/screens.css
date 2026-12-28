@@ -92,6 +92,15 @@ button.play:hover:not(:disabled) .poster { filter: none; }
 #sicil .modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
 #sicil .modes li { padding: 6px 10px; background: var(--well); border-radius: var(--round); font-size: 17px; }
 #sicil .modes b { display: block; font-weight: 800; font-size: 19px; }
+#sicil .table .seat { min-height: 44px; }
+#sicil .seat small { display: block; font-size: 15px; line-height: 1.1; color: var(--soluk); }
+#sicil .unvanlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+#sicil .unvanlar p { grid-column: 1 / -1; }
+#sicil .unvanlar button { display: grid; align-content: start; gap: 2px; padding: 8px 12px; text-align: left; }
+#sicil .unvanlar b { font-weight: 800; font-size: 19px; line-height: 1.1; }
+#sicil .unvanlar small { font-size: 16px; line-height: 1.2; color: var(--soluk); }
+#sicil .unvanlar [aria-pressed=true] { background: var(--istampa); color: var(--kagit); }
+#sicil .unvanlar [aria-pressed=true] small { color: inherit; }
 #sicil summary { cursor: pointer; font-weight: 800; padding: 8px 0; }
 #code { text-transform: uppercase; }
 #code::placeholder { text-transform: none; }

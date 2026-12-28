@@ -29,7 +29,8 @@ const read = (req) => new Promise((ok, no) => {
   req.on('error', no);
 });
 
-export function createDesk(accounts) {
+// changed(hesap): odadakiler de görsün diye
+export function createDesk(accounts, changed = () => {}) {
   const guesses = new Brake(8, 300_000), siege = new Brake(40, 300_000), births = new Brake(10, 3_600_000); // kişinin yanlış şifresi, bir hesaba herkesten gelen yanlışlar, aynı yerden açılan hesap
 
   return async function serve(req, res, path) {
@@ -64,6 +65,10 @@ export function createDesk(accounts) {
       if (path === 'cik') { if (token) accounts.shut(token); return reply(200, { me: null }, cookie(null)); }
       if (!me) return reply(401, { text: 'Oturumun kapanmış, yeniden giriş yap.' });
       if (path === 'ayar') { me.prefs = { ...me.prefs, ...cleanPrefs(m.prefs) }; return reply(200, {}); }
+      if (path === 'unvan') { // yalnızca kazandığını takabilir, null çıkarır
+        if (m.id !== null && !me.titles.includes(m.id)) return reply(400, { text: 'Bu unvanı kazanmadın.' });
+        me.title = m.id; changed(me); return reply(200, about(me));
+      }
       if (path === 'sifre') return await guarded(me, () => accounts.change(me, m.old, m.pass));
       return reply(404, { text: 'Bulunamadı' });
     } catch { return reply(503, { text: 'Sunucu şu an yoğun, birazdan yeniden dene.' }); }
