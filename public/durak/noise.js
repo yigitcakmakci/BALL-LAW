@@ -45,7 +45,7 @@ export function korna(k, vol = 1, pan = 0) {
 }
 
 // Dizel motor: vites değiştikçe devir düşer, gaza basınca süzgeç açılır
-class Engine {
+export class Engine {
   constructor(ctx, k = 1) {
     this.ctx = ctx; this.g = ctx.createGain(); this.g.gain.value = 0; this.pan = ctx.createStereoPanner(); this.lp = ctx.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.Q.value = 1.2; this.lp.frequency.value = 300; const shaper = ctx.createWaveShaper(); shaper.curve = Float32Array.from({ length: 257 }, (_, i) => tanh((i / 128 - 1) * 2.6)); this.k = k; this.rpm = 0.2;
     this.o = [['sawtooth', 1, 0.5], ['sawtooth', 1.007, 0.4], ['square', 0.5, 0.45], ['triangle', 2, 0.25]].map(([type, r, a]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; g.gain.value = a; o.connect(g).connect(shaper); o.start(); return [o, r]; }); shaper.connect(this.lp).connect(this.g).connect(this.pan).connect(outlet());

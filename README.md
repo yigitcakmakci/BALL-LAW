@@ -375,6 +375,7 @@ GECE DERBİSİ:
 - `ornekler/hasimlar.html`: HASIMLAR'ın botlarla oynanan, yasasız denemesi (http://localhost:3140/ornekler/hasimlar.html). Oyunun `public/hasim/` ve `server/hasim-battle.js` kodunu kullanır
 - `ornekler/hisar-nobeti.html`: HİSAR NÖBETİ'nin botlarla oynanan, yasasız denemesi (http://localhost:3140/ornekler/hisar-nobeti.html). Oyunun `public/hisar/` kodunu kullanır, ekranı `ornekler/nobet/main.js` içindedir
 - `ornekler/divan.html`: DİVAN'ın botlarla oynanan denemesi (http://localhost:3140/ornekler/divan.html). Oyunun `public/divan/` kodunu kullanır, yasalar açılıp kapatılır
+- `ornekler/cevirme.html`: ÇEVİRME'nin beş bot şoförle oynanan denemesi (http://localhost:3140/ornekler/cevirme.html). Oyunun `public/cevirme/` kodunu kullanır
 - `ornekler/gece-derbisi.html`: GECE DERBİSİ'nin botlarla oynanan denemesi (http://localhost:3140/ornekler/gece-derbisi.html). Oyunun `public/derbi/` kodunu kullanır
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/muzik.html adresinde açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 - `ornekler/sesler.html`: efekt sesleri; tek tek ya da oyundaki sırasıyla dinlenir, aynı adresten açılır

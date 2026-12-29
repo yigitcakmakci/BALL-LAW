@@ -12,7 +12,7 @@ export const TONE = { // bölümün ışığı: lamba, neonlar, zemin
   iskele: { lamp: '#ffe2b0', neon: ['#ff5a5a', '#ffffff', '#ffd23c'], land: '#141728', road: '#1d2033', walk: '#41415c' },
   ara: { lamp: '#ffb347', neon: ['#ff6a3d', '#7be36b'], land: '#1b1320', road: '#2a2130', walk: '#3a2c3a' },
 };
-const WORDS = {
+export const WORDS = {
   sanayi: ['OTO LASTİK', 'KAPORTA', 'EGZOZ', 'OTO YIKAMA', 'HURDACI', 'JANT', 'AKÜ', 'TORNACI', 'ÇAY OCAĞI', 'CAM FİLMİ'],
   bulvar: ['OTEL YILDIZ', 'DÜĞÜN SALONU', 'LOKANTA', 'ECZANE', 'KEBAP', 'SİNEMA', 'BİLARDO', 'KUAFÖR', 'ÇORBACI', 'DÖNER', 'PASTANE', '24 SAAT', 'KURUYEMİŞ', 'FOTOĞRAF', 'GAZİNO', 'OTOPARK'],
   carsi: ['MANAV', 'KASAP', 'TUHAFİYE', 'TERZİ', 'KUYUMCU', 'BAKKAL', 'FIRIN', 'BALIKÇI', 'AKTAR', 'ÇEYİZ', 'HAMAM', 'ZÜCCACİYE'],
@@ -22,7 +22,7 @@ const WORDS = {
   ara: ['PAZAR', 'TURŞUCU', 'KAHVE', 'BAHARAT'],
 };
 // [cephe, derinlik, en az ve en çok yükseklik]
-const LOTS = {
+export const LOTS = {
   sanayi: [[210, 170, 60, 84], [160, 150, 56, 76], [270, 190, 70, 92], [120, 130, 50, 70]],
   bulvar: [[180, 170, 130, 215], [140, 160, 120, 200], [230, 190, 120, 180], [110, 150, 140, 230], [300, 200, 110, 150]],
   carsi: [[110, 120, 74, 118], [90, 110, 70, 110], [140, 130, 80, 124], [170, 130, 66, 96]],
@@ -33,8 +33,8 @@ const LOTS = {
 };
 const WALLS = { sanayi: ['#4a3b45', '#3d3a4c', '#53424a'], bulvar: ['#3a2f5e', '#2d3566', '#4a2f5a', '#30305a'], carsi: ['#5a3a4a', '#4d3f55', '#62453f', '#3f4058'], istasyon: ['#2f4452', '#3b4a55', '#344056'], sahil: ['#38436e', '#4a4468', '#30507a'], iskele: ['#3d4266', '#4c4a68'], ara: ['#52384a', '#4a3a42'] };
 
-const corners = (b, pad = 0) => { const c = cos(b.a), s = sin(b.a), w = b.w / 2 + pad, d = b.d / 2 + pad; return [[-w, -d], [w, -d], [w, d], [-w, d]].map(([x, y]) => [b.x + x * c - y * s, b.y + x * s + y * c]); };
-const apart = (p, q, a) => { const c = cos(a), s = sin(a); for (const [ux, uy] of [[c, s], [-s, c]]) { const f = (l) => l.map(([x, y]) => x * ux + y * uy), m = f(p), n = f(q); if (max(...m) <= min(...n) || max(...n) <= min(...m)) return true; } return false; };
+export const corners = (b, pad = 0) => { const c = cos(b.a), s = sin(b.a), w = b.w / 2 + pad, d = b.d / 2 + pad; return [[-w, -d], [w, -d], [w, d], [-w, d]].map(([x, y]) => [b.x + x * c - y * s, b.y + x * s + y * c]); };
+export const apart = (p, q, a) => { const c = cos(a), s = sin(a); for (const [ux, uy] of [[c, s], [-s, c]]) { const f = (l) => l.map(([x, y]) => x * ux + y * uy), m = f(p), n = f(q); if (max(...m) <= min(...n) || max(...n) <= min(...m)) return true; } return false; };
 export function inside(poly, x, y) { let r = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [c, d] = poly[j]; if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) r = !r; } return r; }
 
 export class Grid { // yere göre arama

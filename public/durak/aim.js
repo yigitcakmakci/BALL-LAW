@@ -29,3 +29,16 @@ export class Aim {
     return out(right || v < 240, false, right && !dy && fast > 0.8 && abs(rel) < 0.6 ? 0 : turn); // hızlıyken yola hizalamayı fizik yapar
   }
 }
+
+// Bakışın hiç dönmediği semtte (Çevirme) yön tuşları: basılan yön ekrandaki yöndür. Arkaya basınca boş yandan dolanır, sığmazsa bir geri bir ileri yapar
+export class Compass {
+  constructor() { this.back = this.stuck = this.side = 0; }
+  read(b, { left, right, up, down }, dt = TICK) {
+    const dx = (right ? 1 : 0) - (left ? 1 : 0), dy = (down ? 1 : 0) - (up ? 1 : 0); if (!dx && !dy) { this.back = this.stuck = this.side = 0; return { gas: false, brake: false, steer: 0 }; }
+    const flip = b.fx.flip > 0 ? -1 : 1, v = speedOf(b), off = wrap(atan2(dy, dx) - b.a); if (abs(off) < 1.4) this.side = 0; else if (!this.side) this.side = abs(off) > 2.6 ? ((b.off ?? 0) > 0 ? -1 : 1) : off > 0 ? 1 : -1;
+    const turn = this.side ? this.side * abs(off) : off, out = (gas, brake) => ({ gas, brake, steer: max(-1, min(1, turn * 2.4)) * (v < -5 && !gas ? -1 : 1) * flip });
+    this.stuck = abs(v) < 50 && abs(off) > 0.35 && !(this.back > 0) ? this.stuck + dt : 0; if (this.stuck > 0.4) { this.back = 0.55; this.stuck = 0; } this.back = max(0, this.back - dt); if (this.back > 0) return out(false, true);
+    if (abs(off) > 1.1 && v > (abs(off) > 2 ? 210 : 330)) return out(false, true); // keskin dönüşten önce yavaşlar
+    return abs(off) < 0.12 && v > 300 ? { gas: true, brake: false, steer: 0 } : out(true, false);
+  }
+}
