@@ -178,6 +178,11 @@ test('çıkanın paşasını bot oynar; dönen koltuğunu, sonradan gelen boş k
   for (const s of [a, c, late, more]) assert.ok(s.seen.every(([phase, pick]) => phase !== 'picking' || pick), 'yasa yazılırken yazan hep bellidir'); room.close();
 });
 
+test('oyun gecesinde ilk üç puan alır, tabloda altın yazar', () => {
+  const g = makeRoom(['Ayşe', 'Can'], 2, { rounds: 1 }), { room, people: [a, b] } = g; a.say({ t: 'evening', goal: 3 }); a.say({ t: 'mode', mode: 'divan' }); a.say({ t: 'start' }); g.season(g.at(b)); g.next();
+  const { rows, matches: [m] } = a.view.evening; assert.match(m.score, /^\d+ altın$/); assert.equal(Math.max(...rows.map((r) => r.total)), 4); assert.equal(rows.find((r) => r.id === b.p.id).total, 0); room.close();
+});
+
 test('harita seçilir ya da kurayla gelir; oda dörtten azsa bot oturur, iki kişinin altında başlamaz', () => {
   for (const map of Object.keys(DIVAN_MAPS)) { const g = makeRoom(['Ayşe'], 1), { room, people: [a] } = g; a.say({ t: 'map', map }); a.say({ t: 'start' }); assert.deepEqual([a.view.divan.map, a.table.kind, a.table.n], [map, map, LEAST]); room.close(); }
   const g = makeRoom(['Ayşe', 'Can'], 6), { room, people: [a] } = g; a.say({ t: 'start' }); assert.equal(a.table.n, 8); assert.ok(Object.hasOwn(DIVAN_MAPS, a.view.divan.map)); room.close();
