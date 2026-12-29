@@ -15,6 +15,7 @@ import { WIN_WARS } from '../public/ferman/rules.js';
 import { HOLD_WIN } from '../public/ferman/war.js';
 import { FX, GOALS } from '../public/derbi/rules.js';
 import { LAPS } from '../public/yol/race.js';
+import { SITTINGS } from '../public/divan/rules.js';
 
 const LIVE = Number(process.env.TUR ?? 5) * 1000, LIMIT = 100_000 + LIVE * 2, LAG = 9000; // modun en uzun süresi, ekranın sunucuya yetişme payı (yolculuk sürebilir), turun kendi hâlinde oynandığı süre
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -86,6 +87,10 @@ const PLAY = {
     hold.batter(g, 1e5, true, g.x, g.y); hold.plan.length = 0;
     for (const u of hold.units) if (u.side) { u.live = 0; for (const m of u.men) m.hp = 0; }
   } },
+  divan: { near: ({ match }) => { match.rounds = 2; }, end: ({ match: { council: c } }, loser) => { // ikinci paşa dışında herkes altın toplar, mevsimin son zarfları açılır
+    const i = c.seatOf(loser.id); c.pashas.forEach((_, p) => { if (p !== i) c.earn(p, 9, 'loot'); });
+    c.sitting = SITTINGS; if (c.phase === 'emir') c.left = 0.1;
+  }, done: ({ match: { council: c } }, loser) => (c.pashas[c.seatOf(loser.id)].orders.length ? '' : 'Emir verilemedi') },
   durak: { near: ({ match }) => { match.rounds = 2; }, end: (room, loser) => { // herkes bitiş çizgisinin önüne konur, ikinci oyuncu biraz geriye
     const { buses, road } = room.arena;
     buses.forEach((b, i) => { const { x, y, a } = road.at(road.finish - (b.id === loser.id ? 900 : 260), (i % 3 - 1) * 50); Object.assign(b, { x, y, a, vx: Math.cos(a) * 320, vy: Math.sin(a) * 320 }); });
@@ -123,7 +128,14 @@ const HANDS = {
     await p.key('Digit2', '2');
     for (let i = 0; i < 6; i++) { const x = 240 + Math.random() * 800, y = 110 + Math.random() * 360; for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await p.cmd('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 }); }
   },
-  playing: async (p) => { const [code, key] = [['KeyW', 'w'], ['KeyA', 'a'], ['KeyS', 's'], ['KeyD', 'd'], ['Space', ' ']][Math.floor(Math.random() * 5)]; await p.key(code, key, 250); },
+  playing: async (p) => {
+    const way = await p.js(`if (document.body.dataset.mode !== 'divan') return null; const { desk } = divan, { state: s, table: t, draft } = desk; if (s.phase !== 'emir' || draft.length) return []; const from = t.map.lands[s.me].near[0]; return [t.mid[s.me], t.mid[from]]`);
+    if (way) { // Divan: ipucunu okuyunca kalesinden komşusuna ok çeker
+      if (way.length && p.tips.length) for (const [type, [x, y]] of [['mouseMoved', way[0]], ['mousePressed', way[0]], ['mouseMoved', way[1]], ['mouseReleased', way[1]]]) await p.cmd('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+      return;
+    }
+    const [code, key] = [['KeyW', 'w'], ['KeyA', 'a'], ['KeyS', 's'], ['KeyD', 'd'], ['Space', ' ']][Math.floor(Math.random() * 5)]; await p.key(code, key, 250);
+  },
 };
 
 async function play(browser, mode) {
@@ -183,7 +195,7 @@ async function play(browser, mode) {
       }
       for (const p of pages) if (shots && !p.lag && Date.now() - since > 1300 && p.taken !== phase && phase) { p.taken = phase; await p.shot(join(shots, `${mode}-${log.length}-${phase}-${p.name}.png`)); }
       if (room.phase === 'playing' && hurried !== phase && LIVE <= 5000) PLAY[mode].keep?.(room);
-      if (room.phase === 'playing' && Date.now() - since > LIVE && (hurried !== phase || mode === 'derbi')) { hurried = phase; PLAY[mode].end(room, loser); }
+      if (room.phase === 'playing' && Date.now() - since > LIVE && (hurried !== phase || mode === 'derbi')) { hurried = phase; const missing = PLAY[mode].done?.(room, loser); if (missing) late(missing); PLAY[mode].end(room, loser); }
       if (room.phase === 'koy' && room.yol.lay.done && room.yol.lay.by === loser.id && Date.now() - since < 14_000) laid = true; // süre dolmadan, kendi eliyle
       if (room.phase === 'final' && Date.now() - since > 3000 && !a.lag) await a.click('[data-key=lobby]');
       const read = room.round > 1 || !['buy', 'tender', 'plan'].includes(room.phase) || Date.now() - since > 10_000; // ilk turda önce ipucu okunur

@@ -96,8 +96,8 @@ export function createGame({ roomOptions = {}, accounts = new Accounts() } = {})
     const direct = new Direct({
       signal: (m) => viaTunnel(JSON.stringify({ t: 'rtc', ...m })),
       message: (raw) => receive(raw),
-      open: () => { switched(true); setImmediate(() => room?.sync()); },
-      close: () => { switched(false); room?.sync(); },
+      open: () => { switched(true); setImmediate(() => { room?.sync(); if (player) room.match?.show?.(player); }); },
+      close: () => { switched(false); room?.sync(); if (player) room.match?.show?.(player); },
     });
     const send = (data) => { if (direct.ready) direct.send(data); else viaTunnel(data); };
     const frame = (body, events, first) => {
@@ -161,6 +161,7 @@ export function createGame({ roomOptions = {}, accounts = new Accounts() } = {})
       send(JSON.stringify({ t: 'joined', id: me.id, token: me.token, code: room.code }));
       room.recall(me);
       room.sync();
+      room.match?.show?.(me); // Divan'ın masası yalnızca değişince yollanır
     }
 
     ws.on('close', () => {

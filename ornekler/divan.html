@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strateji: Divan denemesi</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/screens.css">
+<link rel="stylesheet" href="/divan/divan.css">
+<style>
+#menu { position: fixed; z-index: 2; left: 14px; top: 10px; min-height: 36px; padding: 2px 12px; background: var(--ceviz); border-color: rgb(246 236 210 / .3); color: #f6ecd2; }
+#yasalar { position: fixed; z-index: 1; right: 12px; top: 10px; width: 268px; display: grid; gap: 5px; pointer-events: none; } #yasalar li { padding: 5px 10px 6px; background: var(--ceviz); color: #f6ecd2; font-size: 17px; line-height: 1.12; border-left: 5px solid var(--c); } #yasalar li small { display: block; font-size: 14px; color: #d8c39a; } #yasalar li.isledi { background: #7c2422; }
+#kart { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px; overflow: auto; background: rgb(12 6 8 / .62); }
+#kart .form { width: min(860px, 100%); gap: 15px; } #kart h1 { font-size: 46px; line-height: 1; } #kart .ozet { font-size: 22px; line-height: 1.25; text-wrap: balance; }
+#kart .kural { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 26px; font-size: 18px; line-height: 1.24; } #kart .kural li { padding-left: 14px; border-left: 4px solid var(--mum-kirmizi); }
+#kart .sec { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 8px 12px; } #kart .sec > span { font-size: 18px; color: var(--soluk); } #kart .sec div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; } #kart .sec button { min-height: 40px; padding: 4px 6px; font-size: 17px; }
+#kart .sec [aria-pressed=true] { background: var(--mum-kirmizi); color: #fff4e0; }
+#kart ol { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; } #kart ol li { display: grid; grid-template-columns: 26px minmax(0, 1fr) repeat(4, 74px) 60px; align-items: baseline; gap: 8px; padding: 4px 10px; background: var(--well); font-size: 19px; } #kart ol li.ben { box-shadow: inset 4px 0 var(--mum-kirmizi); } #kart ol li.bas { background: none; font-size: 15px; color: var(--soluk); } #kart ol :is(b, u, i) { text-align: right; text-decoration: none; font-style: normal; }
+body.ev :is(.dv-zarf, .dv-posta) { display: none !important; }
+@media (max-width: 760px) { #kart .kural { grid-template-columns: 1fr; } #kart ol li { grid-template-columns: 20px minmax(0, 1fr) repeat(4, 40px) 40px; font-size: 15px; gap: 4px; } #yasalar { width: 200px; } }
+</style>
+</head>
+<body data-mode="divan">
+<div id="divan"><canvas class="masa" aria-hidden="true"></canvas></div>
+<ul id="yasalar" aria-label="Yasalar"></ul>
+<button id="menu" type="button" hidden>Ayarlar (Esc)</button>
+<main id="kart"></main>
+<script type="module" src="divan.js"></script>
+</body>
+</html>

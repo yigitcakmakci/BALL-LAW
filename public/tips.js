@@ -57,6 +57,14 @@ export const TIPS = {
     { id: 'ferman-parali', on: FIGHT, when: (s) => s.sale && s.age > 14, text: 'Düşmanın paralı askerine tıkla, daha çok para gönder, sana geçsin.' },
     MARK, ...LAW,
   ],
+  divan: [
+    { id: 'divan-emir', on: FIGHT, when: (s) => !s.orders && s.age > 1.5, done: (s) => s.ordered, text: 'Kendi toprağından komşusuna ok çek: bu, zarfındaki ilk emir olur.', phone: 'Kendi toprağına, sonra komşusuna dokun: bu, zarfındaki ilk emir olur.' },
+    { id: 'divan-yarim', on: FIGHT, when: (s) => s.orders && !s.sealed && s.age > 6, done: (s) => s.all, text: 'Okun üstündeki sayıya tıklarsan askerin yarısı yerine hepsi yürür.', phone: 'Okun üstündeki sayıya dokunursan askerin yarısı yerine hepsi yürür.' },
+    { id: 'divan-mektup', on: FIGHT, when: (s) => !s.sealed && s.age > 13, done: (s) => s.wrote, text: 'Bir paşaya tıkla: söz ver, söz iste ya da birlikte alacağınız bir toprağı göster.', phone: 'Bir paşaya dokun: söz ver, söz iste ya da birlikte alacağınız bir toprağı göster.' },
+    { id: 'divan-soz', on: FIGHT, when: (s) => s.given && !s.sealed, text: 'Sana söz verildi: tutulursa ikinize de altın gelir, ama garantisi yok.' },
+    { id: 'divan-muhur', on: FIGHT, when: (s) => s.orders > 1 && !s.sealed && s.age > 20, done: (s) => s.pressed, text: '[Boşluk] zarfını mühürler; herkes mühürleyince beklenmez.', phone: 'Kırmızı mühür zarfını kapatır; herkes mühürleyince beklenmez.' },
+    ...LAW,
+  ],
   hisar: [
     { id: 'hisar-is', on: START, done: (s) => s.sent, text: 'Bir bölüğünü tut, gideceği yere sürükle: kapının arkasına, komşuna ya da dışarı.', phone: 'Bir bölüğüne dokun, sonra gideceği yere dokun.' },
     { id: 'hisar-mesale', on: FIGHT, when: (s) => s.torches && s.age > 5, text: 'Karanlıkta yalnız meşaleler görünür, bazılarının altında kimse yoktur.' },

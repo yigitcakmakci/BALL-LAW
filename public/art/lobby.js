@@ -6,6 +6,7 @@ import { SITE_POSTER } from './site.js';
 import { EMANET_POSTER } from './bag.js';
 import { RIVAL_POSTER } from './hunt.js';
 import { HISAR_POSTER } from './keep.js';
+import { DIVAN_POSTER, table } from './table.js';
 
 // Oyuncunun topu. Botun anteni var; kopan oyuncu soluktur
 export const token = (hex, { bot = false, look = [0.6, 0.2], sad = false, crown = false } = {}) => svg(`token/${hex}/${bot}/${look}/${sad}/${crown}`, '0 0 64 64', 'token', () => (bot ? line('M32 14V4', INK, 3) + spot(32, 5, 4.5, SUN, `stroke="${INK}" stroke-width="2"`) : '')
@@ -20,6 +21,7 @@ export const POSTERS = {
   hasimlar: RIVAL_POSTER,
   ferman: `<rect width="320" height="120" fill="#b4d27c"/>${[[20, 26, '#9fc4ea'], [66, 20, '#e58a78'], [116, 24, '#a99ae0'], [168, 18, '#7cc4ad'], [220, 24, '#efc35c'], [270, 20, '#9fc4ea'], [312, 26, '#e58a78']].map(([x, y, c]) => [1, 0.7, 0.4].map((k) => oval(x, y + 8, 34 * k, 28 * k, c, `stroke="${INK}" stroke-width="${k === 1 ? 1.6 : 0.7}"`)).join('')).join('')}<path d="M0 36H320V120H0Z" fill="#b4d27c"/>${seal(160, 80, 44)}${g('m-left', squad(78, 78, PURPLE, 1, 3, 2) + squad(38, 78, PURPLE, 1, 3, 1))}${g('m-right', squad(242, 78, FOE, -1, 3, 2) + squad(284, 78, FOE, -1, 3, 1))}${tulip(14, 108)}${tulip(306, 106, '#f7f2e6')}${tulip(132, 112)}`,
   hisar: HISAR_POSTER,
+  divan: DIVAN_POSTER,
   durak: RACE_POSTER,
   yol: SITE_POSTER,
   derbi: DERBY_POSTER,
@@ -49,6 +51,7 @@ export const RINGS = {
 };
 export const ring = (shape) => svg(`ring/${shape}`, '0 0 96 54', 'chart', () => RINGS[shape]);
 export const moon = () => svg('moon', '0 0 44 44', 'moon', () => fill('M27 5a17 17 0 1 0 11 26A14 14 0 0 1 27 5z', SUN, `stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"`) + star(35, 13, 5, SUN, `stroke="${INK}" stroke-width="1.6"`));
+export const realmPic = (kind) => svg(`masa/${kind}`, '0 0 96 54', 'chart', () => table(kind)); // Divan'ın haritaları
 // Harita seçilmemiş: zar
 export const dice = () => svg('dice', '0 0 96 54', 'chart', () => `<rect width="96" height="54" fill="#0a0e14"/><rect x="30" y="10" width="34" height="34" rx="6" fill="#e8edf0" transform="rotate(-10 47 27)"/>${[[38, 21], [47, 27], [56, 33], [39, 34], [55, 20]].map(([x, y]) => spot(x, y, 3.2, INK)).join('')}`);
 

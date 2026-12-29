@@ -10,6 +10,7 @@ Maç beklerken mahallede gezilir. Oyunlar Tab'da açılan lobide türlerine gör
 - **HASIMLAR:** PvP'nin takımsız hâli. Herkesin gizli bir hedefi var, sen de birinin hedefisin. 5 turun puanı toplanır.
 - **FERMAN:** Strateji. Özel birlik için gizli teklif verilir, herkes bir ordu kurar, yolunu çizer, savaşta emrini ulakla yollar. 4 savaş alan takım kazanır.
 - **HİSAR NÖBETİ:** Strateji. Hepiniz aynı kaledesiniz, herkesin bir kapısı var. Karanlıkta gelen orduya karşı gün doğana kadar altı nöbet dayanırsanız birlikte kazanırsınız.
+- **DİVAN:** Strateji. Herkes ayrı bir paşa. Mektuplarla söz verilir, emirler kapalı zarfla aynı anda açılır, sözünü tutup tutmamak sana kalmış. 5 mevsimin sonunda en zengin kazanır.
 - **SON DURAK:** Gece dolmuş yarışı. Yolcunu kap, son durağa ilk var. 5 seferin sonunda kasası en dolu olan kazanır.
 - **YOL ÇALIŞMASI:** Gündüz şantiyesinde kepçe yarışı. Kovayı molozla doldur, rakibine savur. Sonuncu, yola maç bitene kadar kalan bir parça koyar.
 - **GECE DERBİSİ:** İki takım, bir top, bir hakem. Yasalar yalnızca hakem görürse işler. İlk 5 golü atan kazanır.
@@ -65,7 +66,7 @@ Maç sırasında **Ayarlar**'da (ya da **Esc** ile) **Maçı boz** vardır. Oda 
 ## Kopanlar ve sonradan gelenler
 
 - **Geri dönüş:** Bağlantısı kopan ya da sekmesini kapatan, linki yeniden açınca aynı yerine ve puanına döner. Tarayıcı değiştirdiyse aynı adı yazması yeter.
-- **Yerine bot:** PvP, HASIMLAR, GECE DERBİSİ ve HİSAR NÖBETİ'nde kopanı dönene kadar bot oynatır; biri tamamen çıkar ve takımı eksik kalırsa yerine maç sonuna kadar bot geçer.
+- **Yerine bot:** PvP, HASIMLAR, GECE DERBİSİ, HİSAR NÖBETİ ve DİVAN'da kopanı dönene kadar bot oynatır; biri tamamen çıkar ve takımı eksik kalırsa yerine maç sonuna kadar bot geçer.
 - **Dolu oda:** Oda botlarla doluysa gelen arkadaşa bir bot yer açar.
 - **Dengesiz takımlar:** Takımlar arasında birden çok fark varsa lobi uyarır, maç ancak ikinci basışta başlar.
 
@@ -85,7 +86,7 @@ Enter'a basınca sağ altta sohbet kutusu açılır, yine Enter gönderir, Esc k
 
 Tab'daki lobiden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosunda toplanır.
 
-- **Puanlar:** SUMO, HASIMLAR, SON DURAK ve YOL ÇALIŞMASI'nda ilk üç 4, 2, 1 puan alır. PvP, FERMAN ve GECE DERBİSİ'nde kazanan takımın her oyuncusu 3, her takımın en iyisi 1 puan daha alır. HİSAR NÖBETİ'nde gün doğarsa herkes 3, en çok ulufeyi alan 1 puan daha alır; kale düşerse yalnızca o 1 puan verilir. Gecenin son maçı iki kat sayılır.
+- **Puanlar:** SUMO, HASIMLAR, DİVAN, SON DURAK ve YOL ÇALIŞMASI'nda ilk üç 4, 2, 1 puan alır. PvP, FERMAN ve GECE DERBİSİ'nde kazanan takımın her oyuncusu 3, her takımın en iyisi 1 puan daha alır. HİSAR NÖBETİ'nde gün doğarsa herkes 3, en çok ulufeyi alan 1 puan daha alır; kale düşerse yalnızca o 1 puan verilir. Gecenin son maçı iki kat sayılır.
 - **Sıradaki oyun:** İlk modu oda sahibi seçer. Sonrakiler oylanır: herkesin bir oyu var, en çok oy alan mod oynanır, az önce oynanan mod da seçilebilir. Eşitlikte önde olanlar arasında kura çekilir. Oylama 30 saniye sürer, herkes oy verince beklemeden biter; botlar oy kullanmaz. Haritayı tablonun sonundaki oyuncu seçer, maçı yine oda sahibi başlatır.
 - **Takımlar:** Takımlı maçlardan önce puana göre dengelenir, lobide değiştirilebilir.
 - **Ayrılanlar:** Çıkan oyuncunun puanı durur, aynı adla dönerse geri alır. Oda sahibi geceyi erken bitirebilir.
@@ -93,7 +94,7 @@ Tab'daki lobiden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosu
 
 ## Yasalar
 
-Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları vardır: SUMO'da 12'şer, PvP Arena'da 12 ve 13, EMANET'te ve HASIMLAR'da 13'er, FERMAN'da 14 ve 12, HİSAR NÖBETİ'nde 15 ve 11, SON DURAK'ta 12'şer, GECE DERBİSİ'nde 12 ve 13. Aşağıdaki ödül ve cezalar SUMO ile HASIMLAR dışında puan yerine parayla ödenir (1 puan, PvP'de ve EMANET'te 500₺, FERMAN'da ve HİSAR NÖBETİ'nde 50₺, SON DURAK'ta ve GECE DERBİSİ'nde 10₺).
+Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları vardır: SUMO'da 12'şer, PvP Arena'da 12 ve 13, EMANET'te ve HASIMLAR'da 13'er, FERMAN'da 14 ve 12, HİSAR NÖBETİ'nde 15 ve 11, DİVAN'da 15 ve 13, SON DURAK'ta 12'şer, GECE DERBİSİ'nde 12 ve 13. Aşağıdaki ödül ve cezalar SUMO ile HASIMLAR dışında puan yerine parayla ödenir (1 puan, PvP'de ve EMANET'te 500₺, FERMAN'da ve HİSAR NÖBETİ'nde 50₺, SON DURAK'ta ve GECE DERBİSİ'nde 10₺, DİVAN'da 2 altın).
 
 - **Gizli madde:** Bazı yasaların kimi tetiklediği karalanır, yalnızca yazan bilir. Yasanın yanındaki "Tahmin et" ile her tur bir tahmin yapılır, ilk bilen 2 puan alır.
 - **Anayasa Mahkemesi:** Herkes maçta bir kez, başkasının yasasına "İtiraz et" ile dava açabilir. Oyu taraf olmayanlar verir (tarafsız insan yoksa botlar), 10 saniye sürer. Çoğunluk isterse yasa kalkar; yoksa davayı açan 2 puan kaybeder.
@@ -162,6 +163,20 @@ Herkes aynı taraftadır: birlikte kazanır ya da birlikte kaybedersiniz.
 - **Yasa:** Kapısı ilk düşen yazar; hiçbiri düşmediyse en çok hasar alan kapının sahibi. Yasa düşmanı da sizi de bağlar, aynı düşman bölüğüne nöbette bir kez işler. Son nöbette etkiler iki kattır.
 - **Ulufe:** Düşen her asker 4₺, başkasının kapısındaysa 8₺, ziftle yakalanan 3₺; kapısı ayakta kalan 60₺ alır.
 - **Gece seçimi:** Lobide Sakin, Uzun ya da Kanlı gece seçilir; düşmanın kalabalığı değişir.
+
+## DİVAN
+
+Herkes ayrı bir paşadır, takım yoktur. Dört kişiden azsanız eksik koltuklara bot oturur.
+
+- **Mevsim:** Maç beş mevsimdir, her mevsimde iki kez divan toplanır. Divanda 40 saniye düşünülür (ilkinde 60), herkes zarfını mühürleyince beklenmez.
+- **Emir:** Divan başına üç hak vardır. Kendi toprağından komşusuna ok çekilir; asker yarısıyla ya da hepsiyle yürür, başkasının toprağına yardıma da gidebilir. Bütün zarflar aynı anda açılır.
+- **Savaş:** Kalabalık olan alır. Aynı toprağa birlikte saldıranların askeri toplanır, toprağı en çok yollayan tutar; eşitlerse kimse alamaz. Karşı karşıya yürüyenler yolda çarpışır.
+- **Kale:** Alınmaz ama yağmalanır, hazineden en çok 3 altın gider. Suru 3 asker sayılır.
+- **Mektup:** Divan başına üç mektup yazılır: söz ver, söz iste, birlikte alınacak toprağı göster ya da kendi cümleni yaz. Kimin kime yazdığını herkes görür, içini yalnızca ikisi bilir.
+- **Söz:** "Bu divanda toprağına yürümem" demektir. Tutulursa ikisine de 1 altın gelir. Söz verdiğine saldıran, askerin yarısını gafil avlar ama bunu bütün masa öğrenir.
+- **Altın:** Her divanın sonunda toprak başına 1, Payitaht için 3 altın gelir. Puan da para da budur; rüşvet hazineden ödenir.
+- **Yasa:** Mevsimde en az kazanan yazar, herkesi bağlar. Örnek: "Sözünden dönen bir toprağını isyana kaptırır". Son mevsimde etkiler iki kattır.
+- **Haritalar:** Ova (her toprak komşusuna açık), Göl (kıyıdakiler birbirine kayıkla geçer), Sıradağ (iç topraklar yalnızca Payitaht üzerinden buluşur). Seçilmezse kura çekilir.
 
 ## SON DURAK
 
@@ -261,6 +276,8 @@ FERMAN fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükten sürükl
 
 HİSAR NÖBETİ de fareyle oynanır: bölüğü tutup gideceği yere sürükle ya da tıkla ve yeri göster. **1**-**5** bölük, **A** hepsi, **E** kapı, **Boşluk** zift, **F** yardım, **Esc** seçimi bırakır.
 
+DİVAN'da toprağından komşusuna sürükle ya da ikisine sırayla tıkla; okun üstündeki sayı yarısı ile hepsi arasında geçer. Paşaya tıklayınca mektup yazılır. **Boşluk** zarfı mühürler ya da açar, **Geri** tuşu son emri siler, **Esc** seçimi bırakır.
+
 SON DURAK:
 
 | | Bilgisayar | Telefon |
@@ -313,6 +330,8 @@ GECE DERBİSİ:
 - `public/hisar/`: HİSAR NÖBETİ'nin kalesi ve yolları (`keep.js`), kuralları ve nöbetleri (`siege.js`), kartları ve ulufesi (`rules.js`), bot nöbetçileri (`mates.js`), çizimi (`view.js`), sesleri (`noises.js`), ağ biçimi (`frames.js`, `mirror.js`), görünüşü (`hisar.css`). Asker ve ses kodunun çoğu FERMAN'ındır
 - `server/hisar.js`: yasaların kaleye etkisi, gecenin akışı, oyuncuların emirleri
 - `public/hisar-client.js`: HİSAR NÖBETİ'nin ekranı
+- `public/divan/`: DİVAN'ın haritaları (`map.js`), emirlerin ve sözlerin çözülmesi (`council.js`), yasaların karşılığı (`decrees.js`), sayıları ve kartları (`rules.js`), zarfların açılış sırası (`script.js`), bot paşalar (`viziers.js`), masanın çizimi (`view.js`, `icons.js`), zarf ve mektuplar (`desk.js`), sesleri (`noises.js`), görünüşü (`divan.css`)
+- `server/divan.js`, `public/divan-client.js`: maçın akışı ve kimin neyi göreceği; ekranı ve mevsimin defteri
 - `public/ferman-client.js`, `public/ferman.css`: FERMAN'ın plan ve savaş ekranı
 - `server/gazette.js`, `public/gazette.js`: maç sonu haberleri ve paylaşılan görsel
 - `server/index.js`, `server/tunnel.js`: web sunucusu ve davet linki
@@ -355,6 +374,7 @@ GECE DERBİSİ:
 - `ornekler/emanet.html`: EMANET'in botlarla oynanan, yasasız denemesi (http://localhost:3140/ornekler/emanet.html). Oyunun `public/emanet/` ve `server/emanet-battle.js` kodunu kullanır
 - `ornekler/hasimlar.html`: HASIMLAR'ın botlarla oynanan, yasasız denemesi (http://localhost:3140/ornekler/hasimlar.html). Oyunun `public/hasim/` ve `server/hasim-battle.js` kodunu kullanır
 - `ornekler/hisar-nobeti.html`: HİSAR NÖBETİ'nin botlarla oynanan, yasasız denemesi (http://localhost:3140/ornekler/hisar-nobeti.html). Oyunun `public/hisar/` kodunu kullanır, ekranı `ornekler/nobet/main.js` içindedir
+- `ornekler/divan.html`: DİVAN'ın botlarla oynanan denemesi (http://localhost:3140/ornekler/divan.html). Oyunun `public/divan/` kodunu kullanır, yasalar açılıp kapatılır
 - `ornekler/gece-derbisi.html`: GECE DERBİSİ'nin botlarla oynanan denemesi (http://localhost:3140/ornekler/gece-derbisi.html). Oyunun `public/derbi/` kodunu kullanır
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/muzik.html adresinde açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 - `ornekler/sesler.html`: efekt sesleri; tek tek ya da oyundaki sırasıyla dinlenir, aynı adresten açılır

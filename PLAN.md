@@ -8,7 +8,7 @@ Sırayla gidilir. Her iş önce oyundan ayrı, oynanır bir örnek olarak yapıl
 2. [x] **Emanet** (PvP). Oyunda, PvP türünün altında.
 3. [x] **Hisar Nöbeti** (strateji). Oyunda, strateji türünün altında.
 4. [x] **Hasımlar** (PvP). Oyunda, PvP türünün altında.
-5. [ ] **Divan** (strateji)
+5. [x] **Divan** (strateji). Oyunda, strateji türünün altında.
 6. [ ] **Çevirme** (yarış)
 7. [ ] **BALL-LAW adı ve LAW seçeneği.** En son yapılır.
 
@@ -64,6 +64,17 @@ FERMAN'ın denge önerileri (aşağıda) sıraya bağlı değil, seçilince uygu
 ### Divan
 - Herkes ayrı bir paşadır.
 - Emirler kapalı zarfla aynı anda verilir. Söz vermek de sözünden dönmek de serbesttir.
+- Yaparken eklenenler:
+  - Yuvarlak masa: her paşanın önünde kalesi ve bir köyü, içeride sahipsiz topraklar, ortada Payitaht vardır.
+  - Maç beş mevsim, her mevsimde iki divan. Divanda üç emir ve üç mektup hakkı vardır, 40 saniye düşünülür.
+  - Kalabalık olan alır, birlikte saldıranların askeri toplanır. Kale alınmaz, yağmalanır; böylece kimse oyundan düşmez.
+  - Tutulan söz iki tarafa 1 altın getirir. Sözünden dönen, karşısındakinin yarısını gafil avlar ama bütün masa öğrenir.
+  - Kimin kime yazdığı görünür, içi görünmez.
+- Oyuna girerken eklenenler:
+  - 15 "kim", 13 "ne olur" kartı. Yasayı mevsimde en az kazanan yazar.
+  - Puan hazinedeki altındır; rüşvet, tahmin ve dava da ondan ödenir.
+  - Dört kişiden azsa bot oturur; çıkanın paşasını bot oynar, sonradan gelen o koltuğu alır.
+  - Maç sonunda herkesin kaç sözünü tuttuğu ve kaçından döndüğü açıklanır.
 
 ### Çevirme
 - Bir kişi zabıta olur, dolmuşları kovalar.
@@ -103,6 +114,7 @@ Arkadaşlarla oynandıkça bakılacak, sorun çıkarsa öne alınır:
 - EMANET: tur süresi, çantanın hızı, bedava silah
 - HİSAR NÖBETİ: gecenin zorluğu, takviyeler, yasaların gücü
 - HASIMLAR: hedef ve başkası için puanlar, gözün hassaslığı, ihbarın sıklığı
+- DİVAN: düşünme süresi, sözün getirdiği altın, üç emrin yetip yetmediği
 - Hesaplar, unvanlar, ilk maç ipuçları
 
 ## Bitenler

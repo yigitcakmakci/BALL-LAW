@@ -49,7 +49,7 @@
 @keyframes hn-oku { 0% { opacity: 0; translate: 0 -14px; } 4%, 90% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -8px; } }
 /* Panonun üst kenarı surun mazgalları, süre de mazgallarda eksilir */
 [data-mode=hisar] .form { border: 3px solid var(--edge); box-shadow: 0 14px 40px #000a; --mazgal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='18'%3E%3Cpath d='M1.500 20V1.500h29V20' fill='%23f3e8d2' stroke='%23221a2c' stroke-width='3'/%3E%3C/svg%3E"); --mum-mazgal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='18'%3E%3Cpath d='M1.500 20V1.500h29V20' fill='%23f0a02c' stroke='%23221a2c' stroke-width='3'/%3E%3C/svg%3E"); margin-top: 20px; }
-[data-mode=hisar] :is(.form::before, .timer) { content: ""; position: absolute; left: 10px; right: 10px; top: -18px; bottom: auto; height: 18px; background: var(--mazgal) round; background-size: 52px 18px; }
+[data-mode=hisar] .form::before, [data-mode=hisar] .timer { content: ""; position: absolute; left: 10px; right: 10px; top: -18px; bottom: auto; height: 18px; background: var(--mazgal) round; background-size: 52px 18px; }
 [data-mode=hisar] .timer { background-image: var(--mum-mazgal); }
 .play[data-mode=hisar] span { background: #221a3e; color: #ffcf6a; }
 #curtain[data-mode=hisar] { background: #17122e; color: #ffcf6a; }
