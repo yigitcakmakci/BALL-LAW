@@ -2,22 +2,23 @@
 // İlk bayt wire.js ile ortaktır: 1 duran kare, 2 PvP karesi. Olayları sona wire.js ekler.
 import { GUN_IDS } from './pvp.js';
 
-const HEAD = 16, ME = 48, PLAYER = 14, DECOY = 13, BOMB = 7, BULLET = 10, NADE = 7, SMOKE = 6, BAG = 8;
+const HEAD = 16, ME = 48, PLAYER = 14, DECOY = 13, BOMB = 7, BULLET = 10, NADE = 7, SMOKE = 6, BAG = 8, RIVAL = 11, POINT = 5;
 const pos = (v) => Math.max(-32767, Math.min(32767, Math.round(v * 10)));
 const u8 = (v) => Math.max(0, Math.min(255, Math.round(v)));
 const gun = (id) => (id ? GUN_IDS.indexOf(id) + 1 : 0);
 const gunId = (n) => GUN_IDS[n - 1] ?? null;
 
-// s: { still, n, tour, R, me, p, d, b, q, g, m, bag }  bag yalnızca EMANET'te vardır: [x, y, taşıyan, cızırdıyor mu, bakanın dönmesine kalan saniye]
+// s: { still, n, tour, R, me, p, d, b, q, g, m, bag, sir, score, left }  bag yalnızca EMANET'te vardır: [x, y, taşıyan, cızırdıyor mu, bakanın dönmesine kalan saniye]
+// sir, score ve left yalnızca HASIMLAR'da: bakanın kendi sırrı { prey, eye, back, fell }, herkesin [kimlik, puan, düşme, ayakta mı] satırı, turun kalan saniyesi
 export function encodeBattle(s) {
   const buf = new Uint8Array(HEAD + (s.me ? ME : 0) + s.p.length * PLAYER + s.d.length * DECOY + s.b.length * BOMB
-    + s.q.length * BULLET + s.g.length * NADE + s.m.length * SMOKE + (s.bag ? BAG : 0));
+    + s.q.length * BULLET + s.g.length * NADE + s.m.length * SMOKE + (s.bag ? BAG : s.sir ? RIVAL + s.score.length * POINT : 0));
   const v = new DataView(buf.buffer);
   v.setUint8(0, (s.still ? 1 : 0) | 2);
   v.setUint32(1, s.n);
   v.setUint16(5, s.R);
   v.setUint8(7, s.tour);
-  [s.me ? 1 : 0, s.p.length, s.d.length, s.b.length, s.q.length, s.g.length, s.m.length, s.bag ? 1 : 0].forEach((c, i) => v.setUint8(8 + i, c));
+  [s.me ? 1 : 0, s.p.length, s.d.length, s.b.length, s.q.length, s.g.length, s.m.length, s.bag ? 1 : s.sir ? 2 : 0].forEach((c, i) => v.setUint8(8 + i, c));
   let o = HEAD;
   if (s.me) {
     const { me } = s;
@@ -55,6 +56,13 @@ export function encodeBattle(s) {
     o += SMOKE;
   }
   if (s.bag) { const [x, y, by, fizz, wait] = s.bag; v.setInt16(o, pos(x)); v.setInt16(o + 2, pos(y)); v.setUint16(o + 4, by); v.setUint8(o + 6, fizz); v.setUint8(o + 7, u8(wait * 10)); }
+  else if (s.sir) {
+    const { prey, eye, back, fell } = s.sir;
+    v.setUint16(o, Math.round(s.left * 10)); v.setUint16(o + 2, prey); v.setUint8(o + 4, eye); v.setUint8(o + 5, u8(back * 10));
+    v.setUint16(o + 6, fell?.by ?? 0); v.setUint8(o + 8, fell ? (fell.prize ? 2 : 1) : 0); v.setUint16(o + 9, s.score.length);
+    o += RIVAL;
+    for (const [id, points, downs, up] of s.score) { v.setUint16(o, id); v.setUint8(o + 2, u8(points)); v.setUint8(o + 3, u8(downs)); v.setUint8(o + 4, up); o += POINT; }
+  }
   return buf;
 }
 
@@ -80,6 +88,13 @@ export function decodeBattle(v) {
   for (let i = 0; i < q; i++, o += BULLET) s.q.push([v.getUint16(o), v.getUint16(o + 2), at(4), at(6), v.getUint16(o + 8)]);
   for (let i = 0; i < g; i++, o += NADE) s.g.push([v.getUint16(o), v.getUint8(o + 2), at(3), at(5)]);
   for (let i = 0; i < m; i++, o += SMOKE) s.m.push([v.getInt16(o), v.getInt16(o + 2), v.getUint8(o + 4), v.getUint8(o + 5) / 10]);
-  if (bag) { s.bag = [at(0), at(2), v.getUint16(o + 4), v.getUint8(o + 6), v.getUint8(o + 7) / 10]; o += BAG; }
+  if (bag === 1) { s.bag = [at(0), at(2), v.getUint16(o + 4), v.getUint8(o + 6), v.getUint8(o + 7) / 10]; o += BAG; }
+  if (bag === 2) {
+    const how = v.getUint8(o + 8), count = v.getUint16(o + 9);
+    s.left = v.getUint16(o) / 10; s.score = [];
+    s.sir = { prey: v.getUint16(o + 2), eye: v.getUint8(o + 4), back: v.getUint8(o + 5) / 10, fell: how ? { by: v.getUint16(o + 6) || null, prize: how === 2 } : null };
+    o += RIVAL;
+    for (let i = 0; i < count; i++, o += POINT) s.score.push([v.getUint16(o), v.getUint8(o + 2), v.getUint8(o + 3), v.getUint8(o + 4)]);
+  }
   return { s, end: o };
 }

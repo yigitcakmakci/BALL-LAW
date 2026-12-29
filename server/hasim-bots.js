@@ -1,7 +1,7 @@
 // HASIMLAR'da botların kafası. Nişan ve çatışma PvP botundan gelir; burada yalnızca kime ateş edecekleri ve nereye gidecekleri vardır.
 // İnsanlarla aynı şeyi bilirler: kendi hedefleri, kendi gördükleri, ihbar ve enselerindeki göz. Kimin avcı olduğunu bilmezler.
-import { freeSpot, think } from '../../server/battle-bots.js';
-import { angleOf } from '../../public/pvp.js';
+import { freeSpot, think } from './battle-bots.js';
+import { angleOf } from '../public/pvp.js';
 
 const { hypot, atan2, abs, PI } = Math;
 const turn = (a) => { const t = (a + PI) % (PI * 2); return (t < 0 ? t + PI * 2 : t) - PI; };

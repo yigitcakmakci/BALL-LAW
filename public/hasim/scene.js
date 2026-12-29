@@ -1,9 +1,9 @@
 // HASIMLAR'ın çizimi: PvP'nin sahnesi, takım renkleri olmadan. Hedefin yalnızca senin ekranında kırmızı halkalıdır,
 // öbürleri birbirinden ayrılmaz. Avcın nişanını sana çevirince başının üstünde bir göz açılır.
-import { BattleView } from '../../public/battle-render.js';
-import { FOE, PALE } from '../../public/night.js';
-import { COLORS, F_HIDE } from '../../public/shared.js';
-import { chalk } from '../../public/noir/scene.js';
+import { BattleView } from '../battle-render.js';
+import { FOE, PALE } from '../night.js';
+import { COLORS, F_HIDE } from '../shared.js';
+import { chalk } from '../noir/scene.js';
 
 const { min, max, sin, cos, atan2, hypot, PI } = Math, TAU = PI * 2;
 const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif', INK = '#10161f', LIGHT = '#dbe3e8', SHOWN = 3.2; // SHOWN: ihbarın görünme süresi (sn)

@@ -60,6 +60,7 @@ export class Derby extends Match {
 
 export class DerbiMatch {
   standIns = true; // çıkanın yerine bot gelir
+  short(p) { return this.room.crowd(p.team) < this.room.crowd(1 - p.team); }
   penalty = 'sarı kart!'; // ihbarla suçlu bulunanın cezası
   rounds = GOALS * 2 - 1;
   ready = new Set();

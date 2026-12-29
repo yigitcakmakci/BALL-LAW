@@ -1,11 +1,11 @@
 // HASIMLAR'ın kuralları: PvP'nin turu, takımsız. Herkesin bir hedefi vardır ve onu yalnızca kendisi bilir.
 // Silahlar, haritalar, hareket ve hasar server/battle.js'ten olduğu gibi gelir. Orada "takım" olan yer burada tek kişidir:
 // her oyuncu kendi takımıdır, bu yüzden herkes yalnızca kendi gördüğünü görür.
-import { Battle } from '../../server/battle.js';
-import { cellCenter, clear, isWall } from '../../public/maps.js';
-import { VISION, angleOf, aimOf, ticks } from '../../public/pvp.js';
-import { BACK, GUARD, PLAIN, PRIZE, ROUND, STARE, TIP } from './rules.js';
-import { plan } from './bots.js';
+import { Battle } from './battle.js';
+import { cellCenter, clear, isWall } from '../public/maps.js';
+import { VISION, angleOf, aimOf, ticks } from '../public/pvp.js';
+import { BACK, GUARD, LAW, LAWS, PLAIN, PRIZE, ROUND, STARE, TIP, WARY } from '../public/hasim/rules.js';
+import { plan } from './hasim-bots.js';
 
 const HEARING = 1100; // botun görmediği silah sesini duyduğu uzaklık
 const { hypot, atan2, abs, min, max, round, PI } = Math;
@@ -15,9 +15,11 @@ export class RivalBattle extends Battle {
   constructor({ players, map, rng = Math.random, ...rest }) {
     super({ players: players.map((p, i) => ({ ...p, team: i % 2 })), map, rng, ...rest });
     this.players.forEach((p, i) => Object.assign(p, {
-      team: i, kit: players[i].kit ?? {}, score: 0, hitlist: 0, others: 0, downs: 0, // hitlist: vurduğu hedefler, others: vurduğu başkaları
-      prey: null, sought: [], tip: null, tipAt: 0, stare: 0, eyeUntil: -1, fell: null, // sought: bu tur peşine düşenler
+      team: i, kit: players[i].kit ?? {}, base: players[i].score ?? 0, // base: maçta önceki turlardan gelen puanı
+      score: 0, hitlist: 0, others: 0, laws: 0, downs: 0, // hitlist: vurduğu hedefler, others: vurduğu başkaları, laws: yasasından gelen puan
+      prey: null, sought: [], tip: null, tipAt: 0, stare: 0, eyeUntil: -1, waryAt: 0, fell: null, // sought: bu tur peşine düşenler
     }));
+    this.risen = 0;
     this.seen = this.players.map(() => new Set());
     this.rumors = this.players.map(() => new Map());
     this.sites = [];
@@ -61,7 +63,8 @@ export class RivalBattle extends Battle {
   // Hedefini vuran yenisini alır: peşinde en az kişi olan; az önce vurduğu ve onu arayan en sona kalır. Başkasının hedefi değişmez.
   renew(p, last) {
     const cost = (q) => this.players.filter((o) => o !== p && o.prey === q.id).length * 2 + (q.prey === p.id ? 1 : 0) + (q.alive ? 0 : 0.5) + this.rng() * 0.4;
-    const [next] = this.players.filter((q) => q !== p && q.id !== last).map((q) => ({ q, c: cost(q) })).sort((a, b) => a.c - b.c);
+    const others = this.players.filter((q) => q !== p), rest = others.filter((q) => q.id !== last);
+    const [next] = (rest.length ? rest : others).map((q) => ({ q, c: cost(q) })).sort((a, b) => a.c - b.c);
     this.aimAt(p, next.q);
   }
 
@@ -77,7 +80,7 @@ export class RivalBattle extends Battle {
     for (const p of this.players) {
       p.stare = on.has(p) ? p.stare + 1 : 0;
       if (p.stare < ticks(STARE.hold)) continue;
-      if (p.eyeUntil < this.t) this.said.push({ e: ['ense'], only: p.id });
+      if (p.eyeUntil < this.t) { this.said.push({ e: ['ense'], only: p.id }); if (this.t >= p.waryAt) { p.waryAt = this.t + WARY; this.fire('watched', p); } }
       p.eyeUntil = this.t + STARE.stay;
     }
   }
@@ -99,13 +102,22 @@ export class RivalBattle extends Battle {
 
   eliminate(p, ...rest) {
     super.eliminate(p, ...rest);
-    const { killer: id } = this.falls.at(-1), killer = this.byId.get(id), prize = killer?.prey === p.id;
+    const fall = this.falls.at(-1), { killer: id, rule } = fall, killer = this.byId.get(id), prize = killer?.prey === p.id, author = rule && this.byId.get(rule.owner);
     Object.assign(p, { backAt: this.t + BACK, downs: p.downs + 1, stare: 0, eyeUntil: -1, fell: { by: id, prize } });
+    if (author && author !== p && author.laws < LAWS) { author.laws += LAW; author.score += LAW; fall.paid = author.id; this.said.push({ e: ['yasa', p.id], only: author.id }); }
     if (!killer) return;
+    fall.prize = prize;
     killer.score += prize ? PRIZE : PLAIN;
     if (prize) killer.hitlist++; else killer.others++;
     this.said.push({ e: ['av', killer.id, p.id, prize ? 1 : 0, round(p.x), round(p.y)] });
-    if (prize) this.renew(killer, p.id);
+    if (prize) { this.renew(killer, p.id); this.fire('prized', killer); }
+  }
+
+  checkTriggers() {
+    super.checkTriggers();
+    if (this.tick % ticks(5) || !this.rules.some((r) => r.who === 'leader')) return;
+    const sum = (p) => p.base + p.score, top = max(...this.players.map(sum));
+    if (top > 0) for (const p of this.alive()) if (sum(p) === top) this.fire('leader', p);
   }
 
   // Tur başı: haritaya birbirinden uzak dağılırlar
@@ -133,6 +145,7 @@ export class RivalBattle extends Battle {
         reload: 0, heat: 0, dashCd: 0, dashT: 0, slide: 0, reverse: 0, boost: 0, jam: 0, bounce: 0, hide: 0, reveal: 0, flash: 0, odd: 0,
       });
       this.equip(p.id, { gun: p.kit.gun, armor: p.kit.armor });
+      this.risen++;
       this.said.push({ e: ['dondu', p.id, at.x, at.y], x: at.x, y: at.y, team: p.team });
     }
   }
@@ -162,15 +175,15 @@ export class RivalBattle extends Battle {
     for (const p of this.alive()) if (p !== b && hypot(p.x - b.x, p.y - b.y) < HEARING) this.rumors[p.team].set('ses', { x: b.x + (this.rng() - 0.5) * 130, y: b.y + (this.rng() - 0.5) * 130, at: this.t });
   }
 
-  // Herkese kendi karesi. sir yalnızca bakana gider: hedefi, ensesindeki göz, dönüşüne kalan
+  // Herkese kendi karesi. sir yalnızca bakana gider: hedefi, ensesindeki göz, dönüşüne kalan. Bu tur oynamayan, öndekinin gözünden izler ve hiçbir hedefi öğrenmez
   views(viewers) {
-    const score = this.players.map((p) => [p.id, p.score, p.downs]);
+    const score = this.players.map((p) => [p.id, p.score, p.downs, p.alive ? 1 : 0]), [first] = this.rank();
     const out = viewers.map(({ id }) => {
-      const p = this.byId.get(id);
+      const p = this.byId.get(id), { team } = p ?? first;
       return {
-        ...this.scene(p.team), me: p.alive ? { ...p, hp: Math.ceil(p.hp), armor: Math.ceil(p.armor) } : null,
-        e: this.heard(p.team).filter((s) => !s.only || s.only === id).map((s) => s.e), score, left: max(0, ROUND - this.t),
-        sir: { prey: p.prey, eye: p.eyeUntil > this.t ? 1 : 0, back: p.alive || this.over ? 0 : max(0, p.backAt - this.t), fell: p.alive ? null : p.fell },
+        ...this.scene(team), me: p?.alive ? { ...p, hp: Math.ceil(p.hp), armor: Math.ceil(p.armor) } : null,
+        e: this.heard(team).filter((s) => !s.only || s.only === id).map((s) => s.e), score, left: max(0, ROUND - this.t),
+        sir: p ? { prey: p.prey, eye: p.eyeUntil > this.t ? 1 : 0, back: p.alive || this.over ? 0 : max(0, p.backAt - this.t), fell: p.alive ? null : p.fell } : { prey: 0, eye: 0, back: 0, fell: null },
       };
     });
     this.said = [];

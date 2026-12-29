@@ -1,7 +1,7 @@
 // HASIMLAR'ın göstergeleri: üstte süre ve herkesin puanı (açık bilgi), solda yalnızca senin gördüğün hedef dosyası, düşünce dönüş sayacı.
-import { token } from '../../public/art/lobby.js';
-import { h } from '../../public/dom.js';
-import { COLORS } from '../../public/shared.js';
+import { token } from '../art/lobby.js';
+import { h } from '../dom.js';
+import { COLORS } from '../shared.js';
 import { PRIZE } from './rules.js';
 
 const { max, ceil } = Math, put = (el, text) => { if (el.textContent !== text) el.textContent = text; }, CELL = 62;

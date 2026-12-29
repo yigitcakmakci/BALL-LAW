@@ -40,22 +40,31 @@ export class PvpMatch {
     p.money = Math.max(this.cash.start, Math.round(mates.reduce((s, q) => s + q.money, 0) / (mates.length || 1) / 50) * 50);
   }
 
+  // Maçtan çıkanın yerine bot gerekiyor mu? Takımı eksik kalmıyorsa gerekmez
+  short(p) { return this.crew(p.team).length < this.crew(1 - p.team).length; }
+
   // --- tur başı -----------------------------------------------------------------
 
-  prepare() {
+  // Bu tur sahaya çıkacaklar; maç sürdürülemiyorsa null
+  muster() {
     const { room } = this;
     room.evenTeams({ held: true });
-    if (room.lonely || !this.crew(0).length || !this.crew(1).length) return room.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
+    return room.lonely || !this.crew(0).length || !this.crew(1).length ? null : [...this.crew(0), ...this.crew(1)];
+  }
+  entry(p) { return { id: p.id, team: p.team, bot: p.bot, kit: p.kit }; }
+
+  prepare() {
+    const { room } = this, list = this.muster();
+    if (!list) return room.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
     this.ready.clear();
     this.bought.clear();
     this.before.clear();
-    const list = [...this.crew(0), ...this.crew(1)];
     for (const p of list) this.bought.set(p.id, {});
     this.outfit(list);
     room.tour = (room.tour + 1) % 256;
     room.arena = this.field({
       map: this.map, rng: room.rng, power: this.lastRound() ? 2 : 1, rules: room.rules.filter((r) => r.who),
-      players: list.map((p) => ({ id: p.id, team: p.team, bot: p.bot, kit: p.kit })),
+      players: list.map((p) => this.entry(p)),
     });
     for (const p of list) if (!p.connected) room.arena.setInput(p.id);
     room.setPhase('buy', this.armTime + (room.round === 1 && room.rode ? room.timing.ride : 0), () => this.countdown());

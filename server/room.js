@@ -16,13 +16,14 @@ import { TITLES } from '../public/titles.js';
 import { writeEvening, writeGazette } from './gazette.js';
 import { PvpMatch } from './pvp.js';
 import { EmanetMatch } from './emanet.js';
+import { RivalMatch } from './hasimlar.js';
 import { FermanMatch } from './ferman.js';
 import { DurakMatch } from './durak.js';
 import { DerbiMatch } from './derbi.js';
 import { YolMatch } from './yol.js';
 import { HisarMatch } from './hisar.js';
 
-const MATCHES = { pvp: PvpMatch, emanet: EmanetMatch, ferman: FermanMatch, durak: DurakMatch, derbi: DerbiMatch, yol: YolMatch, hisar: HisarMatch }; // öbür modların maç akışı; SUMO'nunki bu dosyadadır
+const MATCHES = { pvp: PvpMatch, emanet: EmanetMatch, hasimlar: RivalMatch, ferman: FermanMatch, durak: DurakMatch, derbi: DerbiMatch, yol: YolMatch, hisar: HisarMatch }; // öbür modların maç akışı; SUMO'nunki bu dosyadadır
 const BOT_NAMES = ['Bot Nuri', 'Bot Şükran', 'Bot Cemal', 'Bot Perihan', 'Bot Rıza', 'Bot Müjgan', 'Bot Hilmi'];
 
 export const TIMING = {
@@ -36,7 +37,8 @@ export const TIMING = {
   roundEndPlain: 3800, // tekrarlanacak bir vuruş yoksa
   crime: 1700, // PvP'de tekrardan sonra olay yerine bakılan ek süre
   buy: 25_000, // PvP alışverişi; herkes hazırsa beklenmez
-  arm: 12_000, // EMANET'te silah seçimi; o da
+  arm: 12_000, // EMANET ve HASIMLAR'da silah seçimi; o da
+  rivalEnd: 8500, // HASIMLAR'da turun cetveli: kim kimin peşindeydi
   plan: 100_000, // FERMAN'da ilk ordunun kurulması
   planNext: 75_000,
   tender: 22_000, // FERMAN ihalesi; herkes zarfını kapatınca beklenmez
@@ -131,8 +133,9 @@ export class Room {
 
   // --- oyuncular ---------------------------------------------------------
 
-  get pvp() { return this.match instanceof PvpMatch ? this.match : null; } // EMANET de bundandır
+  get pvp() { return this.match instanceof PvpMatch ? this.match : null; } // EMANET ve HASIMLAR da bundandır
   get emanet() { return this.match instanceof EmanetMatch ? this.match : null; }
+  get rival() { return this.match instanceof RivalMatch ? this.match : null; }
   get ferman() { return this.match instanceof FermanMatch ? this.match : null; }
   get durak() { return this.match instanceof DurakMatch ? this.match : null; }
   get derbi() { return this.match instanceof DerbiMatch ? this.match : null; }
@@ -270,9 +273,9 @@ export class Room {
     return this.addPlayer(name, { bot: true, team });
   }
 
-  // Takımlı maçtan çıkanın yerini maç bitene kadar bot tutar; takımı eksik kalmıyorsa ya da tek kişi kaldıysa gerek yok
+  // Maçtan çıkanın yerini maç bitene kadar bot tutar; eksiği maç söyler, tek kişi kaldıysa gerek yok
   standIn(p) {
-    if (p.bot || !this.running || !this.match?.standIns || this.players.length < 2 || this.crowd(p.team) >= this.crowd(1 - p.team)) return;
+    if (p.bot || !this.running || !this.match?.standIns || this.players.length < 2 || !this.match.short(p)) return;
     const bot = this.addBot(p.team);
     bot.sub = true;
     for (const q of this.humans()) this.tell(q, `${p.name} çıktı, yerine ${bot.name} geçti.`);
@@ -586,7 +589,7 @@ export class Room {
   runLoop() {
     clearInterval(this.loop);
     const arena = this.arena, every = arena.every ?? TICK; // FERMAN'ın savaşı saniyede 30 adımdır
-    this.tape = this.emanet || this.ferman || this.durak || this.derbi || this.yol || this.hisar ? null : new Tape();
+    this.tape = this.emanet || this.rival || this.ferman || this.durak || this.derbi || this.yol || this.hisar ? null : new Tape();
     let prev = performance.now(), acc = 0, sent = arena.tick, falls = 0, pingAt = prev + 1000;
     this.loop = setInterval(() => {
       const now = performance.now();
@@ -1176,8 +1179,8 @@ export class Room {
       host: this.host()?.id ?? null,
       players: this.players.map((p) => ({
         id: p.id, name: p.name, color: p.color, bot: p.bot, on: p.connected,
-        score: p.score, wins: p.wins, team: p.team,
-        ...(this.match && { deaths: p.deaths, ready: p.bot || this.match.ready.has(p.id), late: !!this.ferman && !this.ferman.shares.has(p.id), money: p.team === viewer.team ? p.money : null }),
+        score: p.score, wins: p.wins, team: this.match?.solo ? p.id : p.team, // HASIMLAR'da herkes kendi takımıdır
+        ...(this.match && { deaths: p.deaths, ready: p.bot || this.match.ready.has(p.id), late: !!this.ferman && !this.ferman.shares.has(p.id), money: !this.match.solo && p.team === viewer.team ? p.money : null }),
         ...(p.account && !this.running && { card: card(p.account) }),
         path: p.path?.() ?? null, appealed: p.appealed, guessed: p.guessRound === this.round,
         in: !!this.arena?.byId.has(p.id), alive: !!this.arena?.byId.get(p.id)?.alive, bet: bet(p.id),
