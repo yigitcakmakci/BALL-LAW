@@ -9,7 +9,7 @@ Sırayla gidilir. Her iş önce oyundan ayrı, oynanır bir örnek olarak yapıl
 3. [x] **Hisar Nöbeti** (strateji). Oyunda, strateji türünün altında.
 4. [x] **Hasımlar** (PvP). Oyunda, PvP türünün altında.
 5. [x] **Divan** (strateji). Oyunda, strateji türünün altında.
-6. [ ] **Çevirme** (yarış)
+6. [x] **Çevirme** (yarış). Oyunda, yarış türünün altında.
 7. [ ] **BALL-LAW adı ve LAW seçeneği.** En son yapılır.
 
 FERMAN'ın denge önerileri (aşağıda) sıraya bağlı değil, seçilince uygulanır.
@@ -78,6 +78,15 @@ FERMAN'ın denge önerileri (aşağıda) sıraya bağlı değil, seçilince uygu
 
 ### Çevirme
 - Bir kişi zabıta olur, dolmuşları kovalar.
+- Yaparken eklenenler:
+  - Tek yol yerine açık bir semt: sekiz durak, meydan, pazar sokakları, sahil. Kamera hep kuzeye bakar.
+  - Altı koltuk, dört ayakta yer. Ayakta yolcu daha çok para, yakalanınca 30₺ ve kişi başına 15₺ ceza.
+  - Dolmuş **Boşluk** ile yolcularını çöktürür, zabıta sokağa çevirme kurar.
+  - Gece 80 saniye. Herkes bir gece zabıta olur, en az dört gece oynanır.
+- Oyuna girerken eklenenler:
+  - 14 "kim", 13 "ne olur" kartı. Yasayı gecenin en az kazananı yazar, zabıtayı da bağlar.
+  - Dörtten azsa bot tamamlar; sonradan gelen için gece eklenir, o da zabıta olur.
+  - Kopanın aracını bot sürer.
 
 ## BALL-LAW adı ve LAW seçeneği
 
@@ -115,6 +124,7 @@ Arkadaşlarla oynandıkça bakılacak, sorun çıkarsa öne alınır:
 - HİSAR NÖBETİ: gecenin zorluğu, takviyeler, yasaların gücü
 - HASIMLAR: hedef ve başkası için puanlar, gözün hassaslığı, ihbarın sıklığı
 - DİVAN: düşünme süresi, sözün getirdiği altın, üç emrin yetip yetmediği
+- ÇEVİRME: cezanın büyüklüğü, zabıtanın hızı, gecenin süresi
 - Hesaplar, unvanlar, ilk maç ipuçları
 
 ## Bitenler

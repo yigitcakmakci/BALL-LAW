@@ -7,6 +7,7 @@ import { EMANET_POSTER } from './bag.js';
 import { RIVAL_POSTER } from './hunt.js';
 import { HISAR_POSTER } from './keep.js';
 import { DIVAN_POSTER, table } from './table.js';
+import { CEVIRME_POSTER } from './patrol.js';
 
 // Oyuncunun topu. Botun anteni var; kopan oyuncu soluktur
 export const token = (hex, { bot = false, look = [0.6, 0.2], sad = false, crown = false } = {}) => svg(`token/${hex}/${bot}/${look}/${sad}/${crown}`, '0 0 64 64', 'token', () => (bot ? line('M32 14V4', INK, 3) + spot(32, 5, 4.5, SUN, `stroke="${INK}" stroke-width="2"`) : '')
@@ -24,6 +25,7 @@ export const POSTERS = {
   divan: DIVAN_POSTER,
   durak: RACE_POSTER,
   yol: SITE_POSTER,
+  cevirme: CEVIRME_POSTER,
   derbi: DERBY_POSTER,
 };
 export const poster = (mode) => svg(`poster/${mode}`, '0 0 320 120', 'poster', () => POSTERS[mode]);

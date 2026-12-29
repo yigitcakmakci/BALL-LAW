@@ -10,6 +10,7 @@ import { FERMAN_WHAT, FERMAN_WHO, POINT as FERMAN_POINT } from './ferman/rules.j
 import { DURAK_WHAT, DURAK_WHO, POINT as DURAK_POINT } from './durak/rules.js';
 import { HISAR_WHAT, HISAR_WHO, NIGHTS, POINT as HISAR_POINT } from './hisar/rules.js';
 import { DIVAN_MAPS, DIVAN_WHAT, DIVAN_WHO, POINT as DIVAN_POINT } from './divan/rules.js';
+import { CEVIRME_WHAT, CEVIRME_WHO, POINT as CEVIRME_POINT } from './cevirme/rules.js';
 import { DERBI_WHAT, DERBI_WHO, POINT as DERBI_POINT, TEAMS as CLUBS } from './derbi/rules.js';
 
 // Lobideki türler, bu sırayla. Her türün altında bir ya da daha çok oyun olur
@@ -26,6 +27,7 @@ export const MODES = {
   divan: { kind: 'strateji', name: 'DİVAN', hint: 'Kapalı zarfla verilen emirler, tutulan ve tutulmayan sözler. Mevsimde en az kazanan yasa yazar.', who: DIVAN_WHO, what: DIVAN_WHAT, maps: DIVAN_MAPS, point: DIVAN_POINT, unit: ' altın' },
   durak: { kind: 'yaris', name: 'SON DURAK', hint: 'Gece yarısı dolmuş yarışı. Son durağa en son varan yasa yazar.', who: DURAK_WHO, what: DURAK_WHAT, point: DURAK_POINT },
   yol: { kind: 'yaris', name: 'YOL ÇALIŞMASI', hint: 'Şantiyede kepçe yarışı. Sonuncu, yola kalıcı bir parça koyar.', who: {}, what: {}, point: DURAK_POINT }, // yasası yoldaki parçadır
+  cevirme: { kind: 'yaris', name: 'ÇEVİRME', hint: 'Biriniz zabıta, gerisi dolmuş. Gecenin en az kazananı yasa yazar.', who: CEVIRME_WHO, what: CEVIRME_WHAT, point: CEVIRME_POINT },
   derbi: { kind: 'futbol', name: 'GECE DERBİSİ', hint: 'İki takım, bir top, bir hakem. Golü yiyen takım yasa yazar.', who: DERBI_WHO, what: DERBI_WHAT, teams: CLUBS.map((t) => t.name), point: DERBI_POINT },
 };
 

@@ -7,6 +7,7 @@ import * as voltaj from './voltaj.js';
 import * as radyo from './durak/radyo.js';
 import * as mars from './derbi/mars.js';
 import * as santiye from './yol/havasi.js';
+import * as kacak from './cevirme/kacak.js';
 
 // Mahalle setinde yarışın parçası dolmuşun radyosudur
 mahalle.PIECES.durak = radyo.PIECES.yaris;
@@ -17,6 +18,9 @@ mahalle.NEEDS.derbi = mars.NEEDS.derbi;
 // Şantiyenin parçası işçilerin roman havasıdır
 mahalle.PIECES.yol = santiye.PIECES.santiye;
 mahalle.NEEDS.yol = santiye.NEEDS.santiye;
+// Çevirmenin parçası parmak ucunda yürüyen bir curcunadır
+mahalle.PIECES.cevirme = kacak.PIECES.kacak;
+mahalle.NEEDS.cevirme = kacak.NEEDS.kacak;
 const SETS = { mahalle, voltaj };
 const LEVEL = 0.45; // ses düzeyi 70 iken: efektlerin altında kalacak kadar
 const AHEAD = 0.2; // notalar bu kadar önceden sıraya konur (sn)

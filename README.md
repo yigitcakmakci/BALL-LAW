@@ -13,6 +13,7 @@ Maç beklerken mahallede gezilir. Oyunlar Tab'da açılan lobide türlerine gör
 - **DİVAN:** Strateji. Herkes ayrı bir paşa. Mektuplarla söz verilir, emirler kapalı zarfla aynı anda açılır, sözünü tutup tutmamak sana kalmış. 5 mevsimin sonunda en zengin kazanır.
 - **SON DURAK:** Gece dolmuş yarışı. Yolcunu kap, son durağa ilk var. 5 seferin sonunda kasası en dolu olan kazanır.
 - **YOL ÇALIŞMASI:** Gündüz şantiyesinde kepçe yarışı. Kovayı molozla doldur, rakibine savur. Sonuncu, yola maç bitene kadar kalan bir parça koyar.
+- **ÇEVİRME:** Gece semtte kovalamaca. Her gece biriniz zabıta, ötekiler dolmuşta. Ayakta yolcu iyi para, yakalanınca iyi ceza. Herkes bir gece zabıta olunca kasası en dolu olan kazanır.
 - **GECE DERBİSİ:** İki takım, bir top, bir hakem. Yasalar yalnızca hakem görürse işler. İlk 5 golü atan kazanır.
 
 ## Arkadaşlarla oynamak
@@ -66,7 +67,7 @@ Maç sırasında **Ayarlar**'da (ya da **Esc** ile) **Maçı boz** vardır. Oda 
 ## Kopanlar ve sonradan gelenler
 
 - **Geri dönüş:** Bağlantısı kopan ya da sekmesini kapatan, linki yeniden açınca aynı yerine ve puanına döner. Tarayıcı değiştirdiyse aynı adı yazması yeter.
-- **Yerine bot:** PvP, HASIMLAR, GECE DERBİSİ, HİSAR NÖBETİ ve DİVAN'da kopanı dönene kadar bot oynatır; biri tamamen çıkar ve takımı eksik kalırsa yerine maç sonuna kadar bot geçer.
+- **Yerine bot:** PvP, HASIMLAR, GECE DERBİSİ, HİSAR NÖBETİ, DİVAN ve ÇEVİRME'de kopanı dönene kadar bot oynatır; biri tamamen çıkar ve takımı eksik kalırsa yerine maç sonuna kadar bot geçer.
 - **Dolu oda:** Oda botlarla doluysa gelen arkadaşa bir bot yer açar.
 - **Dengesiz takımlar:** Takımlar arasında birden çok fark varsa lobi uyarır, maç ancak ikinci basışta başlar.
 
@@ -86,7 +87,7 @@ Enter'a basınca sağ altta sohbet kutusu açılır, yine Enter gönderir, Esc k
 
 Tab'daki lobiden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosunda toplanır.
 
-- **Puanlar:** SUMO, HASIMLAR, DİVAN, SON DURAK ve YOL ÇALIŞMASI'nda ilk üç 4, 2, 1 puan alır. PvP, FERMAN ve GECE DERBİSİ'nde kazanan takımın her oyuncusu 3, her takımın en iyisi 1 puan daha alır. HİSAR NÖBETİ'nde gün doğarsa herkes 3, en çok ulufeyi alan 1 puan daha alır; kale düşerse yalnızca o 1 puan verilir. Gecenin son maçı iki kat sayılır.
+- **Puanlar:** SUMO, HASIMLAR, DİVAN, SON DURAK, YOL ÇALIŞMASI ve ÇEVİRME'de ilk üç 4, 2, 1 puan alır. PvP, FERMAN ve GECE DERBİSİ'nde kazanan takımın her oyuncusu 3, her takımın en iyisi 1 puan daha alır. HİSAR NÖBETİ'nde gün doğarsa herkes 3, en çok ulufeyi alan 1 puan daha alır; kale düşerse yalnızca o 1 puan verilir. Gecenin son maçı iki kat sayılır.
 - **Sıradaki oyun:** İlk modu oda sahibi seçer. Sonrakiler oylanır: herkesin bir oyu var, en çok oy alan mod oynanır, az önce oynanan mod da seçilebilir. Eşitlikte önde olanlar arasında kura çekilir. Oylama 30 saniye sürer, herkes oy verince beklemeden biter; botlar oy kullanmaz. Haritayı tablonun sonundaki oyuncu seçer, maçı yine oda sahibi başlatır.
 - **Takımlar:** Takımlı maçlardan önce puana göre dengelenir, lobide değiştirilebilir.
 - **Ayrılanlar:** Çıkan oyuncunun puanı durur, aynı adla dönerse geri alır. Oda sahibi geceyi erken bitirebilir.
@@ -94,7 +95,7 @@ Tab'daki lobiden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosu
 
 ## Yasalar
 
-Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları vardır: SUMO'da 12'şer, PvP Arena'da 12 ve 13, EMANET'te ve HASIMLAR'da 13'er, FERMAN'da 14 ve 12, HİSAR NÖBETİ'nde 15 ve 11, DİVAN'da 15 ve 13, SON DURAK'ta 12'şer, GECE DERBİSİ'nde 12 ve 13. Aşağıdaki ödül ve cezalar SUMO ile HASIMLAR dışında puan yerine parayla ödenir (1 puan, PvP'de ve EMANET'te 500₺, FERMAN'da ve HİSAR NÖBETİ'nde 50₺, SON DURAK'ta ve GECE DERBİSİ'nde 10₺, DİVAN'da 2 altın).
+Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları vardır: SUMO'da 12'şer, PvP Arena'da 12 ve 13, EMANET'te ve HASIMLAR'da 13'er, FERMAN'da 14 ve 12, HİSAR NÖBETİ'nde 15 ve 11, DİVAN'da 15 ve 13, SON DURAK'ta 12'şer, ÇEVİRME'de 14 ve 13, GECE DERBİSİ'nde 12 ve 13. Aşağıdaki ödül ve cezalar SUMO ile HASIMLAR dışında puan yerine parayla ödenir (1 puan, PvP'de ve EMANET'te 500₺, FERMAN'da ve HİSAR NÖBETİ'nde 50₺, SON DURAK'ta, ÇEVİRME'de ve GECE DERBİSİ'nde 10₺, DİVAN'da 2 altın).
 
 - **Gizli madde:** Bazı yasaların kimi tetiklediği karalanır, yalnızca yazan bilir. Yasanın yanındaki "Tahmin et" ile her tur bir tahmin yapılır, ilk bilen 2 puan alır.
 - **Anayasa Mahkemesi:** Herkes maçta bir kez, başkasının yasasına "İtiraz et" ile dava açabilir. Oyu taraf olmayanlar verir (tarafsız insan yoksa botlar), 10 saniye sürer. Çoğunluk isterse yasa kalkar; yoksa davayı açan 2 puan kaybeder.
@@ -196,6 +197,17 @@ Herkes ayrı bir paşadır, takım yoktur. Dört kişiden azsanız eksik koltukl
 - **Maç sonu:** Gazetenin altında yolun ilk projesi ile son hâli yan yana durur, her parçanın kaç kişiyi yakaladığı yazar.
 - Tuşlar ve bakış SON DURAK ile ortaktır, Ayarlar'dan değişir.
 
+## ÇEVİRME
+
+- **Gece:** 80 saniye, açık bir semt: sekiz durak, meydan, ara sokaklar, sahil. Her gece bir kişi zabıtadır, herkes bir gece zabıta olunca maç biter (en az dört gece).
+- **Yolcu:** Durağın yanında yavaşlayınca biner, gideceği durakta inip 10₺ bırakır. Altı kişi oturur, dördü daha ayakta binebilir; ayakta yolcu yasaktır.
+- **Ceza:** Zabıta, ayakta yolcusu olan dolmuşun dibinde kalırsa çevresindeki halka dolar ve cezayı keser: 30₺, ayaktaki her kişi için 15₺ daha. Ceza zabıtanın kasasına girer.
+- **Çökün!** Dolmuşta **Boşluk** ayaktakileri üç saniye saklar. Zabıta o sırada dibindeyse eli boş kalır; sonra yedi saniye dinlenirler.
+- **Çevirme:** Zabıtada **Boşluk** sokağa çevirme kurar; ayakta yolcuyla geçen durdurulur.
+- **İhbar:** Bir dolmuş ayakta yolcu almaya başlayınca o durağın adı zabıtaya bildirilir.
+- **Yasa:** Gecenin en az kazananı yazar, zabıta dâhil herkesi bağlar. Örnek: "Zabıtaya yakalanan havaya fırlar". Son gece yasaların etkisi daha uzundur.
+- Tuşlar SON DURAK ile ortaktır, Ayarlar'dan değişir. Kamera hep kuzeye bakar.
+
 ## GECE DERBİSİ
 
 - **Maç:** Yokuşspor ile İskelegücü, takım başına en çok dört kişi. Kaleciler oyunundur. İlk 5 golü atan kazanır; uzun süre gol olmazsa kaleler büyür.
@@ -220,7 +232,7 @@ Maçın başında cazgır meydana iner ve herkesi bir beyitle tanıtır, sonraki
 
 ## Müzik
 
-Müzik ilk tıklamada başlar. Lobide **Ses**, maçta **Ayarlar** düğmesinden (ya da **Esc** ile) müzik ve efektler ayrı ayrı kısılır, müzik seti değiştirilir. İki set var: **Mahalle** (klarnet, darbuka, saz) ve **Voltaj** (elektro gitar, synth, elektronik davul). Seçim yalnızca kendi bilgisayarını etkiler. SUMO müziği tribün coştukça hızlanır ve her yasada bir çalgı daha katılır. PvP Arena'da çatışma başlayınca susar gibi olur, mürekkep daraldıkça gerilir. FERMAN'ın iki sette de kendi parçası vardır. SON DURAK'ta Mahalle seti dolmuşun radyosudur, Voltaj seti gece otoyolu; ikisi de hızla açılır, son düzlükte hızlanır. GECE DERBİSİ'nde tribünün marşı çalar: top ceza sahasına yaklaştıkça açılır, golde patlar.
+Müzik ilk tıklamada başlar. Lobide **Ses**, maçta **Ayarlar** düğmesinden (ya da **Esc** ile) müzik ve efektler ayrı ayrı kısılır, müzik seti değiştirilir. İki set var: **Mahalle** (klarnet, darbuka, saz) ve **Voltaj** (elektro gitar, synth, elektronik davul). Seçim yalnızca kendi bilgisayarını etkiler. SUMO müziği tribün coştukça hızlanır ve her yasada bir çalgı daha katılır. PvP Arena'da çatışma başlayınca susar gibi olur, mürekkep daraldıkça gerilir. FERMAN'ın iki sette de kendi parçası vardır. SON DURAK'ta Mahalle seti dolmuşun radyosudur, Voltaj seti gece otoyolu; ikisi de hızla açılır, son düzlükte hızlanır. ÇEVİRME'de sessiz adımlarla başlar, zabıta yaklaştıkça kalabalıklaşır. GECE DERBİSİ'nde tribünün marşı çalar: top ceza sahasına yaklaştıkça açılır, golde patlar.
 
 Menülerde farenin üstüne geldiği düğme ses verir. PvP mağazasındaki her silahın, FERMAN'daki her askerin kendi sesi vardır; çatışma sırasında panolar susar. Basınca da düğmenin işine göre ses gelir: para, damga, pusula, "olmaz". Mağaza, plan ve ihale biterken son beş saniye tıkırdar; canı azalan kendi kalbini duyar. Hepsi efektlerle birlikte kısılır.
 
@@ -294,6 +306,8 @@ Herkes yarışın tuşlarını ve bakışını kendisi seçer; lobideki yarış 
 - **Tuşlar:** Direksiyon (yukarıdaki tablo) ya da Yön tuşları. Yön tuşlarında bastığın yöne gidersin: D ileri, W ve S yukarı aşağı, A fren ve geri.
 - **Bakış:** Yandan (yol soldan sağa akar) ya da Arkadan (yol aşağıdan yukarı akar). Arkadan bakarken yön tuşlarında ileri W, sol A, sağ D'dir.
 
+ÇEVİRME'de tuşlar aynıdır; **Boşluk** dolmuşta ayaktakileri çöktürür, zabıtada çevirme kurar. Bakış seçeneği yoktur.
+
 GECE DERBİSİ:
 
 | | Bilgisayar | Telefon |
@@ -354,9 +368,11 @@ GECE DERBİSİ:
 - `public/noir/`: PvP'nin havası. `ride.js` tünelden geçen dolmuş, `outside.js` haritaların çevresi, `scene.js` olay yeri, `desk.js` ve `report.js` yasanın yazıldığı masa, `dossier.js` maç sonu dosyası, `impact.js` ateşin ve isabetin hissi (namlu alevi, kovan, kıvılcım, isabet işareti, kısa titreme), `shots.js` silah ve isabet sesleri, `ambience.js` ve `noises.js` sesleri
 - `public/sefer/`: FERMAN'ın havası. `ride.js` camı minyatüre dönüşen dolmuş, `leaf.js` ve `folio.js` savaşın çizilen yaprağı, `tent.js` ve `edict.js` yasanın yazıldığı otağ ve ferman, `crier.js` tellal, `book.js` ve `plates.js` maç sonu kitabı, `figures.js` ortak çizimler, `air.js` ve `noises.js` sesleri
 - `public/durak/`: SON DURAK. Yarışın kuralları (`race.js`, `bus.js`, `rules.js`), yolu (`road.js`, `city.js`), bot şoför (`driver.js`), ağ biçimi ve tarayıcıdaki tahmini (`frames.js`, `mirror.js`), çizimi (`flat.js`, `flat-art.js`, `atlas.js`, `moments.js`), göstergesi (`hud.js`, `durak.css`), garajdan çıkış (`ride.js`), sesi ve radyosu (`noise.js`, `radyo.js`)
-- `public/steer.js`: iki yarışın ortak direksiyonu; tuş düzeni, bakış yönü ve ayarları
+- `public/steer.js`: üç yarışın ortak direksiyonu; tuş düzeni, bakış yönü ve ayarları
 - `public/yol/`: YOL ÇALIŞMASI. Yarışın kuralları (`race.js`, `digger.js`, `bucket.js`), yola konan parçalar (`works.js`), bot operatör (`pilot.js`), ağ biçimi ve tarayıcıdaki tahmini (`frames.js`, `mirror.js`), şantiyenin çizimi (`sight.js`, `site.js`, `ground.js`, `site-art.js`, `digger-art.js`, `works-art.js`), parça koyma ekranı (`place.js`), göstergesi (`board.js`, `yol.css`), sesi ve müziği (`noise.js`, `loop.js`, `havasi.js`)
 - `public/yol-client.js`, `server/yol.js`: yarışın ekranı; maçın akışı, parçanın yerinin denetimi, hakedişler
+- `public/cevirme/`: ÇEVİRME. Semtin planı (`map.js`), kovalamacanın kuralları ve kartları (`chase.js`, `rules.js`), bot şoför ve zabıta (`wheel.js`), ağ biçimi ve tarayıcıdaki tahmini (`frames.js`, `mirror.js`), semtin çizimi (`view.js`, `ground.js`, `scene.js`, `art.js`), göstergesi (`hud.js`, `cevirme.css`), gecenin açılışı (`ride.js`), sesleri ve müziği (`noise.js`, `kacak.js`)
+- `public/cevirme-client.js`, `server/cevirme.js`: gecenin ekranı ve defteri; maçın akışı, zabıta sırası, bağlantısı kopanın yerini tutan bot
 - `public/durak-client.js`, `server/durak.js`: yarışın ekranı; maçın akışı, girdilerin sırası, seferin parası
 - `public/derbi/`: GECE DERBİSİ. Maçın kuralları (`rules.js`, `match.js`), bot futbolcu (`bot.js`), ağ biçimi ve tarayıcıdaki tahmini (`frames.js`, `mirror.js`), çizimi (`view.js`, `art.js`), göstergesi (`hud.js`, `derbi.css`), tünelden çıkış (`ride.js`), sesleri ve marşı (`noise.js`, `mars.js`)
 - `public/derbi-client.js`, `server/derbi.js`: maçın ekranı ve tuşları; akışı, primleri, bağlantısı kopanın yerini tutan bot. Girdilerin sırası SON DURAK ile ortaktır (`server/inbox.js`)

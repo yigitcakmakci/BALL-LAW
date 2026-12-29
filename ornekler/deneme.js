@@ -16,6 +16,7 @@ import { HOLD_WIN } from '../public/ferman/war.js';
 import { FX, GOALS } from '../public/derbi/rules.js';
 import { LAPS } from '../public/yol/race.js';
 import { SITTINGS } from '../public/divan/rules.js';
+import { NIGHT } from '../public/cevirme/rules.js';
 
 const LIVE = Number(process.env.TUR ?? 5) * 1000, LIMIT = 100_000 + LIVE * 2, LAG = 9000; // modun en uzun süresi, ekranın sunucuya yetişme payı (yolculuk sürebilir), turun kendi hâlinde oynandığı süre
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -101,6 +102,12 @@ const PLAY = {
     rigs.forEach((b, i) => { const back = b.id === loser.id ? 1100 : 240, { x, y, a, s } = road.at(-back, (i % 3 - 1) * 60); Object.assign(b, { x, y, a, s, vx: Math.cos(a) * 280, vy: Math.sin(a) * 280, run: road.length * LAPS - back, lap: LAPS - 1 }); });
     room.arena.closeAt = room.arena.t + 7;
   } },
+  cevirme: { near() {}, end: (room, loser) => { // ikinci oyuncu dışında herkes kazanmış olur, gece son saniyesinden biter; ikinci gece sonuncudur
+    const { match, arena } = room;
+    if (room.round > 1) match.rounds = room.round;
+    arena.rides.forEach((b, i) => { b.cash = b.id === loser.id ? 0 : 60 + i * 10; });
+    arena.t = Math.max(arena.t, NIGHT - 1);
+  }, done: (room) => (room.humans().every((p) => room.arena.inbox.get(p.id)?.ack > 0) ? '' : 'Direksiyon sunucuya ulaşmadı') },
   derbi: { near: ({ match, arena }) => { match.wins = [GOALS - 2, GOALS - 2]; arena.sides.forEach((s) => { s.score = GOALS - 2; }); }, keep: ({ arena: { balls: [b] } }) => { if (Math.abs(b.x) > FX * 0.7) Object.assign(b, { owner: null, x: 0, vx: 0, vy: 0 }); }, // erken gol olmasın
     end: (room, loser) => { // topu kaleye yuvarlar
     const d = room.arena, [b] = d.balls;

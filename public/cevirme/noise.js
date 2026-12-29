@@ -50,7 +50,7 @@ export class Noise {
     else if (e.type === 'board') { say('sdBin', 0.9); if (mine && !(race.t < (this.door ?? 0))) play('sdKapi'); if (mine) this.door = race.t + 1.5; } else if (e.type === 'drop') { say('sdBin', 0.6); if (mine) play('coin'); } else if (e.type === 'grab') { if (mine || e.from === me.id) play('swap'); }
     else if (e.type === 'cok') { say('cvCok'); if (e.id === me.id && me.cop) play('cvOlmaz', 0.4); } else if (e.type === 'kalk') say('cvKalk', 0.8); else if (e.type === 'bos' || e.type === 'olmaz') { if (mine) play('cvOlmaz'); }
     else if (e.type === 'ceza') { say('cvDuduk'); if (mine) { play('cvMakbuz'); if (e.by === me.id) play('coin'); } } else if (e.type === 'cevirme') { const q = this.ear(e.x, e.y); if (mine) play('cvKur'); else playAt('cvKur', q); }
-    else if (e.type === 'yuttu') { if (mine) play('cvKalk', 0.6); } else if (e.type === 'ihbar') { if (me.cop && !(race.t < this.called)) { this.called = race.t + 2; play('cvTelsiz'); } } else if (e.type === 'law') { if (mine) play('stamp'); } else if (e.type === 'son') play('cvCan'); else if (e.type === 'over') { play('cvCan'); play('whistle', 0.7); }
+    else if (e.type === 'yuttu') { if (mine) play('cvKalk', 0.6); } else if (e.type === 'ihbar') { if (me.cop && !(race.t < this.called)) { this.called = race.t + 2; play('cvTelsiz'); } } else if (e.type === 'law') { if (mine) play('stamp'); } else if (e.type === 'son') play('cvCan'); else if (e.type === 'over') { play('cvCan'); play('cvDuduk', 0.7); }
   }
 }
 export const readyLoops = () => { need('sd-lastik'); need('cv-siren'); work(2); };

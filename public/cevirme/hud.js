@@ -17,7 +17,7 @@ export class Hud {
     Object.assign(this, { root, race, me, view, last: {}, said: said ?? ((id) => lawText(race.rules.find((r) => r.id === id))), beat: 0 });
     const $ = (cls, ...kids) => h('div', { class: cls }, ...kids), P = (cls, ...kids) => h('p', { class: cls }, ...kids);
     this.list = h('ol'); this.rows = new Map();
-    for (const b of race.rides) { const cash = h('i'), tool = h('b'), li = h('li', { class: b === me ? 'me' : '' }, dot(b.color), h('span', {}, b.name), b.cop && badge(), !b.bot && h('small', { 'data-ping': b.id, class: 'ping' }), tool, cash); this.rows.set(b.id, { li, cash, tool }); this.list.append(li); }
+    for (const b of race.rides) { const cash = h('i'), tool = h('b'), li = h('li', { class: b === me && !guest ? 'me' : '' }, dot(b.color), h('span', {}, b.name), b.cop && badge(), !b.bot && h('small', { 'data-ping': b.id, class: 'ping' }), tool, cash); this.rows.set(b.id, { li, cash, tool }); this.list.append(li); }
     this.rank = $('cv-kasalar', this.list); this.laws = $('cv-yasalar'); if (!said) this.setLaws();
     // Alttaki pano: para, yolcular, boşluk tuşu
     this.cash = h('b'); this.sub = h('span'); this.key = h('kbd', {}, 'Boşluk'); this.word = h('span'); this.fill = h('i'); this.act = $('cv-tus', this.fill, this.key, this.word);
@@ -25,7 +25,7 @@ export class Hud {
     this.dash = $(`cv-pano${me.cop ? ' memur' : ''}`, P('para', this.cash, this.sub), !me.cop && $('cv-yolcu', this.seats, this.stand), this.act);
     this.map = h('canvas', { width: MAP, height: MAPH }); this.time = h('b'); this.sand = h('i'); this.plan = $('cv-harita', P('kalan', h('span', {}, 'Sabaha'), this.time), $('cv-serit', this.sand), this.map);
     this.call = $('cv-is'); this.call.hidden = true; this.note = $('cv-not'); this.fx = $('cv-etki'); this.role = $('cv-rol'); this.role.hidden = true; this.shade = $('cv-karanlik');
-    this.tags = $('cv-ad'); this.tag = new Map(race.rides.filter((b) => b !== me).map((b) => { const el = h('span', { class: b.cop ? 'memur' : '' }, dot(b.color), b.name); this.tags.append(el); return [b, el]; }));
+    this.tags = $('cv-ad'); this.tag = new Map(race.rides.filter((b) => b !== me).map((b) => { const el = h('span', { class: b.cop ? 'memur' : '', style: { opacity: 0 } }, dot(b.color), b.name); this.tags.append(el); return [b, el]; }));
     this.el = $(`cv-hud${guest ? ' izleyen' : ''}`, this.shade, this.tags, !said && this.rank, !said && this.laws, this.fx, this.dash, this.plan, this.call, this.note, this.role); root.append(this.el); this.streets(); this.roleCard(guest);
   }
   // Boş kart yasası varken listede ihbar düğmesi durur. button(id): düğme ya da boş
@@ -34,7 +34,7 @@ export class Hud {
   // Gecenin başında: bu gece kimsin
   roleCard(guest) {
     const { me, race } = this, chief = race.cop, k = (x) => h('kbd', {}, x);
-    this.role.classList.toggle('memur', !!me.cop); this.role.replaceChildren(h('h2', {}, guest ? 'Geceyi izliyorsun' : me.cop ? 'Bu gece zabıta sensin' : 'Dolmuş sende'), h('p', {}, ...(guest ? ['Sıradaki gece direksiyondasın.'] : me.cop ? ['Ayakta yolcu taşıyanın dibinde dur, cezayı kes. ', k('Boşluk'), ' sokağa çevirme kurar.'] : ['Duraktan al, gideceği yere bırak. Ayakta yolcu yasak: zabıta yaklaşınca ', k('Boşluk'), ' çöktürür.'])), !me.cop && chief && h('p', { class: 'kim' }, dot(chief.color), h('b', {}, chief.name), ' bu gecenin zabıtası'));
+    this.role.classList.toggle('memur', !!me.cop); this.role.replaceChildren(h('h2', {}, guest ? 'Geceyi izliyorsun' : me.cop ? 'Bu gece zabıta sensin' : 'Dolmuş sende'), h('p', {}, ...(guest ? ['Sıradaki gece direksiyondasın.'] : me.cop ? ['Ayakta yolcu taşıyanın dibinde dur, cezayı kes. ', k('Boşluk'), ' sokağa çevirme kurar.'] : ['Duraktan al, gideceği yere bırak. Ayakta yolcu yasak: zabıta yaklaşınca ', k('Boşluk'), ' çöktürür.'])), ...(!me.cop && chief ? [h('p', { class: 'kim' }, dot(chief.color), h('b', {}, chief.name), ' bu gecenin zabıtası')] : []));
   }
   // Semtin krokisi bir kez çizilir
   streets() {
@@ -47,15 +47,15 @@ export class Hud {
   hear(e) {
     const { race, me } = this, mine = e.id === me.id, name = (id) => race.byId.get(id)?.name;
     if (e.type === 'law') { const el = this.lawEls?.get(e.rule); if (el && mine) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); } if (mine) this.note1(this.said(e.rule), 'yasa'); }
-    if (e.type === 'drop' && mine) { this.sum = (race.t - (this.sumAt ?? -9) < 1.4 ? this.sum : 0) + e.pay; this.sumAt = race.t; for (const q of this.note.children) if (q.classList.contains('para')) q.remove(); this.note1(`+${this.sum} ₺`, 'para'); }
-    if (e.type === 'ceza') { if (mine) this.note1(`Ceza yedin: ${e.pay} ₺${e.n ? `, ${e.n} yolcu indi` : ''}`, 'kotu'); else if (e.by === me.id) this.note1(`${name(e.id)}, ${e.pay} ₺ ceza`, 'para'); }
+    if (e.type === 'drop' && mine) { this.sum = (race.t - (this.sumAt ?? -9) < 1.4 ? this.sum : 0) + e.pay; this.sumAt = race.t; for (const q of this.note.children) if (q.classList.contains('para')) q.remove(); this.note1(`+${this.sum}₺`, 'para'); }
+    if (e.type === 'ceza') { if (mine) this.note1(`Ceza yedin: ${e.pay}₺${e.n ? `, ${e.n} yolcu indi` : ''}`, 'kotu'); else if (e.by === me.id) this.note1(`${name(e.id)}, ${e.pay}₺ ceza`, 'para'); }
     if (e.type === 'grab') { if (mine) this.note1(`${name(e.from)} yolcusunu sana kaptırdı`, 'para'); else if (e.from === me.id) this.note1(`${name(e.id)} yolcunu kaptı`, 'kotu'); }
     if (e.type === 'flee' && mine) this.note1('Bir yolcun atladı', 'kotu');
     if (e.type === 'yuttu' && mine) this.note1('Memur yuttu, geçtin', 'iyi');
     if (e.type === 'bos' && mine) this.note1('Ayakta yolcun yok');
     if (e.type === 'olmaz' && mine) this.note1(e.why);
     if (e.type === 'cevirme' && mine) this.note1('Çevirme kuruldu', 'iyi');
-    if (e.type === 'dustu' && mine) this.note1(`${e.pay} ₺ düşürdün`, 'kotu');
+    if (e.type === 'dustu' && mine) this.note1(`${e.pay}₺ düşürdün`, 'kotu');
     if (e.type === 'ihbar' && me.cop) { for (const q of this.note.children) if (q.classList.contains('ihbar')) q.remove(); this.note1(`İhbar: ${race.stops[e.stop].name} durağında ayakta yolcu`, 'ihbar'); }
     if (e.type === 'son') this.note1(`Sabaha ${LAST} saniye`, 'son');
   }
@@ -65,7 +65,7 @@ export class Hud {
     const { race, me } = this, far = (q) => hypot((q.X ?? q.x) - me.x, (q.Y ?? q.y) - me.y), best = (list) => list.reduce((a, q) => (!a || far(q) < far(a) ? q : a), null);
     if (me.fx.held > 0) return { id: 'dur', color: '#ff4a4a', head: me.cop ? 'Motor stop etti' : 'Çevrildin', sub: me.cop ? '' : 'makbuz yazılıyor' };
     if (me.cop) { const q = best(race.buses.filter((b) => spotted(b) && standing(b))); return q ? { id: `k${q.id}/${standing(q)}`, color: COLORS[q.color].hex, head: q.name, sub: shown(q) ? `ayakta ${standing(q)} yolcu` : 'yolcular çöktü', far: far(q) } : { id: 'yok', color: '#8b97c9', head: 'Görünürde kaçak yok', sub: 'işlek duraklara bak' }; }
-    const to = best(race.stops.filter((q) => me.riders.some((r) => r.to === q.i))); if (to) { const n = me.riders.filter((r) => r.to === to.i).length; return { id: `i${to.i}/${n}`, color: to.color, head: `${to.name} durağı`, sub: `${n} yolcu inecek, ${n * FARE} ₺`, far: far(to), stop: to }; }
+    const to = best(race.stops.filter((q) => me.riders.some((r) => r.to === q.i))); if (to) { const n = me.riders.filter((r) => r.to === to.i).length; return { id: `i${to.i}/${n}`, color: to.color, head: `${to.name} durağı`, sub: `${n} yolcu inecek, ${n * FARE}₺`, far: far(to), stop: to }; }
     const q = best(race.stops.filter((s) => s.folk.length)); return q && { id: `b${q.i}/${q.folk.length}/${q.to}`, color: q.color, head: `${q.name} durağı`, sub: `${q.folk.length} kişi bekliyor, gidecekleri yer ${race.stops[q.to].name}`, far: far(q), stop: q };
   }
 
@@ -73,11 +73,11 @@ export class Hud {
     this.el.hidden = !!race_over(this.race); if (this.race.over) return;
     const { race, me, last } = this, set = (k, v, fn) => { if (last[k] !== v) { last[k] = v; fn(v); } }, now = race.t;
     if ((this.beat -= dt) <= 0) {
-      this.beat = 0.2; const order = [...race.rides].sort((a, b) => b.cash - a.cash || a.i - b.i); order.forEach((b, i) => { const { li, cash } = this.rows.get(b.id); if (this.list.children[i] !== li) this.list.insertBefore(li, this.list.children[i] ?? null); const t = `${b.cash} ₺`; if (cash.textContent !== t) cash.textContent = t; });
+      this.beat = 0.2; const order = [...race.rides].sort((a, b) => b.cash - a.cash || a.i - b.i); order.forEach((b, i) => { const { li, cash } = this.rows.get(b.id); if (this.list.children[i] !== li) this.list.insertBefore(li, this.list.children[i] ?? null); const t = `${b.cash}₺`; if (cash.textContent !== t) cash.textContent = t; });
       const j = this.job(); set('job', j?.id ?? '', () => { this.call.hidden = !j; if (j) { this.call.style.setProperty('--d', j.color); this.call.replaceChildren(h('i'), h('p', {}, h('b', {}, j.head), j.sub && h('span', {}, j.sub)), (this.away = h('u'))); } }); if (j) set('away', j.far === undefined ? '' : j.stop && j.far < 190 ? (abs(me.f) > 230 ? 'yavaşla' : 'kapı açık') : `${metres(j.far)} m`, (t) => { this.away.textContent = t; }); if (j && this.away.textContent !== last.away) this.away.textContent = last.away;
       this.corners();
     }
-    this.show = (this.show ?? me.cash) + (me.cash - (this.show ?? me.cash)) * min(1, dt * 9); set('cash', round(this.show), (x) => { this.cash.textContent = `${x} ₺`; }); set('role', now < 1.2, (x) => { this.role.hidden = !x; });
+    this.show = (this.show ?? me.cash) + (me.cash - (this.show ?? me.cash)) * min(1, dt * 9); set('cash', round(this.show), (x) => { this.cash.textContent = `${x}₺`; }); set('role', now < 1.2, (x) => { this.role.hidden = !x; });
     if (me.cop) {
       set('sub', me.tally.fined ? `${me.tally.fined} ceza kestin` : 'henüz ceza yok', (x) => { this.sub.textContent = x; }); const wait = max(0, me.gateAt - max(0, now)), spot = this.view.hint, why = spot?.why; set('act', wait > 0 ? 'bekle' : why ? why : 'hazir', (x) => { this.act.dataset.hal = x === 'hazir' || x === 'bekle' ? x : 'olmaz'; this.word.textContent = x === 'hazir' ? 'Çevirme kur' : x === 'bekle' ? 'Memurlar yolda' : x; }); this.fill.style.width = `${(1 - min(1, wait / GATE.rest)) * 100}%`;
     } else {

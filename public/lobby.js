@@ -8,8 +8,8 @@ import { play } from './sound.js';
 import { keep, onAdopt } from './prefs.js';
 import { EVENING_RULE, ballots, eveningBar, pointsNote, standings, turnLine, underway, votersOf } from './evening.js';
 
-const $ = (id) => document.getElementById(id), HINT = { klasik: 'Rakibini mühürden aşağı it', pvp: 'İki takım, silah ve para', emanet: 'Tik tak eden çantayı karşı yarıya at', hasimlar: 'Gizli hedefini bul, avcını sez', ferman: 'Ordunu kur, emri ulakla yolla', hisar: 'Hepiniz aynı kalede, sabaha kadar', divan: 'Söz ver, zarfını mühürle, kime güveneceğini seç', durak: 'Yolcunu kap, son durağa ilk var', derbi: 'Hakemi kolla, golü at', yol: 'Sonuncu yola kalıcı parça koyar' };
-const CALL = { klasik: "SUMO'ya", pvp: "PvP Arena'ya", emanet: "EMANET'e", hasimlar: "HASIMLAR'a", ferman: "FERMAN'a", hisar: "HİSAR NÖBETİ'ne", divan: "DİVAN'a", durak: "SON DURAK'a", derbi: "GECE DERBİSİ'ne", yol: "YOL ÇALIŞMASI'na" };
+const $ = (id) => document.getElementById(id), HINT = { klasik: 'Rakibini mühürden aşağı it', pvp: 'İki takım, silah ve para', emanet: 'Tik tak eden çantayı karşı yarıya at', hasimlar: 'Gizli hedefini bul, avcını sez', ferman: 'Ordunu kur, emri ulakla yolla', hisar: 'Hepiniz aynı kalede, sabaha kadar', divan: 'Söz ver, zarfını mühürle, kime güveneceğini seç', durak: 'Yolcunu kap, son durağa ilk var', derbi: 'Hakemi kolla, golü at', yol: 'Sonuncu yola kalıcı parça koyar', cevirme: 'Biriniz zabıta, yolcunu zamanında çöktür' };
+const CALL = { klasik: "SUMO'ya", pvp: "PvP Arena'ya", emanet: "EMANET'e", hasimlar: "HASIMLAR'a", ferman: "FERMAN'a", hisar: "HİSAR NÖBETİ'ne", divan: "DİVAN'a", durak: "SON DURAK'a", derbi: "GECE DERBİSİ'ne", yol: "YOL ÇALIŞMASI'na", cevirme: "ÇEVİRME'ye" };
 const PATHS = { dogrudan: ['doğrudan', 'Doğrudan bağlı'], tunel: ['tünelden', 'Tünelden bağlı'] };
 // Tek satırlık tarif. [tuşlar, ne yapar]; phone: dokunmatik ekranda
 const KEYS = {
@@ -22,6 +22,7 @@ const KEYS = {
   divan: { desk: [[['Sürükle'], 'Toprağından komşusuna emir'], [['Paşaya tıkla'], 'Mektup yaz'], [['Boşluk'], 'Zarfı mühürle'], [[], 'Mevsimde en az kazanan yasa yazar']], phone: [[['Toprağa, sonra komşusuna dokun'], 'Emir'], [['Paşaya dokun'], 'Mektup']] },
   durak: { phone: [[['Sol altı sürükle'], 'Direksiyon, aşağısı fren'], [['Sağ alttaki tuş'], 'Gaza aban']] },
   yol: { phone: [[['Sol altı sürükle'], 'Direksiyon, aşağısı fren'], [['Sağ alttaki tuş'], 'Kova']] },
+  cevirme: { phone: [[['Sol altı sürükle'], 'Direksiyon, aşağısı fren'], [['Sağ alttaki tuş'], 'Çöktür ya da çevirme kur']] },
   derbi: { desk: [[['W', 'A', 'S', 'D'], 'Koş'], [['Sol tuş'], 'Kısa: pas, basılı: şut'], [['Boşluk'], 'Fareye doğru kay'], [['E'], 'Meşale'], [['V'], "VAR'a git"], [['F'], 'Takıma işaret']], phone: [[['Sol altı sürükle'], 'Koş'], [['Sahaya dokun'], 'Pas, basılı tut: şut'], [['Sağ alttaki tuş'], 'Kay']] },
 };
 const RULES = [

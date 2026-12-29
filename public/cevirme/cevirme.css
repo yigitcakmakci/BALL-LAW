@@ -54,3 +54,39 @@
 @media (max-height: 760px) { .cv-giris { gap: 9px; padding-bottom: 14px; } .cv-giris h1 { font-size: 54px; } .cv-giris .kural, .cv-tuslar { font-size: 15.5px; } }
 @media (min-width: 1700px) and (min-height: 940px) { :is(.cv-pano, .cv-harita, .cv-is, .cv-giris, .cv-defter, .cv-rol, .cv-hud > .cv-kasalar, .cv-yasalar) { zoom: 1.18; } }
 @media (prefers-reduced-motion: reduce) { .cv-not p, .cv-say, .cv-yasalar li.hit, .cv-rol, .cv-defter { animation: none; } }
+
+/* --- Oyunda: odanın kendi panoları da semtin gecesine uyar ------------------------------------- */
+[data-mode=cevirme] {
+  --sumen: #0c1024; --sumen-koyu: #1d264e; --perde: 10 14 32; --kagit: #161d3d; --murekkep: #f3f6ff; --cizgi: #38447a; --soluk: #a9b4de;
+  --sari: #4a5410; --pembe: #7c2434; --istampa: #d9f04a; --kirmizi: #ff7a6e; --well: #0c1024; --edge: #46538c; --accent: #d9f04a; --press: #7f9310; --on: #161d10;
+}
+.izleyen :is(.cv-pano, .cv-is), :is([data-phase=picking], [data-phase=court], [data-phase=final]) .cv-hud { display: none; }
+[data-mode=cevirme] #hud { color: #f3f6ff; } [data-mode=cevirme] #audio button { color: #f3f6ff; border-color: transparent; }
+[data-mode=cevirme] #scores:has(.cv-kasalar) { background: none; padding: 0; margin: 0 0 0 -12px; }
+#scores .cv-kasalar li { min-height: 0; border: 0; font-size: 17px; gap: 7px; } #scores .cv-kasalar li button { min-height: 22px; padding: 0 7px; font-size: 14px; }
+#scores .cv-kasalar .ping { font-size: 13px; color: inherit; opacity: .7; } #scores .cv-kasalar .ping.slow { color: #ff8a7a; opacity: 1; } #scores .cv-kasalar li.me .ping.slow { color: #a3261c; }
+[data-mode=cevirme]:is([data-phase=countdown], [data-phase=playing]) #toasts { bottom: 232px; } [data-mode=cevirme]:is([data-phase=countdown], [data-phase=playing]) #chat { bottom: 292px; } /* panonun ve haritanın üstünde */
+[data-mode=cevirme] #tip { bottom: 92px; border-radius: 8px; background: rgb(17 23 50 / .95); max-width: min(560px, calc(100vw - 32px)); } /* sıradaki işin üstü */
+[data-mode=cevirme] .toast { background: #1d264e; color: #f3f6ff; border-radius: 8px; } [data-mode=cevirme] .toast:is(.coin, .solved) { background: #d9f04a; color: #161d10; } [data-mode=cevirme] .toast.report { background: #7c2434; } [data-mode=cevirme] .toast.guilty { background: #c8322b; }
+[data-mode=cevirme] #wheel :is([data-key=pano-look], [data-key=pano-look-sec]) { display: none; } /* semtte bakış hiç dönmez */
+/* Yasalar: cama iliştirilmiş makbuz kâğıdı */
+[data-mode=cevirme] :is(#laws, .decree, .paper) { --kagit: #fbf6e6; --murekkep: #1c2140; --soluk: #5c6080; --cizgi: #d8d2ba; --istampa: #c8322b; --edge: #1c2140; --well: #efe8d2; --sari: #e9f58f; --pembe: #ffc2bd; }
+[data-mode=cevirme] #laws { padding: 8px 12px 10px; border-radius: 4px; max-height: 52dvh; box-shadow: 0 5px 14px #0008; } [data-mode=cevirme] #laws h2 { font-size: 20px; border-bottom: 2px solid #c8322b; }
+[data-mode=cevirme] #laws li { grid-template-columns: auto 84px minmax(0, 1fr); gap: 0 8px; padding: 5px 2px; } [data-mode=cevirme] #laws b { font: 600 17px/1.12 var(--yazi); } [data-mode=cevirme] #laws .by { font-size: 15px; margin-top: 0; } [data-mode=cevirme] #laws p { padding-top: 6px; font-size: 17px; }
+/* Pano: üst kenarı zabıtanın damalı şeridi. Süre azaldıkça şerit kısalır */
+[data-mode=cevirme] .form { border: 2px solid var(--edge); border-radius: 12px; padding-top: 34px; box-shadow: 0 14px 40px #000a; }
+[data-mode=cevirme] .form::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 14px; background: var(--dama) 0 0/14px 14px; border-radius: 10px 10px 0 0; }
+[data-mode=cevirme] .timer { left: 0; right: 0; top: 0; bottom: auto; height: 14px; background: var(--dama) 0 0/14px 14px; border-radius: 10px 10px 0 0; }
+[data-mode=cevirme] .form:has(.timer)::before { opacity: .22; }
+[data-mode=cevirme] #overlay .cv-defter { margin: auto; } .cv-defter .dip { margin-top: 4px; font-size: 19px !important; font-weight: 700; color: #1c2140 !important; }
+[data-phase=roundEnd][data-mode=cevirme] #overlay { background: #0a0e2066; }
+.play[data-mode=cevirme] span { background: #22326c; color: #e6fa6c; }
+#curtain[data-mode=cevirme] { background: #111732; color: #d9f04a; }
+@media (max-width: 1100px) { [data-mode=cevirme]:is([data-phase=countdown], [data-phase=playing]) #toasts { bottom: 200px; } [data-mode=cevirme] #tip { bottom: 212px; } }
+@media (pointer: coarse) { .cv-hud .cv-pano { transform: scale(.62); transform-origin: 0 0; bottom: auto; top: 8px; left: 170px; } .cv-hud .cv-pano .cv-tus { display: none; } .cv-hud .cv-harita canvas { display: none; } .cv-hud .cv-harita { width: 132px; top: 8px; bottom: auto; right: 150px; } }
+[data-mode=cevirme] #banner { justify-content: flex-start; padding-top: 4px; } /* yeni yasa üstte durur, aracın önünü kapatmaz */
+[data-mode=cevirme] .decree { max-width: min(520px, 100%); border-radius: 4px; box-shadow: 0 6px 18px #0009; }
+[data-mode=cevirme] #banner .finale { padding: 4px 16px 6px; border-radius: 6px; background: #c8322b; color: #fff; font: 800 21px/1.2 var(--yazi); }
+@media (max-width: 1400px) { .cv-rol { max-width: 500px; } .cv-rol h2 { font-size: 34px; } .cv-rol p { font-size: 18px; max-width: 440px; } }
+#scores .cv-kasalar .dot { box-shadow: 0 0 0 1.5px #ffffff90; } #scores .cv-kasalar li.me .dot { box-shadow: 0 0 0 1.5px #161d10; }
+@media (pointer: coarse) and (orientation: landscape) { [data-mode=cevirme] .cv-hud .cv-harita { right: 218px; } } /* saat yasaların altında kalmasın */

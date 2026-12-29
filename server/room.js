@@ -23,8 +23,9 @@ import { DerbiMatch } from './derbi.js';
 import { YolMatch } from './yol.js';
 import { HisarMatch } from './hisar.js';
 import { DivanMatch } from './divan.js';
+import { CevirmeMatch } from './cevirme.js';
 
-const MATCHES = { pvp: PvpMatch, emanet: EmanetMatch, hasimlar: RivalMatch, ferman: FermanMatch, durak: DurakMatch, derbi: DerbiMatch, yol: YolMatch, hisar: HisarMatch, divan: DivanMatch }; // öbür modların maç akışı; SUMO'nunki bu dosyadadır
+const MATCHES = { pvp: PvpMatch, emanet: EmanetMatch, hasimlar: RivalMatch, ferman: FermanMatch, durak: DurakMatch, derbi: DerbiMatch, yol: YolMatch, hisar: HisarMatch, divan: DivanMatch, cevirme: CevirmeMatch }; // öbür modların maç akışı; SUMO'nunki bu dosyadadır
 const BOT_NAMES = ['Bot Nuri', 'Bot Şükran', 'Bot Cemal', 'Bot Perihan', 'Bot Rıza', 'Bot Müjgan', 'Bot Hilmi'];
 
 export const TIMING = {
@@ -47,6 +48,8 @@ export const TIMING = {
   grid: 3600, // SON DURAK'ta ızgara: ışık üçten geriye sayar
   gridWithRule: 6000, // yeni yasa okunurken
   receipt: 8000, // seferin fişi
+  night: 5200, // ÇEVİRME'de gece başlamadan: bu gece kim zabıta, sen neresindesin
+  nightWithRule: 7000,
   lay: 15_000, // Yol Çalışması'nda parçanın yerini seçme süresi
   botLay: 3800,
   laid: 1600, // konan parçaya bakılan süre
@@ -147,6 +150,7 @@ export class Room {
   get yol() { return this.match instanceof YolMatch ? this.match : null; }
   get hisar() { return this.match instanceof HisarMatch ? this.match : null; }
   get divan() { return this.match instanceof DivanMatch ? this.match : null; }
+  get cevirme() { return this.match instanceof CevirmeMatch ? this.match : null; }
 
   // Haritayı seçen: oda sahibi, gecenin ilk maçından sonra ise tablonun sonuncusu
   chooser() { return this.evening?.matches.length ? this.find(this.evening.picker(this.players)) : this.host(); }
@@ -595,7 +599,7 @@ export class Room {
   runLoop() {
     clearInterval(this.loop);
     const arena = this.arena, every = arena.every ?? TICK; // FERMAN'ın savaşı saniyede 30 adımdır
-    this.tape = this.emanet || this.rival || this.ferman || this.durak || this.derbi || this.yol || this.hisar || this.divan ? null : new Tape();
+    this.tape = this.emanet || this.rival || this.ferman || this.durak || this.derbi || this.yol || this.hisar || this.divan || this.cevirme ? null : new Tape();
     let prev = performance.now(), acc = 0, sent = arena.tick, falls = 0, pingAt = prev + 1000;
     this.loop = setInterval(() => {
       const now = performance.now();
@@ -912,7 +916,7 @@ export class Room {
     if (this.phase === 'lobby' || this.phase === 'final') return;
     const rule = this.rules.find((r) => r.id === ruleId);
     if (!rule?.secret || rule.owner === p.id || !Object.hasOwn(MODES[this.mode].who, who) || rule.wrong.includes(who)) return;
-    if (p.guessRound === this.round) return this.tell(p, `Bu ${this.ferman ? 'savaştaki' : this.durak ? 'seferdeki' : this.derbi ? 'goldeki' : this.hisar ? 'nöbetteki' : this.divan ? 'mevsimdeki' : 'turdaki'} tahminini kullandın.`);
+    if (p.guessRound === this.round) return this.tell(p, `Bu ${this.ferman ? 'savaştaki' : this.durak ? 'seferdeki' : this.derbi ? 'goldeki' : this.hisar ? 'nöbetteki' : this.divan ? 'mevsimdeki' : this.cevirme ? 'gecedeki' : 'turdaki'} tahminini kullandın.`);
     p.guessRound = this.round;
     if (rule.who === who) {
       rule.secret = false;
@@ -941,7 +945,7 @@ export class Room {
     const rule = this.rules.find((r) => r.id === ruleId);
     if (!rule || rule.owner === p.id || this.onTrial(rule)) return;
     if (p.appealed) return this.tell(p, 'Bu maçtaki dava hakkını kullandın.');
-    if (this.lastRound() && (this.phase === 'playing' || this.phase === 'roundEnd')) return this.tell(p, `${this.derbi ? 'Altın gol' : `Son ${this.ferman ? 'savaş' : this.durak ? 'sefer' : this.hisar ? 'nöbet' : this.divan ? 'mevsim' : 'tur'}`} oynanıyor, mahkeme kapandı.`);
+    if (this.lastRound() && (this.phase === 'playing' || this.phase === 'roundEnd')) return this.tell(p, `${this.derbi ? 'Altın gol' : `Son ${this.ferman ? 'savaş' : this.durak ? 'sefer' : this.hisar ? 'nöbet' : this.divan ? 'mevsim' : this.cevirme ? 'gece' : 'tur'}`} oynanıyor, mahkeme kapandı.`);
     if (!this.juryFor(p.id, rule).length) return this.tell(p, 'Oy verecek tarafsız kimse yok. Mahkeme için en az 3 oyuncu gerekir.');
     p.appealed = true;
     this.cases.push({ by: p.id, rule });
@@ -1104,13 +1108,13 @@ export class Room {
       case 'bribe': this.ferman?.bribe(p, m.id); break;
       case 'mark': this.mark(p, m); break;
       case 'say': this.say(p, m.text); break;
-      case 'back': if (this.phase === 'playing' && (this.durak || this.yol)) this.arena.back(p.id); break; // sıkışan araç yola döner
+      case 'back': if (this.phase === 'playing' && (this.durak || this.yol || this.cevirme)) this.arena.back(p.id); break; // sıkışan araç yola döner
       case 'koy': this.yol?.handle(p, m); break; // yola parça
       case 'h': this.hisar?.handle(p, m); break; // kalenin emirleri
       case 'd': this.divan?.handle(p, m); break; // zarf ve mektuplar
       case 'flare': if (Number.isFinite(m.x) && Number.isFinite(m.y)) this.derbi?.derby?.flare(p.id, m.x, m.y); break; // tribünün meşalesi
       case 'var': this.derbi?.derby?.review(p.id); break;
-      case 'c': if (this.durak || this.derbi || this.yol) this.arena?.command(p.id, m.k, m.v); else if (this.pvp && (this.phase === 'playing' || this.phase === 'roundEnd')) this.arena.command(p.id, m.k, m.v, m.c); break;
+      case 'c': if (this.durak || this.derbi || this.yol || this.cevirme) this.arena?.command(p.id, m.k, m.v); else if (this.pvp && (this.phase === 'playing' || this.phase === 'roundEnd')) this.arena.command(p.id, m.k, m.v, m.c); break;
       case 'sel': this.select(p, m); break;
       case 'enact': this.enact(p, m.text); break;
       case 'offer':
@@ -1178,6 +1182,7 @@ export class Room {
       yol: this.yol?.state() ?? null,
       hisar: this.hisar?.state() ?? null,
       divan: this.divan?.state() ?? null,
+      cevirme: this.cevirme?.state() ?? null,
       evening: this.evening?.state({ phase: this.phase, players: this.players, host: this.host()?.id ?? null, total: this.timing.choose }) ?? null,
       phase: this.phase,
       leaving: this.phase === 'lobby' && !!this.hall?.bus, // dolmuş yolda

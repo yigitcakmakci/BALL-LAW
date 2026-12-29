@@ -6,7 +6,7 @@ import { COUNT, DUCK, FARE, FINE, FULL, GATE, HELD, LAST, NIGHT, SAFE, SEATS, TA
 import { ISLE, theTown, wrap } from './map.js';
 import { Wheel } from './wheel.js';
 
-const { sin, cos, exp, min, max, abs, floor, hypot, atan2, PI } = Math;
+const { sin, cos, exp, min, max, abs, floor, hypot, PI } = Math;
 export const COP = { len: 84, wide: 40, rings: [[-24, 20], [0, 20], [24, 20]], m: 1.7, spin: 820 };
 export const FX = ['slick', 'flip', 'dark', 'flat', 'giant', 'ghost', 'stuck', 'air', 'spin', 'seen', 'turbo', 'held']; // süreli etkiler; held: zabıta durdurdu ya da motor stop etti
 export const ZONE = 150, SLOW = 230; // durağın boyu, kapının açıldığı hız
@@ -29,7 +29,7 @@ export class Chase {
     const spots = [...this.stops]; for (let i = spots.length - 1; i > 0; i--) { const k = floor(rng() * (i + 1)); [spots[i], spots[k]] = [spots[k], spots[i]]; }
     this.rides = crew.map((c, i) => {
       const chief = c.id === cop, q = chief ? null : spots[i % spots.length], side = q && (q.a === 0 ? q.side : -q.side), p = chief ? { x: ISLE.x, y: ISLE.y + 210, a: 0 } : town.on(q.seg, this.along(q), side * 38), a = chief ? 0 : side > 0 ? p.a : p.a + PI, b = body('dolmus', p.x, p.y, a);
-      return Object.assign(b, chief ? COP : null, { ...c, i, cop: chief, kind: chief ? 'zabita' : 'dolmus', riders: [], load: chief ? 5 : 0, cash: 0, duck: 0, duckAt: 0, gateAt: 3, ring: 0, safe: 0, hornAt: -9, hitAt: -9, held: 0, at: null, door: false, doorAt: 0, seg: null, ra: a, off: 0, half: 76, input: { gas: false, brake: false, steer: 0 }, keys: 0, f: 0, fx: Object.fromEntries(FX.map((k) => [k, 0])), tally: { taken: 0, dropped: 0, caught: 0, fined: 0, ducked: 0, fooled: 0, crash: 0 } });
+      return Object.assign(b, chief ? COP : null, { ...c, i, cop: chief, kind: chief ? 'zabita' : 'dolmus', riders: [], load: chief ? 5 : 0, cash: 0, duck: 0, duckAt: 0, gateAt: 3, ring: 0, safe: 0, hornAt: -9, hitAt: -9, at: null, door: false, doorAt: 0, seg: null, ra: a, off: 0, half: 76, input: { gas: false, brake: false, steer: 0 }, keys: 0, f: 0, fx: Object.fromEntries(FX.map((k) => [k, 0])), tally: { taken: 0, dropped: 0, caught: 0, fined: 0, ducked: 0, fooled: 0, crash: 0 } });
     });
     this.byId = new Map(this.rides.map((b) => [b.id, b])); this.cop = this.byId.get(cop); this.buses = this.rides.filter((b) => !b.cop);
     this.wheels = this.rides.filter((b) => b.bot).map((b) => new Wheel(this, b, dice(seed * 31 + b.id * 7)));
@@ -38,7 +38,6 @@ export class Chase {
   }
   along(q) { return (q.x - q.seg.x) * q.seg.ux + (q.y - q.seg.y) * q.seg.uy; }
   say(type, more) { this.events.push({ type, ...more }); }
-  ends() { return this.night; }
 
   // --- yolcular --------------------------------------------------------------------------------------
 
@@ -53,7 +52,10 @@ export class Chase {
     const { t } = this, q = this.stops.find((s) => abs(b.x - s.x) < ZONE + 60 && abs(b.y - s.y) < ZONE + 60 && this.town.near(b.x, b.y, (this.spot ??= {}), s.a).seg === s.seg && abs((b.x - s.x) * cos(s.a) + (b.y - s.y) * sin(s.a)) < ZONE); b.at = q?.i ?? null; b.door = false;
     if (!q || abs(b.f) > SLOW || b.fx.spin > 0 || b.fx.held > 0 || b.fx.air > 0 || b.duck > 0) return;
     const out = b.riders.findIndex((r) => r.to === q.i), room = b.riders.length < FULL && q.folk.length; b.door = out >= 0 || !!room; if (!b.door || t < b.doorAt) return;
-    b.doorAt = t + 0.2;
+    b.doorAt = t + 0.2; this.swap(b, q, out);
+  }
+  // Kapı açık: sıradaki iner ya da biner
+  swap(b, q, out) {
     if (out >= 0) { const [r] = b.riders.splice(out, 1); b.cash += FARE; b.tally.dropped++; this.say('drop', { id: b.id, stop: q.i, skin: r.skin, pay: FARE }); this.fire('indiren', b); }
     else {
       const skin = q.folk.shift(), before = standing(b); b.riders.push({ skin, to: q.to }); b.tally.taken++; this.say('board', { id: b.id, stop: q.i, skin, n: q.folk.length }); const now = standing(b);
@@ -127,10 +129,12 @@ export class Chase {
     if (fx.held > 0) inp = { gas: false, brake: b.f > 6, steer: 0 }; b.pace = (b.cop ? PACE.cop : PACE.bus) * (b.skill ?? 1) * (fx.turbo > 0 ? PACE.turbo / PACE.bus : 1);
     drive(b, inp); b.gas = inp.gas; b.brake = inp.brake; if (fx.held > 0 && abs(b.f) < 8) b.vx = b.vy = 0;
     const hit = wall(b, town); if (hit > 70 && t - (b.wallAt ?? -9) > 0.25) { b.wallAt = t; this.say('wall', { id: b.id, v: hit, x: b.hx, y: b.hy }); } b.scrape = hit > 4;
-    const q = town.near(b.x, b.y, (b.spot ??= {}), b.a), plaza = hypot(b.x - ISLE.x, b.y - ISLE.y) < 290; b.seg = q.seg; b.off = q.off ?? 0; b.half = q.seg?.st.half ?? 76; b.ra = plaza ? undefined : q.a; b.walk = q.edge > 2 && !(fx.air > 0);
+    const q = this.locate(b), plaza = hypot(b.x - ISLE.x, b.y - ISLE.y) < 290;
     if (q.seg && q.seg.st.alley && was && !was.st.alley && b.f > 60 && q.d < -20) this.fire('sokak', b); if (plaza && !b.plaza) this.fire('meydan', b); b.plaza = plaza;
     if (t < 0) return; this.junk(b); if (!b.cop) { this.board(b); this.check(b); }
   }
+  // Hangi sokakta, ortasından ne kadar yanda; meydanda yol yönü yoktur
+  locate(b) { const q = this.town.near(b.x, b.y, (b.spot ??= {}), b.a); b.seg = q.seg; b.off = q.off ?? 0; b.half = q.seg?.st.half ?? 76; b.ra = hypot(b.x - ISLE.x, b.y - ISLE.y) < 290 ? undefined : q.a; b.walk = q.edge > 2 && !(b.fx.air > 0); return q; }
   horn(b) {
     b.hornAt = this.t; this.say('horn', { id: b.id }); const c = cos(b.a), s = sin(b.a);
     for (const o of this.cars) { if (o.mode !== 'lane') continue; const dx = o.x - b.x, dy = o.y - b.y, ahead = dx * c + dy * s; if (ahead > 20 && ahead < 560 && abs(dy * c - dx * s) < 64) o.aside = 2.6; } this.fire('korna', b);
@@ -150,7 +154,7 @@ export class Chase {
 
   traffic() {
     const { rng } = this, { loops } = this.town, all = loops.reduce((a, l) => a + l.len, 0); let id = 0;
-    loops.forEach((l, k) => { const n = max(1, Math.round((CARS * l.len) / all)); for (let i = 0; i < n; i++) { const kind = ['sedan', 'taksi', 'taksi', 'sedan', 'kamyonet'][floor(rng() * 5)], c = body(kind, 0, 0, 0); this.cars.push(Object.assign(c, { id: id++, ring: k, s: ((i + rng() * 0.6) * l.len) / n, mode: 'lane', off: 0, aside: 0, cruise: 150 + rng() * 60, v: 150, calm: 0, wait: 0, bold: 0, hue: floor(rng() * 8), da: 0 })); this.place(c); } });
+    loops.forEach((l, k) => { const n = max(1, Math.round((CARS * l.len) / all)); for (let i = 0; i < n; i++) { const kind = ['sedan', 'taksi', 'taksi', 'sedan', 'kamyonet'][floor(rng() * 5)], c = body(kind, 0, 0, 0); this.cars.push(Object.assign(c, { id: id++, ring: k, s: ((i + rng() * 0.6) * l.len) / n, mode: 'lane', off: 0, aside: 0, cruise: 150 + rng() * 60, v: 150, calm: 0, wait: 0, bold: 0, hue: floor(rng() * 8), da: 0 })); this.place(c); for (let k = 0; k < 9 && this.rides.some((b) => hypot(b.x - c.x, b.y - c.y) < 300); k++) { c.s = (c.s + 110) % l.len; this.place(c); } } });
   }
   place(c) { const p = this.town.loops[c.ring].at(c.s, c.off); c.x = p.x; c.y = p.y; c.a = p.a + c.da; c.vx = cos(p.a) * c.v; c.vy = sin(p.a) * c.v; c.w = 0; }
   moveCars() {
@@ -164,7 +168,7 @@ export class Chase {
           c.gap = gap;
         }
         const want = c.bold > 0 ? 70 : min(c.cruise, max(0, c.gap - 26) * 2.2); if (c.bold > 0) c.bold -= dt; c.v += max(-620 * dt, min(150 * dt, want - c.v)); c.wait = c.v < 6 ? c.wait + dt : 0; if (c.wait > 2.2 + (c.id % 5) * 0.4) { c.bold = 1.2; c.wait = 0; }
-        if (c.aside > 0) c.aside -= dt; const to = c.aside > 0 ? 30 : 0, go = 80 * min(1, c.v / 100 + 0.3) * dt; c.off += max(-go, min(go, to - c.off)); c.da -= max(-2 * dt, min(2 * dt, c.da)); c.s += c.v * dt; this.place(c);
+        if (c.aside > 0) c.aside -= dt; const to = c.aside > 0 ? 30 : 0, go = 80 * min(1, c.v / 100 + 0.3) * dt; c.off += max(-go, min(go, to - c.off)); c.da -= max(-2 * dt, min(2 * dt, c.da)); c.s = (c.s + c.v * dt) % town.loops[c.ring].len; this.place(c);
       } else {
         const q = cos(c.a), z = sin(c.a), f = (c.vx * q + c.vy * z) * exp(-1.3 * dt), l = (c.vy * q - c.vx * z) * exp(-3 * dt); c.vx = f * q - l * z; c.vy = f * z + l * q; c.w *= exp(-2.4 * dt); c.a += c.w * dt; c.x += c.vx * dt; c.y += c.vy * dt; wall(c, town); c.calm = hypot(c.vx, c.vy) < 24 ? c.calm + dt : 0;
         if (c.calm > 1) this.settle(c);
@@ -236,4 +240,3 @@ export function things(town, rng) {
   }
   return out;
 }
-void atan2;

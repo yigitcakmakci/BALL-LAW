@@ -50,6 +50,7 @@ export const NEEDS = {
   durak: { room: { seconds: 1.3, dark: 0.25, wet: 0.35 }, hits: ['kick', 'snare', 'ghost', 'hat', 'hatOpen', 'crash', 'tom', 'clap', 'drop'], plucks: [['chug', ROOTS], ['zemin', ROOTS]] },
   derbi: { room: { seconds: 2.4, dark: 0.18, wet: 0.5 }, hits: ['kick', 'snare', 'hat', 'hatOpen', 'crash', 'tom', 'clap', 'drop', 'hey'], plucks: [['chug', ROOTS], ['power', ROOTS]] },
   yol: { room: { seconds: 1, dark: 0.3, wet: 0.32 }, hits: ['kick', 'snare', 'hat', 'hatOpen', 'crash', 'tom', 'clap', 'anvil', 'drop', 'hey'], plucks: [['chug', ROOTS], ['zemin', ROOTS]] },
+  cevirme: { room: { seconds: 1.1, dark: 0.28, wet: 0.34 }, hits: ['kick', 'snare', 'ghost', 'hat', 'hatOpen', 'crash', 'tom', 'clap', 'drop'], plucks: [['chug', ROOTS], ['zemin', ROOTS]] },
   ferman: { room: { seconds: 2.2, dark: 0.15, wet: 0.45 }, hits: ['taiko', 'kick', 'snare', 'ghost', 'anvil', 'crash', 'drop', 'thump', 'hey'], plucks: [['chug', ROOTS], ['power', ROOTS]] },
 };
 
@@ -328,6 +329,49 @@ function yolPiece(kit, target) {
   };
 }
 
+// --- ÇEVİRME: arka sokakta parmak ucunda, sonra köşe kapmaca -------------------------------------
+
+// heat: zabıta ne kadar yakın, son: son saniyeler. Sakinken yarı hızda yürüyen bas ve parmak şıklatması; siren yaklaşınca davul iki katına çıkar
+function cevirmePiece(kit, target) {
+  const desk = kit.desk(target, NEEDS.cevirme.room), { hit, pluck, synth, saws, swell } = kit, p = { heat: 0.2, son: 0 };
+  const davul = desk.strip('Davul', 0.4, { send: 0.1 }), sik = desk.strip('Parmak şıklatması', 0.34, { pan: -0.24, send: 0.4 }), zil = desk.strip('Ziller', 0.2, { pan: 0.26, send: 0.12 }), bas = desk.strip('Yürüyen bas', 0.27, { send: 0.04, drive: 2.2, tone: 1900 });
+  const gitar = desk.strip('Kesik gitar', 0.42, { pan: 0.2, send: 0.12, pump: true }), acik = desk.strip('Açık gitar', 0.32, { send: 0.15, pump: true }), ezgi = desk.strip('Synth ezgi', 0.31, { pan: -0.08, send: 0.34 }), genis = desk.strip('Geniş akor', 0.24, { send: 0.42, pump: true }), siren = desk.strip('Siren', 0.13, { pan: 0.36, send: 0.5 }), kabaran = desk.strip('Kabaran gürültü', 0.15, { send: 0.3 });
+  const FORM = ['C', 'A', 'B', 'A'], WALK = [0, 2, 4, 5]; // bas dizide yürür: kök, üçlü, beşli, altılı
+  let n = 0, q = 60 / 148 / 4;
+
+  return {
+    p, desk,
+    step(t) {
+      const sec = FORM[floor(n / 8) % 4], i = n % 8, h = p.son ? 1 : p.heat, tight = h > 0.6 ? 2 : h > 0.3 ? 1 : 0, [name, text, kind] = TUNE[sec][i], c = CHORDS[name], notes = placed(line(text)), stop = kind === 'stop', wide = sec === 'B' && tight > 0, end = stop ? 8 : 16, at = (x) => t + x * 2 * q;
+      desk.level(0.27 + 0.045 * h, t, 0.25); q += (60 / (144 + 16 * h + (p.son ? 10 : 0)) / 4 - q) * 0.45;
+      if (sec === 'A') sing7(p, notes, at);
+      const kick = (x, v) => { hit(davul, 'kick', t + x * q, v); desk.pump(t + x * q, 0.35); };
+
+      // Davul: yarı hız, düz, sonra her aralığa bir trampet
+      if (!tight) { kick(0, 0.8); if (i % 2 && !stop) kick(10, 0.5); if (!stop) { hit(sik, 'clap', t + 8 * q, 0.6); if (i % 4 === 3) hit(sik, 'clap', t + 14 * q, 0.35); } for (let x = 0; x < end; x += 4) hit(zil, 'hat', t + x * q, x % 8 ? 0.28 : 0.42); }
+      else for (let x = 0; x < end; x += 4) { if (tight > 1 || x % 8 === 0) kick(x, x ? 0.85 : 1); if (tight > 1) hit(davul, 'snare', t + (x + 2) * q, 0.62); else if (x % 8 === 4) hit(davul, 'snare', t + x * q, 0.85); hit(zil, tight > 1 && x === 12 ? 'hatOpen' : 'hat', t + (x + 2) * q, 0.6); hit(zil, 'hat', t + x * q, 0.4); }
+      if (tight === 1 && !stop) for (const x of [7, 10]) hit(davul, 'ghost', t + x * q, 0.35);
+      if (stop) { for (const x of notes) if (x.m) { hit(davul, 'snare', at(x.at), 0.5 + 0.35 * h); hit(sik, 'clap', at(x.at), 0.5); pluck(acik, 'zemin', 45, at(x.at), 0.55 + 0.35 * h, (x.d * 2 - 0.4) * q); } if (tight) for (let x = 10; x < 16; x++) hit(davul, 'tom', t + x * q, 0.4 + (x - 10) * 0.08, 1.5 - (x - 10) * 0.1); }
+      if (i === 0 && tight) hit(zil, 'crash', t, 0.6); if (i === 0 && sec === 'C') hit(davul, 'drop', t, 0.45 + 0.2 * h);
+
+      // Bas: sakinken dörtlüklerle yürür, telaşta sekizliklerle koşar
+      if (stop) synth(bas, 'bas', t, notes.map((x) => ({ m: x.m && 33, d: x.d * 2 * q, v: 0.95, cut: 0.6 })));
+      else if (tight > 1) synth(bas, 'bas', t, Array.from({ length: 8 }, (_, x) => ({ m: x === 7 ? step(c.r, i % 2 ? 1 : -1) : c.r + (x % 2 ? 12 : 0), d: 2 * q, v: x % 2 ? 0.7 : 0.95, cut: 0.6 })));
+      else synth(bas, 'bas', t, WALK.map((k, x) => ({ m: i % 2 ? step(c.r, WALK[3 - x]) : step(c.r, k), d: 4 * q, v: x ? 0.75 : 0.95, cut: 0.62 })));
+      // Gitar: tek tek dokunur, zabıta yaklaşınca tarar
+      if (!stop && tight > 1) beats('XxxXxxXxXxxXxxXx', (x, v) => pluck(gitar, 'chug', c.r, t + x * q, v * 0.85)); else if (!stop) beats(tight ? 'X..X..X...X..X..' : '......X.......X.', (x, v) => pluck(gitar, 'chug', c.r, t + x * q, v * (tight ? 0.8 : 0.5)));
+      if (wide && !stop) { pluck(acik, 'zemin', c.r, t, 0.7, 15 * q); saws(genis, 'sawtooth', c.t, t, 15 * q, 0.6, { cut: 600 + 800 * h, to: 2200, spread: 13, attack: 0.04, release: 0.2 }); }
+      // Ezgi: sakinken pesten fısıldar
+      const low = tight ? (sec === 'C' && h > 0.6 ? 12 : 0) : sec === 'C' ? 0 : -12; synth(ezgi, 'lead', t, notes.map((x) => ({ m: x.m && x.m + low, d: x.d * 2 * q, v: (x.at % 2 ? 0.66 : 0.86) * (0.72 + 0.28 * h), cut: x.d > 1 ? 0.8 : 0.45, from: x.m && x.d > 1 && chance(0.3) ? x.m + low - 1 : undefined })));
+      // Siren: iki ses, dörtlü aralık; yaklaştıkça yükselir
+      if (h > 0.5 && !stop) synth(siren, 'lead', t, [0, 1].map((k) => ({ m: k ? 74 : 69, d: 8 * q, v: 0.25 + 0.55 * h, cut: 0.98 })));
+      if (kind === 'rise' && tight) { swell(kabaran, t, 16 * q, 0.5 + 0.4 * h, 400, 6500); for (let x = 8; x < 16; x++) hit(davul, 'snare', t + x * q, 0.2 + (x - 8) * 0.06); }
+      n++;
+      return 16 * q;
+    },
+  };
+}
+
 // --- GECE DERBİSİ: ayakta vuran tribün, iki yandan atışan synth borular --------------------------
 
 // heat: atak ve tribün, lean: hangi takım bastırıyor (-1 sol, 1 sağ), son: altın gol. Ezgiyi bir sol bir sağ yan söyler
@@ -446,4 +490,4 @@ function fermanPiece(kit, target) {
   };
 }
 
-export const PIECES = { menu: menuPiece, sumo: sumoPiece, pvp: pvpPiece, ferman: fermanPiece, durak: durakPiece, derbi: derbiPiece, yol: yolPiece };
+export const PIECES = { menu: menuPiece, sumo: sumoPiece, pvp: pvpPiece, ferman: fermanPiece, durak: durakPiece, derbi: derbiPiece, yol: yolPiece, cevirme: cevirmePiece };

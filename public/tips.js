@@ -91,6 +91,16 @@ export const TIPS = {
     { id: 'yol-don', on: FIGHT, when: (s) => s.stuck > 2.5, text: 'Sıkıştıysan [R] seni yola döndürür.', phone: null },
     { id: 'yol-koy', on: ['koy'], when: (s) => s.mine && s.age > 1.2, text: 'Paftada yerini göster ve tıkla; koyduğun parça seni de yakalar.', phone: 'Paftada parmağını sürükle, kaldırınca konur; koyduğun parça seni de yakalar.' },
   ],
+  cevirme: [
+    { id: 'cevirme-tus', on: START, text: (s) => s.keys, phone: 'Gaz kendiliğinden basılı: sol altta sağa sola sürükle, frene aşağı çek.' },
+    { id: 'cevirme-yolcu', on: FIGHT, when: (s) => s.stop && !s.riders, text: 'Yakında bekleyenler var: durağın yanında yavaşla, binsinler; ineceği durak altta yazar.' },
+    { id: 'cevirme-ayakta', on: FIGHT, when: (s) => !s.cop && s.stand && !s.close, done: (s) => s.ducked, text: 'Altıdan fazlası ayakta gider ve yasaktır: zabıta yaklaşınca [Boşluk] ile çöktür.', phone: 'Altıdan fazlası ayakta gider ve yasaktır: zabıta yaklaşınca sağdaki tuşla çöktür.' },
+    { id: 'cevirme-halka', on: FIGHT, when: (s) => !s.cop && s.close && s.stand, text: 'Halka doluyor: dolmadan uzaklaş ya da yolcuyu çöktür.' },
+    { id: 'cevirme-zabita', on: FIGHT, when: (s) => s.cop && s.t > 4, text: 'İşaretlenen dolmuşta ayakta yolcu var: dibinde dur, halka dolunca cezayı kesersin.' },
+    { id: 'cevirme-kur', on: FIGHT, when: (s) => s.ready && s.t > 12, done: (s) => s.gated, text: '[Boşluk] bulunduğun sokağa çevirme kurar; ara sokağa kurarsan kaçış kapanır.', phone: 'Sağdaki tuş bulunduğun sokağa çevirme kurar; ara sokağa kurarsan kaçış kapanır.' },
+    { id: 'cevirme-don', on: FIGHT, when: (s) => s.stuck > 2.5, text: 'Sıkıştıysan [R] seni yola döndürür.', phone: null },
+    ...LAW,
+  ],
   derbi: [
     { id: 'derbi-top', on: FIGHT, when: (s) => s.ball, text: 'Top sende: sol tuşa dokun, pas ver; basılı tutup bırak, şut çek.', phone: 'Top sende: sahaya dokun, pas ver; basılı tutup bırak, şut çek.' },
     { id: 'derbi-kos', on: START, when: (s) => !s.ball, text: '[W][A][S][D] ile koş, topa değince top ayağına gelir.', phone: 'Sol altı sürükleyip koş, topa değince top ayağına gelir.' },

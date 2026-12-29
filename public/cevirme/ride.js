@@ -19,7 +19,7 @@ export function ride({ crew, me, place = 'ÇEVİRME', note = '' }, apply) {
 
 let folk = null; const skins = [2, 1, 7, 3, 6, 4, 0, 9, 10, 5];
 export function paint(c, w, h, t, { crew, me, place, note }) {
-  folk ??= spriteAtlas(); const u = h / 100, W = w / u, cx = W / 2, road = 74, gone = max(0, t - GO), low = ease((t - DUCK) / 0.13) * (1 - ease((t - GO - 0.12) / 0.2)), siren = t > WHISTLE ? floor(t * 7) % 2 : -1;
+  folk ??= spriteAtlas(); const u = h / 100, W = w / u, cx = W / 2, road = 74, gone = max(0, t - GO), low = ease((t - DUCK) / 0.13) * (1 - ease((t - GO - 0.12) / 0.2)), siren = t > WHISTLE ? floor(t * 4.6) % 2 : -1;
   c.save(); c.scale(u, u); c.lineCap = c.lineJoin = 'round'; const near = 1 + 0.16 * ease((t - ROLL) / 1) * (1 - ease((t - GO) / 0.4)); c.translate(cx, 62); c.scale(near, near); c.translate(-cx, -62);
   const box = (x, y, a, b, r, fill, lw = 0.8) => { c.beginPath(); c.roundRect(x, y, a, b, r); c.fillStyle = fill; c.fill(); if (lw) { c.lineWidth = lw; c.strokeStyle = INK; c.stroke(); } };
   const disc = (x, y, r, fill, lw = 0) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = fill; c.fill(); if (lw) { c.lineWidth = lw; c.strokeStyle = INK; c.stroke(); } };
@@ -54,7 +54,7 @@ export function paint(c, w, h, t, { crew, me, place, note }) {
   if (t > WHISTLE && t < WHISTLE + 0.7) bubble(ox + 15, oy - 25, 'Düüüt!', pop((t - WHISTLE) / 0.12), '#ff5a4a', 6.6, '#fff');
 
   // Siren bütün sokağı boyar
-  if (siren >= 0) { const k = min(1, (t - WHISTLE) * 5); c.globalCompositeOperation = 'lighter'; c.fillStyle = siren ? `rgba(255,50,60,${0.2 * k})` : `rgba(50,110,255,${0.24 * k})`; c.fillRect(-30, -30, W + 60, 160); c.globalCompositeOperation = 'source-over'; }
+  if (siren >= 0) { const k = min(1, (t - WHISTLE) * 5); c.globalCompositeOperation = 'lighter'; c.fillStyle = siren ? `rgba(255,50,60,${0.1 * k})` : `rgba(50,110,255,${0.13 * k})`; c.fillRect(-30, -30, W + 60, 160); c.globalCompositeOperation = 'source-over'; }
   c.restore();
   if (t > SIGN) title();
   if (t < 0.3) { c.fillStyle = `rgba(12,14,30,${1 - t / 0.3})`; c.fillRect(0, 0, w, h); } if (t > CUT - 0.4) { c.fillStyle = `rgba(16,21,43,${ease((t - CUT + 0.4) / 0.4)})`; c.fillRect(0, 0, w, h); }
