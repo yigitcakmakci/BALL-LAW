@@ -337,6 +337,7 @@ GECE DERBİSİ:
 - `ornekler/yol-calismasi.html`: YOL ÇALIŞMASI'nın botlarla oynanan denemesi (http://localhost:3140/ornekler/yol-calismasi.html). Oyunun `public/yol/` kodunu kullanır
 - `ornekler/sumo-hareket.html`: SUMO için üç hareket denemesi. Aşırma seçildi ve oyunda, Karşılama ile Çalım yalnızca burada: tek tek çalışılır, botlarla maçta açılıp kapatılır (http://localhost:3140/ornekler/sumo-hareket.html). Oyunun kurallarını kullanır, oyuna bağlı değildir
 - `ornekler/emanet.html`: EMANET'in botlarla oynanan, yasasız denemesi (http://localhost:3140/ornekler/emanet.html). Oyunun `public/emanet/` ve `server/emanet-battle.js` kodunu kullanır
+- `ornekler/hasimlar.html`: PvP'nin henüz oyunda olmayan çeşidi Hasımlar'ın botlarla oynanan, yasasız denemesi (http://localhost:3140/ornekler/hasimlar.html). Kuralları, botları ve ekranı `ornekler/hasimlar/` içindedir; silahları, haritaları ve çizimi oyunundur
 - `ornekler/hisar-nobeti.html`: HİSAR NÖBETİ'nin botlarla oynanan, yasasız denemesi (http://localhost:3140/ornekler/hisar-nobeti.html). Oyunun `public/hisar/` kodunu kullanır, ekranı `ornekler/nobet/main.js` içindedir
 - `ornekler/gece-derbisi.html`: GECE DERBİSİ'nin botlarla oynanan denemesi (http://localhost:3140/ornekler/gece-derbisi.html). Oyunun `public/derbi/` kodunu kullanır
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/muzik.html adresinde açılır). Oyunun kodunu kullanır, iki seti karşılaştırır

@@ -1,0 +1,20 @@
+/* HASIMLAR'ın göstergeleri. Kalanı PvP Arena'nın görünümüdür. */
+#sira { position: fixed; z-index: 2; top: 12px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 14px; padding: 0 12px 0 0; background: rgb(10 14 20 / .82); color: #e8edf0; pointer-events: none; }
+#sira time { min-width: 72px; padding: 0 12px; font-size: 32px; line-height: 50px; font-weight: 800; background: #1b2432; text-align: center; font-variant-numeric: tabular-nums; } #sira time.az { background: #c0352b; color: #fff; }
+.raf { position: relative; height: 50px; }
+.raf > div { position: absolute; inset: 0 auto 0 0; width: 62px; display: flex; align-items: center; gap: 4px; transition: transform .35s ease-out; }
+.raf .token { width: 32px; height: 32px; flex: none; } .raf b { font-size: 24px; font-weight: 800; }
+.raf .ben::after { content: ""; position: absolute; left: 2px; right: 8px; bottom: 3px; height: 3px; background: #c8b6ff; }
+.raf i { display: none; } /* sonuncunun kalemi: yasayı o yazar */
+.raf .son i { display: block; position: absolute; left: 22px; bottom: 6px; width: 17px; height: 6px; background: linear-gradient(90deg, #f3ecd9 0 4px, #ffc65c 4px 14px, #ff9087 14px); border: 1.5px solid #10161f; rotate: -45deg; }
+#hedef { position: fixed; z-index: 2; left: 16px; top: 64px; display: flex; align-items: center; gap: 12px; min-width: 214px; padding: 8px 16px 9px 10px; background: rgb(10 14 20 / .84); border-left: 5px solid #ff5a4d; color: #e8edf0; pointer-events: none; }
+#hedef .token { width: 54px; height: 54px; display: block; } #hedef div + div { display: grid; }
+#hedef span { font-size: 16px; line-height: 1.1; color: #a3b0bb; } #hedef b { font-size: 27px; line-height: 1.05; font-weight: 800; } #hedef em { font-style: normal; font-size: 16px; line-height: 1.2; color: #ffc65c; }
+#hedef.goz { background: rgb(74 20 18 / .92); } #hedef.goz em { color: #ff9087; font-weight: 800; }
+#hedef.yeni { animation: dosya .38s ease-out; } @keyframes dosya { from { transform: translateX(-60px); opacity: 0; } }
+#hedef.buyuk { left: 50%; top: 78px; translate: -50% 0; gap: 20px; padding: 10px 28px 12px 18px; animation: none; background: rgb(10 14 20 / .92); }
+#hedef.buyuk .token { width: 92px; height: 92px; } #hedef.buyuk span { font-size: 20px; } #hedef.buyuk b { font-size: 46px; } #hedef.buyuk em { max-width: 300px; margin-top: 2px; font-size: 20px; text-wrap: balance; }
+#geri { position: fixed; z-index: 2; left: 50%; bottom: 40px; translate: -50% 0; display: flex; align-items: center; gap: 18px; padding: 8px 26px 10px 22px; background: rgb(10 14 20 / .88); color: #e8edf0; pointer-events: none; white-space: nowrap; }
+#geri > b { min-width: 34px; text-align: center; font-size: 60px; line-height: 1; font-weight: 800; color: #ffc65c; } #geri p { display: grid; font-size: 22px; line-height: 1.15; } #geri span { color: #a3b0bb; } #geri span.evet { color: #ff9087; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .raf > div { transition: none; } #hedef.yeni { animation: none; } }
+@media (max-width: 1000px), (max-height: 560px) { #sira { scale: .72; transform-origin: 50% 0; } #hedef:not(.buyuk) { scale: .76; transform-origin: 0 0; } #hedef.buyuk { top: 54px; scale: .8; transform-origin: 50% 0; } #geri { bottom: 20px; scale: .8; } }

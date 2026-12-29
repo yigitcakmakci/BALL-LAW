@@ -7,7 +7,7 @@ Sırayla gidilir. Her iş önce oyundan ayrı, oynanır bir örnek olarak yapıl
 1. [x] **Hanın alt katı: kumarhane.** Oyunda. Rulet, 21, poker, barbut, salyangoz yarışı, uçurtma ve talih makinesi var. Müziği Kadife, Avize ve İpek; üçü sırayla çalar.
 2. [x] **Emanet** (PvP). Oyunda, PvP türünün altında.
 3. [x] **Hisar Nöbeti** (strateji). Oyunda, strateji türünün altında.
-4. [ ] **Hasımlar** (PvP)
+4. [ ] **Hasımlar** (PvP). Oynanır örneği hazır: `ornekler/hasimlar.html`. Beğenilirse oyuna girer.
 5. [ ] **Divan** (strateji)
 6. [ ] **Çevirme** (yarış)
 7. [ ] **BALL-LAW adı ve LAW seçeneği.** En son yapılır.
@@ -47,7 +47,14 @@ FERMAN'ın denge önerileri (aşağıda) sıraya bağlı değil, seçilince uygu
 - Herkes tek başınadır ve gizli bir hedefi vardır.
 - Hedefini vurmak 3, başkasını vurmak 1 puandır. Düşen yeniden doğar.
 - Sonuncu yasa yazar.
-- Herkesin yalnızca kendi gördüğünü görmesi gerekir; şu an görüş takıma göre hesaplanıyor.
+- Herkesin yalnızca kendi gördüğünü görmesi gerekir; oyunda görüş takıma göre hesaplanıyor. Örnekte herkes kendi takımıdır, kod `ornekler/hasimlar/battle.js` içinde.
+- Yaparken eklenenler:
+  - Avcın nişanını sana çevirince başının üstünde bir göz açılır. Kim olduğunu söylemez.
+  - Hedefinin yeri 12 saniyede bir ihbar edilir.
+  - Hedefini vuran yenisini alır, başkasının hedefi değişmez. Puanlar ve kimin kimi vurduğu herkese açıktır.
+  - Düşen 3 saniyede, kimsenin görmediği bir yerde döner. Tur 90 saniye, maç 5 tur; puanlar toplanır.
+  - Eşitlikte az düşen öndedir.
+- PvP'nin silah dengesine dokunulmaz.
 
 ### Divan
 - Herkes ayrı bir paşadır.
