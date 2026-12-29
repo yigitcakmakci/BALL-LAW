@@ -69,13 +69,13 @@ export class Scene extends BagScene {
   }
 
   draw(now, dt, o) {
-    this.here = o.pilot.pose(); this.lone = o.room.pvp ? !!o.room.pvp.solo : !!this.sir; // takımsız mı
+    this.here = o.pilot?.pose() ?? null; this.lone = o.room.pvp ? !!o.room.pvp.solo : !!this.sir; // takımsız mı
     if (this.sir && !this.sir.prey) { // bu tur oynamıyor: kamera öndekini izler
       const lead = this.snaps.at(-1)?.p.find((p) => p[7] > 0)?.[0];
       if (lead) o = { ...o, room: { ...o.room, players: o.room.players.map((p) => (p.id === o.meId ? { ...p, team: lead } : p)) } };
     }
     super.draw(now, dt, o);
-    const { ctx, sir, view } = this, own = o.pilot.pose(), live = o.room.phase === 'playing' && !o.survey;
+    const { ctx, sir, view } = this, own = this.here, live = o.room.phase === 'playing' && !o.survey;
     if (!sir) return;
     this.lid += ((live && own && sir.eye ? 1 : 0) - this.lid) * min(1, dt * (sir.eye ? 18 : 7));
     if (this.tip && (this.tip.t += dt) > SHOWN) this.tip = null;
