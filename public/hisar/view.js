@@ -250,7 +250,7 @@ export class Ramparts extends View {
     const { ctx: c } = this, glow = this.glow('255,150,60');
     for (const u of siege.units) {
       if (!u.side || !u.live || u.mode === 'gone' || (u.mode === 'rout' && !u.hidden)) continue;
-      const men = u.men.filter((m) => m.hp > 0), n = u.lights ? u.lights.length : u.type === 'bluff' ? u.torch : min(u.torch, men.length), a = u.a; // lights: karanlıktakinin yalnız ateşi geldi
+      const men = u.men.filter((m) => m.hp > 0), n = u.lights ? u.lights.length : !men.length ? 0 : u.type === 'bluff' ? u.torch : min(u.torch, men.length), a = u.a; // lights: karanlıktakinin yalnız ateşi geldi. Askeri kalmayan takım bir kare daha listede durabilir
       for (let i = 0; i < n; i++) {
         let x, y;
         if (u.lights) [x, y] = u.lights[i]; else if (u.type === 'bluff') { const [bx, by] = at(men[i % men.length]), l = ((i % 3) - 1) * 44, d = floor(i / 3) * 26; x = u.cx + (bx - men[i % men.length].x) - sin(a) * l - cos(a) * d; y = u.cy + (by - men[i % men.length].y) + cos(a) * l - sin(a) * d; } else [x, y] = at(men[i ? men.length - 1 : 0]);

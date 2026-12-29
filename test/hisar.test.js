@@ -147,3 +147,10 @@ test('gece seçimi düşmanı çoğaltır, bilinmeyen gece düz geceye döner', 
   const size = (map) => { const g = makeRoom(['Ayşe'], 3), { room, people: [a] } = g; if (map) a.say({ t: 'map', map }); a.say({ t: 'start' }); g.next(); const n = g.hold().plan.length + foes(g.hold()).length, { night } = a.view.hisar; room.close(); return [night, n]; };
   const [az, orta, cok] = Object.keys(NIGHTS).map(size); assert.deepEqual([az[0], orta[0], cok[0]], ['az', 'orta', 'cok']); assert.ok(az[1] <= orta[1] && orta[1] <= cok[1] && az[1] < cok[1], `${az[1]} ${orta[1]} ${cok[1]}`); assert.equal(size('uydurma')[0], 'orta');
 });
+
+test('askeri kalmayan boş meşaleci takım bir kare daha listede dursa da çizim durmaz', async () => {
+  globalThis.matchMedia ??= () => ({ matches: false }); const { Ramparts } = await import('../public/hisar/view.js');
+  const quiet = new Proxy({}, { get: () => () => {}, set: () => true }), fires = [], stage = { ctx: quiet, glow() {}, fire: (...a) => fires.push(a) }, at = (m) => [m.x, m.y];
+  const unit = (men) => ({ id: 3, side: 1, live: 1, mode: 'march', type: 'bluff', torch: 4, a: 0, cx: 10, cy: 10, men }), draw = (men) => Ramparts.prototype.torches.call(stage, { units: [unit(men)] }, 0, at);
+  draw([{ hp: 0, x: 0, y: 0 }]); assert.equal(fires.length, 0); draw([{ hp: 5, x: 0, y: 0 }]); assert.equal(fires.length, 4);
+});
