@@ -38,6 +38,14 @@ export const TIPS = {
     { id: 'emanet-saat', on: FIGHT, when: (s) => s.t > 25 && s.home, text: 'Artık her an patlayabilir ve çanta sizin yarınızda: hemen karşıya geçirin.' },
     ...GUN, MARK, ...LAW,
   ],
+  hasimlar: [
+    { id: 'hasim-is', on: START, when: (s) => s.prey, text: 'Kırmızı halkalı kişi senin hedefin: onu vurmak 3, başkasını vurmak 1 puan.' },
+    WALK,
+    { id: 'hasim-goz', on: FIGHT, when: (s) => s.eye, text: 'Başının üstünde göz açıldı: avcın nişanını sana çevirdi, hemen yer değiştir.' },
+    { id: 'hasim-ihbar', on: FIGHT, when: (s) => s.tip, text: 'Kırmızı işaret, hedefinin az önce bulunduğu yeri gösterir.' },
+    { id: 'hasim-son', on: FIGHT, when: (s) => s.t > 55 && s.last, text: 'Şu an turun sonuncususun: böyle biterse yasayı sen yazarsın.' },
+    ...GUN, ...LAW,
+  ],
   ferman: [
     { id: 'ferman-ihale', on: ['tender'], when: (s) => s.open, done: (s) => s.bid, text: 'Bu birliği istiyorsan sürgüyle zarfa para koy; istemiyorsan boş bırak, paran orduna kalsın.' },
     { id: 'ferman-ordu', on: PLAN, when: (s) => s.gift, text: "Sana hazır bir ordu kurduk: beğenmediğin bölüğü sat, yenisini al, bitince Hazırım'a bas." },

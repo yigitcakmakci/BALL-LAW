@@ -5,7 +5,7 @@ import { h } from './dom.js';
 import { moon, poster, token } from './art/lobby.js';
 
 const { places, win, star } = EVENING;
-export const EVENING_RULE = ['Oyun gecesi', `Bütün modlar tek puan tablosunda. SUMO'da ve yarışlarda ilk üç ${places.join(', ')} puan, takımlı modlarda kazanan takım ${win} puan, her takımın en iyisi ${star} puan daha alır. Sıradaki mod oylanır, haritayı gecenin sonuncusu seçer. Son maç iki kat sayılır.`];
+export const EVENING_RULE = ['Oyun gecesi', `Bütün modlar tek puan tablosunda. Herkesin tek başına oynadığı modlarda ilk üç ${places.join(', ')} puan, takımlı modlarda kazanan takım ${win} puan, her takımın en iyisi ${star} puan daha alır. Sıradaki mod oylanır, haritayı gecenin sonuncusu seçer. Son maç iki kat sayılır.`];
 
 // Haritayı kim seçiyor; ilk maçtan önce modu da o seçer
 export const chooserOf = (room) => room.evening?.picker ?? room.host;

@@ -8,10 +8,11 @@
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/screens.css">
 <link rel="stylesheet" href="/noir/noir.css">
-<link rel="stylesheet" href="hasimlar/hasimlar.css">
+<link rel="stylesheet" href="/emanet/emanet.css">
+<link rel="stylesheet" href="/hasim/hasim.css">
 <style>
 #stage { position: fixed; inset: 0; }
-#kit .cash { display: none; }
+#sira { top: 12px; } #hedef { position: fixed; left: 16px; top: 64px; margin: 0; } #hedef.buyuk { left: 50%; top: 78px; translate: -50% 0; margin: 0; }
 body.kart { cursor: auto !important; }
 #akis { position: fixed; right: 18px; top: 72px; display: grid; justify-items: end; gap: 4px; pointer-events: none; font-size: 17px; } #akis li { padding: 2px 10px; background: rgb(10 14 20 / .78); color: #e8edf0; } #akis li.ben { color: #ffc65c; } #akis li em { font-style: normal; font-weight: 800; color: #ff9087; }
 #menu { position: fixed; left: 16px; top: 14px; min-height: 38px; background: rgb(10 14 20 / .78); border-color: #3b4657; color: #e8edf0; }
@@ -36,10 +37,9 @@ body.kart { cursor: auto !important; }
 @media (max-width: 760px) { #kart .kural { grid-template-columns: 1fr; } #kart :is(.sec, .form.sonuc) { grid-template-columns: 1fr; } #akis { display: none; } }
 </style>
 </head>
-<body class="night kart" data-mode="pvp" data-phase="countdown">
+<body class="night kart" data-mode="pvp" data-game="hasimlar" data-phase="countdown">
 <canvas id="arena"></canvas>
-<div id="stage"></div>
-<div id="sira" hidden></div>
+<div id="stage"><div id="sira" hidden></div></div>
 <div id="hedef" role="status" hidden></div>
 <section id="kit" aria-label="Can ve silah" hidden></section>
 <div id="bos" hidden></div>
@@ -48,6 +48,6 @@ body.kart { cursor: auto !important; }
 <button id="menu" type="button" hidden>Ayarlar (Esc)</button>
 <div id="touch" aria-hidden="true"><div id="stick"><i></i></div><button id="dash" type="button" tabindex="-1">Atıl</button><div id="tools"><button type="button" tabindex="-1" data-bit="8">Silah</button><button type="button" tabindex="-1" data-bit="128">Fırlat</button></div><div id="aim"><i></i></div></div>
 <main id="kart"></main>
-<script type="module" src="hasimlar/main.js"></script>
+<script type="module" src="hasimlar.js"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@ Sırayla gidilir. Her iş önce oyundan ayrı, oynanır bir örnek olarak yapıl
 1. [x] **Hanın alt katı: kumarhane.** Oyunda. Rulet, 21, poker, barbut, salyangoz yarışı, uçurtma ve talih makinesi var. Müziği Kadife, Avize ve İpek; üçü sırayla çalar.
 2. [x] **Emanet** (PvP). Oyunda, PvP türünün altında.
 3. [x] **Hisar Nöbeti** (strateji). Oyunda, strateji türünün altında.
-4. [ ] **Hasımlar** (PvP). Oynanır örneği hazır: `ornekler/hasimlar.html`. Beğenilirse oyuna girer.
+4. [x] **Hasımlar** (PvP). Oyunda, PvP türünün altında.
 5. [ ] **Divan** (strateji)
 6. [ ] **Çevirme** (yarış)
 7. [ ] **BALL-LAW adı ve LAW seçeneği.** En son yapılır.
@@ -47,13 +47,18 @@ FERMAN'ın denge önerileri (aşağıda) sıraya bağlı değil, seçilince uygu
 - Herkes tek başınadır ve gizli bir hedefi vardır.
 - Hedefini vurmak 3, başkasını vurmak 1 puandır. Düşen yeniden doğar.
 - Sonuncu yasa yazar.
-- Herkesin yalnızca kendi gördüğünü görmesi gerekir; oyunda görüş takıma göre hesaplanıyor. Örnekte herkes kendi takımıdır, kod `ornekler/hasimlar/battle.js` içinde.
 - Yaparken eklenenler:
   - Avcın nişanını sana çevirince başının üstünde bir göz açılır. Kim olduğunu söylemez.
   - Hedefinin yeri 12 saniyede bir ihbar edilir.
   - Hedefini vuran yenisini alır, başkasının hedefi değişmez. Puanlar ve kimin kimi vurduğu herkese açıktır.
   - Düşen 3 saniyede, kimsenin görmediği bir yerde döner. Tur 90 saniye, maç 5 tur; puanlar toplanır.
   - Eşitlikte az düşen öndedir.
+- Oyuna girerken eklenenler:
+  - Para yoktur; rüşvet, tahmin ve dava puanla ödenir. Silah her tur bedava seçilir.
+  - Yasası başkasını düşüren 1 puan alır, turda en çok 3.
+  - Üç yeni kart var: Hedefini vuran, Ensesi karıncalanan, Puanı en yüksek olan.
+  - Dörtten az kişide eksiği maç boyunca bot tamamlar, yoksa herkes kimin hedefi olduğunu bilir.
+  - Tur sonunda peşine kimlerin düştüğü açıklanır. Son vuruş tekrarı yoktur, tur süreyle biter.
 - PvP'nin silah dengesine dokunulmaz.
 
 ### Divan
@@ -97,11 +102,12 @@ Arkadaşlarla oynandıkça bakılacak, sorun çıkarsa öne alınır:
 - Mahalle, geniş kamera
 - EMANET: tur süresi, çantanın hızı, bedava silah
 - HİSAR NÖBETİ: gecenin zorluğu, takviyeler, yasaların gücü
+- HASIMLAR: hedef ve başkası için puanlar, gözün hassaslığı, ihbarın sıklığı
 - Hesaplar, unvanlar, ilk maç ipuçları
 
 ## Bitenler
 
-- [x] Sekiz modu baştan sona oynatan deneme (`npm run deneme`)
+- [x] Bütün modları baştan sona oynatan deneme (`npm run deneme`)
 - [x] İlk maç ipuçları ve FERMAN'da hazır ordu
 - [x] Denge ölçümü
 - [x] Lobide türlere ayrılmış oyunlar

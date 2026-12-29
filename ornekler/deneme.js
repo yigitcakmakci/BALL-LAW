@@ -8,8 +8,9 @@ import { join } from 'node:path';
 import { WebSocket } from 'ws';
 import { createGame, listen } from '../server/index.js';
 import { MODES } from '../public/modes.js';
-import { WIN_ROUNDS } from '../public/pvp.js';
+import { STEP, WIN_ROUNDS } from '../public/pvp.js';
 import { GOAL as BAG_ROUNDS } from '../public/emanet/rules.js';
+import { ROUND } from '../public/hasim/rules.js';
 import { WIN_WARS } from '../public/ferman/rules.js';
 import { HOLD_WIN } from '../public/ferman/war.js';
 import { FX, GOALS } from '../public/derbi/rules.js';
@@ -73,6 +74,11 @@ const PLAY = {
   emanet: { near: ({ match }) => { match.wins = [BAG_ROUNDS - 2, BAG_ROUNDS - 2]; }, end: (room, loser) => { // çanta ikinci oyuncunun elinde, kendi yarısında patlar
     const b = room.arena, p = b.byId.get(loser.id);
     p.backAt = 0; b.rise(); b.take(p); Object.assign(p, b.map.spawns[p.team][0], { vx: 0, vy: 0 }); b.fuse = b.t + 0.8;
+  } },
+  hasimlar: { near: ({ match }) => { match.rounds = 2; }, end: (room, loser) => { // herkes birini vurur, ikinci oyuncu yalnızca düşer; son saniyeler gerçek sayaçla biter
+    const b = room.arena, p = b.byId.get(loser.id);
+    for (const q of b.players) if (q !== p && p.alive) { b.eliminate(p, q.id, 'gun', null); p.backAt = 0; b.rise(); }
+    b.tick = Math.max(b.tick, Math.round((ROUND - 11) / STEP));
   } },
   ferman: { near: ({ match }) => { match.wins = [WIN_WARS - 2, WIN_WARS - 2]; }, end: (room, loser) => { room.arena.hold[1 - loser.team] = HOLD_WIN; } },
   hisar: { near() {}, end: ({ match: { hold, crew } }, loser) => { // ikinci oyuncunun kapısı kırılır, düşman biter; ikinci nöbette gün doğar

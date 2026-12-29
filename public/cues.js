@@ -48,6 +48,7 @@ export const CUES = {
   'tile-klasik': [0.2, (d, q) => { pop(d, q, 520); pop(d, q, 730, 0.8, 0.07); }, 1, 0.17],
   'tile-pvp': [0.2, (d, q) => { click(d, q, 1250); click(d, q, 1850, 0.9, 0.075); }, 1, 0.34],
   'tile-emanet': [0.34, (d, q) => { for (const [at, f] of [[0, 1], [0.17, 0.74]]) { q.hiss(d, 1, 0.0025, ['bp', 3900 * f, 1.1], at); q.ring(d, [[2450 * f, 0.7, 0.009], [1180 * f, 0.5, 0.013]], at); q.skin(d, 330 * f, 230 * f, 0.01, 0.6, 0.02, at); } }, 1, 0.34],
+  'tile-hasimlar': [0.46, (d, q) => { const b = q.biquad('bp', 3300, 1.4); q.skin(d, 170, 84, 0.014, 0.8, 0.04); for (let i = 0; i < d.length; i++) { const t = i / q.SR, p = t > 0.1 && t < 0.42 ? sin(Math.PI * (t - 0.1) / 0.32) : 0; d[i] += b(Math.random() * 2 - 1) * p * (0.7 + 0.3 * sin(TAU * 21 * t)); } }, 1, 0.34], // kurşunkalemle çizilen halka
   'tile-ferman': [0.5, (d, q) => { q.skin(d, 150, 78, 0.03, 1, 0.1); q.hiss(d, 0.4, 0.01, ['lp', 900]); }, 1, 0.62],
   // Kapı tokmağı: iki tok vuruş
   'tile-hisar': [0.46, (d, q) => { for (const [at, a] of [[0, 0.8], [0.17, 1]]) { knock(d, q, 210, a, at); q.skin(d, 170, 92, 0.02, a, 0.06, at); q.ring(d, [[980, a * 0.22, 0.05], [1630, a * 0.1, 0.03]], at); } }, 1, 0.52],

@@ -79,6 +79,11 @@ button.primary[aria-pressed=true], button.primary[aria-pressed=true]:hover:not(:
 .shelf .keys { padding: 0; background: none; }
 .shelf .secim { grid-template-columns: repeat(2, auto minmax(0, 1fr)); margin: 12px 0 0; }
 .shelf:has(.play + .play) .secim { grid-template-columns: auto minmax(0, 1fr); }
+/* Üç oyunlu türde kartlar satırı doldurur, tuşlar altlarına iner */
+.shelf:has(.play:nth-child(3)) { grid-template-columns: minmax(0, 1fr); }
+.shelf .plays:has(.play:nth-child(3)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.shelf .plays .play:nth-child(3), .shelf .plays:has(.play:nth-child(3)) .play { width: auto; }
+.shelf:has(.play:nth-child(3)) .secim { grid-template-columns: repeat(2, auto minmax(0, 1fr)); margin: 8px 0 0; }
 .play[data-mode=klasik] span { background: #f8dc6b; color: #1c2430; }
 .play[data-mode=pvp] span { background: #171d27; color: #e8edf0; }
 .play[data-mode=ferman] span { background: #1d4a9a; color: #fbf1d8; }
@@ -93,7 +98,7 @@ button.play:hover:not(:disabled) .poster { filter: none; }
 .home .col:not(.side) { align-content: center; }
 .home h1 { font-size: 64px; letter-spacing: -.01em; color: var(--istampa); }
 .home .shelf { grid-template-columns: minmax(0, 1fr); padding: 12px; }
-.home .plays { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.home .shelf .plays:has(.play) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .home .shelf .play { width: auto; }
 .home .play:last-child:nth-child(odd) { grid-column: 1 / -1; } /* tek kalan oyun satırı doldurur */
 .home .kind { flex-direction: column; justify-content: center; gap: 3px; padding: 9px 4px 6px; text-align: center; }
@@ -494,7 +499,7 @@ svg [class^=m-] { transform-box: fill-box; transform-origin: center; }
   .lobby .top .gap { display: none; }
   .plays, .home .plays { gap: 7px; grid-template-columns: 1fr 1fr; }
   .shelf { grid-template-columns: minmax(0, 1fr); padding: 8px; }
-  .shelf .plays { display: grid; }
+  .shelf .plays, .shelf .plays:has(.play:nth-child(3)) { display: grid; grid-template-columns: 1fr 1fr; }
   .shelf .play, .shelf .play:nth-child(n) { width: auto; }
   .shelf .play:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .shelf .secim { grid-template-columns: auto minmax(0, 1fr); }

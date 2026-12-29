@@ -1,4 +1,5 @@
 // Olay dosyası: PvP maçının sonu. Bulgular gazetenin haberleridir (server/gazette.js), teşhis duvarında iki takım durur.
+// HASIMLAR'da takım yoktur (best boş gelir): duvarda herkes puan sırasıyla tek listede durur.
 import { token } from '../art/lobby.js';
 import { h } from '../dom.js';
 import { today } from '../gazette.js';
@@ -6,27 +7,28 @@ import { TEAMS } from '../pvp.js';
 import { scribe } from '../scribe.js';
 import { COLORS } from '../shared.js';
 
-const tally = (p) => `${p.score} düşürdü, ${p.deaths} düştü`;
+const tally = (p, solo) => (solo ? `${p.score} puan, ${p.deaths} düştü` : `${p.score} düşürdü, ${p.deaths} düştü`);
+const ROW = 4; // tek listede bir sıradaki kişi
 // Maçın en çok düşüreni; kimse kimseyi düşürmediyse yoktur
 const suspect = (rank) => { const [p] = [...rank].sort((a, b) => b.score - a.score || a.deaths - b.deaths); return p?.score ? p : null; };
 
 // parts: main.js'in hazırladığı ortak öğeler { sound, images, laws, again, earned(p) }
 export function dossier({ room, rank, best, place, photo }, { sound, images, laws, again, earned }) {
-  const wins = room.pvp.wins, star = suspect(rank), { lead, items } = room.gazette;
-  const shot = (p, i) => h('li', { class: p.id === star?.id ? 'star' : '' }, token(COLORS[p.color].hex, { bot: p.bot, sad: p.team !== best, look: [i % 2 ? -0.5 : 0.5, 0] }), h('div', {}, h('b', {}, p.name), h('span', {}, tally(p))), earned(p));
+  const { wins, solo } = room.pvp, star = solo ? rank[0] : suspect(rank), { lead, items } = room.gazette;
+  const shot = (p, i) => h('li', { class: p.id === star?.id ? 'star' : '' }, token(COLORS[p.color].hex, { bot: p.bot, sad: !solo && p.team !== best, look: [i % 2 ? -0.5 : 0.5, 0] }), h('div', {}, h('b', {}, solo ? `${i + 1}. ${p.name}` : p.name), h('span', {}, tally(p, solo))), earned(p));
   const n = Math.max(3, ...[0, 1].map((t) => rank.filter((p) => p.team === t).length));
   return h('section', { class: 'form final dossier' },
     h('i', { class: 'tab' }, `Dosya ${room.code}`),
     h('div', { class: 'col sheet' },
       photo && h('img', { class: 'shot', src: photo, alt: 'Son turun olay yeri' }),
       h('h1', {}, 'Olay dosyası'),
-      h('dl', {}, [['Tarih', today()], ['Yer', place], ['Tur', String(room.round)], ['Sonuç', `${TEAMS[0]} ${wins[0]}, ${TEAMS[1]} ${wins[1]}`]].flatMap(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])),
-      h('p', { class: 'lead' }, lead.text.replace(/^Sonuç [^.]*\. /, '')), // sonuç zaten yukarıda
+      h('dl', {}, [['Tarih', today()], ['Yer', place], ['Tur', String(room.round)], ['Sonuç', solo ? `${star.name}, ${star.score} puan` : `${TEAMS[0]} ${wins[0]}, ${TEAMS[1]} ${wins[1]}`]].flatMap(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])),
+      h('p', { class: 'lead' }, lead.text.replace(solo ? /^\d+ puan\. / : /^Sonuç [^.]*\. /, '')), // sonuç zaten yukarıda
       h('ol', { class: 'finds' }, items.map((n, i) => h('li', {}, h('i', { class: 'tent' }, String(i + 1)), h('div', {}, h('h3', {}, n.title), h('p', {}, n.text))))),
       laws, images),
     h('div', { class: 'col sheet' },
-      h('div', { class: 'top' }, h('h2', {}, `Maçı ${TEAMS[best]} aldı, ${wins[best]} - ${wins[1 - best]}`), h('i', { class: 'gap' }), sound),
-      [best, 1 - best].map((t) => h('div', { class: `wall t${t}` }, h('h3', {}, TEAMS[t], star?.team === t && h('span', { class: 'pencil' }, `1 numaralı şüpheli: ${star.name}`)), h('ul', { style: { '--n': n } }, rank.filter((p) => p.team === t).map(shot)))),
+      h('div', { class: 'top' }, h('h2', {}, solo ? `Maçı ${star.name} aldı, ${star.score} puan` : `Maçı ${TEAMS[best]} aldı, ${wins[best]} - ${wins[1 - best]}`), h('i', { class: 'gap' }), sound),
+      solo ? h('div', { class: 'wall solo' }, h('h3', {}, 'Teşhis duvarı', h('span', { class: 'pencil' }, `1 numaralı şüpheli: ${star.name}`)), h('ul', { style: { '--n': ROW } }, rank.map(shot))) : [best, 1 - best].map((t) => h('div', { class: `wall t${t}` }, h('h3', {}, TEAMS[t], star?.team === t && h('span', { class: 'pencil' }, `1 numaralı şüpheli: ${star.name}`)), h('ul', { style: { '--n': n } }, rank.filter((p) => p.team === t).map(shot)))),
       again),
     h('i', { class: 'stamp closed' }, 'Dosya kapandı'));
 }
@@ -52,20 +54,23 @@ function compose(c, { code, rank, gazette, dossier: d }, height) {
   let y = 92;
   if (d.photo) { c.save(); c.translate(W - PAD - 170, y + 116); c.rotate(0.035); c.shadowColor = 'rgba(30,18,6,.5)'; c.shadowBlur = 14; c.fillStyle = '#fbfaf5'; c.fillRect(-182, -120, 364, 240); c.shadowColor = 'transparent'; c.drawImage(d.photo, -170, -108, 340, 213); c.restore(); }
   y = write('OLAY DOSYASI', PAD, y, 64, { face: TYPE, weight: 700, lead: 74 }) + 6;
-  for (const [a, b] of [['Dosya', code], ['Tarih', today()], ['Yer', d.place], ['Tur', d.rounds], ['Sonuç', `${TEAMS[0]} ${d.wins[0]}, ${TEAMS[1]} ${d.wins[1]}`]]) { write(a, PAD, y, 28, { face: TYPE, color: SOFT }); y = write(b, PAD + 130, y, 28, { face: TYPE, weight: 700, width: 400, lead: 36 }); }
+  for (const [a, b] of [['Dosya', code], ['Tarih', today()], ['Yer', d.place], ['Tur', d.rounds], ['Sonuç', d.wins ? `${TEAMS[0]} ${d.wins[0]}, ${TEAMS[1]} ${d.wins[1]}` : `${rank[0].name}, ${rank[0].score} puan`]]) { write(a, PAD, y, 28, { face: TYPE, color: SOFT }); y = write(b, PAD + 130, y, 28, { face: TYPE, weight: 700, width: 400, lead: 36 }); }
   y = Math.max(y + 18, d.photo ? 350 : 0);
-  for (const t of [d.best, 1 - d.best]) { // teşhis duvarı
-    const list = rank.filter((p) => p.team === t), cell = Math.min(230, INNER / Math.max(4, list.length)), star = suspect(rank);
-    y = write(t === d.best ? `${TEAMS[t]} kazandı` : TEAMS[t], PAD, y, 36, { weight: 800 }) + 4;
+  const solo = !d.wins, star = solo ? rank[0] : suspect(rank);
+  const walls = solo ? [[`Maçı ${star.name} aldı`, rank.slice(0, ROW), true], [null, rank.slice(ROW), true]] : [d.best, 1 - d.best].map((t) => [t === d.best ? `${TEAMS[t]} kazandı` : TEAMS[t], rank.filter((p) => p.team === t), t === d.best]);
+  for (const [title, list, glad] of walls.filter(([, list]) => list.length)) { // teşhis duvarı
+    const cell = Math.min(230, INNER / Math.max(4, list.length));
+    if (title) y = write(title, PAD, y, 36, { weight: 800 }) + 4;
     c.fillStyle = '#d5cfbd'; c.fillRect(PAD, y, INNER, 206); c.fillStyle = '#c3bca7'; for (let i = 1; i < 6; i++) c.fillRect(PAD, y + i * 24, INNER, 2);
     list.forEach((p, i) => {
       const x = PAD + cell * (i + 0.5), cy = y + 76;
       c.fillStyle = COLORS[p.color].hex; c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.arc(x, cy, 48, 0, TAU); c.fill(); c.stroke();
-      for (const s of [-1, 1]) { if (t === d.best) { c.fillStyle = '#fff'; c.beginPath(); c.arc(x + s * 18, cy - 6, 14, 0, TAU); c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(x + s * 18 + 4, cy - 5, 7, 0, TAU); c.fill(); } else { c.lineWidth = 5; c.beginPath(); for (const q of [-1, 1]) { c.moveTo(x + s * 18 - 8, cy - 6 - 8 * q); c.lineTo(x + s * 18 + 8, cy - 6 + 8 * q); } c.stroke(); } }
+      for (const s of [-1, 1]) { if (glad) { c.fillStyle = '#fff'; c.beginPath(); c.arc(x + s * 18, cy - 6, 14, 0, TAU); c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(x + s * 18 + 4, cy - 5, 7, 0, TAU); c.fill(); } else { c.lineWidth = 5; c.beginPath(); for (const q of [-1, 1]) { c.moveTo(x + s * 18 - 8, cy - 6 - 8 * q); c.lineTo(x + s * 18 + 8, cy - 6 + 8 * q); } c.stroke(); } }
       if (p.id === star?.id) { c.strokeStyle = RED; c.lineWidth = 5; c.beginPath(); c.ellipse(x, cy, 74, 62, -0.12, 0.3, TAU + 0.5); c.stroke(); }
       c.fillStyle = '#14181f'; c.fillRect(x - cell / 2 + 8, y + 134, cell - 16, 64);
-      let size = 28; do { c.font = `800 ${size}px ${SANS}`; } while (c.measureText(p.name).width > cell - 30 && --size > 14);
-      write(p.name, x, y + 140, size, { weight: 800, color: '#f2efe6', align: 'center', width: 999 }); write(tally(p), x, y + 170, 21, { color: '#c9c4b5', align: 'center', width: 999 });
+      const label = solo ? `${rank.indexOf(p) + 1}. ${p.name}` : p.name;
+      let size = 28; do { c.font = `800 ${size}px ${SANS}`; } while (c.measureText(label).width > cell - 30 && --size > 14);
+      write(label, x, y + 140, size, { weight: 800, color: '#f2efe6', align: 'center', width: 999 }); write(tally(p, solo), x, y + 170, 21, { color: '#c9c4b5', align: 'center', width: 999 });
     });
     y += 224;
   }

@@ -1,24 +1,24 @@
 // HASIMLAR denemesi: PvP'nin ikinci çeşidi, botlarla ve yasasız. Maç sunucusuz, bu tarayıcıda oynanır.
-// Silahlar, haritalar, çizim ve sesler oyununkidir; oyunun hiçbir dosyası değişmez.
-import { ware, token } from '../../public/art/lobby.js';
-import { CUES } from '../../public/cues.js';
-import { h } from '../../public/dom.js';
-import { setupInput, stickPad } from '../../public/input.js';
-import { LOW, createKit } from '../../public/kit.js';
-import { MAPS } from '../../public/maps.js';
-import { night, prepareNight } from '../../public/noir/ambience.js';
-import { NOISES } from '../../public/noir/noises.js';
-import { SHOTS } from '../../public/noir/shots.js';
-import { Pilot, battleInput } from '../../public/pilot.js';
-import { ARMOR, GUNS, NADES, STEP, angleOf } from '../../public/pvp.js';
-import { COLORS } from '../../public/shared.js';
-import { addClips, isMuted, play, playAt, prepareNext, setMuted, unlock, warmClips } from '../../public/sound.js';
-import { follow, isMusicOff, setMusicOff } from '../../public/soundtrack.js';
-import { RivalBattle } from './battle.js';
-import { createBoard } from './board.js';
-import { RIVAL_NOISES } from './noises.js';
-import { BACK, PLAIN, PRIZE, ROUND, TIP, TOURS } from './rules.js';
-import { Scene } from './scene.js';
+// Kuralları, çizimi ve sesleri oyununkidir.
+import { ware, token } from '../public/art/lobby.js';
+import { CUES } from '../public/cues.js';
+import { h } from '../public/dom.js';
+import { setupInput, stickPad } from '../public/input.js';
+import { LOW, createKit } from '../public/kit.js';
+import { MAPS } from '../public/maps.js';
+import { night, prepareNight } from '../public/noir/ambience.js';
+import { NOISES } from '../public/noir/noises.js';
+import { SHOTS } from '../public/noir/shots.js';
+import { Pilot, battleInput } from '../public/pilot.js';
+import { ARMOR, GUNS, NADES, STEP, angleOf } from '../public/pvp.js';
+import { COLORS } from '../public/shared.js';
+import { addClips, isMuted, play, playAt, prepareNext, setMuted, unlock, warmClips } from '../public/sound.js';
+import { follow, isMusicOff, setMusicOff } from '../public/soundtrack.js';
+import { RivalBattle } from '../server/hasim-battle.js';
+import { createBoard } from '../public/hasim/board.js';
+import { RIVAL_NOISES } from '../public/hasim/noises.js';
+import { BACK, PLAIN, PRIZE, ROUND, TIP, TOURS } from '../public/hasim/rules.js';
+import { Scene } from '../public/hasim/scene.js';
 
 const { hypot, random, min, max, ceil, floor } = Math, $ = (id) => document.getElementById(id), store = (k, v) => (v === undefined ? localStorage.getItem(`hasim-${k}`) : localStorage.setItem(`hasim-${k}`, v));
 addClips(RIVAL_NOISES); addClips(SHOTS, { lazy: true, of: 'pvp' }); addClips(NOISES, { lazy: true, of: 'pvp' }); addClips(CUES, { lazy: true });

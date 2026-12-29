@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { Evening, matchPoints, total } from '../server/evening.js';
 import { writeEvening } from '../server/gazette.js';
 import { Room } from '../server/room.js';
+import { MODES } from '../public/modes.js';
 
 const p = (id, score, extra = {}) => ({ id, name: `K${id}`, color: id, bot: false, connected: true, score, wins: 0, deaths: 0, played: 3, deeds: {}, ...extra });
+const counted = (votes) => ({ ...Object.fromEntries(Object.keys(MODES).map((mode) => [mode, 0])), ...votes }); // oy almayan mod da sayılır
 const points = (players, wins) => Object.fromEntries([...matchPoints(players, wins)].map(([id, x]) => [id, x.points]));
 
 test('gece puanı: SUMO ilk üçe 4-2-1, takımlı modda kazanana 3 ve her takımın en iyisine 1', () => {
@@ -55,7 +57,7 @@ test('gece akışı: mod oylanır, haritayı sonuncu seçer, son maç iki kat, s
   on(c, { t: 'mode', mode: 'pvp' });
   assert.ok(view().left <= 2500, 'herkes oy verince beklenmez');
   room.next();
-  assert.deepEqual([room.mode, room.evening.waiting, view().evening.poll], ['pvp', false, { mode: 'pvp', count: { klasik: 0, pvp: 2, emanet: 0, ferman: 1, hisar: 0, durak: 0, yol: 0, derbi: 0 }, drawn: false }]);
+  assert.deepEqual([room.mode, room.evening.waiting, view().evening.poll], ['pvp', false, { mode: 'pvp', count: counted({ pvp: 2, ferman: 1 }), drawn: false }]);
   for (const q of [a, b, c]) on(q, { t: 'mode', mode: 'ferman' });
   assert.equal(room.mode, 'pvp', 'oylamadan sonra modu kimse değiştiremez');
   on(a, { t: 'map', map: 'adliye' });
@@ -164,7 +166,7 @@ test('oylama: az önceki mod yeniden kazanabilir, oy değişebilir, eşitlikte y
   for (const q of [a, b, c, d]) on(q, { t: 'mode', mode: 'pvp' });
   for (const q of [a, b, c]) on(q, { t: 'mode', mode: 'klasik' });
   room.next();
-  assert.deepEqual([room.mode, view().evening.poll.count], ['klasik', { klasik: 3, pvp: 1, emanet: 0, ferman: 0, hisar: 0, durak: 0, yol: 0, derbi: 0 }], 'art arda aynı mod');
+  assert.deepEqual([room.mode, view().evening.poll.count], ['klasik', counted({ klasik: 3, pvp: 1 })], 'art arda aynı mod');
   play({ K1: 9, K2: 5, K3: 1 });
   on(a, { t: 'lobby' });
   for (const [q, mode] of [[a, 'ferman'], [b, 'pvp'], [c, 'pvp'], [d, 'ferman']]) on(q, { t: 'mode', mode });
