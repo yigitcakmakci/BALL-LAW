@@ -5,7 +5,7 @@ import { Night } from './cevirme/view.js';
 import { Scene } from './cevirme/scene.js';
 import { Hud, badge } from './cevirme/hud.js';
 import { Noise, readyLoops } from './cevirme/noise.js';
-import { standing } from './cevirme/chase.js';
+import { spotted, standing } from './cevirme/chase.js';
 import { CEVIRME_WHAT, COUNT, DUCK, FARE, FINE, FULL, LAST, LEAST, NIGHT, SEATS } from './cevirme/rules.js';
 import { line as path, svg } from './art/parts.js';
 import { context, play } from './sound.js';
@@ -97,7 +97,7 @@ export function createCevirme(app) {
   function clue() {
     const b = race?.own; if (!b || race.over) return room().phase === 'picking' ? {} : null;
     const now = performance.now(), gap = min(1, (now - seenAt) / 1000), far = (q) => hypot(q.x - b.x, q.y - b.y); seenAt = now; still = race.t > 2 && b.gas && !(b.fx.held > 0) && Math.abs(b.f ?? 0) < 30 ? still + gap : 0;
-    return { keys: steer.words(true), t: race.t, cop: b.cop, stand: standing(b), riders: b.riders.length, near: !!race.cop && b !== race.cop && far(race.cop) < 900, close: !!b.close, ducked, gated, stuck: still, ready: b.cop && race.t > b.gateAt, stop: !b.cop && race.stops.some((q) => q.folk.length && far(q) < 700) };
+    return { keys: steer.words(true), t: race.t, cop: b.cop, stand: standing(b), riders: b.riders.length, near: !!race.cop && b !== race.cop && far(race.cop) < 900, close: !!b.close, ducked, gated, stuck: still, ready: b.cop && race.t > b.gateAt, prey: b.cop && race.buses.some((q) => spotted(q) && standing(q)), stop: !b.cop && race.stops.some((q) => q.folk.length && far(q) < 700) };
   }
 
   return {
