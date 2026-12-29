@@ -6,7 +6,7 @@ Sırayla gidilir. Her iş önce oyundan ayrı, oynanır bir örnek olarak yapıl
 
 1. [x] **Hanın alt katı: kumarhane.** Oyunda. Rulet, 21, poker, barbut, salyangoz yarışı, uçurtma ve talih makinesi var. Müziği Kadife, Avize ve İpek; üçü sırayla çalar.
 2. [x] **Emanet** (PvP). Oyunda, PvP türünün altında.
-3. [ ] **Hisar Nöbeti** (strateji). Oynanır örneği hazır (`ornekler/hisar-nobeti.html`), oyuna bağlı değil; denenmesi bekleniyor.
+3. [x] **Hisar Nöbeti** (strateji). Oyunda, strateji türünün altında.
 4. [ ] **Hasımlar** (PvP)
 5. [ ] **Divan** (strateji)
 6. [ ] **Çevirme** (yarış)
@@ -30,13 +30,18 @@ FERMAN'ın denge önerileri (aşağıda) sıraya bağlı değil, seçilince uygu
 ### Hisar Nöbeti
 - Herkes aynı taraftadır (en çok 8 kişi), kaleyi dalga dalga gelen bot ordularına karşı savunur.
 - Kapısı ilk düşen, sonraki nöbet için yasa yazar.
-- Örneği yaparken eklenenler:
+- Yaparken eklenenler:
   - Kişi sayısı kadar kapı vardır, herkesin bir kapısı olur. Gece akşamdan sabaha altı nöbettir, aralarda 15 saniye soluk alınır.
   - Düşman ortadaki sancağın çevresinde kalabalık kalırsa sancak iner. Dibe inerse kale düşer.
   - Düşman karanlıkta gelir, ışığa girene kadar yalnız meşalesi görünür. Bazı meşaleler boştur.
   - Kapısını açıp kapatır, önüne zift döker, yardım çanını çalar. Emirler ulaksız gider.
   - Surdaki okçu kendi surunun dibini vuramaz; orayı zift temizler, komşunun okçusu yandan vurur.
   - Kırılan kapının yanındaki sur da çöker. Her nöbetten sonra üç takviyeden biri seçilir.
+- Oyuna girerken eklenenler:
+  - 15 "kim", 11 "ne olur" kartı. Yasa düşmanı da oyuncuları da bağlar, aynı düşman bölüğüne nöbette bir kez işler, son nöbette etkisi iki katına çıkar.
+  - Herkes birlikte kazanır ya da kaybeder. Ulufe rüşvet, tahmin ve dava içindir.
+  - Zorluk lobide gece seçilerek belirlenir: Sakin, Uzun, Kanlı.
+  - Üç kişiden azsa boş kapıları kalenin nöbetçileri tutar; çıkanın kapısını bot tutar, sonradan gelen onu alır.
 
 ### Hasımlar
 - Herkes tek başınadır ve gizli bir hedefi vardır.
@@ -84,11 +89,12 @@ Arkadaşlarla oynandıkça bakılacak, sorun çıkarsa öne alınır:
 - FERMAN: sarsılma ve "ölümüne diren" emri
 - Mahalle, geniş kamera
 - EMANET: tur süresi, çantanın hızı, bedava silah
+- HİSAR NÖBETİ: gecenin zorluğu, takviyeler, yasaların gücü
 - Hesaplar, unvanlar, ilk maç ipuçları
 
 ## Bitenler
 
-- [x] Yedi modu baştan sona oynatan deneme (`npm run deneme`)
+- [x] Sekiz modu baştan sona oynatan deneme (`npm run deneme`)
 - [x] İlk maç ipuçları ve FERMAN'da hazır ordu
 - [x] Denge ölçümü
 - [x] Lobide türlere ayrılmış oyunlar

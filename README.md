@@ -8,6 +8,7 @@ Maç beklerken mahallede gezilir. Oyunlar Tab'da açılan lobide türlerine gör
 - **PvP Arena:** İki takım, silahlar ve para. 6 tur alan takım kazanır.
 - **EMANET:** PvP'nin tik tak eden çantalı hâli. Çanta kimin yarısında patlarsa o takım turu kaybeder. 4 tur alan kazanır.
 - **FERMAN:** Strateji. Özel birlik için gizli teklif verilir, herkes bir ordu kurar, yolunu çizer, savaşta emrini ulakla yollar. 4 savaş alan takım kazanır.
+- **HİSAR NÖBETİ:** Strateji. Hepiniz aynı kaledesiniz, herkesin bir kapısı var. Karanlıkta gelen orduya karşı gün doğana kadar altı nöbet dayanırsanız birlikte kazanırsınız.
 - **SON DURAK:** Gece dolmuş yarışı. Yolcunu kap, son durağa ilk var. 5 seferin sonunda kasası en dolu olan kazanır.
 - **YOL ÇALIŞMASI:** Gündüz şantiyesinde kepçe yarışı. Kovayı molozla doldur, rakibine savur. Sonuncu, yola maç bitene kadar kalan bir parça koyar.
 - **GECE DERBİSİ:** İki takım, bir top, bir hakem. Yasalar yalnızca hakem görürse işler. İlk 5 golü atan kazanır.
@@ -63,7 +64,7 @@ Maç sırasında **Ayarlar**'da (ya da **Esc** ile) **Maçı boz** vardır. Oda 
 ## Kopanlar ve sonradan gelenler
 
 - **Geri dönüş:** Bağlantısı kopan ya da sekmesini kapatan, linki yeniden açınca aynı yerine ve puanına döner. Tarayıcı değiştirdiyse aynı adı yazması yeter.
-- **Yerine bot:** PvP ve GECE DERBİSİ'nde kopanı dönene kadar bot oynatır; biri tamamen çıkar ve takımı eksik kalırsa yerine maç sonuna kadar bot geçer.
+- **Yerine bot:** PvP, GECE DERBİSİ ve HİSAR NÖBETİ'nde kopanı dönene kadar bot oynatır; biri tamamen çıkar ve takımı eksik kalırsa yerine maç sonuna kadar bot geçer.
 - **Dolu oda:** Oda botlarla doluysa gelen arkadaşa bir bot yer açar.
 - **Dengesiz takımlar:** Takımlar arasında birden çok fark varsa lobi uyarır, maç ancak ikinci basışta başlar.
 
@@ -83,7 +84,7 @@ Enter'a basınca sağ altta sohbet kutusu açılır, yine Enter gönderir, Esc k
 
 Tab'daki lobiden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosunda toplanır.
 
-- **Puanlar:** SUMO, SON DURAK ve YOL ÇALIŞMASI'nda ilk üç 4, 2, 1 puan alır. PvP, FERMAN ve GECE DERBİSİ'nde kazanan takımın her oyuncusu 3, her takımın en iyisi 1 puan daha alır. Gecenin son maçı iki kat sayılır.
+- **Puanlar:** SUMO, SON DURAK ve YOL ÇALIŞMASI'nda ilk üç 4, 2, 1 puan alır. PvP, FERMAN ve GECE DERBİSİ'nde kazanan takımın her oyuncusu 3, her takımın en iyisi 1 puan daha alır. HİSAR NÖBETİ'nde gün doğarsa herkes 3, en çok ulufeyi alan 1 puan daha alır; kale düşerse yalnızca o 1 puan verilir. Gecenin son maçı iki kat sayılır.
 - **Sıradaki oyun:** İlk modu oda sahibi seçer. Sonrakiler oylanır: herkesin bir oyu var, en çok oy alan mod oynanır, az önce oynanan mod da seçilebilir. Eşitlikte önde olanlar arasında kura çekilir. Oylama 30 saniye sürer, herkes oy verince beklemeden biter; botlar oy kullanmaz. Haritayı tablonun sonundaki oyuncu seçer, maçı yine oda sahibi başlatır.
 - **Takımlar:** Takımlı maçlardan önce puana göre dengelenir, lobide değiştirilebilir.
 - **Ayrılanlar:** Çıkan oyuncunun puanı durur, aynı adla dönerse geri alır. Oda sahibi geceyi erken bitirebilir.
@@ -91,7 +92,7 @@ Tab'daki lobiden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosu
 
 ## Yasalar
 
-Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları vardır: SUMO'da 12'şer, PvP Arena'da 12 ve 13, EMANET'te 13'er, FERMAN'da 14 ve 12, SON DURAK'ta 12'şer, GECE DERBİSİ'nde 12 ve 13. Aşağıdaki ödül ve cezalar SUMO dışında puan yerine parayla ödenir (1 puan, PvP'de ve EMANET'te 500₺, FERMAN'da 50₺, SON DURAK'ta ve GECE DERBİSİ'nde 10₺).
+Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları vardır: SUMO'da 12'şer, PvP Arena'da 12 ve 13, EMANET'te 13'er, FERMAN'da 14 ve 12, HİSAR NÖBETİ'nde 15 ve 11, SON DURAK'ta 12'şer, GECE DERBİSİ'nde 12 ve 13. Aşağıdaki ödül ve cezalar SUMO dışında puan yerine parayla ödenir (1 puan, PvP'de ve EMANET'te 500₺, FERMAN'da ve HİSAR NÖBETİ'nde 50₺, SON DURAK'ta ve GECE DERBİSİ'nde 10₺).
 
 - **Gizli madde:** Bazı yasaların kimi tetiklediği karalanır, yalnızca yazan bilir. Yasanın yanındaki "Tahmin et" ile her tur bir tahmin yapılır, ilk bilen 2 puan alır.
 - **Anayasa Mahkemesi:** Herkes maçta bir kez, başkasının yasasına "İtiraz et" ile dava açabilir. Oyu taraf olmayanlar verir (tarafsız insan yoksa botlar), 10 saniye sürer. Çoğunluk isterse yasa kalkar; yoksa davayı açan 2 puan kaybeder.
@@ -134,6 +135,20 @@ PvP Arena'nın haritaları ve silahlarıyla oynanır, silahların gücü aynıd�
 - **Yasa:** Kaybeden takımda en çok kayıp veren yazar, iki orduyu da bağlar. Örnek: "Mühre basan takviye alır".
 - **Haritalar:** Sekiz tane; seçilmezse karışık sırayla oynanır, bitmeden yinelenmez. Minyatür: Ada, Boğaz (geniş su, üç köprü), Bozkır (açık ova), Karakış (donmuş gölde kayılır). Gece masası: Geçit (askerlerin görmediği düşman gelmez), Hisar (dört burç), Kumullar (ortada tepe), Karaorman. Ayarlardaki "Görünüm" yalnızca kendi ekranını değiştirir, fazladan düşman göstermez.
 - Ekranda herkes kendini solda görür.
+
+## HİSAR NÖBETİ
+
+Herkes aynı taraftadır: birlikte kazanır ya da birlikte kaybedersiniz.
+
+- **Kale:** Oyuncu sayısı kadar kapısı vardır, her kapı bir oyuncunundur. Üç kişiden azsanız boş kapıları kalenin nöbetçileri tutar.
+- **Gece:** Altı nöbet sürer, aralarda 15 saniye soluk alınır ve üç takviyeden biri seçilir (yeni bölük, taze asker, demir kapı, büyük kazan, mangal). Herkes seçince beklenmez.
+- **Karanlık:** Düşman ışığa girene kadar yalnızca meşalesiyle görünür. Bazı meşalelerin altında kimse yoktur.
+- **Sancak:** Düşman ortadaki sancağın çevresinde sizden kalabalık kalırsa sancak iner; dibe inerse kale düşer.
+- **Bölükler:** Sürükleyip yollanır, emirler ulaksız gider. Okçu sura çıkar ama kendi surunun dibini vuramaz; orayı zift temizler, komşunun okçusu yandan vurur.
+- **Kapı:** Açılıp kapanır, kırılırsa yanındaki sur da çöker ve gedik nöbet bitene kadar açık kalır. Zift kapının önünü yakar, kendi askerini de. Çan yardım çağırır.
+- **Yasa:** Kapısı ilk düşen yazar; hiçbiri düşmediyse en çok hasar alan kapının sahibi. Yasa düşmanı da sizi de bağlar, aynı düşman bölüğüne nöbette bir kez işler. Son nöbette etkiler iki kattır.
+- **Ulufe:** Düşen her asker 4₺, başkasının kapısındaysa 8₺, ziftle yakalanan 3₺; kapısı ayakta kalan 60₺ alır.
+- **Gece seçimi:** Lobide Sakin, Uzun ya da Kanlı gece seçilir; düşmanın kalabalığı değişir.
 
 ## SON DURAK
 
@@ -231,6 +246,8 @@ PvP Arena:
 
 FERMAN fareyle oynanır: karta tıkla, alana tıklayıp kur, bölükten sürükleyip yol çiz. Takım işareti burada da F ya da tekerlektir. Bilgisayar ekranı için yapıldı.
 
+HİSAR NÖBETİ de fareyle oynanır: bölüğü tutup gideceği yere sürükle ya da tıkla ve yeri göster. **1**-**5** bölük, **A** hepsi, **E** kapı, **Boşluk** zift, **F** yardım, **Esc** seçimi bırakır.
+
 SON DURAK:
 
 | | Bilgisayar | Telefon |
@@ -277,6 +294,9 @@ GECE DERBİSİ:
 - `public/vault.js`: bellekte saklanan zemin ve asker resimleri; ekran kartı sıfırlanıp silinirlerse fark eder ve yeniden çizdirir
 - `public/ferman/`: FERMAN'ın savaş kuralları (`war.js`), haritaları (`land.js`), kartları ve parası (`rules.js`), hazır ordular ve bot komutan (`rival.js`), çizimi (`view.js`, `look-*.js`, `scenery.js`), sesleri (`noise.js`), ağ biçimi (`frames.js`, `front.js`)
 - `server/field.js`, `server/ferman.js`: FERMAN savaşına yasaların etkisi ve kimin neyi göreceği; maçın akışı, plan denetimi, para ve gaziler
+- `public/hisar/`: HİSAR NÖBETİ'nin kalesi ve yolları (`keep.js`), kuralları ve nöbetleri (`siege.js`), kartları ve ulufesi (`rules.js`), bot nöbetçileri (`mates.js`), çizimi (`view.js`), sesleri (`noises.js`), ağ biçimi (`frames.js`, `mirror.js`), görünüşü (`hisar.css`). Asker ve ses kodunun çoğu FERMAN'ındır
+- `server/hisar.js`: yasaların kaleye etkisi, gecenin akışı, oyuncuların emirleri
+- `public/hisar-client.js`: HİSAR NÖBETİ'nin ekranı
 - `public/ferman-client.js`, `public/ferman.css`: FERMAN'ın plan ve savaş ekranı
 - `server/gazette.js`, `public/gazette.js`: maç sonu haberleri ve paylaşılan görsel
 - `server/index.js`, `server/tunnel.js`: web sunucusu ve davet linki
@@ -317,7 +337,7 @@ GECE DERBİSİ:
 - `ornekler/yol-calismasi.html`: YOL ÇALIŞMASI'nın botlarla oynanan denemesi (http://localhost:3140/ornekler/yol-calismasi.html). Oyunun `public/yol/` kodunu kullanır
 - `ornekler/sumo-hareket.html`: SUMO için üç hareket denemesi. Aşırma seçildi ve oyunda, Karşılama ile Çalım yalnızca burada: tek tek çalışılır, botlarla maçta açılıp kapatılır (http://localhost:3140/ornekler/sumo-hareket.html). Oyunun kurallarını kullanır, oyuna bağlı değildir
 - `ornekler/emanet.html`: EMANET'in botlarla oynanan, yasasız denemesi (http://localhost:3140/ornekler/emanet.html). Oyunun `public/emanet/` ve `server/emanet-battle.js` kodunu kullanır
-- `ornekler/hisar-nobeti.html`: strateji türünün sıradaki modu Hisar Nöbeti'nin botlarla oynanan, yasasız denemesi (http://localhost:3140/ornekler/hisar-nobeti.html). Oyuna bağlı değil: FERMAN'ın asker, çizim ve ses kodunu kullanır, kendi kodu `ornekler/nobet/` içindedir (`keep.js` kale ve yollar, `siege.js` kurallar ve nöbetler, `mates.js` bot nöbetçiler, `view.js` çizim, `noises.js` sesler, `main.js` ekran)
+- `ornekler/hisar-nobeti.html`: HİSAR NÖBETİ'nin botlarla oynanan, yasasız denemesi (http://localhost:3140/ornekler/hisar-nobeti.html). Oyunun `public/hisar/` kodunu kullanır, ekranı `ornekler/nobet/main.js` içindedir
 - `ornekler/gece-derbisi.html`: GECE DERBİSİ'nin botlarla oynanan denemesi (http://localhost:3140/ornekler/gece-derbisi.html). Oyunun `public/derbi/` kodunu kullanır
 - `ornekler/muzik.html`: müzikleri ayrı ayrı dinleme sayfası (`node ornekler/sun.js` ile, http://localhost:3140/ornekler/muzik.html adresinde açılır). Oyunun kodunu kullanır, iki seti karşılaştırır
 - `ornekler/sesler.html`: efekt sesleri; tek tek ya da oyundaki sırasıyla dinlenir, aynı adresten açılır
@@ -329,7 +349,7 @@ GECE DERBİSİ:
 
 Testler: `npm test`
 
-Deneme: `npm run deneme`. Yedi modu gerçek tarayıcıda (Edge ya da Chrome), iki ayrı oyuncu penceresiyle mahalleden başlatır; dolmuş, iki tur, yasa yazma (YOL ÇALIŞMASI'nda parça koyma), maç sonu ve mahalleye dönüş. Modlar üçer üçer oynanır, üç dört dakika sürer (`AYNI=5` ile daha çoğu birden). Tarayıcıda ya da sunucuda tek hata çıkarsa, çizim durursa ya da ekran sunucuya yetişemezse geçmez. **Her pushtan önce çalıştırılır; geçmezse push yoktur.** Tek mod için `npm run deneme pvp`; `RESIM=klasör` her ekranın görüntüsünü yazar, `TUR=40` turları daha uzun oynatır.
+Deneme: `npm run deneme`. Sekiz modu gerçek tarayıcıda (Edge ya da Chrome), iki ayrı oyuncu penceresiyle mahalleden başlatır; dolmuş, iki tur, yasa yazma (YOL ÇALIŞMASI'nda parça koyma), maç sonu ve mahalleye dönüş. Modlar üçer üçer oynanır, üç dört dakika sürer (`AYNI=5` ile daha çoğu birden). Tarayıcıda ya da sunucuda tek hata çıkarsa, çizim durursa ya da ekran sunucuya yetişemezse geçmez. **Her pushtan önce çalıştırılır; geçmezse push yoktur.** Tek mod için `npm run deneme pvp`; `RESIM=klasör` her ekranın görüntüsünü yazar, `TUR=40` turları daha uzun oynatır.
 
 ## Lisans
 

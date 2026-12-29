@@ -329,7 +329,7 @@ export class HisarMatch {
     if (order.length) room.note(order[0], 'first');
     if (over.last && over.won) for (const q of this.crew) { const p = q.id === null ? null : room.find(q.id); if (p?.played) p.wins++; }
     room.last = { winner: null, loser: order[0] ?? null };
-    this.result = { won: over.won, last: over.last, watch: hold.watch, author: this.crew[lead].id, lead, fallen: hold.first !== null, rows };
+    this.result = { won: over.won, last: over.last, watch: hold.watch, author: order[0] ?? null, fallen: hold.first !== null && this.crew[hold.first].id === order[0], rows }; // nöbetçi yasa yazmaz, sıradaki yazar
     room.setPhase('roundEnd', over.last ? room.timing.nightEnd : room.timing.watchEnd, () => {
       clearInterval(room.loop);
       if (over.last) room.finish(); else room.hearCases(() => room.startPick(order));

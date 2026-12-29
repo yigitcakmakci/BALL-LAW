@@ -204,7 +204,7 @@ export function createHisar(app) {
     if (phase !== 'roundEnd') { sheetAt = 0; opened = false; }
     else if (!sheetAt && !opened) sheetAt = performance.now() + (q.result.last ? (q.result.won ? SHOW.last : SHOW.fell) : SHOW.watch);
     if (!['countdown', 'playing'].includes(phase)) { chosen.clear(); drag = null; }
-    if (phase === 'countdown' && q.crew.every((p) => p.id !== app.me().id) && once('izle', q.tour)) tell('Bütün kapıların sahibi var, bu nöbeti izliyorsun.', 9);
+    if (['countdown', 'playing'].includes(phase) && q.crew.every((p) => p.id !== app.me().id) && once('izle', q.tour)) tell('Bu nöbeti izliyorsun. Boş kapı olursa sıradaki nöbette senindir.', 9);
   }
 
   // --- ekranlar ---
