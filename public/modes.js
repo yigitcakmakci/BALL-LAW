@@ -48,6 +48,8 @@ export const MODES = {
 export const FINALE = 'taht';
 Object.defineProperty(MODES, FINALE, { value: { kind: 'parti', name: 'GECE FİNALİ', hint: 'Önde olan tacı takar, ötekiler kapmaya çalışır.', who: {}, what: {} } });
 export const playable = (mode) => Object.keys(MODES).includes(mode);
+// Torbadaki oyunlar: hepsi ya da bir tür
+export const scopeOf = (scope) => (scope === 'hepsi' ? Object.keys(MODES) : Object.hasOwn(KINDS, scope ?? '') ? gamesOf(scope) : []);
 
 // LAW kapalıyken anlatımdan yasa, rüşvet ve dava cümleleri düşer ("yasak" kalır)
 export const lawless = (text) => text.split(/(?<=[.!?]) /).filter((s) => !/yasa(?!k)|rüşvet|dava/i.test(s)).join(' ');

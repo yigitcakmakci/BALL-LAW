@@ -1,7 +1,7 @@
 // Giriş ekranı ve lobi. Bütün modların düzeni aynıdır, görünümü değişir (screens.css).
 import { from } from './parti/about.js';
 import { COLORS, MAX_PLAYERS } from './shared.js';
-import { KINDS, MODES, gamesOf, lawless, playable } from './modes.js';
+import { KINDS, MODES, gamesOf, lawless, playable, scopeOf } from './modes.js';
 import { SHAPES } from './shapes.js';
 import { h } from './dom.js';
 import { poster, ring, token } from './art/lobby.js';
@@ -13,6 +13,7 @@ import { EVENING_RULE, ballots, eveningBar, pointsNote, standings, turnLine, und
 
 const $ = (id) => document.getElementById(id), HINT = { klasik: 'Rakibini mühürden aşağı it', pvp: 'İki takım, silah ve para', emanet: 'Tik tak eden çantayı karşı yarıya at', hasimlar: 'Gizli hedefini bul, avcını sez', ferman: 'Ordunu kur, emri ulakla yolla', hisar: 'Hepiniz aynı kalede, sabaha kadar', ...from('hint'), divan: 'Söz ver, zarfını mühürle, kime güveneceğini seç', durak: 'Yolcunu kap, son durağa ilk var', derbi: 'Hakemi kolla, golü at', yol: 'Sonuncu yola kalıcı parça koyar', cevirme: 'Biriniz zabıta, yolcunu zamanında çöktür' };
 const CALL = { klasik: "SUMO'ya", pvp: "PvP Arena'ya", emanet: "EMANET'e", hasimlar: "HASIMLAR'a", ferman: "FERMAN'a", hisar: "HİSAR NÖBETİ'ne", divan: "DİVAN'a", durak: "SON DURAK'a", derbi: "GECE DERBİSİ'ne", yol: "YOL ÇALIŞMASI'na", cevirme: "ÇEVİRME'ye", ...from('call') };
+const FROM = { parti: 'Partiden', pvp: "PvP'den", strateji: 'Stratejiden', yaris: 'Yarıştan', spor: 'Spordan' };
 const PATHS = { dogrudan: ['doğrudan', 'Doğrudan bağlı'], tunel: ['tünelden', 'Tünelden bağlı'] };
 // Tek satırlık tarif. [tuşlar, ne yapar]; phone: dokunmatik ekranda
 const KEYS = {
@@ -42,7 +43,8 @@ const ICONS = {
   note: 'M7 15V4l9-2v11M7 15a2.500 2 0 1 1-5 0 2.500 2 0 0 1 5 0zM16 13a2.500 2 0 1 1-5 0 2.500 2 0 0 1 5 0z', book: 'M10 5C8 3 5 3 3 3.500v12C5 15 8 15 10 17c2-2 5-2 7-1.500v-12C15 3 12 3 10 5zM10 5v12',
 };
 ICONS.card = 'M2.500 5h15v10.500h-15zM5 13c.300-2 3.700-2 4 0M7 9.800a1.300 1.300 0 1 0 0-2.600 1.300 1.300 0 0 0 0 2.600zM12 8.500h3M12 11.500h3';
-Object.assign(ICONS, { // oyun türleri
+Object.assign(ICONS, { // oyun türleri; hepsi: torba
+  hepsi: 'M7 6.500C3.500 9 2.500 12 3 14.500c.400 2 2 3 4 3h6c2 0 3.600-1 4-3 .500-2.500-.500-5.500-4-8M6.500 6.500h7M7 6.500L5.500 2.500l3 1.200 1.500-1.200 1.500 1.200 3-1.200L13 6.500M8.300 10.500a1.800 1.800 0 1 1 2.500 1.700c-.600.300-.800.600-.800 1.200M10 15.300v.100',
   parti: 'M2.500 12.500a4 4 0 1 0 8 0a4 4 0 1 0-8 0M11.500 7a3.200 3.200 0 1 0 6.400 0a3.200 3.200 0 1 0-6.400 0M12.500 14.500l3 2M6 5L4.500 2.500',
   pvp: 'M10 4.500a5.500 5.500 0 1 0 0 11a5.500 5.500 0 0 0 0-11M10 2v5M10 13v5M2 10h5M13 10h5',
   strateji: 'M4.500 18V2.500M4.500 3.500c4-2 7 2 11.500 0v7.500c-4.500 2-7.500-2-11.500 0',
@@ -64,23 +66,24 @@ const lawlessRows = (rows) => rows.filter(([k]) => !LEGAL.includes(k)).map(([k, 
 // app: { room(), me(), send(m), toast(), leave(), create(mode), join(code), redraw(), open(), isLocal, savedName(), account, how, maps, keys, settings: { mod: () => … } }
 export function createLobby(app) {
   const { account } = app, savedMode = () => (playable(localStorage.getItem('mod')) ? localStorage.getItem('mod') : 'klasik');
-  let mode = savedMode(); // kurulacak odanın modu
+  let mode = savedMode(), scope = 'hepsi'; // kurulacak odada ne oynanacağı
   onAdopt(() => { mode = savedMode(); });
   let call = null; // davet linkindeki oda: { code, card }; card yoksa oda kapanmış
   let manual = false; // link kopyalanamadı, elle seçilecek
   let sure = -1e9; // "Geceyi bitir" ilk ne zaman basıldı; ikinci basış onaydır
   let risky = -1e9; // takımlar dengesizken "Maçı başlat"a ilk ne zaman basıldı
 
-  // Oyun seçimi: üstte türler, altında seçili türün oyunları. Türe basınca orada en son oynanan oyun seçilir
-  const last = {};
-  function shelf(at, pick, { free = true, key, side } = {}) {
-    const kind = MODES[at].kind;
-    last[kind] = at;
+  // Oyun seçimi. İlk bölmede bütün oyunlar torbadadır, bir türe basınca yalnızca onunkiler; maç başlarken içlerinden biri çıkar.
+  // Bir oyuna basmak yalnızca onu seçer, yine basmak türünün torbasına döner. pick: { scope } ya da { mode }
+  function shelf({ mode: at, scope }, pick, { free = true, key, side } = {}) {
+    const all = scope === 'hepsi', kind = scope === 'tek' ? MODES[at].kind : scope, list = scopeOf(kind);
+    const tab = (k, name, count, first) => h('button', { type: 'button', class: `kind${k === 'hepsi' ? ' all' : ''}`, key: `tur-${first}`, 'data-kind': k, disabled: !free, 'aria-pressed': String(k === kind), onclick: () => k !== scope && pick({ scope: k }) }, icon(k), h('span', {}, h('b', {}, name), h('small', {}, `${count} oyun`)));
     return h('div', { class: 'games' },
-      h('div', { class: 'kinds', role: 'group', 'aria-label': 'Oyun türü' }, Object.entries(KINDS).map(([k, name]) => { const ids = gamesOf(k); return h('button', { type: 'button', class: 'kind', key: `tur-${ids[0]}`, 'data-kind': k, disabled: !free, 'aria-pressed': String(k === kind), onclick: () => k !== kind && pick(last[k] ?? ids[0]) },
-        icon(k), h('span', {}, h('b', {}, name), h('small', {}, ids.length > 1 ? `${ids.length} oyun` : MODES[ids[0]].name))); })),
-      h('div', { class: 'shelf' }, h('div', { class: `plays${free ? '' : ' watch'}`, role: 'group', 'aria-label': `${KINDS[kind]} oyunları` }, gamesOf(kind).map((id) => h('button', { type: 'button', class: 'play', key: `${key}-${id}`, 'data-mode': id, disabled: !free, 'aria-pressed': String(id === at), onclick: () => id !== at && pick(id) },
-        poster(id), h('span', {}, h('b', {}, MODES[id].name), HINT[id])))), side));
+      h('div', { class: 'kinds', role: 'group', 'aria-label': 'Ne oynanacak' }, tab('hepsi', 'Ne çıkarsa', Object.keys(MODES).length, 'hepsi'), Object.entries(KINDS).map(([k, name]) => { const ids = gamesOf(k); return tab(k, name, ids.length, ids[0]); })),
+      h('div', { class: `shelf${all ? ' full' : ''}` },
+        h('p', { class: 'fate', role: 'status' }, scope === 'tek' ? [h('b', {}, `İlla ${MODES[at].name}`), free ? 'Yalnızca bu oyun açılır. Karta yine basarsan torbaya döner.' : 'Yalnızca bu oyun açılır.'] : [h('b', {}, all ? 'Ne çıkarsa bahtına' : `${FROM[kind]} çıksın`), `${all ? 'Bütün' : `${list.length}`} oyun torbada, içlerinden biri çıkar.${free ? ' Tek bir oyun için kartına bas.' : ''}`]),
+        h('div', { class: `plays${free ? '' : ' watch'}`, role: 'group', 'aria-label': all ? 'Bütün oyunlar' : `${KINDS[kind]} oyunları` }, list.map((id) => h('button', { type: 'button', class: 'play', key: `${key}-${id}`, 'data-mode': id, disabled: !free, title: all ? HINT[id] : null, 'aria-pressed': String(scope !== 'tek' || id === at), onclick: () => pick(scope === 'tek' && id === at ? { scope: kind } : { mode: id }) },
+          poster(id), h('span', {}, h('b', {}, MODES[id].name), !all && HINT[id])))), side));
   }
 
   // --- giriş ------------------------------------------------------------------------
@@ -103,7 +106,7 @@ export function createLobby(app) {
       if (fault) return fault.trim() && wrong(fault, 'pass');
       if (invites) fn(account.me.name); else app.redraw('');
     };
-    const create = () => go((name) => app.create(name, mode)), join = () => go((name) => app.join(name, code || $('code').value.trim()));
+    const create = () => go((name) => app.create(name, mode, scope)), join = () => go((name) => app.join(name, code || $('code').value.trim()));
     const other = () => { history.replaceState(null, '', '/'); call = null; app.redraw(); };
 
     return h('form', { class: 'form home', onsubmit: (e) => { e.preventDefault(); if (invites || $('code')?.value.trim()) join(); else create(); } },
@@ -122,15 +125,15 @@ export function createLobby(app) {
         h('div', { class: 'top' }, h('h2', {}, dead ? 'Bu oda kapanmış' : code ? 'Davet geldi' : 'Ne oynayalım?'), h('i', { class: 'gap' }), soundButton()),
         dead && h('p', { class: 'warn' }, `${code} kodlu bir oda yok. Linki atan arkadaşın yeni oda açmış olabilir, yeni linki iste ya da kendin kur.`),
         code && !dead
-          ? card && h('div', { class: 'call' }, h('div', { class: 'play', 'data-mode': card.mode }, poster(card.mode), h('span', {}, h('b', {}, card.host ? `${card.host} seni ${card.evening ? 'oyun gecesine' : CALL[card.mode]} çağırıyor` : MODES[card.mode].name), card.live ? 'Maç başladı, sıradaki turda girersin' : HINT[card.mode])),
+          ? card && h('div', { class: 'call' }, h('div', { class: 'play', 'data-mode': card.mode }, poster(card.mode), h('span', {}, h('b', {}, card.host ? `${card.host} seni ${card.evening ? 'oyun gecesine' : card.scope !== 'tek' ? 'oyuna' : CALL[card.mode]} çağırıyor` : MODES[card.mode].name), card.live ? 'Maç başladı, sıradaki turda girersin' : card.scope === 'hepsi' ? 'Ne çıkarsa bahtına' : card.scope !== 'tek' ? `${FROM[card.scope]} ne çıkarsa` : HINT[card.mode])),
             h('div', { class: 'crew' }, card.players.map((p, i) => token(COLORS[p.color].hex, { bot: p.bot, look: [i % 2 ? -0.6 : 0.6, 0.2] })), h('span', {}, `${card.players.length} / ${MAX_PLAYERS} kişi`)))
-          : shelf(mode, (id) => { mode = id; keep('mod', id); app.redraw(); }, { key: 'kur' })));
+          : shelf({ mode, scope }, (to) => { if (to.mode) { mode = to.mode; scope = 'tek'; keep('mod', mode); } else scope = to.scope; app.redraw(); }, { key: 'kur' })));
   }
 
   // --- lobi -------------------------------------------------------------------------
 
   function seat(p, i) {
-    const room = app.room(), mine = p.id === app.me().id, host = room.host === app.me().id, team = !!MODES[room.mode].teams;
+    const room = app.room(), mine = p.id === app.me().id, host = room.host === app.me().id, team = !!MODES[room.mode].teams && room.scope === 'tek';
     const [path, title] = PATHS[p.path] ?? [];
     const note = !p.on ? 'koptu' : p.bot ? 'bot' : p.id === room.host ? 'oda sahibi' : path ?? 'hazır';
     const face = [token(COLORS[p.color].hex, { bot: p.bot, sad: !p.on, look: [i % 2 ? -0.6 : 0.6, 0.2] }), h('span', {}, h('b', {}, p.name), h('small', {}, mine ? 'Rengini seç' : note))];
@@ -213,6 +216,9 @@ export function createLobby(app) {
     return [h('h3', {}, `${app.room().rounds} tur, arena her turda değişebilir`), h('div', { class: 'charts row' }, Object.entries(SHAPES).map(([id, s]) => h('div', { class: 'chart-pick' }, ring(id), s.name?.replace(' arena', '').replace('Ortası delik', 'Delikli') ?? 'Düz')))];
   }
 
+  // Torbadan oyun çıkacaksa haritanın ve destenin yerinde ne olacağı yazar
+  const bagNote = (room) => h('div', { class: 'bagnote' }, h('h3', {}, 'Oyna\'ya basınca'), h('ul', {}, ['Torbadan bir oyun çıkar, dolmuşu gelir.', 'Hepsi oynanmadan aynı oyun yeniden çıkmaz.', 'Takım varsa kendiliğinden dengelenir.', room.law && 'Her oyunun yasa destesi son seçtiğin gibi kalır.'].filter(Boolean).map((t) => h('li', {}, t))));
+
   // Gece tablosunda oyuncu ve takımı; ayrılanın puanı durur
   function nightSeat(r) {
     const room = app.room(), p = room.players.find((q) => q.id === r.id), mine = r.id === app.me().id;
@@ -233,7 +239,7 @@ export function createLobby(app) {
   }
   // Takımlar arasında birden çok fark varsa [az, çok]
   function lopsided(room) {
-    if (!MODES[room.mode].teams || room.evening?.waiting) return null;
+    if (!MODES[room.mode].teams || room.evening?.waiting || room.scope !== 'tek') return null;
     const n = [0, 1].map((t) => room.players.filter((p) => p.team === t).length).sort((a, b) => a - b);
     return n[1] - n[0] > 1 ? n : null;
   }
@@ -251,7 +257,7 @@ export function createLobby(app) {
   }
 
   function view() {
-    const room = app.room(), host = room.host === app.me().id, TEAMS = MODES[room.mode].teams, team = !!TEAMS, self = room.players.find((p) => p.id === app.me().id);
+    const room = app.room(), host = room.host === app.me().id, lucky = room.scope !== 'tek' && !room.leaving, TEAMS = lucky ? null : MODES[room.mode].teams, team = !!TEAMS, self = room.players.find((p) => p.id === app.me().id);
     const { base, url, pending, young } = address();
     const ready = room.players.filter((p) => p.on).length, boss = room.players.find((p) => p.id === room.host)?.name ?? '?';
     const keys = ((matchMedia('(pointer: coarse)').matches && KEYS[room.mode].phone) || KEYS[room.mode].desk || app.keys[room.mode]()).filter(([, text]) => room.law || lawless(text)); // yarışınki oyuncunun seçimine göre
@@ -274,12 +280,12 @@ export function createLobby(app) {
       night ? h('div', { class: `plays${chooses ? '' : ' watch'}${waiting ? ' poll' : ''}`, role: 'group', 'aria-label': waiting ? 'Sıradaki mod oylaması' : night || host ? 'Oyun modu' : `Oyun modu, ${boss} seçiyor` }, Object.entries(MODES).map(([id, m]) => h('button', {
         type: 'button', class: 'play', key: `mod-${id}`, 'data-mode': id, disabled: !chooses, 'aria-pressed': String(pressed === id), onclick: () => pressed !== id && app.send({ t: 'mode', mode: id }),
       }, poster(id), waiting && ballots(room, id), h('span', {}, h('b', {}, m.name), votes(id) ? `${votes(id)} oy` : HINT[id]))))
-        : shelf(room.mode, (id) => app.send({ t: 'mode', mode: id }), { free: host, key: 'mod', side: odd ? uneven : h('div', {}, h('ul', { class: 'keys' }, keys.map(([caps, text]) => h('li', {}, caps.map((k) => h('kbd', {}, k)), h('span', {}, text)))), app.settings[room.mode]?.()) }),
+        : shelf(room.leaving ? { mode: room.mode, scope: 'tek' } : room, (to) => app.send(to.mode ? { t: 'mode', mode: to.mode } : { t: 'scope', scope: to.scope }), { free: host && !room.leaving, key: 'mod', side: lucky ? null : odd ? uneven : h('div', {}, h('ul', { class: 'keys' }, keys.map(([caps, text]) => h('li', {}, caps.map((k) => h('kbd', {}, k)), h('span', {}, text)))), app.settings[room.mode]?.()) }),
       h('div', { class: 'half' },
         h('div', {}, night ? standings(e, app.me().id, { seat: nightSeat, side: team && !waiting && nightSide }) : team
           ? TEAMS.map((name, t) => h('div', { class: 'side' }, h('h3', {}, name), seats(room.players.filter((p) => p.team === t), 4, self?.team !== t)))
           : [h('h3', {}, `${room.players.length} / ${MAX_PLAYERS} kişi`), seats(room.players, MAX_PLAYERS)]),
-        h('div', {}, waiting ? pointsNote() : maps(), !waiting && deckLine(room))),
+        h('div', {}, waiting ? pointsNote() : lucky ? bagNote(room) : maps(), !waiting && !lucky && deckLine(room))),
       night && uneven,
       h('div', { class: 'foot' },
         host && [act('bot+', 'Bot ekle', null, { disabled: room.players.length >= MAX_PLAYERS, onclick: () => app.send({ t: 'bot', add: true }) }),
@@ -287,8 +293,8 @@ export function createLobby(app) {
           team && !waiting && act('karistir', 'Takımları karıştır', null, { onclick: () => app.send({ t: 'shuffle' }) }),
           night && act('gece-bitir', performance.now() - sure < 4000 ? 'Emin misin? Yine bas' : 'Geceyi bitir', null, { onclick: endNight })],
         host
-          ? h('button', { type: 'button', class: 'primary', key: 'start', disabled: ready < 2 || waiting || room.leaving, onclick: begin }, room.leaving ? 'Dolmuş yolda' : waiting ? `Oylama sürüyor, ${e.votes.length} / ${votersOf(room).length}` : ready < 2 ? 'En az 2 kişi gerekli' : odd && performance.now() - risky < 4000 ? 'Emin misin? Yine bas' : e ? `${e.final ? 'Son maçı' : `${e.no}. maçı`} başlat` : 'Maçı başlat')
-          : h('p', { class: 'wait' }, night ? (waiting && !pressed ? 'Oynamak istediğin moda tıkla.' : `Maçı ${boss} başlatacak.`) : `${MODES[room.mode].maps ? 'Modu ve haritayı' : 'Modu'} ${boss} seçiyor, maçı o başlatacak.`)));
+          ? h('button', { type: 'button', class: 'primary', key: 'start', disabled: ready < 2 || waiting || room.leaving, onclick: begin }, room.leaving ? 'Dolmuş yolda' : waiting ? `Oylama sürüyor, ${e.votes.length} / ${votersOf(room).length}` : ready < 2 ? 'En az 2 kişi gerekli' : odd && performance.now() - risky < 4000 ? 'Emin misin? Yine bas' : e ? `${e.final ? 'Son maçı' : `${e.no}. maçı`} başlat` : 'Oyna')
+          : h('p', { class: 'wait' }, night ? (waiting && !pressed ? 'Oynamak istediğin moda tıkla.' : `Maçı ${boss} başlatacak.`) : lucky ? `Oyun torbadan çıkacak, maçı ${boss} başlatacak.` : `${MODES[room.mode].maps ? 'Modu ve haritayı' : 'Modu'} ${boss} seçiyor, maçı o başlatacak.`)));
   }
 
   return { home, view, invite, reset() { manual = false; sure = risky = -1e9; } };

@@ -124,6 +124,8 @@ Arkadaşlarla oynandıkça bakılacak, sorun çıkarsa öne alınır:
 - YAKARTOP: topun hızı, tutma aralığı, can sayısı
 - MİNYATÜR GOLF: vuruşun gücü, sahaların zorluğu, engellerin çokluğu
 - KAÇAK KAT: vincin hızı, malzemenin payı, binanın kaç kat dayandığı
+- Torba (Ne çıkarsa, bir tür, illa bir oyun): adlar, sıra ve hangi oyunun ne sıklıkta çıktığı
+- Dolmuşun beklemesi: 10 sn, E ile hemen biniş
 - Gece finali: taş sayısı, atılışın beklemesi, süre
 - Yasa destesi: hazır destelerin içeriği
 - Hesaplar, unvanlar, ilk maç ipuçları

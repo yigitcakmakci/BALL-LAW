@@ -268,6 +268,7 @@ const ferman = createFerman({
   left: () => Math.max(0, endsAt - performance.now()), busy: stamping, newcomer: () => tips.fresh('ferman-ordu'),
 });
 const tips = createTips($('tip'));
+new ResizeObserver(() => document.body.style.setProperty('--ipucu', `${$('tip').offsetHeight}px`)).observe($('tip')); // telefonda panolar ipucu kadar aşağı kayar
 
 const wheel = createSteer({ racing: () => ['durak', 'yol', 'cevirme'].includes(room?.mode) && ['countdown', 'playing'].includes(room.phase), send, heading: () => heading, redraw: () => town.shown && desk() });
 const durak = createDurak({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), reportButton: (p) => reportButton(p), steer: wheel });
@@ -618,6 +619,7 @@ function onRoom(prev) {
   if (phase === 'lobby' && town.shown) walk.release();
   if (room.leaving && !prev?.leaving) clearView(); // dolmuş görünsün
   if (prev?.phase === 'lobby' && phase === 'lobby' && prev.mode !== room.mode && !town.shown && !room.leaving) toast(`Sıradaki mod: ${MODES[room.mode].name}`);
+  if (prev?.phase === 'lobby' && !prev.leaving && phase === 'lobby' && room.leaving && room.scope !== 'tek') toast(`Torbadan ${MODES[room.mode].name} çıktı!`);
   if (prev?.phase === 'lobby' && phase === 'lobby' && prev.law !== room.law && room.host !== me.id) toast(room.law ? 'LAW açıldı: kaybeden yasa yazar' : 'LAW kapandı: yasasız, kısa maç', 'report');
   const dawn = !!room.evening?.closed && !prev?.evening?.closed; // gecenin gazetesi açıldı
   if (prev?.phase !== phase || prev?.round !== room.round || dawn) {
@@ -750,7 +752,7 @@ const lobby = createLobby({
   leave: () => iris(() => { send({ t: 'leave' }); history.replaceState(null, '', '/'); leave(); }),
   open: () => town.toggle(true),
   redraw: again,
-  create: (name, mode) => join(name, { t: 'create', mode }), join: (name, code) => join(name, { t: 'join', code }),
+  create: (name, mode, scope) => join(name, { t: 'create', mode, scope }), join: (name, code) => join(name, { t: 'join', code }),
   how: { pvp: () => pvp.how(), emanet: () => pvp.howBag(), hasimlar: () => pvp.howRival(), ferman: () => ferman.how(), durak: () => durak.how(), derbi: () => derbi.how(), yol: () => yol.how(), hisar: () => hisar.how(), divan: () => divan.how(), cevirme: () => cevirme.how(), ...Object.fromEntries(Object.entries(ABOUT).map(([id, a]) => [id, () => a.how])) }, keys: { durak: () => durak.keyRow(), yol: () => yol.keyRow(), cevirme: () => cevirme.keyRow() }, settings: { durak: () => durak.settings(), yol: () => yol.settings(), cevirme: () => cevirme.settings() }, maps: { ...Object.fromEntries(Object.keys(ABOUT).map((id) => [id, () => parti.board(id)])), pvp: () => pvp.mapPicker(), emanet: () => pvp.mapPicker(), hasimlar: () => pvp.mapPicker(), ferman: () => ferman.mapPicker(), durak: () => durak.mapPicker(), derbi: () => derbi.mapPicker(), yol: () => yol.mapPicker(), hisar: () => hisar.mapPicker(), divan: () => divan.mapPicker(), cevirme: () => cevirme.mapPicker() },
 });
 function join(name, msg) {
@@ -776,6 +778,7 @@ const face = (p, props) => token(COLORS[p?.color ?? 7].hex, { bot: p?.bot, ...pr
 // Yazarken izleyen, parası varsa ve teklif verilmediyse rüşvet gönderebilir
 const bribable = () => { const { pick } = room; return pick.by !== me.id && !pick.deal && !!room.players.find((p) => p.id === pick.by)?.on && Math.min(BRIBE_MAX, purse()) > 0; };
 
+const NARROW = matchMedia('(max-width: 760px), (max-height: 480px)');
 function pickView() {
   const { pick } = room;
   const mine = pick.by === me.id;
@@ -795,6 +798,8 @@ function pickView() {
     'aria-pressed': String(pick.sel[kind] === id),
     onclick: () => { if (mine) send({ t: 'sel', [kind]: id }); else { draft = { want: false, points: 1, ...draft, round: room.round, kind, card: id }; redraw(); } },
   }, scene(room.mode, id), h('span', {}, h('b', {}, dict[id].text), h('small', {}, dict[id].hint)));
+  // Telefonda panonun altına yapışır: kartlara bakarken de görünür
+  const stamp = mine && h('button', { type: 'button', class: `primary${NARROW.matches ? ' stuck' : ''}`, key: 'enact', disabled: !who || !what || clash, onclick: () => send({ t: 'enact' }) }, NARROW.matches && (!who || !what) ? 'İki kart seç' : room.ferman ? 'Tuğrayı çek' : 'Damgayı bas');
   const row = (title, cards) => h('div', {}, h('h3', {}, title), h('div', { class: 'cards', role: 'group', 'aria-label': title }, cards));
 
   return h('section', { class: `form pick${mine ? ' mine' : ''}` },
@@ -826,11 +831,12 @@ function pickView() {
         h('div', { class: 'strip' }, !pick.who ? secret() : who ? scene(room.mode, who) : h('i', {}, 'kim?'), what ? scene(room.mode, what) : h('i', {}, 'ne olur?')),
         h('p', { class: 'law' }, pick.who ? h('mark', { class: who ? 'y' : 'y gap' }, who ? WHO[who].text : '...') : redacted(), ' ', h('mark', { class: what ? 'p' : 'p gap' }, what ? WHAT[what].text : '...'))),
       clash && h('p', { class: 'warn' }, 'Bu yasa zaten yürürlükte, başka bir eşleşme seç.'),
-      mine && h('button', { type: 'button', class: 'primary', key: 'enact', disabled: !who || !what || clash, onclick: () => send({ t: 'enact' }) }, room.ferman ? 'Tuğrayı çek' : 'Damgayı bas'),
+      !NARROW.matches && stamp,
       bribeBox({ mine, author, canBribe, budget }),
       !mine && room.rules.length > 0 && h('div', {},
         h('h3', {}, pick.full ? 'Anayasa dolu, çizili yasa kalkacak' : 'Yürürlükteki yasalar'),
-        lawList(pick.full ? drop ?? room.rules[0].id : null))));
+        lawList(pick.full ? drop ?? room.rules[0].id : null))),
+    NARROW.matches && stamp);
 }
 
 const redraw = () => { if (room?.phase === 'picking') show(`pick${room.round}`, pickView()); };
@@ -915,7 +921,8 @@ function finalView() {
       e && h('p', { class: 'lead' }, e.finale ? `Gecenin son maçı bitti, puanlar iki kat yazıldı. Finalde ${e.rows[0]?.name} tacı takacak, ötekiler kapmaya çalışacak.` : e.over ? 'Gecenin son maçı bitti, puanlar iki kat yazıldı.' : `Gecenin ${e.no}. maçı bitti. Sıradaki modu birlikte oylayacaksınız.`),
       e ? host ? h('button', { type: 'button', class: 'primary again', key: 'lobby', onclick: () => send({ t: 'lobby' }) }, e.finale ? 'Finale geç' : e.over ? 'Gecenin gazetesini çıkar' : 'Gece tablosuna geç') : h('p', { class: 'wait again' }, `${e.finale ? 'Finali' : e.over ? 'Gecenin gazetesini' : 'Gece tablosunu'} ${nameOf(room.host)} ${e.finale ? 'başlatacak' : 'açacak'}.`) : host
         ? h('div', { class: 'or again' },
-          h('button', { type: 'button', class: 'primary', key: 'again', onclick: () => send({ t: 'start' }) }, 'Tekrar oyna'),
+          h('button', { type: 'button', class: 'primary', key: 'again', onclick: () => send({ t: 'start' }) }, room.scope === 'tek' ? 'Tekrar oyna' : 'Torbadan yenisini çek'),
+          room.scope !== 'tek' && h('button', { type: 'button', key: 'same', onclick: () => send({ t: 'start', same: true }) }, 'Aynısını oyna'),
           h('button', { type: 'button', key: 'lobby', onclick: () => send({ t: 'lobby' }) }, 'Lobiye dön'))
         : h('p', { class: 'wait again' }, `Yeni maçı ${nameOf(room.host)} başlatabilir.`)];
   if (room.ferman?.tales?.length) return ferman.closing(rank, best, { sound: soundButton(), images: images({ ...data, ...ferman.picture(best) }, 'Kitap'), laws: book, again: next, earned });

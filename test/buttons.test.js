@@ -19,6 +19,7 @@ test('her silahın, eşyanın, askerin ve modun üzerine gelme sesi var', () => 
   const all = [
     ...wares.map((id) => [button('ware', `al-${id}`), 'pvp']), ...SHOP.map((id) => [button('troop', `asker-${id}`), 'ferman']),
     ...Object.keys(MODES).flatMap((id) => [[button('play', `mod-${id}`, { mode: id }), skin(id)], [button('act', 'cik'), skin(id)]]),
+    [button('kind', 'tur-hepsi'), 'klasik'],
     ...Object.keys(KINDS).map((k) => [button('kind', `tur-${gamesOf(k)[0]}`), 'klasik']),
     [button('', undefined), ''], [button('card who', 'who-idle'), 'klasik'], [button('chart-pick', 'harita-null'), 'pvp'], [button('seat mine', 'renk'), 'klasik'],
     ...Array.from({ length: 12 }, (_, i) => [button('', `renk-${i}`, { inside: ['#paint'] }), 'klasik']),

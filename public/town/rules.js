@@ -3,7 +3,7 @@ import { ARM, DOORS, FLOOR, TIPS, TOOLS, inside, near } from './plan.js';
 import { luckOffers } from './luck.js';
 
 export const SIP = 9; // bir bardak çay kaç saniye sürer
-export const SEALS = 5, BOARDING = 15; // saklı mühür sayısı, dolmuşun beklediği süre (sn)
+export const SEALS = 5, BOARDING = 10; // saklı mühür sayısı, dolmuşun beklediği süre (sn)
 // Handa çalanlar: band 0 Han takımı, 1 Orta Çağ hanı. dance: halay kurulunca başlayanlar
 export const SONGS = [['koz', 'Köz', 0], ['kasik', 'Kaşık', 0], ['omuz', 'Omuz Omuza', 0, true], ['ocak', 'Ocak Başı', 1], ['fici', 'Fıçı', 1], ['halka', 'Halka', 1, true]].map(([id, name, band, dance = false]) => ({ id, name, band, dance }));
 export const BUS = { w: 356, h: 104, y: 1040, stop: 1722, door: 214 }; // y: arkadaki tekerin hizası, door: kapının burundan uzaklığı

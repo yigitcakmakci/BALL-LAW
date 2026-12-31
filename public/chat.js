@@ -18,7 +18,7 @@ export function createChat({ send, play, me, roomy }) {
     const foot = roomy() ? document.querySelector('#overlay :is(.foot, .again)') : null, aside = !opening && foot?.matches('.again'), gap = foot?.matches('.or') ? 'paddingRight' : 'marginRight';
     root.style.bottom = ''; if (foot) foot.style[gap] = '';
     const r = foot?.getBoundingClientRect(), t = talk.getBoundingClientRect();
-    if (!r?.height) return;
+    if (!r?.height || (!aside && matchMedia('(pointer: coarse) and (max-width: 760px)').matches)) return; // telefonda ana düğmenin yanında ona yer ayrılmıştır (screens.css)
     if (aside) { if (r.right > t.left - 8 && r.bottom > t.top) foot.style[gap] = `${Math.ceil(r.right - t.left + 8)}px`; }
     else if (r.right > innerWidth - root.offsetWidth - 20) root.style.bottom = `${Math.max(16, Math.round(innerHeight - r.top + 6))}px`;
   }

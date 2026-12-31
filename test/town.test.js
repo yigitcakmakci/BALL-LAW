@@ -29,7 +29,7 @@ test('dolmuş 15 saniye bekler, kapısına gelen biner, gelmeyeni içeri çeker'
   const seq = kinds(come).filter((k) => ['launch', 'open', 'suck', 'leave', 'launched'].includes(k));
   assert.deepEqual([...new Set(seq)], ['open', 'suck', 'leave', 'launched']);
   assert.ok(hall.players.every((p) => p.aboard), 'herkes dolmuşta');
-  assert.ok(hall.done > BOARDING && hall.done < BOARDING + 14, `${hall.done} saniyede kalktı`);
+  assert.ok(hall.done < BOARDING + 14, `${hall.done} saniyede kalktı`);
   assert.equal(come.filter((e) => e[0] === 'board').length, 4);
 
   hall.reopen();

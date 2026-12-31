@@ -36,6 +36,7 @@ export function createTown(app) {
   let shown = false; // Tab'daki lobi açık mı
   const table = createTable({ send: app.send, mirror, view, me: () => mirror.byId.get(id()) });
   let hopped = false; // top yuvaya düşerken seksek sesi bir kez çalar
+  let hailed = false; // dolmuşa binmek istedi, kapının açılmasını bekliyor
   let learned = 0, dashed = 0; // 1 yürüdü, 2 atıldı, 4 bir şey kullandı
 
   // --- ekrandaki yazılar ---------------------------------------------------------------
@@ -52,11 +53,13 @@ export function createTown(app) {
   street.addEventListener('click', () => { if (street.contains(document.activeElement)) document.activeElement.blur(); }); // boşluk tuşu düğmeye değil topa gitsin
 
   const PROMPT = [() => (touch.matches ? 'Sol altı sürükle: yürü. Sağdaki tuşlar: atıl, kullan' : 'WASD: yürü. Boşluk: atıl. E: kullan. Enter: yaz. Tab: lobi')];
+  const BOARD = () => (touch.matches ? 'Kullan\'a bas, bin' : 'E: hemen bin');
   function advise(p) {
     const { bus, chain, arm } = mirror, i = chain.indexOf(id()), room = app.room(), kick = bus && Math.max(0, Math.ceil(bus.left));
     let text = '';
-    if (bus?.phase === 'come') text = `${MODES[room.mode].name} dolmuşu geliyor, durağa koş`;
-    else if (bus?.phase === 'wait') text = p?.aboard ? `Bindin. Kalkışa ${kick}` : `Dolmuş durakta, ${p && zoneAt(p.x, p.y) !== TOWN ? 'yukarı çık' : 'kapısına git'}. Kalkışa ${kick}`;
+    if (!bus) hailed = false;
+    if (bus?.phase === 'come') text = hailed ? `${MODES[room.mode].name} dolmuşu geliyor, gelince binersin` : `${room.scope === 'tek' ? '' : 'Torbadan çıktı: '}${MODES[room.mode].name} dolmuşu geliyor. ${BOARD()}`;
+    else if (bus?.phase === 'wait') text = p?.aboard ? `Bindin. Kalkışa ${kick}` : `Dolmuş durakta. ${BOARD()}. Kalkışa ${kick}`;
     else if (bus?.phase === 'suck') text = 'Gelmeyenler kapıdan içeri çekiliyor';
     else if (!bus && p) {
       if (table.busy) text = '';
@@ -94,6 +97,7 @@ export function createTown(app) {
   function ask(i) { if (SONGS[i]) app.send({ t: 'song', id: SONGS[i].id }); songs.hidden = true; }
   function note(n) { const p = self(); if (p?.tool == null) return; app.send({ t: 'note', n }); mirror.strum(p.id); strike(p.tool, n); } // kendi sesini beklemeden duyar
   function act() {
+    if (roaming() && ['come', 'wait'].includes(mirror.bus?.phase)) { hailed = true; app.send({ t: 'act' }); return; }
     if (roaming() && table.act()) { learned |= 4; return; }
     const kind = roaming() && mirror.offer(self())?.kind;
     if (!kind) return;

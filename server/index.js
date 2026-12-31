@@ -10,6 +10,7 @@ import { createDesk, sessionOf } from './desk.js';
 import { Direct } from './direct.js';
 import { Ledger } from './ledger.js';
 import { Pacer } from './pace.js';
+import { pack } from './pack.js';
 import { Room, cleanText } from './room.js';
 import { openTunnel } from './tunnel.js';
 import { withEvents } from '../public/wire.js';
@@ -30,7 +31,7 @@ function listFiles(dir) {
 
 // Davet linkini açanın, odaya girmeden önce gördükleri
 const invitation = (room) => room && {
-  mode: room.mode, law: room.law, live: room.phase !== 'lobby' && room.phase !== 'final', host: room.host()?.name ?? null, evening: room.evening && !room.evening.closed ? room.evening.goal : 0,
+  mode: room.mode, scope: room.lucky ? room.scope : 'tek', law: room.law, live: room.phase !== 'lobby' && room.phase !== 'final', host: room.host()?.name ?? null, evening: room.evening && !room.evening.closed ? room.evening.goal : 0,
   players: room.players.filter((p) => p.connected).map((p) => ({ color: p.color, bot: p.bot })),
 };
 
@@ -41,6 +42,7 @@ const isNear = ({ socket, headers }) => /^(::ffff:)?127\.|^::1$/.test(socket.rem
 export function createGame({ roomOptions = {}, accounts = new Accounts(), ledger = null } = {}) {
   // Dosyalar baştan belleğe alınır: oyun açıkken klasörde yapılan değişiklik oynayanları etkilemez.
   const files = new Map(listFiles(PUBLIC).map((f) => ['/' + relative(PUBLIC, f).split(sep).join('/'), { ext: extname(f), body: readFileSync(f) }]));
+  const packed = pack(files);
   const rooms = new Map();
   const desk = createDesk(accounts, (a) => { for (const r of rooms.values()) if (!r.running && r.players.some((p) => p.account === a)) r.sync(); });
   let link = { url: null, pending: false }; // url varken pending: link alındı, dışarıdan daha açılmıyor
@@ -53,18 +55,20 @@ export function createGame({ roomOptions = {}, accounts = new Accounts(), ledger
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }).end(JSON.stringify(card));
       return;
     }
-    const file = files.get(path === '/' ? '/index.html' : path);
+    const { file, fixed } = packed.find(path === '/' ? '/index.html' : path);
     if (!file || (req.method !== 'GET' && req.method !== 'HEAD')) {
       res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Bulunamadı');
       return;
     }
+    const [body, coding] = packed.body(file, String(req.headers['accept-encoding'] ?? ''));
     res.writeHead(200, {
       'content-type': TYPES[file.ext] ?? 'application/octet-stream',
-      'cache-control': file.ext === '.woff2' ? 'max-age=604800' : 'no-cache',
+      'cache-control': fixed ? 'max-age=31536000, immutable' : file.ext === '.woff2' ? 'max-age=604800' : 'no-cache',
+      vary: 'accept-encoding', ...(coding && { 'content-encoding': coding }),
       'x-content-type-options': 'nosniff',
       'referrer-policy': 'no-referrer',
     });
-    res.end(req.method === 'HEAD' ? undefined : file.body);
+    res.end(req.method === 'HEAD' ? undefined : body);
   });
 
   const wss = new WebSocketServer({ server: http, maxPayload: 16384 });
@@ -157,6 +161,7 @@ export function createGame({ roomOptions = {}, accounts = new Accounts(), ledger
         if (!player) { room = null; return fail('Oda dolu (en fazla 8 kişi).'); }
       }
       if (m.t === 'create' && m.mode) room.setUp({ t: 'mode', mode: m.mode });
+      if (m.t === 'create' && m.scope) room.setUp({ t: 'scope', scope: m.scope });
       const me = player;
       me.takeover = () => { player = null; ws.close(4001, 'baska sekme'); };
       send(JSON.stringify({ t: 'joined', id: me.id, token: me.token, code: room.code }));

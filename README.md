@@ -2,6 +2,8 @@
 
 Tarayıcıda oynanan, 2-8 kişilik parti oyunu. Her turun kaybedeni, maçın sonuna kadar geçerli bir yasa ekler. Sonunda ortada kimsenin anlamadığı bir Anayasa kalır.
 
+Lobide **Ne çıkarsa** seçili gelir: bütün oyunlar torbadadır, **Oyna**'ya basınca biri çıkar. Bir türe basınca yalnızca onun oyunları torbada kalır ("Spordan çıksın"), bir oyuna basınca illa o oynanır. Torbadakilerin hepsi oynanmadan aynı oyun yeniden çıkmaz; gazetede **Torbadan yenisini çek** ya da **Aynısını oyna** denebilir. Oyun gecesinde torba yalnızca ilk maçı seçer, sonrakiler oylanır.
+
 Maç beklerken mahallede gezilir. Oyunlar Tab'da açılan lobide türlerine göre durur (Parti, PvP, Strateji, Yarış, Spor), oda sahibi seçer:
 
 - **SUMO:** Rakiplerini mühürden aşağı it. İlk düşen yasa yazar, maç 10 tur sürer.
@@ -53,7 +55,7 @@ Bir modu ilk kez oynayan, gereken anda tek cümlelik ipuçları görür: ihale a
 
 Oda kurulunca herkes havuzun başında belirir. Hareket ve atılma SUMO'dakiyle aynıdır, **E** yakındaki şeyi kullanır, **Tab** lobiyi açar. Kamera dışarıda uzaktan bakar, bir binaya ya da mahzene girince yaklaşır.
 
-- **Dolmuş:** Oda sahibi maçı başlatınca gelir, 15 saniye bekler, herkes binerse hemen kalkar. Binmeyeni kapısından içeri çeker. Yola çıktıktan sonra mod ve takımlar değişmez. Gazeteden "Tekrar oyna" denirse dolmuş beklenmez.
+- **Dolmuş:** Oda sahibi **Oyna**'ya basınca gelir, en çok 10 saniye bekler. **E**'ye (telefonda **Kullan**'a) basan olduğu yerden biner, bütün insanlar binince botlar beklenmeden kalkar. Binmeyeni kapısından içeri çeker. Yola çıktıktan sonra mod ve takımlar değişmez. Gazeteden "Tekrar oyna" denirse dolmuş beklenmez.
 - **Kırık Mühür Hanı:** İki müzisyen takımı altı parça çalar. İstek kutusundan şarkı seçilir, duvardaki çalgılar 1-8 tuşlarıyla çalınır, pistte halay kurulur, masada bilek güreşi yapılır.
 - **Talih Salonu:** Hanın alt katı. Handaki kırmızı halılı merdivenden inilir, kendi müziği çalar. Masaya ya da makineye yanaşıp **E**'ye basınca, 21 ve pokerde tabureye oturunca oyunun ayrıntılı ekranı açılır; tuşlar ekranın altında yazar. Fişler yalnızca burada geçer, bitince merdivenin solundaki kasa veresiye verir. Hesabı olanın fişi bir dahaki oyuna kalır.
   - **Rulet** ve iki **21** masası.
@@ -476,6 +478,7 @@ GECE DERBİSİ:
 - `server/tape.js` ve `public/replay.js`: son vuruş tekrarı. Sunucu turun son saniyelerini saklar, tur bitince herkese yollar
 - `server/ledger.js`: maç kaydı ve özeti. `public/deck.js`: yasa destesi
 - `public/taht/`: gece finali. Lobide seçilmediği için `MODES` listesinde sayılmaz (`FINALE`)
+- `server/pack.js`: dosyaları sıkıştırıp sürümlü adresten yollar; ikinci girişte yeniden inmezler
 - `server/evening.js` ve `public/evening.js`: oyun gecesinin puanları ve ekranları
 - `public/sound.js`: efektler; `public/cues.js`: menü, uyarı ve geçiş seslerinin tarifi; `public/buttons.js`: hangi düğmenin üstüne gelince ve basınca ne ses vereceği
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik ayarı

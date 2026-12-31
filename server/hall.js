@@ -79,7 +79,9 @@ export class Hall extends Arena {
 
   offer(p) { return offerFor(this, p); }
   act(id) {
-    const p = this.byId.get(id), o = this.offer(p);
+    const p = this.byId.get(id);
+    if (p?.alive && ['come', 'wait'].includes(this.bus?.phase)) { p.eager = true; return 'bus'; } // yürümeden biner: kapı açılınca dolmuş içeri çeker
+    const o = this.offer(p);
     if (!o) return null;
     if (o.kind === 'stand') this.rise(p);
     if (o.kind === 'drop') { p.tool = null; this.events.push(['tool', id, null]); }
@@ -347,7 +349,7 @@ export class Hall extends Arena {
     }
   }
 
-  // --- maç başlıyor: dolmuş gelir, 15 saniye bekler, gelmeyeni kapıdan içeri çeker -----------------
+  // --- maç başlıyor: dolmuş gelir, en çok BOARDING saniye bekler; insanlar binince botları içeri çekip hemen kalkar -----------------
 
   launch(mode) {
     if (this.bus) return;
@@ -366,8 +368,8 @@ export class Hall extends Arena {
       const was = Math.ceil(q.left);
       q.left -= TICK;
       if (q.left < 5 && Math.ceil(q.left) !== was) this.events.push(['tick', Math.ceil(q.left)]);
-      for (const b of out) if (hypot(b.x - dx, b.y - dy) < 48) this.board(b);
-      if (!this.alive().length) q.left = min(q.left, 0.7);
+      for (const b of out) if (!b.fly) { if (hypot(b.x - dx, b.y - dy) < 48) this.board(b); else if (b.eager) this.fetch(b, dx, dy); }
+      if (!this.alive().some((b) => !b.bot)) { q.left = min(q.left, 0.7); for (const b of this.alive()) b.eager = true; }
       if (q.left <= 0) {
         q.phase = 'suck'; q.t = 0;
         if (this.alive().length) this.events.push(['suck']);
@@ -377,7 +379,7 @@ export class Hall extends Arena {
       if (!this.alive().length && (q.t += TICK) > 0.5) { q.phase = 'go'; q.v = 40; this.events.push(['leave']); }
     } else {
       q.v = min(900, q.v + 620 * TICK); q.x += q.v * TICK;
-      if (q.x > BUS.stop + 1500 && !q.done) { q.done = true; this.events.push(['launched', q.mode]); }
+      if (q.x > BUS.stop + 1100 && !q.done) { q.done = true; this.events.push(['launched', q.mode]); }
     }
     // Yolda duranı kenara iter
     for (const b of this.bodies()) {
@@ -396,7 +398,7 @@ export class Hall extends Arena {
   }
   board(b) {
     this.leaveAll(b);
-    Object.assign(b, { alive: false, aboard: true, fly: null, vx: 0, vy: 0, job: null, tea: 0 });
+    Object.assign(b, { alive: false, aboard: true, eager: false, fly: null, vx: 0, vy: 0, job: null, tea: 0 });
     this.events.push(['board', b.id, this.players.filter((p) => p.aboard).length]);
   }
   glide(b) {
@@ -410,7 +412,7 @@ export class Hall extends Arena {
     this.spots.clear();
     this.chain = [];
     Object.assign(this.arm, { seats: [null, null], phase: 'wait', t: 0, pos: 0 });
-    for (const b of this.players) Object.assign(b, this.fresh(), { job: null });
+    for (const b of this.players) Object.assign(b, this.fresh(), { job: null, eager: false });
   }
 
   // --- botlar -------------------------------------------------------------------------------------

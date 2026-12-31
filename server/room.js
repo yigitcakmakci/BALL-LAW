@@ -1,7 +1,7 @@
 // Bir oda: oyuncular, turlar, kural seçimi ve puanlar.
 import { randomUUID } from 'node:crypto';
 import { APPEAL_COST, BET_POINTS, BRIBE_MAX, COLORS, EVENING, GUESS_POINTS, MARK, MAX_PLAYERS, MAX_RULES } from '../public/shared.js';
-import { FINALE, MODES, playable, ruleText, worth } from '../public/modes.js';
+import { FINALE, MODES, playable, ruleText, scopeOf, worth } from '../public/modes.js';
 import { encode, frameId, withEvents } from '../public/wire.js';
 import { SHAPES } from '../public/shapes.js';
 import { DECKS, cardsOf, hasDeck, setOf, spare } from '../public/deck.js';
@@ -116,6 +116,8 @@ export class Room {
     this.quits = new Set(); // maçı bozmak isteyenler
     this.nextPlayerId = 1;
     this.mode = 'klasik';
+    this.scope = 'tek'; // ne oynanacak: tek (room.mode), hepsi ya da bir tür; tek değilse maç başlarken torbadan çekilir
+    this.bag = []; // torbada kalanlar: hepsi oynanmadan hiçbiri yeniden çıkmaz
     this.map = null; // takımlı modların haritası; boşsa PvP'de rastgele, FERMAN'da sırayla
     this.match = null; // takımlı maç sürerken akışı
     this.evening = null; // oyun gecesi sürüyorsa puan tablosu
@@ -264,7 +266,8 @@ export class Room {
 
   // Lobideki ayarlar: mod, harita, takımları karıştırma
   setUp(m) {
-    if (m.t === 'mode' && playable(m.mode) && m.mode !== this.mode) Object.assign(this, { mode: m.mode, map: null });
+    if (m.t === 'mode' && playable(m.mode)) { this.scope = 'tek'; if (m.mode !== this.mode) Object.assign(this, { mode: m.mode, map: null }); }
+    if (m.t === 'scope' && scopeOf(m.scope).length > 1 && m.scope !== this.scope) Object.assign(this, { scope: m.scope, bag: [] });
     if (m.t === 'map' && !this.evening?.waiting) this.map = Object.hasOwn(MODES[this.mode].maps ?? {}, m.map) ? m.map : null;
     if (m.t === 'law' && typeof m.on === 'boolean') this.law = m.on;
     if (m.t === 'shuffle') {
@@ -273,6 +276,16 @@ export class Room {
       order.forEach(({ p }, i) => { p.team = (i + first) % 2; });
     }
     this.sync();
+  }
+
+  // Gecenin ilk maçından sonra oyunu torba değil oylama seçer
+  get lucky() { return this.scope !== 'tek' && !this.evening?.matches.length; }
+  // Torbadan bir oyun çeker; torba boşalınca yeniden dolar ama son oynananla başlamaz
+  draw() {
+    if (!this.bag.length) this.bag = scopeOf(this.scope).filter((id) => id !== this.mode || !this.drawn);
+    const [mode] = this.bag.splice(Math.floor(this.rng() * this.bag.length), 1);
+    Object.assign(this, { mode, map: null, drawn: true });
+    if (MODES[mode].teams) this.evenTeams({ gap: 1 });
   }
 
   // Yasa destesi: hazır deste (set) ya da tek kart (card, on)
@@ -392,10 +405,12 @@ export class Room {
     if (ms) this.timer = setTimeout(next, ms);
   }
 
-  start(p) {
+  // same: gazeteden aynı oyun bir daha
+  start(p, same = false) {
     if (p !== this.host() || (this.phase !== 'lobby' && this.phase !== 'final')) return;
     if (this.evening && (this.phase === 'final' || this.evening.waiting)) return; // gecede her maçtan önce mod oylanır
     if (this.players.filter((q) => q.connected).length < 2) return;
+    if (this.lucky && !same && !this.hall?.bus) this.draw();
     if (this.phase === 'final' && MODES[this.mode].teams) this.evenTeams({ gap: 1 }); // lobiye uğranmadığı için takımları kimse düzeltemez
     if (!this.hall || this.phase === 'final') return this.begin(); // gazeteden "tekrar oyna" beklemeden başlar
     if (this.hall.bus) return;
@@ -419,6 +434,7 @@ export class Room {
     for (const q of this.players) Object.assign(q, { score: 0, wins: 0, ownGoals: 0, deeds: {}, played: 0, appealed: false, guessRound: 0 });
     this.gazette = null;
     this.quits.clear();
+    this.arena = null; // önceki maçın sahası yeni oyununki sanılmasın
     this.match = MATCHES[this.mode] ? new MATCHES[this.mode](this) : null;
     this.entry = this.ledger && new Entry(this);
     this.nextRound();
@@ -1128,7 +1144,7 @@ export class Room {
       case 'ghost':
         if (!this.match && this.phase === 'playing' && Number.isFinite(m.x) && Number.isFinite(m.y)) this.arena.ghostPush(p.id, m.x, m.y);
         break;
-      case 'start': this.start(p); break;
+      case 'start': this.start(p, m.same === true); break;
       case 'pass': this.pass(p, m.of); break;
       case 'halt': this.halt(p); break;
       case 'yield': this.ferman?.concede(p); break;
@@ -1144,6 +1160,7 @@ export class Room {
         if (!this.open) break;
         if (this.evening?.waiting) this.ballot(p, m.mode); else if (p === this.host() && !this.evening?.matches.length) this.setUp(m);
         break;
+      case 'scope': if (p === this.host() && this.open && !this.evening?.matches.length) this.setUp(m); break;
       case 'law': if (p === this.host() && this.open && !this.evening?.matches.length) this.setUp(m); break; // gecenin ilk maçından sonra değişmez
       case 'deste': if (p === this.host() && this.open) this.sortDeck(m); break; // maç başlayınca kilitlenir
       case 'map': if (p === this.chooser() && this.open) this.setUp(m); break;
@@ -1225,6 +1242,7 @@ export class Room {
       link: this.getLink().url,
       linkPending: this.getLink().pending,
       mode: this.mode,
+      scope: this.lucky ? this.scope : 'tek',
       law: this.law,
       map: this.map,
       deck: this.phase === 'lobby' && this.law && !this.evening?.waiting && hasDeck(this.mode) ? this.decks[this.mode] ?? [] : null,

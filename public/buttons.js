@@ -10,7 +10,7 @@ export function soundOf(el, { mode, phase }) {
   if (is('ware')) return [`over-${id}`, el.disabled ? 0.7 : 1]; // parası yetmeyen de bakabilsin
   if (el.disabled) return null;
   if (is('play')) return [`tile-${el.dataset.mode}`];
-  if (is('kind')) return [`tile-${id}`]; // türün ilk oyununun sesi
+  if (is('kind')) return [`tile-${id === 'hepsi' ? 'klasik' : id}`]; // türün ilk oyununun sesi
   if (is('troop')) return [`over-${id}`];
   if (el.closest('#paint')) return ['over-ball', 1, 2 ** (NOTES[id] / 12)];
   if (is('seat')) return ['over-ball'];

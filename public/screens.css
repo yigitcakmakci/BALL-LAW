@@ -79,6 +79,17 @@ button.primary[aria-pressed=true], button.primary[aria-pressed=true]:hover:not(:
 .shelf .plays .play:nth-child(3), .shelf .plays:has(.play:nth-child(3)) .play { width: auto; }
 .shelf .plays:has(.play:nth-child(4)) { grid-template-columns: repeat(auto-fit, minmax(156px, 1fr)); gap: 9px; } .shelf .plays:has(.play:nth-child(4)) .play b { font-size: 19px; } .shelf .plays:has(.play:nth-child(4)) .play span { padding: 5px 9px 7px; font-size: 15px; align-content: start; }
 .shelf:has(.play:nth-child(3)) .secim { grid-template-columns: repeat(2, auto minmax(0, 1fr)); margin: 8px 0 0; }
+.fate { grid-column: 1 / -1; font-size: 18px; line-height: 1.2; }
+.fate b { margin-right: 10px; font-weight: 800; font-size: 22px; color: var(--istampa); }
+.shelf.full, .home .shelf.full { grid-template-columns: minmax(0, 1fr); }
+.shelf.full .plays:has(.play:nth-child(4)) { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px; }
+.shelf.full .plays .play { width: auto; grid-column: auto; border-width: 2px; }
+.shelf.full .play[aria-pressed=true] { outline-width: 2px; outline-offset: 1px; }
+.shelf.full .poster { aspect-ratio: 320 / 130; }
+.shelf.full .plays:has(.play:nth-child(4)) .play span { padding: 3px 5px 4px; align-content: center; text-align: center; }
+.shelf.full .plays:has(.play:nth-child(4)) .play b { font-size: 15px; line-height: 1; }
+.bagnote { display: grid; gap: 8px; align-content: start; }
+.bagnote ul { margin: 0; padding: 0; list-style: none; font-size: 18px; line-height: 1.35; }
 .play[data-mode=klasik] span { background: #f8dc6b; color: #1c2430; }
 .play[data-mode=pvp] span { background: #171d27; color: #e8edf0; }
 .play[data-mode=ferman] span { background: #1d4a9a; color: #fbf1d8; }
@@ -99,6 +110,8 @@ button.play:hover:not(:disabled) .poster { filter: none; }
 .home .kind { flex-direction: column; justify-content: center; gap: 3px; padding: 9px 4px 6px; text-align: center; }
 .home .kind b { font-size: 18px; }
 .home .kind small { display: none; }
+.home .shelf.full .plays:has(.play:nth-child(4)) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.home .shelf.full .poster { aspect-ratio: 320 / 62; }
 .home .call .poster { height: 170px; }
 .home .call b { font-size: 28px; }
 .field { display: grid; gap: 4px; }
@@ -526,6 +539,10 @@ svg [class^=m-] { transform-box: fill-box; transform-origin: center; }
   .lobby .play b { font-size: 18px; }
   .night-lobby .poster { height: 60px; }
   .shelf .poster { aspect-ratio: 320 / 90; }
+  .fate { font-size: 16px; } .fate b { display: block; font-size: 20px; }
+  .kinds .kind b { font-size: 14px; } .kinds { gap: 3px; }
+  .shelf.full .plays:has(.play:nth-child(4)), .home .shelf.full .plays:has(.play:nth-child(4)) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .shelf.full .poster, .home .shelf.full .poster { aspect-ratio: 320 / 70; }
   .seats { grid-template-columns: 1fr 1fr; }
   .night-lobby .half { grid-template-columns: minmax(0, 1fr); }
   .evening { flex-wrap: wrap; }
@@ -563,3 +580,19 @@ svg [class^=m-] { transform-box: fill-box; transform-origin: center; }
   ::view-transition-new(root) { animation: none; }
   .judge .beam, svg [class^=m-] { animation: none !important; }
 }
+
+/* Dar ekranda panonun ana düğmesi hep görünür, Sohbet onun sağında durur */
+@media (max-width: 760px), (max-height: 480px) {
+  .form > .stuck, .shop > .primary { position: sticky; bottom: 0; z-index: 2; grid-column: 1 / -1 !important; order: 9; }
+  .form > .stuck:disabled { opacity: 1; background: #a9b0b6; color: #1c2430; box-shadow: none; }
+  [data-phase] #tip:is([data-phase=picking] *, [data-phase=buy] *, [data-phase=tender] *) { bottom: auto; top: 8px; width: max-content; }
+  .tipped:is([data-phase=picking], [data-phase=buy], [data-phase=tender]) #overlay { padding-top: calc(var(--ipucu, 0px) + 18px); }
+}
+@media (pointer: coarse) and (max-width: 760px) {
+  .form > .stuck, .shop > .primary, .foot .primary, .foot > .wait { width: calc(100% - 82px); flex: none; margin-inline: 0 auto; justify-self: start; }
+  :is([data-phase=lobby], [data-phase=buy], [data-phase=picking]):has(:is(.stuck, .shop, .foot)) #chat { right: 14px; bottom: 12px; }
+  :is([data-phase=lobby], [data-phase=buy], [data-phase=picking]):has(:is(.stuck, .shop, .foot)) #chat .talk { min-height: 46px; padding: 1px 10px; background: rgb(16 22 30 / .92); }
+  :is([data-phase=picking], [data-phase=court], [data-phase=final]) #overlay:not(:has(.stuck)) { padding-bottom: 62px; }
+}
+@media (max-height: 480px) { .form > .stuck, .shop > .primary { width: auto; min-width: 300px; min-height: 44px; justify-self: center; } [data-mode=derbi] .form > .stuck { grid-row: 6; } }
+@media (max-width: 1000px) { .lobby { grid-template-columns: minmax(0, 1fr); } .lobby .top { flex-wrap: wrap; row-gap: 8px; } }
