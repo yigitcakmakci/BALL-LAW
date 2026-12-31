@@ -20,6 +20,8 @@ Object.assign(TROOPS, {
   ram: { name: 'Koçbaşı', price: 160, n: 1, hp: 95, speed: 31, hit: 24, every: 1.7, reach: 30, cols: 1, r: 25, arrow: 0.3, pour: 4, foe: {}, rare: true },
   bluff: { name: 'Boş meşale', price: 20, n: 2, hp: 5, speed: 52, hit: 0.5, every: 1, reach: 16, cols: 2, r: 9, foe: {}, rare: true },
 }); // rare: FERMAN'da kurulamazlar
+// Kalenin zorluğu bu atışlarla ölçüldü, FERMAN'ın dengesi değişince değişmez
+const KEPT = { archer: { ...TROOPS.archer, shot: 4.8 }, cannon: { ...TROOPS.cannon, load: 12 } };
 const GATE = { elephant: 2.6, horse: 0.6, archer: 0.4 };
 
 // İki nöbet arasında üçünden biri seçilir
@@ -391,6 +393,7 @@ export class Siege extends War {
     this.shots.push({ side: 1, x0: m.x, y0: m.y, x: g.x + cos(a) * r, y: g.y + sin(a) * r, t: 0, time: d / 330, dmg: T.shot, blast: T.blast, from: m, gate: i });
     this.say('boom', { x: m.x, y: m.y });
   }
+  shoot(m, unit, T) { super.shoot(m, unit, KEPT[m.u.type] ?? T); }
   fly(dt) {
     for (const s of this.shots) if (s.gate !== undefined && s.t + dt >= s.time) this.batter(this.gates[s.gate], 15, true, s.x, s.y);
     super.fly(dt);

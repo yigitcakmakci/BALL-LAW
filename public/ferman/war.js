@@ -19,18 +19,18 @@ const SOFT = 0.6; // bütün vuruşların çarpanı: çatışma, ulağın yetiş
 export const TROOPS = {
   spear: { name: 'Mızraklı', price: 90, n: 10, hp: 10, speed: 46, hit: 1.9, every: 0.9, reach: 25, cols: 5, r: 9, arrow: 1.35, foe: { horse: 3.4, elephant: 1.7 }, good: 'Ucuz. Atlıyı durdurur', bad: 'Okçuya karşı erir' },
   shield: { name: 'Kalkanlı', price: 120, n: 8, hp: 18, speed: 38, hit: 2.7, every: 1, reach: 20, cols: 4, r: 10, foe: {}, good: 'Önden gelen oku keser', bad: 'Yavaş, arkası açık' },
-  archer: { name: 'Okçu', price: 120, n: 8, hp: 7, speed: 48, hit: 1.1, every: 1.1, reach: 18, cols: 8, r: 9, range: 265, shot: 4.8, load: 1.8, foe: {}, good: 'Uzaktan vurur', bad: 'Yakında savunmasız' },
+  archer: { name: 'Okçu', price: 120, n: 8, hp: 7, speed: 48, hit: 1.1, every: 1.1, reach: 18, cols: 8, r: 9, range: 265, shot: 3.4, load: 1.8, foe: {}, good: 'Uzaktan vurur', bad: 'Yakında savunmasız' },
   horse: { name: 'Atlı', price: 150, n: 6, hp: 20, speed: 118, hit: 4, every: 0.9, reach: 24, cols: 3, r: 12, rush: 4.6, foe: { archer: 1.5, cannon: 1.6 }, good: 'Hızlı. Okçuyu ezer', bad: 'Mızrağa çarparsa biter' },
-  cannon: { name: 'Topçu', price: 200, n: 3, hp: 11, speed: 26, hit: 1, every: 1.2, reach: 18, cols: 3, r: 10, range: 425, near: 120, shot: 4.2, load: 12, blast: 42, foe: {}, good: 'Kalabalığı dağıtır', bad: 'Kendi askerini de vurur' },
+  cannon: { name: 'Topçu', price: 200, n: 3, hp: 11, speed: 26, hit: 1, every: 1.2, reach: 18, cols: 3, r: 10, range: 425, near: 120, shot: 4.2, load: 6, blast: 42, foe: {}, good: 'Kalabalığı dağıtır', bad: 'Kendi askerini de vurur' },
   spy: { name: 'Casus', price: 70, n: 2, hp: 7, speed: 112, hit: 1.4, every: 0.8, reach: 20, cols: 2, r: 8, foe: { cannon: 5 }, good: 'Görünmez. Ulak avlar, topu susturur', bad: 'Dövüşemez' },
   builder: { name: 'Müteahhit', price: 80, n: 4, hp: 9, speed: 46, hit: 1.2, every: 1, reach: 18, cols: 2, r: 9, foe: {}, good: 'Dereye köprü, durduğu yere barikat kurar', bad: 'Korunmaya muhtaç' },
   // hired: parayla taraf değiştirir
   merc: { name: 'Paralı asker', price: 100, n: 10, hp: 14, speed: 48, hit: 2.6, every: 0.95, reach: 22, cols: 5, r: 9.5, foe: {}, hired: true, good: 'Ucuz ve güçlü', bad: 'Düşman daha çok verirse ona geçer' },
   // rare: yalnızca ihaleyle alınır, floor: ihalenin taban fiyatı, price: savaş sonu hesabındaki değeri
-  elephant: { name: 'Fil', price: 300, floor: 150, n: 2, hp: 88, speed: 42, hit: 9, every: 1.2, reach: 30, cols: 2, r: 20, gap: 48, sweep: 38, skittish: 0.3, foe: {}, rare: true, good: 'Önüne geleni savurur, atları ürkütür', bad: 'Ürkerse kendi ordunu ezer' },
-  bombard: { name: 'Şahi top', price: 280, floor: 130, n: 1, hp: 34, speed: 15, hit: 1, every: 1.2, reach: 18, cols: 1, r: 13, range: 820, near: 190, shot: 12, load: 13, blast: 78, foe: {}, rare: true, good: 'Haritanın öbür ucunu döver', bad: 'Yerinden zor kımıldar' },
-  band: { name: 'Mehter', price: 220, floor: 110, n: 6, hp: 12, speed: 44, hit: 1, every: 1.2, reach: 18, cols: 3, r: 9, aura: 250, foe: {}, rare: true, good: 'Yakınındaki dostlar kaçmaz, daha sert vurur', bad: 'Dövüşemez' },
-  mad: { name: 'Deliler', price: 260, floor: 130, n: 9, hp: 16, speed: 64, hit: 3, every: 0.85, reach: 22, cols: 3, r: 9.5, sees: 480, foe: {}, rare: true, good: 'Asla kaçmaz, gördüğü düşmana koşar', bad: 'Emir dinlemez' },
+  elephant: { name: 'Fil', price: 300, floor: 220, n: 2, hp: 88, speed: 42, hit: 9, every: 1.2, reach: 30, cols: 2, r: 20, gap: 48, sweep: 38, skittish: 0.3, foe: {}, rare: true, good: 'Önüne geleni savurur, atları ürkütür', bad: 'Ürkerse kendi ordunu ezer' },
+  bombard: { name: 'Şahi top', price: 280, floor: 80, n: 1, hp: 34, speed: 15, hit: 1, every: 1.2, reach: 18, cols: 1, r: 13, range: 820, near: 190, shot: 12, load: 13, blast: 78, foe: {}, rare: true, good: 'Haritanın öbür ucunu döver', bad: 'Yerinden zor kımıldar' },
+  band: { name: 'Mehter', price: 220, floor: 80, n: 6, hp: 12, speed: 44, hit: 1, every: 1.2, reach: 18, cols: 3, r: 9, aura: 250, foe: {}, rare: true, good: 'Yakınındaki dostlar kaçmaz, daha sert vurur', bad: 'Dövüşemez' },
+  mad: { name: 'Deliler', price: 260, floor: 90, n: 9, hp: 16, speed: 64, hit: 3, every: 0.85, reach: 22, cols: 3, r: 9.5, sees: 480, foe: {}, rare: true, good: 'Asla kaçmaz, gördüğü düşmana koşar', bad: 'Emir dinlemez' },
 };
 export const SHOP = Object.keys(TROOPS).filter((k) => !TROOPS[k].rare), RARE = Object.keys(TROOPS).filter((k) => TROOPS[k].rare);
 // Ölümüne direnme emri verilebilenler: dükkândan alınan, parayla taraf değiştirmeyen askerler
@@ -117,15 +117,18 @@ export class War {
   step(dt = TICK) {
     if (this.over) return;
     this.t += dt;
-    for (const u of this.units) if (u.live && u.mode !== 'gone') this.lead(u, dt);
+    this.back = !this.back; // askerler bir baştan bir sondan işlenir: hep aynı taraf önce vurursa savaş ona yatar
+    this.sweep(this.units, (u) => { if (u.live && u.mode !== 'gone') this.lead(u, dt); });
     if ((this.beat = (this.beat + 1) % 6) === 0) this.scout();
     this.crowd();
-    for (const m of this.men) if (m.hp > 0 && m.u.mode !== 'gone') this.act(m, dt);
+    this.sweep(this.men, (m) => { if (m.hp > 0 && m.u.mode !== 'gone') this.act(m, dt); });
     this.fly(dt);
     for (const c of this.couriers) this.ride(c, dt);
     this.couriers = this.couriers.filter((c) => !c.done);
     this.judge(dt);
   }
+
+  sweep(list, use) { if (this.back) for (let i = list.length - 1; i >= 0; i--) use(list[i]); else for (let i = 0, n = list.length; i < n; i++) use(list[i]); }
 
   // Ormandaki bölük ve casus, yanına yaklaşılmadıkça görünmez. Gece haritasında uzaktaki hiçbir bölük görünmez
   scout() {
@@ -312,8 +315,8 @@ export class War {
   // Askerler birbirinin içine girmesin
   crowd() {
     const cells = new Map(), S = 42;
-    for (const m of this.men) {
-      if (m.hp <= 0 || m.u.mode === 'gone') continue;
+    this.sweep(this.men, (m) => { // sıra burada da döner, yoksa itişmeyi hep sol kazanır
+      if (m.hp <= 0 || m.u.mode === 'gone') return;
       const cx = floor(m.x / S), cy = floor(m.y / S);
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of cells.get((cx + i) * 1000 + cy + j) ?? []) {
         const dx = m.x - o.x, dy = m.y - o.y, d = hypot(dx, dy) || 0.01, gap = TROOPS[m.u.type].r + TROOPS[o.u.type].r - (m.side === o.side ? 1 : -1);
@@ -324,7 +327,7 @@ export class War {
       const key = cx * 1000 + cy;
       if (!cells.has(key)) cells.set(key, []);
       cells.get(key).push(m);
-    }
+    });
   }
 
   act(m, dt) {

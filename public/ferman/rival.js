@@ -13,7 +13,7 @@ const ada = [
     ['shield', 260, 450, [[628, 450], [800, 450]], 4], ['archer', 210, 450, [[590, 450]], 4], ['spear', 220, 520, [[620, 460], [790, 460]], 10], ['spy', 340, 800, [[700, 780], [1050, 800], [1340, 520]]], ['spear', 150, 450, [[620, 450], [800, 450]], 16] ] },
   { name: 'Topçu tepesi', army: [
     ['cannon', 340, 660, [[500, 660]]], ['cannon', 340, 740, [[520, 720]], 1], ['spear', 370, 600, [[600, 600]]], ['shield', 330, 450, [[628, 450], [800, 450]], 2], ['spear', 300, 380, [[600, 445], [790, 420]], 5], ['spear', 300, 520, [[600, 455], [790, 480]], 5], ['archer', 240, 450, [[600, 500]], 3], ['spear', 220, 560, [[600, 470], [780, 450]], 20] ] },
-  { name: 'Mühendis işi', army: [
+  { name: 'Mühendis işi', kurasiz: true, army: [
     ['builder', 370, 260, [[640, 270], [760, 300]]], ['horse', 260, 260, [[600, 268], [700, 285], [900, 330], [960, 450], [820, 450]], 13], ['shield', 330, 450, [[628, 450], [800, 450]]], ['spear', 300, 390, [[600, 445], [790, 420]], 3], ['spear', 300, 510, [[600, 455], [790, 480]], 3], ['archer', 230, 450, [[600, 400]], 3], ['archer', 230, 560, [[590, 540]], 3], ['spear', 200, 260, [[600, 268], [720, 300], [790, 420]], 12], ['spear', 170, 330, [[600, 268], [720, 300], [790, 440]], 18] ] },
   { name: 'Mızrak seli', army: [
     ['spear', 340, 400, [[620, 440], [790, 410]]], ['spear', 340, 450, [[628, 450], [800, 450]]], ['spear', 340, 500, [[620, 460], [790, 490]]], ['spear', 280, 420, [[620, 445], [780, 420]], 5], ['spear', 280, 480, [[620, 455], [780, 480]], 5],
@@ -41,7 +41,7 @@ const gecit = [
 const SHAPES = [
   { name: 'Orta hücum', army: [['shield', 'center'], ['spear', 'center', 2], ['spear', 'center', 2], ['archer', 'center', 3], ['archer', 'center', 3], ['horse', 'raid', 6], ['spear', 'north'], ['spear', 'center', 16], ['spear', 'center', 25]] },
   { name: 'Çifte kanat', army: [['spear', 'north'], ['archer', 'north', 3], ['spear', 'south'], ['archer', 'south', 3], ['shield', 'center', 4], ['spear', 'center', 6], ['horse', 'raid', 9], ['spear', 'center', 18], ['spy', 'raid', 1]] },
-  { name: 'Topçu desteği', army: [['cannon', 'center'], ['shield', 'center', 2], ['spear', 'center', 3], ['spear', 'center', 3], ['spear', 'north', 2], ['archer', 'north', 4], ['spear', 'south', 9], ['spear', 'center', 17]] },
+  { name: 'Okçu perdesi', army: [['archer', 'center', 3], ['spear', 'center', 1], ['spear', 'center', 2], ['spear', 'center', 3], ['spear', 'center', 3], ['spear', 'north', 2], ['archer', 'north', 4], ['spear', 'south', 9], ['spear', 'center', 17]] },
   { name: 'Süvari akını', army: [['horse', 'raid', 3], ['horse', 'raid', 4], ['horse', 'south', 11], ['shield', 'center'], ['spear', 'center', 2], ['spear', 'center', 2], ['archer', 'center', 4], ['spear', 'center', 15]] },
   { name: 'Mızrak seli', army: [['spear', 'center'], ['spear', 'center'], ['spear', 'center', 1], ['archer', 'center', 2], ['spear', 'north', 2], ['spear', 'south', 2], ['archer', 'center', 3], ['spear', 'center', 12], ['spy', 'raid'], ['spear', 'center', 22]] },
 ];
@@ -66,7 +66,10 @@ export const PLANS = Object.fromEntries(Object.values(MAPS).map((m) => [m.id, { 
 // İhaleden gelen birliğin yeri ve yolu
 export const parade = (land, type) => { const spot = { bombard: [150, 450], band: [230, 450] }[type] ?? [338, 450]; return { type, x: spot[0], y: spot[1], path: type === 'bombard' ? [] : detour(land, spot, route(land, type, 'center', 0, spot)), wait: type === 'band' ? 4 : 0 }; };
 
-export function rivalArmy(rng, side = 1, { land = ADA, plan = PLANS[land.id][Math.floor(rng() * PLANS[land.id].length)], budget = BUDGET } = {}) {
+// Kurada çıkan hazır ordu; zayıf kalan "kurasiz" planlar yalnızca bölük havuzunda durur
+const drawn = (land, rng) => { const list = PLANS[land.id].filter((p) => !p.kurasiz); return list[Math.floor(rng() * list.length)]; };
+
+export function rivalArmy(rng, side = 1, { land = ADA, plan = drawn(land, rng), budget = BUDGET } = {}) {
   const flip = side ? [W, -1] : [0, 1]; // harita noktaya göre simetriktir, plan da öyle çevrilir
   const at = (x, y, k = 0) => [flip[0] + flip[1] * x + (rng() - 0.5) * k, (side ? H - y : y) + (rng() - 0.5) * k];
   const place = ([type, x, y, path, wait = 0]) => { const [px, py] = at(x, y, 26); return { type, x: px, y: py, path: detour(land, [px, py], path.map(([a, b]) => at(a, b, 22))), wait: wait ? wait + rng() * 2 : 0 }; };

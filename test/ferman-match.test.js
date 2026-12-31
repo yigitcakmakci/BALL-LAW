@@ -285,7 +285,7 @@ test('ihale: zarfı yalnızca takımı görür, çok koyan alır ve öder, öbü
   assert.ok(!SHOP.includes(type) && a.view.ferman.tender.type === type);
   a.say({ t: 'bid', amount: 9999 });
   assert.deepEqual(a.bids.at(-1), [[a.p.id, cash / 2], [b.p.id, 0]], 'en çok parasının yarısı');
-  b.say({ t: 'bid', amount: 44 }); c.say({ t: 'bid', amount: 70 }); d.say({ t: 'bid', amount: 90 }); c.say({ t: 'bid', amount: -50 }); c.say({ t: 'bid', amount: 70 });
+  b.say({ t: 'bid', amount: 44 }); c.say({ t: 'bid', amount: 110 }); d.say({ t: 'bid', amount: 120 }); c.say({ t: 'bid', amount: -50 }); c.say({ t: 'bid', amount: 110 });
   assert.equal(b.bids.at(-1)[1][1], 40);
   room.sync();
   for (const s of [c, d]) {
@@ -297,9 +297,9 @@ test('ihale: zarfı yalnızca takımı görür, çok koyan alır ve öder, öbü
   a.say({ t: 'bid', amount: 0 });
   assert.equal(room.match.tender.bids.get(a.p.id), cash / 2, 'kapanan zarf değişmez');
   for (const s of [b, c, d]) s.say({ t: 'ready' });
-  assert.deepEqual(room.match.tender.result, { sums: [cash / 2 + 40, 160], winner: 0, holder: a.p.id }, 'herkes kapatınca beklenmez');
+  assert.deepEqual(room.match.tender.result, { sums: [cash / 2 + 40, 230], winner: 0, holder: a.p.id }, 'herkes kapatınca beklenmez');
   assert.deepEqual([a.p.money, b.p.money, c.p.money, d.p.money], [cash / 2, cash - 40, cash, cash]);
-  assert.ok(floor <= 160);
+  assert.ok(floor <= 230);
   c.say({ t: 'bid', amount: 200 });
   g.next();
   assert.equal(room.phase, 'plan');
@@ -477,7 +477,8 @@ test('mahalleden gelinince yolculuk ihaleye eklenir, savaşın kaydı tutulur ve
   assert.equal(a.view.ferman.tales, null, 'kitap maç sonuna kadar kapalı');
   for (const s of [0, 1]) {
     assert.equal(tale.armies[s].reduce((n, [, , total]) => n + total, 0), room.last.fallen[s][1], 'yapraktaki ordu savaştaki kadar');
-    assert.equal(tale.armies[s].reduce((n, [, left]) => n + left, 0), room.last.fallen[s][1] - room.last.fallen[s][0]);
+    const fled = room.arena.men.filter((m) => m.u.home === s && m.u.mode === 'gone' && m.hp > 0).length; // haritadan kaçan ayakta sayılmaz
+    assert.equal(tale.armies[s].reduce((n, [, left]) => n + left, 0), room.last.fallen[s][1] - room.last.fallen[s][0] - fled);
     assert.equal(tale.chiefs[s].length, room.players.filter((p) => p.team === s).length);
   }
   assert.equal(tale.chiefs.flat().reduce((n, c) => n + c.kills, 0), room.players.reduce((n, p) => n + p.score, 0));
