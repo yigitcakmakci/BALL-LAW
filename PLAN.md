@@ -1,6 +1,6 @@
 # Plan
 
-Sırayla gidilir. Her iş önce oyundan ayrı, oynanır bir örnek olarak yapılır (küçük işler hariç), beğenilirse oyuna girer. Biten iş test edilir, commitlenir, pushlanır; onay gelmeden sıradakine geçilmez.
+Sırayla gidilir. İşler doğrudan oyuna yapılır, ayrı örnek hazırlanmaz. Biten iş test edilir, commitlenir, pushlanır, sıradakine geçilir.
 
 ## Sıradaki işler
 
@@ -15,8 +15,8 @@ Sırayla gidilir. Her iş önce oyundan ayrı, oynanır bir örnek olarak yapıl
 9. [x] **Lobi türleri.** Oyunda: Parti, PvP, Strateji, Yarış, Spor.
 10. [ ] **Maç kaydı** (aşağıda).
 11. [ ] **Yasa destesi** (aşağıda).
-12. [ ] **Oyun gecesi finali** (aşağıda). Önce örnek olarak yapılır.
-13. [ ] **Yeni ve farklı oyunlar.** Hangileri olacağı seçilmedi. Yeni türlerin altına gelirler.
+12. [ ] **Oyun gecesi finali** (aşağıda).
+13. [ ] **Yedi yeni oyun** (aşağıda). Maç kaydı, Yasa destesi ve finalden önce yapılır.
 
 ## Lobi türleri
 
@@ -44,79 +44,18 @@ Sırayla gidilir. Her iş önce oyundan ayrı, oynanır bir örnek olarak yapıl
 - Şu an gece yalnızca puan tablosuyla bitiyor.
 - Final gecenin birincisini değiştirebilir: önde olan avantajlı başlar, kaybederse birinciliği de kaybeder.
 
-## Yeni çeşitler
+## Yedi yeni oyun
+Hepsi 2-8 kişi oynanır, eksiği bot tamamlar, LAW kapalıyken de oynanır. Sırayla oyuna eklenir:
 
-Çeşitler lobideki türlerin altında durur. Her biri yeni bir his getirmeli ve yasalar kapalıyken de oynanmalı.
+1. [x] **Kalabalık** (parti). Pazar yerinde herkes mahalleliye benzer. Gizli işlerini mahalleli gibi davranarak bitirirsin, kuşkulandığını gösterirsin. İlk yakalanan yasa yazar.
+2. [x] **Tek Kepenk** (parti). Birlikte bir büfe işletilir. Siparişler yağar, tost yanar, tüp biter. Kasa ortaktır ama en çok bahşişi alan kazanır.
+3. [ ] **Kirli Çamaşır** (parti). Herkes aynı resme bir çizgi ekler, yalancı ne çizildiğini bilmez.
+4. [ ] **Son Kat** (parti). Su yükselen apartmanda yukarı kaçılır. Omza basılır, ayaktan çekilir. İlk ıslanan yasa yazar.
+5. [ ] **Yakartop** (spor). İki takım, üç top. Vurulan kenara geçer, oradan top atarak geri dönebilir.
+6. [ ] **Minyatür Golf** (spor). Herkes aynı anda vurur, toplar çarpışır. Her çukurun sonuncusu sahaya kalıcı bir engel koyar.
+7. [ ] **Kaçak Kat** (strateji). Herkes aynı arsaya sırayla kat çıkar. Çalınan malzeme binayı eğer. Bina kimin sırasında yıkılırsa yasayı o yazar.
 
-### Emanet
-- Tik tak eden bir çanta elden ele geçer, ne zaman patlayacağını kimse bilmez.
-- Taşıyan yavaşlar, yalnızca tabanca kullanır, çantayı takım arkadaşına atabilir.
-- Çanta kimin yarısında patlarsa o takım turu kaybeder.
-- Yasayı, kaybeden takımdan çantaya son dokunan yazar.
-- Yaparken eklenenler: çanta 25 ile 70. saniye arasında patlar; düşen 5 saniyede döner, turu yalnızca çanta bitirir; taşıyanı herkes görür; atılıp çarpan çantayı düşürtür; alan 0,8 saniye geçmeden atamaz.
-- Oyuna girerken eklenenler: silah her tur bedava seçilir, para yalnızca rüşvet, tahmin ve dava içindir; iki yeni kart var (Çantayı alan, Çantayı atan); çantaya kimse dokunmazsa tur sayılmaz.
-- PvP'nin silah dengesine dokunulmaz.
-
-### Hisar Nöbeti
-- Herkes aynı taraftadır (en çok 8 kişi), kaleyi dalga dalga gelen bot ordularına karşı savunur.
-- Kapısı ilk düşen, sonraki nöbet için yasa yazar.
-- Yaparken eklenenler:
-  - Kişi sayısı kadar kapı vardır, herkesin bir kapısı olur. Gece akşamdan sabaha altı nöbettir, aralarda 15 saniye soluk alınır.
-  - Düşman ortadaki sancağın çevresinde kalabalık kalırsa sancak iner. Dibe inerse kale düşer.
-  - Düşman karanlıkta gelir, ışığa girene kadar yalnız meşalesi görünür. Bazı meşaleler boştur.
-  - Kapısını açıp kapatır, önüne zift döker, yardım çanını çalar. Emirler ulaksız gider.
-  - Surdaki okçu kendi surunun dibini vuramaz; orayı zift temizler, komşunun okçusu yandan vurur.
-  - Kırılan kapının yanındaki sur da çöker. Her nöbetten sonra üç takviyeden biri seçilir.
-- Oyuna girerken eklenenler:
-  - 15 "kim", 11 "ne olur" kartı. Yasa düşmanı da oyuncuları da bağlar, aynı düşman bölüğüne nöbette bir kez işler, son nöbette etkisi iki katına çıkar.
-  - Herkes birlikte kazanır ya da kaybeder. Ulufe rüşvet, tahmin ve dava içindir.
-  - Zorluk lobide gece seçilerek belirlenir: Sakin, Uzun, Kanlı.
-  - Üç kişiden azsa boş kapıları kalenin nöbetçileri tutar; çıkanın kapısını bot tutar, sonradan gelen onu alır.
-
-### Hasımlar
-- Herkes tek başınadır ve gizli bir hedefi vardır.
-- Hedefini vurmak 3, başkasını vurmak 1 puandır. Düşen yeniden doğar.
-- Sonuncu yasa yazar.
-- Yaparken eklenenler:
-  - Avcın nişanını sana çevirince başının üstünde bir göz açılır. Kim olduğunu söylemez.
-  - Hedefinin yeri 12 saniyede bir ihbar edilir.
-  - Hedefini vuran yenisini alır, başkasının hedefi değişmez. Puanlar ve kimin kimi vurduğu herkese açıktır.
-  - Düşen 3 saniyede, kimsenin görmediği bir yerde döner. Tur 90 saniye, maç 5 tur; puanlar toplanır.
-  - Eşitlikte az düşen öndedir.
-- Oyuna girerken eklenenler:
-  - Para yoktur; rüşvet, tahmin ve dava puanla ödenir. Silah her tur bedava seçilir.
-  - Yasası başkasını düşüren 1 puan alır, turda en çok 3.
-  - Üç yeni kart var: Hedefini vuran, Ensesi karıncalanan, Puanı en yüksek olan.
-  - Dörtten az kişide eksiği maç boyunca bot tamamlar, yoksa herkes kimin hedefi olduğunu bilir.
-  - Tur sonunda peşine kimlerin düştüğü açıklanır. Son vuruş tekrarı yoktur, tur süreyle biter.
-- PvP'nin silah dengesine dokunulmaz.
-
-### Divan
-- Herkes ayrı bir paşadır.
-- Emirler kapalı zarfla aynı anda verilir. Söz vermek de sözünden dönmek de serbesttir.
-- Yaparken eklenenler:
-  - Yuvarlak masa: her paşanın önünde kalesi ve bir köyü, içeride sahipsiz topraklar, ortada Payitaht vardır.
-  - Maç beş mevsim, her mevsimde iki divan. Divanda üç emir ve üç mektup hakkı vardır, 40 saniye düşünülür.
-  - Kalabalık olan alır, birlikte saldıranların askeri toplanır. Kale alınmaz, yağmalanır; böylece kimse oyundan düşmez.
-  - Tutulan söz iki tarafa 1 altın getirir. Sözünden dönen, karşısındakinin yarısını gafil avlar ama bütün masa öğrenir.
-  - Kimin kime yazdığı görünür, içi görünmez.
-- Oyuna girerken eklenenler:
-  - 15 "kim", 13 "ne olur" kartı. Yasayı mevsimde en az kazanan yazar.
-  - Puan hazinedeki altındır; rüşvet, tahmin ve dava da ondan ödenir.
-  - Dört kişiden azsa bot oturur; çıkanın paşasını bot oynar, sonradan gelen o koltuğu alır.
-  - Maç sonunda herkesin kaç sözünü tuttuğu ve kaçından döndüğü açıklanır.
-
-### Çevirme
-- Bir kişi zabıta olur, dolmuşları kovalar.
-- Yaparken eklenenler:
-  - Tek yol yerine açık bir semt: sekiz durak, meydan, pazar sokakları, sahil. Kamera hep kuzeye bakar.
-  - Altı koltuk, dört ayakta yer. Ayakta yolcu daha çok para, yakalanınca 30₺ ve kişi başına 15₺ ceza.
-  - Dolmuş **Boşluk** ile yolcularını çöktürür, zabıta sokağa çevirme kurar.
-  - Gece 80 saniye. Herkes bir gece zabıta olur, en az dört gece oynanır.
-- Oyuna girerken eklenenler:
-  - 14 "kim", 13 "ne olur" kartı. Yasayı gecenin en az kazananı yazar, zabıtayı da bağlar.
-  - Dörtten azsa bot tamamlar; sonradan gelen için gece eklenir, o da zabıta olur.
-  - Kopanın aracını bot sürer.
+Ortak iskelet `public/parti/` ve `server/parti.js` içindedir; yeni oyun kendi klasörünü ve oradaki listelere birer satır ekler.
 
 ## BALL-LAW adı ve LAW seçeneği
 
@@ -174,6 +113,8 @@ Arkadaşlarla oynandıkça bakılacak, sorun çıkarsa öne alınır:
 - HASIMLAR: hedef ve başkası için puanlar, gözün hassaslığı, ihbarın sıklığı
 - DİVAN: düşünme süresi, sözün getirdiği altın, üç emrin yetip yetmediği
 - ÇEVİRME: cezanın büyüklüğü, zabıtanın hızı, gecenin süresi
+- KALABALIK: göstermenin bekleme süresi, işlerin uzunluğu, botların ne kadar kuşkulandığı
+- TEK KEPENK: siparişlerin sıklığı, kasanın hedefi, omzun beklemesi
 - Hesaplar, unvanlar, ilk maç ipuçları
 
 ## Bitenler

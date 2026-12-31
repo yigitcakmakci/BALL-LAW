@@ -77,6 +77,7 @@ button.primary[aria-pressed=true], button.primary[aria-pressed=true]:hover:not(:
 .shelf:has(.play:nth-child(3)) { grid-template-columns: minmax(0, 1fr); }
 .shelf .plays:has(.play:nth-child(3)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .shelf .plays .play:nth-child(3), .shelf .plays:has(.play:nth-child(3)) .play { width: auto; }
+.shelf .plays:has(.play:nth-child(4)) { grid-template-columns: repeat(auto-fit, minmax(156px, 1fr)); gap: 9px; } .shelf .plays:has(.play:nth-child(4)) .play b { font-size: 19px; } .shelf .plays:has(.play:nth-child(4)) .play span { padding: 5px 9px 7px; font-size: 15px; align-content: start; }
 .shelf:has(.play:nth-child(3)) .secim { grid-template-columns: repeat(2, auto minmax(0, 1fr)); margin: 8px 0 0; }
 .play[data-mode=klasik] span { background: #f8dc6b; color: #1c2430; }
 .play[data-mode=pvp] span { background: #171d27; color: #e8edf0; }

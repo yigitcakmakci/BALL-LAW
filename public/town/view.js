@@ -1,4 +1,5 @@
 // Mahalleyi çizer: oyuncuyu izleyen kamera, saklanan zemin kareleri, çatılar, günün ışığı ve bütün hareketliler.
+import { from } from '../parti/about.js';
 import { COLORS } from '../shared.js';
 import { Crowd } from '../crowd.js';
 import { drop, guard, onWipe, store } from '../vault.js';
@@ -23,7 +24,7 @@ const any = (a, b) => a + Math.random() * (b - a);
 const MUTTER = ['Bir çay daha!', 'Kaybeden kural koysun', 'Şu halaya bak', 'Benim numara kaçtı?', 'Eskiden burası dutluktu', 'Ofsayt!', 'Bu kedi kimin?', 'Hesabı kim ödüyor?', 'Aç şunun sesini'];
 const HOPES = ['17 geliyor, hissediyorum', 'Son elim, valla son', 'Memur bana göz kırptı', 'Dün gece kazanıyordum', 'Kırmızıdan şaşma', 'Fişim nereye gitti?', 'Bir el daha, sonra eve', 'Pazartesi hiç kazanmadı', 'Kopmaz o ip, bekle', 'Şu makine bana borçlu', 'Zarı üfle de at'];
 const SCRAPS = ['#f8dc6b', '#f5b5c6', '#b9d5cd', '#f3f6f5'];
-const LINES = { klasik: ['SUMO', '#4b2ba0'], pvp: ['PvP ARENA', '#c0392b'], emanet: ['EMANET', '#7a4a26'], hasimlar: ['HASIMLAR', '#5b3a2a'], ferman: ['FERMAN', '#1d4a9a'], durak: ['SON DURAK', '#8a4b10'], derbi: ['GECE DERBİSİ', '#1d6b3c'], yol: ['YOL ÇALIŞMASI', '#9a5b00'], hisar: ['HİSAR NÖBETİ', '#3a2a5e'], divan: ['DİVAN', '#8a2420'], cevirme: ['ÇEVİRME', '#1e2a63'] };
+const LINES = { klasik: ['SUMO', '#4b2ba0'], pvp: ['PvP ARENA', '#c0392b'], emanet: ['EMANET', '#7a4a26'], hasimlar: ['HASIMLAR', '#5b3a2a'], ferman: ['FERMAN', '#1d4a9a'], durak: ['SON DURAK', '#8a4b10'], derbi: ['GECE DERBİSİ', '#1d6b3c'], yol: ['YOL ÇALIŞMASI', '#9a5b00'], hisar: ['HİSAR NÖBETİ', '#3a2a5e'], divan: ['DİVAN', '#8a2420'], cevirme: ['ÇEVİRME', '#1e2a63'], ...from('sign') };
 
 // Günün ışığı: [saat (0-1), renk]
 const SKY = [[0, 66, 80, 148], [0.2, 74, 88, 152], [0.27, 214, 162, 154], [0.34, 255, 244, 226], [0.5, 255, 255, 255], [0.66, 255, 238, 208], [0.74, 255, 190, 136], [0.8, 152, 120, 176], [0.87, 74, 88, 154], [1, 66, 80, 148]];

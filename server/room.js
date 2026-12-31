@@ -24,8 +24,10 @@ import { YolMatch } from './yol.js';
 import { HisarMatch } from './hisar.js';
 import { DivanMatch } from './divan.js';
 import { CevirmeMatch } from './cevirme.js';
+import { PartiMatch } from './parti.js';
+import { GAMES } from '../public/parti/games.js';
 
-const MATCHES = { pvp: PvpMatch, emanet: EmanetMatch, hasimlar: RivalMatch, ferman: FermanMatch, durak: DurakMatch, derbi: DerbiMatch, yol: YolMatch, hisar: HisarMatch, divan: DivanMatch, cevirme: CevirmeMatch }; // öbür modların maç akışı; SUMO'nunki bu dosyadadır
+const MATCHES = { pvp: PvpMatch, emanet: EmanetMatch, hasimlar: RivalMatch, ferman: FermanMatch, durak: DurakMatch, derbi: DerbiMatch, yol: YolMatch, hisar: HisarMatch, divan: DivanMatch, cevirme: CevirmeMatch, ...Object.fromEntries(Object.keys(GAMES).map((id) => [id, PartiMatch])) }; // öbür modların maç akışı; SUMO'nunki bu dosyadadır
 const BOT_NAMES = ['Bot Nuri', 'Bot Şükran', 'Bot Cemal', 'Bot Perihan', 'Bot Rıza', 'Bot Müjgan', 'Bot Hilmi'];
 
 export const TIMING = {
@@ -152,6 +154,7 @@ export class Room {
   get hisar() { return this.match instanceof HisarMatch ? this.match : null; }
   get divan() { return this.match instanceof DivanMatch ? this.match : null; }
   get cevirme() { return this.match instanceof CevirmeMatch ? this.match : null; }
+  get parti() { return this.match instanceof PartiMatch ? this.match : null; }
 
   get rounds() { return this.law ? this.length : Math.min(this.length, BARE_ROUNDS); }
 
@@ -603,7 +606,7 @@ export class Room {
   runLoop() {
     clearInterval(this.loop);
     const arena = this.arena, every = arena.every ?? TICK; // FERMAN'ın savaşı saniyede 30 adımdır
-    this.tape = this.emanet || this.rival || this.ferman || this.durak || this.derbi || this.yol || this.hisar || this.divan || this.cevirme ? null : new Tape();
+    this.tape = this.emanet || this.rival || this.ferman || this.durak || this.derbi || this.yol || this.hisar || this.divan || this.cevirme || this.parti ? null : new Tape();
     let prev = performance.now(), acc = 0, sent = arena.tick, falls = 0, pingAt = prev + 1000;
     this.loop = setInterval(() => {
       const now = performance.now();
@@ -1120,7 +1123,8 @@ export class Room {
       case 'd': this.divan?.handle(p, m); break; // zarf ve mektuplar
       case 'flare': if (Number.isFinite(m.x) && Number.isFinite(m.y)) this.derbi?.derby?.flare(p.id, m.x, m.y); break; // tribünün meşalesi
       case 'var': this.derbi?.derby?.review(p.id); break;
-      case 'c': if (this.durak || this.derbi || this.yol || this.cevirme) this.arena?.command(p.id, m.k, m.v); else if (this.pvp && (this.phase === 'playing' || this.phase === 'roundEnd')) this.arena.command(p.id, m.k, m.v, m.c); break;
+      case 'o': this.parti?.handle(p, m); break; // parti oyunlarının tuş dışı işleri
+      case 'c': if (this.parti) this.parti.command(p.id, m.k, m.v); else if (this.durak || this.derbi || this.yol || this.cevirme) this.arena?.command(p.id, m.k, m.v); else if (this.pvp && (this.phase === 'playing' || this.phase === 'roundEnd')) this.arena.command(p.id, m.k, m.v, m.c); break;
       case 'sel': this.select(p, m); break;
       case 'enact': this.enact(p, m.text); break;
       case 'offer':
@@ -1190,6 +1194,7 @@ export class Room {
       hisar: this.hisar?.state() ?? null,
       divan: this.divan?.state() ?? null,
       cevirme: this.cevirme?.state() ?? null,
+      parti: this.parti?.state(viewer) ?? null,
       evening: this.evening?.state({ phase: this.phase, players: this.players, host: this.host()?.id ?? null, total: this.timing.choose }) ?? null,
       phase: this.phase,
       leaving: this.phase === 'lobby' && !!this.hall?.bus, // dolmuş yolda

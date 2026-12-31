@@ -1,0 +1,31 @@
+/* Parti oyunlarının ortak ekran düzeni; renkler her oyunun kılığından gelir (kilik.css) */
+#parti { position: fixed; inset: 0; z-index: 0; } #parti canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+#parti[hidden] { display: none; }
+#ek { display: none; }
+.pt-say { position: absolute; inset: 34% 0 auto; margin: 0; text-align: center; font: 800 min(26vw, 190px)/1 var(--yazi); color: #fff; -webkit-text-stroke: 10px #1c2430; paint-order: stroke fill; animation: pt-say .8s both ease-out; pointer-events: none; }
+.pt-say.go { font-size: min(15vw, 104px); color: #ffe066; }
+@keyframes pt-say { from { scale: 1.7; opacity: 0; } 22% { scale: 1; opacity: 1; } 75% { opacity: 1; } to { scale: .92; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pt-say { animation: none; } }
+/* Canlı puan */
+.pt-liste small { font-size: 16px; opacity: .85; white-space: nowrap; }
+#scores .pt-liste .t0 { border-left: 6px solid var(--t0, #ff7a1f); padding-left: 8px; } #scores .pt-liste .t1 { border-left: 6px solid var(--t1, #2f7dff); padding-left: 8px; } #scores .pt-liste .yeni { margin-top: 8px; }
+/* Turun cetveli */
+.pt-cetvel { width: min(660px, calc(100% - 24px)); margin: auto; padding: 22px 28px 18px; color: var(--murekkep); background: var(--kagit); border: 4px solid #1c2430; border-radius: var(--kose, 14px); box-shadow: 0 10px 0 rgb(10 20 30 / .4); }
+.pt-cetvel h2 { font: 800 38px/1 var(--yazi); } .pt-cetvel p { margin: 6px 0 12px; font-size: 20px; }
+.pt-cetvel table { width: 100%; border-collapse: collapse; font-size: 20px; font-variant-numeric: tabular-nums; } .pt-cetvel th { padding: 4px 8px; text-align: right; font-weight: 600; font-size: 16px; color: var(--soluk); } .pt-cetvel :is(th, td):nth-child(-n + 2) { text-align: left; }
+.pt-cetvel td { padding: 7px 8px; text-align: right; border-top: 1.5px solid var(--cizgi); } .pt-cetvel td:nth-child(2) { font-weight: 700; } .pt-cetvel td:last-child { font-weight: 800; font-size: 24px; } .pt-cetvel td .dot { margin-right: 8px; vertical-align: -1px; }
+.pt-cetvel .me td { background: var(--sari); color: #1c2430; } .pt-cetvel .dip { margin: 14px 0 0; }
+@media (pointer: coarse) {
+  [data-parti] #ek:not([hidden]) { display: block; align-self: center; width: 84px; height: 84px; margin-left: auto; border-radius: 50%; border: 3px solid #1c2430; background: #fff; color: #1c2430; font-weight: 800; font-size: 20px; touch-action: none; pointer-events: auto; order: -1; }
+  [data-parti] #touch #stick { order: -2; } [data-parti] #dash { border: 3px solid #1c2430; width: 104px; height: 104px; margin-left: 12px; }
+}
+@media (max-width: 760px) { .pt-cetvel { padding: 14px 12px 12px; } .pt-cetvel h2 { font-size: 30px; } .pt-cetvel table { font-size: 17px; } .pt-cetvel :is(td, th) { padding-inline: 4px; } .pt-cetvel th { font-size: 14px; } .pt-liste small { font-size: 14px; } }
+.pt-puan { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 18px; } .pt-puan li { display: flex; align-items: baseline; gap: 9px; } .pt-puan b { min-width: 42px; padding: 1px 6px 2px; text-align: center; font-size: 19px; color: var(--on); background: var(--accent); border-radius: 6px; }
+@media (max-width: 760px) { .pt-puan { grid-template-columns: 1fr; } }
+[data-parti] #tip { bottom: 96px; border-radius: 6px; } @media (pointer: coarse) { [data-parti] #tip { bottom: 236px; } } @media (pointer: coarse) and (max-height: 520px) { [data-parti] #tip { bottom: 96px; max-width: 46vw; } }
+/* Yasalar puan listesinin altında durur, oyuna ekranın gerisi kalır */
+@media (min-width: 1000px) and (not (pointer: coarse)) {
+  [data-parti] #hud { grid: "bar stage" auto "scores stage" auto "bets stage" auto "laws stage" minmax(0, 1fr) / minmax(230px, 270px) minmax(0, 1fr); } [data-parti] #laws { margin: 10px 0 0 -12px; max-height: 100%; }
+  [data-parti] #scores li { min-height: 33px; } [data-parti] #laws li { grid-template-columns: auto 66px minmax(0, 1fr); } [data-parti] #laws h2 { font-size: 19px; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) { [data-parti] #laws { padding: 5px 9px; border-width: 2px; } [data-parti] #laws h2 { font-size: 16px; border-bottom-width: 1px; } [data-parti] #ek:not([hidden]) { width: 70px; height: 70px; } [data-parti] #laws b { font-size: 14px; } .pt-liste small { display: none; } }

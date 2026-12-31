@@ -270,3 +270,44 @@
 @media (min-width: 761px) { [data-mode=durak] .pick > .col:has(.cards) { grid-template-columns: 1fr 1fr; gap: 12px 22px; } [data-mode=durak] .pick > .col:has(.cards) > :not(div:has(> .cards)) { grid-column: 1 / -1; } }
 [data-mode=durak] .pick .cards { grid-template-columns: minmax(0, 1fr); }
 @media (prefers-reduced-motion: reduce) { .sus::before, .sus::after { animation: none !important; } [data-mode=cevirme] .sus::before { opacity: 1; } }
+
+/* ================================================================ parti oyunları
+   Ortak dil: kalın mürekkep çizgi. Nesne her oyunda başka. */
+[data-parti] #laws b { font: 600 17px/1.15 var(--yazi); } [data-parti] #laws { padding: 9px 13px 11px; max-height: 56dvh; } [data-parti] #laws h2 { font-size: 21px; } [data-parti] #laws p { padding-top: 7px; font-size: 17px; }
+[data-parti] #laws li { grid-template-columns: auto 84px minmax(0, 1fr); gap: 0 8px; padding: 5px 2px; } [data-parti] #banner { justify-content: flex-start; padding-top: 58px; } [data-parti] .decree { max-width: min(520px, 100%); }
+/* ---------------------------------------------------------------- KALABALIK: pazar tezgâhı, kartlar fiyat etiketi */
+[data-mode=kalabalik] {
+  --perde: 74 46 26; --kose: 4px; --kagit: #f7e8c6; --murekkep: #2b2016; --soluk: #6b543a; --cizgi: #d3b985; --well: #efdcb2; --edge: #a8733f; --istampa: #b3352a; --sari: #ffd766; --pembe: #ffc2a8; --accent: #b3352a; --press: #6f1c14; --on: #fff;
+  --kepenk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='34'%3E%3Cg stroke='%231c2430' stroke-width='3'%3E%3Cpath d='M1.500-3h28.500v22a14.250 12 0 0 1-28.500 0z' fill='%23d8433a'/%3E%3Cpath d='M30-3h28.500v22a14.250 12 0 0 1-28.500 0z' fill='%23fff6e6'/%3E%3C/g%3E%3C/svg%3E");
+  --dal: repeating-linear-gradient(#0000 0 44px, #6b4527 44px 47px), repeating-linear-gradient(90deg, #a8733f 0 90px, #9c6a39 90px 180px);
+  & .form { padding-top: 44px; border: 16px solid #a8733f; border-image: var(--dal) 16; border-radius: 0; box-shadow: 0 0 0 3px #1c2430, 0 12px 0 #0004; background: #f7e8c6; }
+  & .sus, & .timer { inset: -16px -16px auto; height: 34px; z-index: 0; background: var(--kepenk) 0 0 / 60px 34px; background-repeat: round no-repeat; }
+  & .form:has(.timer) .sus { filter: grayscale(.8) brightness(1.05); }
+  & .pick .card { border: 0; border-radius: 0; overflow: visible; color: #2b2016; padding: 10px 10px 0; --tone: #fffdf4; background: linear-gradient(135deg, #0000 7px, var(--tone) 0) 0 0 / 14px 100% repeat-x; background: var(--tone); clip-path: polygon(0 9px, 4% 0, 8% 9px, 12% 0, 16% 9px, 20% 0, 24% 9px, 28% 0, 32% 9px, 36% 0, 40% 9px, 44% 0, 48% 9px, 52% 0, 56% 9px, 60% 0, 64% 9px, 68% 0, 72% 9px, 76% 0, 80% 9px, 84% 0, 88% 9px, 92% 0, 96% 9px, 100% 0, 100% 100%, 0 100%); }
+  & .pick .card.what { --tone: #ffe08a; } & .pick .card .scene { border: 3px solid #1c2430; margin-top: 4px; } & .pick .card b { color: #b3352a; font: 800 21px/1.05 var(--yazi); } & .pick .card > span { padding: 8px 2px 10px; }
+  & .pick .card[aria-pressed=true] { --tone: #ffb03c; box-shadow: none; transform: translateY(-5px) rotate(-1deg); } & .pick .card.aim { --tone: #ffd2b8; }
+  & :is(.form .paper, #laws, .decree) { --kagit: #fffdf4; --murekkep: #2b2016; --soluk: #6b543a; --cizgi: #dcc89c; --istampa: #b3352a; --sari: #ffd766; --pembe: #ffc2a8; color: #2b2016; background: #fffdf4; border: 3px solid #1c2430; border-radius: 0; box-shadow: 0 6px 0 #0003; } & #laws .no { color: #b3352a; }
+  & .ballot { border: 3px solid #1c2430; border-radius: 0; background: #d8433a; color: #fff; } & .ballot + .ballot { background: #2f9a5c; } & .ballot[aria-pressed=true] { box-shadow: 0 0 0 5px #ffd766; }
+  & .podium { background: linear-gradient(#0000 calc(100% - 34px), #9a6a3f 0), #e8cfa0; border: 3px solid #1c2430; padding-top: 12px; } & .step i { background: #a8733f; color: #fff6e6; border: 3px solid #1c2430; border-bottom: 0; }
+  & .form .primary { border: 3px solid #1c2430; border-radius: 0; box-shadow: 0 6px 0 #1c2430; }
+  & #sheet { border: 10px solid #a8733f; border-image: var(--dal) 10; box-shadow: 0 0 0 3px #1c2430; }
+}
+@media (max-width: 760px) { [data-mode=kalabalik] .form { border-width: 8px; } [data-mode=kalabalik] :is(.sus, .timer) { inset: -8px -8px auto; } }
+.play[data-mode=kalabalik] span { background: #b3352a; color: #fff6e6; }
+/* ---------------------------------------------------------------- TEK KEPENK: büfenin dış cephesi, kartlar adisyon fişi */
+[data-mode=kepenk] {
+  --perde: 20 25 45; --kose: 3px; --kagit: #fff8e6; --murekkep: #26201c; --soluk: #6d5f52; --cizgi: #e0cfae; --well: #f5e6c5; --edge: #9aa5b0; --istampa: #b3262c; --sari: #ffe08a; --pembe: #ffc9b8; --accent: #b3262c; --press: #6a1216; --on: #fff;
+  --kepenk: repeating-linear-gradient(#e2e8ed 0 5px, #aab4be 5px 10px, #7f8b97 10px 11px);
+  & .form { padding-top: 46px; border: 0; border-radius: 6px; background: #fff8e6; box-shadow: 0 0 0 12px #b3262c, 0 0 0 15px #1c2430, 0 14px 0 15px #0005; margin-block: 16px; }
+  & .sus, & .timer { inset: -12px -12px auto; height: 44px; z-index: 0; background: var(--kepenk); border-bottom: 9px solid #59636f; border-radius: 6px 6px 0 0; box-shadow: 0 3px 0 #1c2430; }
+  & .form:has(.timer) .sus { filter: brightness(.55); }
+  & .pick .card { border: 0; border-radius: 0; color: #26201c; padding: 12px 10px; overflow: visible; background: #fff; filter: drop-shadow(0 2px 0 #0003); --dis: conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) 50% 100% / 10px 6px repeat-x; mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 6px) no-repeat, var(--dis); }
+  & .pick .card.what { background: #ffe9a8; } & .pick .card .scene { border: 0; border-bottom: 2px dashed #26201c; padding-bottom: 6px; } & .pick .card b { font: 800 21px/1.05 var(--yazi); }
+  & .pick .card[aria-pressed=true] { background: #ffc53a; box-shadow: none; transform: translateY(-5px); } & .pick .card.aim { background: #ffd5c5; }
+  & :is(.form .paper, #laws, .decree) { --kagit: #fff; --murekkep: #26201c; --soluk: #6d5f52; --cizgi: #cfc6b8; --istampa: #b3262c; --sari: #ffe08a; --pembe: #ffc9b8; color: #26201c; background: #fff; border: 3px solid #1c2430; border-top: 12px solid #b3262c; border-radius: 0; } & #laws .no { color: #b3262c; }
+  & .ballot { border: 3px solid #1c2430; border-radius: 40px; background: #b3262c; color: #fff; } & .ballot + .ballot { background: #2f86c9; } & .ballot[aria-pressed=true] { box-shadow: 0 0 0 5px #ffe08a; }
+  & .podium { background: linear-gradient(#0000 calc(100% - 30px), #9b5b2c 0), conic-gradient(#e9e2d0 25%, #d8cfba 0 50%, #e9e2d0 0 75%, #d8cfba 0) 0 0 / 44px 44px; border: 3px solid #1c2430; padding-top: 12px; } & .step i { background: #aeb8c2; color: #1c2430; border: 3px solid #1c2430; border-bottom: 0; }
+  & .form .primary { border: 3px solid #1c2430; border-radius: 40px; box-shadow: 0 5px 0 #1c2430; }
+  & #sheet { border: 3px solid #1c2430; border-top: 16px solid #b3262c; }
+}
+.play[data-mode=kepenk] span { background: #1d2540; color: #ffdf9a; }

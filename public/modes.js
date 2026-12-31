@@ -11,7 +11,9 @@ import { DURAK_WHAT, DURAK_WHO, POINT as DURAK_POINT } from './durak/rules.js';
 import { HISAR_WHAT, HISAR_WHO, NIGHTS, POINT as HISAR_POINT } from './hisar/rules.js';
 import { DIVAN_MAPS, DIVAN_WHAT, DIVAN_WHO, POINT as DIVAN_POINT } from './divan/rules.js';
 import { CEVIRME_WHAT, CEVIRME_WHO, POINT as CEVIRME_POINT } from './cevirme/rules.js';
+import { KALABALIK_WHAT, KALABALIK_WHO } from './kalabalik/rules.js';
 import { DERBI_WHAT, DERBI_WHO, POINT as DERBI_POINT, TEAMS as CLUBS } from './derbi/rules.js';
+import { KEPENK_WHAT, KEPENK_WHO } from './kepenk/rules.js';
 
 // Lobideki türler, bu sırayla. Her türün altında bir ya da daha çok oyun olur
 export const KINDS = { parti: 'Parti', pvp: 'PvP', strateji: 'Strateji', yaris: 'Yarış', spor: 'Spor' };
@@ -19,6 +21,8 @@ export const gamesOf = (kind) => Object.keys(MODES).filter((id) => MODES[id].kin
 
 export const MODES = {
   klasik: { kind: 'parti', name: 'SUMO', hint: 'Rakiplerini mühürden aşağı it. İlk düşen yasa yazar.', who: WHO, what: WHAT },
+  kalabalik: { kind: 'parti', name: 'KALABALIK', hint: 'Pazarda herkes birbirinin aynısı. Gizlice işini bitir, sahteyi bul. İlk yakalanan yasa yazar.', who: KALABALIK_WHO, what: KALABALIK_WHAT },
+  kepenk: { kind: 'parti', name: 'TEK KEPENK', hint: 'Hep birlikte bir büfe. Tostu kimin yaptığı değil, kimin götürdüğü önemli. En az bahşiş alan yasa yazar.', who: KEPENK_WHO, what: KEPENK_WHAT },
   pvp: { kind: 'pvp', name: 'PvP Arena', hint: 'İki takım, silahlar ve para. Turu kaybeden takım yasa yazar.', who: PVP_WHO, what: PVP_WHAT, teams: TEAMS, maps: MAPS, point: POINT },
   emanet: { kind: 'pvp', of: 'pvp', name: 'EMANET', hint: 'Tik tak eden bir çanta. Kimin yarısında patlarsa o takım yasa yazar.', who: EMANET_WHO, what: EMANET_WHAT, teams: TEAMS, maps: MAPS, point: POINT },
   hasimlar: { kind: 'pvp', of: 'pvp', name: 'HASIMLAR', hint: 'Takım yok. Herkesin gizli bir hedefi var, sen de birinin hedefisin.', who: RIVAL_WHO, what: RIVAL_WHAT, maps: MAPS },

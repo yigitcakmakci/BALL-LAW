@@ -9,6 +9,7 @@ import { decodeTrip } from './durak/frames.js';
 import { decodeDerby } from './derbi/frames.js';
 import { decodeDig } from './yol/frames.js';
 import { SIEGE, decodeSiege } from './hisar/frames.js';
+import { PARTI, decodeParti } from './parti/frames.js';
 import { CHASE, decodeNight } from './cevirme/frames.js';
 
 const HEAD = 12, PLAYER = 9, DECOY = 9, BOMB = 7, ROPE = 4;
@@ -62,7 +63,7 @@ export function withEvents(body, events) {
 export function decode(data) {
   const v = ArrayBuffer.isView(data) ? new DataView(data.buffer, data.byteOffset, data.byteLength) : new DataView(data);
   if (v.getUint8(0) & 246) {
-    const kind = v.getUint8(0) & 254, { s, end } = kind === SIEGE ? decodeSiege(v) : kind === CHASE ? decodeNight(v) : v.getUint8(0) & 128 ? decodeDig(v) : v.getUint8(0) & 64 ? decodeDerby(v) : v.getUint8(0) & 32 ? decodeTrip(v) : v.getUint8(0) & 16 ? decodeTown(v) : v.getUint8(0) & 4 ? decodeWar(v) : decodeBattle(v);
+    const kind = v.getUint8(0) & 254, { s, end } = kind === PARTI ? decodeParti(v) : kind === SIEGE ? decodeSiege(v) : kind === CHASE ? decodeNight(v) : v.getUint8(0) & 128 ? decodeDig(v) : v.getUint8(0) & 64 ? decodeDerby(v) : v.getUint8(0) & 32 ? decodeTrip(v) : v.getUint8(0) & 16 ? decodeTown(v) : v.getUint8(0) & 4 ? decodeWar(v) : decodeBattle(v);
     s.e = eventsAt(v, end);
     return s;
   }

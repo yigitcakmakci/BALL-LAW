@@ -1,6 +1,7 @@
 // İlk kez oynayana ipuçları: tam gerektiği anda tek cümle, her biri bir kez. Görülenler ayarlarla birlikte hesapta durur.
 import { keep, onAdopt } from './prefs.js';
 import { h } from './dom.js';
+import { ABOUT } from './parti/about.js';
 
 // id: kayıttaki adı. on: çıkabileceği evreler. when: gereken an (yoksa evre başlayınca). done: oyuncu bunu zaten yaptı, söylemeye gerek yok.
 // text: cümle, [x] tuş olarak çizilir. phone: dokunmatikteki hâli; null ise orada çıkmaz. s: oyunun o anki durumu (main.js ve modların clue'su)
@@ -18,6 +19,7 @@ const GUN = [
   { id: 'pvp-bomba', on: FIGHT, when: (s) => s.alive && s.nade && s.age > 5, text: (s) => `[${s.nade.key}] ${s.nade.name} imlecin olduğu yere atar.`, phone: null },
 ];
 export const TIPS = {
+  ...Object.fromEntries(Object.entries(ABOUT).map(([id, a]) => [id, [...a.tips, ...LAW]])),
   klasik: [
     { id: 'sumo-it', on: START, text: '[W][A][S][D] yürütür, [Boşluk] atılır: öbürlerini halkanın dışına it.', phone: 'Sol altı sürükle, sağdaki tuşla atıl: öbürlerini halkanın dışına it.' },
     { id: 'sumo-asir', on: FIGHT, when: (s) => s.alive && s.close, done: (s) => s.tossed, text: 'Sana yapışandan uzağa basarken [Boşluk] onu üstünden arkana atar.', phone: 'Sana yapışandan uzağa sürükleyip tuşa bas: onu üstünden arkana atarsın.' },

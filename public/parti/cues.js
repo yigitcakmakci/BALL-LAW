@@ -1,0 +1,16 @@
+// Parti oyunlarının düğme ve kart sesleri: over- üzerine gelince, tile- oyun seçilince, press- basınca
+const { sin, min, PI, floor } = Math, TAU = PI * 2;
+export const tap = (d, q, f, a = 1, at = 0) => { q.ring(d, [[f, a * 0.8, 0.016], [f * 2.1, a * 0.4, 0.01], [f * 3.4, a * 0.2, 0.006]], at); q.hiss(d, a * 0.4, 0.003, ['bp', f * 4, 1], at); };
+// Sesi kayan ton: from'dan to'ya, len sn
+export const slide = (d, q, from, to, len, a = 1, at = 0, buzz = 0) => { let p = 0; for (let i = floor(at * q.SR), n = floor(len * q.SR), k = 0; k < n && i + k < d.length; k++) { const u = k / n; p += (TAU * (from + (to - from) * u)) / q.SR; d[i + k] += a * min(1, k / 120, (n - k) / (n * 0.35)) * (sin(p) + buzz * sin(p * 2) * 0.6 + buzz * sin(p * 3) * 0.35); } };
+export const thud = (d, q, a = 1, at = 0) => { q.skin(d, 150, 70, 0.02, a, 0.05, at); q.hiss(d, a * 0.5, 0.012, ['lp', 900], at); };
+export const PARTI_CUES = {
+  // KALABALIK: file sapı, tezgâh; seçilince satıcının iki notalı seslenişi
+  'over-kalabalik': [0.12, (d, q) => { tap(d, q, 620); q.hiss(d, 0.4, 0.008, ['bp', 1800, 0.8]); }, 2, 0.3],
+  'tile-kalabalik': [0.48, (d, q) => { slide(d, q, 392, 400, 0.13, 0.6, 0, 0.7); slide(d, q, 523, 440, 0.26, 0.7, 0.15, 0.7); }, 1, 0.2],
+  'press-kalabalik': [0.22, (d, q) => { tap(d, q, 430); thud(d, q, 0.7); }, 2, 0.5],
+  // TEK KEPENK: maşanın tezgâha vuruşu; seçilince cızırtı ve servis zili
+  'over-kepenk': [0.12, (d, q) => { tap(d, q, 1450, 0.7); tap(d, q, 1900, 0.4, 0.035); }, 2, 0.28],
+  'tile-kepenk': [0.75, (d, q) => { q.hiss(d, 0.45, 0.07, ['hp', 3200]); q.ring(d, [[2093, 0.6, 0.12], [4190, 0.2, 0.06]], 0.14); q.ring(d, [[2093, 0.5, 0.1], [4190, 0.2, 0.05]], 0.24); }, 1, 0.24],
+  'press-kepenk': [0.25, (d, q) => { thud(d, q, 1); q.hiss(d, 0.35, 0.05, ['hp', 3000], 0.03); }, 2, 0.45],
+};

@@ -1,4 +1,5 @@
 // Menülerin, uyarıların ve geçişlerin kısa sesleri. Hepsi ilk gerektiğinde hesaplanır (sound.js).
+import { PARTI_CUES } from './parti/cues.js';
 import { brass, crowd } from './instruments.js';
 const { random, sin, tanh, min, max, floor, exp, PI } = Math, TAU = PI * 2, any = (a, b) => a + random() * (b - a);
 
@@ -29,6 +30,7 @@ const hump = (u) => sin(PI * u) ** 1.5;
 
 // { ad: [saniye, doldur, kaç çeşit, güç, kaba] }
 export const CUES = {
+  ...PARTI_CUES,
   // Üzerine gelinen düğmeler
   'over-klasik': [0.12, (d, q) => pop(d, q, 560), 1, 0.13],
   'over-pvp': [0.07, (d, q) => click(d, q, 1900), 2, 0.29],

@@ -8,6 +8,8 @@ import { RIVAL_POSTER } from './hunt.js';
 import { HISAR_POSTER } from './keep.js';
 import { DIVAN_POSTER, table } from './table.js';
 import { CEVIRME_POSTER } from './patrol.js';
+import { MODES } from '../modes.js';
+import { ART } from '../parti/art.js';
 
 // Oyuncunun topu. Botun anteni var; kopan oyuncu soluktur
 export const token = (hex, { bot = false, look = [0.6, 0.2], sad = false, crown = false } = {}) => svg(`token/${hex}/${bot}/${look}/${sad}/${crown}`, '0 0 64 64', 'token', () => (bot ? line('M32 14V4', INK, 3) + spot(32, 5, 4.5, SUN, `stroke="${INK}" stroke-width="2"`) : '')
@@ -27,7 +29,10 @@ export const POSTERS = {
   yol: SITE_POSTER,
   cevirme: CEVIRME_POSTER,
   derbi: DERBY_POSTER,
+  ...Object.fromEntries(Object.entries(ART).map(([id, art]) => [id, art.POSTER])),
 };
+const order = Object.keys(MODES);
+for (const id of order) { const art = POSTERS[id]; delete POSTERS[id]; POSTERS[id] = art; } // lobideki sırayla
 export const poster = (mode) => svg(`poster/${mode}`, '0 0 320 120', 'poster', () => POSTERS[mode]);
 
 const S = '#c5ced8', D = '#8794a3', W = '#a5744a';

@@ -7,6 +7,8 @@ import { RIVALS } from './hunt.js';
 import { hisarScenes } from './keep.js';
 import { DIVAN_SCENES } from './table.js';
 import { CEVIRME } from './patrol.js';
+import { MODES } from '../modes.js';
+import { ART } from '../parti/art.js';
 
 const HALL = PLANKS + lamp(80, 62), ICE = '#bfe3f7', crown = (x, y, s = 1) => fill(`M${x - 13 * s} ${y}l-2-${15 * s} ${8 * s} ${7 * s} ${7 * s}-${11 * s} ${7 * s} ${11 * s} ${8 * s}-${7 * s}-2 ${15 * s}z`, SUN, `stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"`);
 const gone = (x, y, r, color = '#7d8894') => dizzy(x, y, r, color);
@@ -104,6 +106,7 @@ SCENES.hasimlar = { ...street, ...RIVALS };
 SCENES.hisar = hisarScenes(SCENES.ferman);
 SCENES.divan = DIVAN_SCENES;
 SCENES.cevirme = CEVIRME;
+for (const [id, art] of Object.entries(ART)) SCENES[id] = Object.fromEntries(Object.entries(art.SCENES).filter(([k]) => k in MODES[id].who || k in MODES[id].what)); // ortak resimlerden kullanılanlar
 
 const BLANK = `<rect width="160" height="96" fill="#fdfaf0"/>${line('M26 34h70M26 50h54M26 66h36', '#b9c2c0', 4)}${fill('M150 6Q104 16 88 66l-6 22 6-4 6-16Q134 58 150 6z', STAMP, `stroke="${INK}" stroke-width="1.6"`)}${line('M140 18Q108 40 92 72', '#fff', 1.6)}`;
 const SECRET = `<rect width="160" height="96" fill="#12161d"/><rect x="0" y="22" width="160" height="52" fill="#05070a"/><text x="80" y="66" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="56" fill="#e8edf0">?</text>`;
