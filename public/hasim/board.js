@@ -16,7 +16,7 @@ export function createBoard(row, file, back) {
     // Herkesin topu bir kez kurulur, sonra yalnızca yeri ve puanı değişir
     seat(players, me) {
       const key = players.map((p) => `${p.id}.${p.color}`).join(); if (key === crew) return; crew = key;
-      cells = new Map(players.map((p) => [p.id, h('div', { class: p.id === me ? 'ben' : '' }, token(COLORS[p.color].hex, { bot: p.bot }), h('b', {}, '0'), h('i', { title: 'Sonuncu: yasayı yazar' }))]));
+      cells = new Map(players.map((p) => [p.id, h('div', { class: p.id === me ? 'ben' : '' }, token(COLORS[p.color].hex, { bot: p.bot }), h('b', {}, '0'), h('i', { title: 'Turun sonuncusu' }))]));
       rail.replaceChildren(...cells.values()); rail.style.width = `${players.length * CELL}px`; prey = null;
     },
     // score: [kimlik, puan, düşme] listesi. big: tur başındaki büyük dosya

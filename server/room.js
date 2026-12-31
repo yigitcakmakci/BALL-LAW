@@ -80,7 +80,7 @@ export const TIMING = {
   chosen: 2500, // herkes oy verince kalan süre; son anda fikir değiştirmeye yeter
 };
 
-const ROUNDS = 10;
+const ROUNDS = 10, BARE_ROUNDS = 6; // yasasız maç daha kısadır
 const BLANK_CHANCE = 0.2;
 const SECRET_CHANCE = 0.4;
 const CHAT = { long: 160, keep: 40, span: 6000, burst: 6 }; // mesaj boyu, saklanan mesaj, 6 saniyede en çok 6 mesaj
@@ -97,7 +97,8 @@ export class Room {
   constructor(code, { town = false, timing = {}, rounds = ROUNDS, rng = Math.random, accounts = null, getLink = () => ({ url: null, pending: false }), onEmpty = () => {} } = {}) {
     this.code = code;
     this.timing = { ...TIMING, ...timing };
-    this.rounds = rounds;
+    this.length = rounds; // yasalı maçın tur sayısı
+    this.law = true; // BALL-LAW'ın LAW'ı: kapalıyken yasa, rüşvet, dava ve gizli madde yoktur
     this.rng = rng;
     this.accounts = accounts;
     this.getLink = getLink;
@@ -151,6 +152,8 @@ export class Room {
   get hisar() { return this.match instanceof HisarMatch ? this.match : null; }
   get divan() { return this.match instanceof DivanMatch ? this.match : null; }
   get cevirme() { return this.match instanceof CevirmeMatch ? this.match : null; }
+
+  get rounds() { return this.law ? this.length : Math.min(this.length, BARE_ROUNDS); }
 
   // Haritayı seçen: oda sahibi, gecenin ilk maçından sonra ise tablonun sonuncusu
   chooser() { return this.evening?.matches.length ? this.find(this.evening.picker(this.players)) : this.host(); }
@@ -254,6 +257,7 @@ export class Room {
   setUp(m) {
     if (m.t === 'mode' && Object.hasOwn(MODES, m.mode) && m.mode !== this.mode) Object.assign(this, { mode: m.mode, map: null });
     if (m.t === 'map' && !this.evening?.waiting) this.map = Object.hasOwn(MODES[this.mode].maps ?? {}, m.map) ? m.map : null;
+    if (m.t === 'law' && typeof m.on === 'boolean') this.law = m.on;
     if (m.t === 'shuffle') {
       const order = this.players.map((p) => ({ p, at: this.rng() })).sort((a, b) => a.p.bot - b.p.bot || a.at - b.at);
       const first = Number(this.rng() < 0.5);
@@ -572,7 +576,7 @@ export class Room {
 
   // Maçın başı: cazgır herkesi beyitlerle tanıtır (panayir/mani.js)
   introduce(active) {
-    const list = verses(active, this.past, this.rng), total = Math.min(this.timing.parade, 800 + list.length * this.timing.verse);
+    const list = verses(active, this.past, this.rng, this.law), total = Math.min(this.timing.parade, 800 + list.length * this.timing.verse);
     this.parade = { total, verses: list, passed: { ride: new Set(), parade: new Set() } };
   }
 
@@ -743,6 +747,7 @@ export class Room {
   // --- kural koyma ----------------------------------------------------------
 
   startPick(order) {
+    if (!this.law) return this.nextRound();
     // ilk düşen yazar; oyundan çıktıysa sıradaki
     const by = order.map((id) => this.find(id)).find(Boolean);
     if (!by) return this.nextRound();
@@ -1096,6 +1101,7 @@ export class Room {
         if (!this.open) break;
         if (this.evening?.waiting) this.ballot(p, m.mode); else if (p === this.host() && !this.evening?.matches.length) this.setUp(m);
         break;
+      case 'law': if (p === this.host() && this.open && !this.evening?.matches.length) this.setUp(m); break; // gecenin ilk maçından sonra değişmez
       case 'map': if (p === this.chooser() && this.open) this.setUp(m); break;
       case 'shuffle': if (p === this.host() && this.open) this.setUp(m); break;
       case 'team': this.switchTeam(p, m.id); break;
@@ -1174,6 +1180,7 @@ export class Room {
       link: this.getLink().url,
       linkPending: this.getLink().pending,
       mode: this.mode,
+      law: this.law,
       map: this.map,
       pvp: this.pvp?.state(viewer) ?? null,
       ferman: this.ferman?.state(viewer) ?? null,

@@ -84,7 +84,7 @@ export function createDerbi(app) {
   function onRoom() {
     const info = room().derbi; if (!info?.crew) return;
     if (info.tour !== tour || !m) build(info);
-    const { result } = info; if (result && !result.over && !hud.writer) hud.law(result.loser === app.me().id ? 'Yasayı sen yazacaksın' : `Yasayı ${app.nameOf(result.loser)} yazacak`);
+    const { result } = info; if (result && !result.over && !hud.writer && room().law) hud.law(result.loser === app.me().id ? 'Yasayı sen yazacaksın' : `Yasayı ${app.nameOf(result.loser)} yazacak`);
   }
 
   function draw(dt) {
@@ -122,7 +122,7 @@ export function createDerbi(app) {
         rank.map((r) => { const p = m.byId.get(r.id); return h('tr', { class: r.id === app.me().id ? 'me' : '' }, h('td', { style: { '--c': TEAMS[p.team].color } }, dot(p.color), p.name), COLS.map(([k]) => h('td', {}, String(r[k]))), h('td', {}, `${r.prim}₺`)); })));
   }
   // Lobide harita yerine maçın tek kuralı çizilir: yasa, hakem gördüyse işler
-  const mapPicker = () => [h('h3', {}, 'Hakem gördüyse yasa işler'), refereeSees(), h('p', { class: 'hat-not' }, `İlk ${GOALS} golü atan kazanır. Maç on dakika kadar sürer. Hakemin görmediği yerde yasa da faul de yoktur.`)];
+  const mapPicker = () => [h('h3', {}, room().law ? 'Hakem gördüyse yasa işler' : 'Faul, hakem gördüyse fauldür'), refereeSees(room().law), h('p', { class: 'hat-not' }, `İlk ${GOALS} golü atan kazanır. Maç on dakika kadar sürer. Hakemin görmediği yerde ${room().law ? 'yasa da faul de' : 'faul'} yoktur.`)];
   // İpuçlarının baktığı durum
   function clue() {
     const me = m?.own; if (!me || me.out > 0) return room().phase === 'picking' ? {} : null;

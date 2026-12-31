@@ -1,4 +1,4 @@
-# Kaybeden Kural Koyar
+# BALL-LAW
 
 Tarayıcıda oynanan, 2-8 kişilik parti oyunu. Her turun kaybedeni, maçın sonuna kadar geçerli bir yasa ekler. Sonunda ortada kimsenin anlamadığı bir Anayasa kalır.
 
@@ -101,6 +101,12 @@ Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları v
 - **Anayasa Mahkemesi:** Herkes maçta bir kez, başkasının yasasına "İtiraz et" ile dava açabilir. Oyu taraf olmayanlar verir (tarafsız insan yoksa botlar), 10 saniye sürer. Çoğunluk isterse yasa kalkar; yoksa davayı açan 2 puan kaybeder.
 - **Rüşvet:** Yasa yazılırken diğerleri bir karta dokunup "olsun" ya da "olmasın" diye en çok 3 puan teklif eder. Yazan yalnızca birini kabul edebilir; puan hemen geçer, yasa anlaşmaya uymak zorunda kalır. Yazan botsa en yüksek teklifi alır.
 - **Hayalet bahsi (SUMO):** Düşen, turda bir kez sıradaki düşecek kişiye oynar. Bilirse 2 puan, yalnız iki kişi kaldıysa 1 puan alır. Düşüşten önceki son saniyede oynanan bahis sayılmaz, hak geri verilir.
+
+### LAW'ı kapatmak
+
+Lobide adın "LAW" parçası bir düğmedir. Oda sahibi basınca yasalar kapanır, ad "BALL" kalır; yeniden basınca açılır. Yalnızca lobide değişir, oyun gecesinde ilk maçtan sonra kilitlenir.
+
+Kapalıyken yasa yazma, rüşvet, dava ve gizli madde yoktur, turlar art arda gelir. Hayalet bahsi kalır. SUMO 10 yerine 6 tur, SON DURAK 5 yerine 3 sefer sürer.
 
 ## PvP Arena
 
@@ -238,7 +244,7 @@ Menülerde farenin üstüne geldiği düğme ses verir. PvP mağazasındaki her 
 
 ## Resmî Gazete
 
-Maç bitince manşet ve haberler çıkar: yılın rüşvetçisi, en ölümcül yasa, kan davası... Hepsi maçta tutulan sayılardan yazılır. "Görseli kopyala" ile sohbete yapıştırılır, "Görseli indir" ile PNG olarak kaydedilir.
+Maç bitince manşet ve haberler çıkar. Bazı modların kendi yayını vardır (Son Durak Postası, Zabıta Bülteni, Gece Sporu, Şantiye Haberleri, Nöbet Defteri, Divan Havadisi): yılın rüşvetçisi, en ölümcül yasa, kan davası... Hepsi maçta tutulan sayılardan yazılır. "Görseli kopyala" ile sohbete yapıştırılır, "Görseli indir" ile PNG olarak kaydedilir.
 
 ## Ping
 
@@ -361,7 +367,9 @@ GECE DERBİSİ:
 - `server/casino.js`: talih salonunun kuralları; çark, 21 masaları, fişler ve oynayan botlar. Poker `server/poker.js`, ayakta oynananlar `server/salon.js` içinde
 - `public/town-client.js`, `public/town.css`: mahallenin ekranı, tuşları ve sesleri
 - `public/town/`: mahallenin planı ve gizli geçitleri (`plan.js`), sunucuyla ortak kuralları (`rules.js`), ağ biçimi (`frames.js`, `mirror.js`), çizimi (`view.js`, `art.js`, `tools.js`, `prints.js`), hanın ve salonun sesi ve parçaları (`band.js`, `pieces.js`, `salon-music.js`), talih salonunun ortak kuralları (`luck.js`, `games.js`), çizimi (`salon.js`, `felt.js`, `screens.js`), masa ekranı ve sesleri (`table.js`, `clinks.js`)
-- `public/screens.css`: bütün panoların görünümü. Düzen bütün modlarda aynıdır, renk ve çerçeve moda göre değişir
+- `public/screens.css`: bütün panoların ortak iskeleti
+- `public/kilik.css`: her modun kendi menü kılığı: SUMO çadırı, dolmuşun önü, yol denetimi, saha, pafta, sur, halı. PvP ve FERMAN'ınkilerin çoğu `noir/` ve `sefer/` içindedir
+- `public/art/kursu.js`: maç sonu kürsüsünde dolmuş, kepçe ve formalı oyuncular
 - `public/art/`: kart, mod, silah ve oyuncu resimleri; hepsi kodla çizilir. Yeni kart eklenince `cards.js` içine sahnesi de yazılır (`test/art.test.js` eksik olanı söyler)
 - `public/crowd.js`, `public/scenery.js`: SUMO'nun seyircileri ve arenaların çevresi
 - `public/panayir/`: SUMO'nun havası. `mani.js` cazgırın beyitleri (yenisi buraya eklenir), `cazgir.js` tanıtım ve yasa ilanı, `ride.js` bayraklı panayır yolu, `carry.js` düşenin tribünde elden ele taşınması, `figures.js` çizimler, `air.js` ve `noises.js` sesleri
@@ -403,7 +411,7 @@ GECE DERBİSİ:
 
 Testler: `npm test`
 
-Deneme: `npm run deneme`. Bütün modları gerçek tarayıcıda (Edge ya da Chrome), iki ayrı oyuncu penceresiyle mahalleden başlatır; dolmuş, iki tur, yasa yazma (YOL ÇALIŞMASI'nda parça koyma), maç sonu ve mahalleye dönüş. Modlar üçer üçer oynanır, beş dakika kadar sürer (`AYNI=5` ile daha çoğu birden). Tarayıcıda ya da sunucuda tek hata çıkarsa, çizim durursa ya da ekran sunucuya yetişemezse geçmez. **Her pushtan önce çalıştırılır; geçmezse push yoktur.** Tek mod için `npm run deneme pvp`; `RESIM=klasör` her ekranın görüntüsünü yazar, `TUR=40` turları daha uzun oynatır.
+Deneme: `npm run deneme`. Bütün modları gerçek tarayıcıda (Edge ya da Chrome), iki ayrı oyuncu penceresiyle mahalleden başlatır; dolmuş, iki tur, yasa yazma (YOL ÇALIŞMASI'nda parça koyma), maç sonu ve mahalleye dönüş. Modlar üçer üçer oynanır, beş dakika kadar sürer (`AYNI=5` ile daha çoğu birden). Tarayıcıda ya da sunucuda tek hata çıkarsa, çizim durursa ya da ekran sunucuya yetişemezse geçmez. **Her pushtan önce çalıştırılır; geçmezse push yoktur.** Tek mod için `npm run deneme pvp`; `RESIM=klasör` her ekranın görüntüsünü yazar, `TUR=40` turları daha uzun oynatır, `LAW=kapali` maçları yasasız oynatır.
 
 ## Lisans
 

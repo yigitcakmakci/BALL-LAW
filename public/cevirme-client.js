@@ -72,7 +72,7 @@ export function createCevirme(app) {
     return h('section', { class: 'cv-defter' }, h('h2', {}, final ? 'Son gece' : `${room().round}. gece`), h('p', {}, 'Gün ağardı, defterler kapandı.'),
       h('table', {}, h('tr', {}, ...['', 'Şoför', 'yolcu', 'ceza', 'bu gece', 'kasa'].map((x) => h('th', {}, x))),
         ...rows.map((r, i) => { const p = race.byId.get(r.id); return h('tr', { class: r.id === app.me().id ? 'me' : '' }, h('td', {}, `${i + 1}.`), h('td', {}, dot(p.color), p.name, r.cop && badge()), h('td', {}, r.cop ? '–' : String(r.dropped)), h('td', {}, r.cop ? `${r.fines} kesti` : String(r.fines)), h('td', {}, `${r.cash}₺`), h('td', {}, `${r.kasa}₺`)); })),
-      h('p', { class: 'dip' }, final ? 'Geceler bitti. Kasası en dolu olan kazanır.' : `${trial ? 'Önce mahkeme toplanıyor. ' : ''}${mine ? 'En az sen kazandın, yasayı sen yazacaksın.' : `En az kazanan yazar: ${app.nameOf(loser.id)}`}`));
+      h('p', { class: 'dip' }, final ? 'Geceler bitti. Kasası en dolu olan kazanır.' : room().law && `${trial ? 'Önce mahkeme toplanıyor. ' : ''}${mine ? 'En az sen kazandın, yasayı sen yazacaksın.' : `En az kazanan yazar: ${app.nameOf(loser.id)}`}`));
   }
   // Lobideki semt krokisi: caddeler, ara sokaklar, duraklar
   function plan() {

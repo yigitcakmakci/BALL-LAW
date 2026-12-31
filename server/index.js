@@ -29,7 +29,7 @@ function listFiles(dir) {
 
 // Davet linkini açanın, odaya girmeden önce gördükleri
 const invitation = (room) => room && {
-  mode: room.mode, live: room.phase !== 'lobby' && room.phase !== 'final', host: room.host()?.name ?? null, evening: room.evening && !room.evening.closed ? room.evening.goal : 0,
+  mode: room.mode, law: room.law, live: room.phase !== 'lobby' && room.phase !== 'final', host: room.host()?.name ?? null, evening: room.evening && !room.evening.closed ? room.evening.goal : 0,
   players: room.players.filter((p) => p.connected).map((p) => ({ color: p.color, bot: p.bot })),
 };
 
@@ -218,7 +218,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Bir barındırma sitesinde HOST=0.0.0.0 verilmeli.
   const port = await listen(game.http, Number(process.env.PORT) || 3131, process.env.HOST ?? '127.0.0.1');
   const local = `http://localhost:${port}`;
-  console.log(`\n  Kaybeden Kural Koyar çalışıyor\n  Senin için:  ${local}`);
+  console.log(`\n  BALL-LAW çalışıyor\n  Senin için:  ${local}`);
 
   if (process.argv.includes('--davet')) {
     game.setLink(null, true);

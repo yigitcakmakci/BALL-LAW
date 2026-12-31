@@ -532,7 +532,7 @@ export function createFerman(app) {
     go.setAttribute('aria-pressed', String(!!self()?.ready));
     const n = plan ? idle().length : 0; lost.hidden = !n; lost.textContent = `${n} bölük emirsiz`;
     news.hidden = !(plan || selling()) || (!r.newRule && !f.final);
-    if (!news.hidden) cry(news, `${r.round}${r.newRule?.id}${r.newRule?.hidden}${f.final}`, [h('b', {}, 'Duyduk duymadık demeyin! '), f.final && 'Bu, karar savaşıdır: kazanan maçı alır, yasalar iki kat işler. ', r.newRule && 'Yeni yasa: ', r.newRule && h('strong', {}, ...app.lawText(r.newRule), '.')].filter(Boolean), selling());
+    if (!news.hidden) cry(news, `${r.round}${r.newRule?.id}${r.newRule?.hidden}${f.final}`, [h('b', {}, 'Duyduk duymadık demeyin! '), f.final && `Bu, karar savaşıdır: kazanan maçı alır${r.law ? ', yasalar iki kat işler' : ''}. `, r.newRule && 'Yeni yasa: ', r.newRule && h('strong', {}, ...app.lawText(r.newRule), '.')].filter(Boolean), selling());
     for (const [type, card] of cards) { card.setAttribute('aria-pressed', String(buying === type)); card.classList.toggle('dear', money() < TROOPS[type].price); }
     if (plan) countdown();
     squadBox(); veterans();
@@ -723,8 +723,8 @@ export function createFerman(app) {
       h('b', {}, `${won ? 'Savaş sizin' : 'Savaş onların'}: ${f.wins[us]} - ${f.wins[them]}`),
       h('p', {}, WHY[last.why][won ? 0 : 1]),
       h('dl', {}, h('dt'), h('dd', {}, 'Siz'), h('dd', {}, 'Düşman'), ...row('Mührü tuttuğu süre', last.hold, (n) => `${n} sn`), ...row('Düşen asker', last.fallen, of), ...row('Dağılan bölük', last.routs), ...row('Yerine varan ulak', last.riders, of), ...row('Gazi olan bölük', last.vets)),
-      !done && playing() && h('p', {}, `Savaş payın ${f.spoils}₺. Yasaya rüşvet de verebilirsin, sonraki orduna da ekleyebilirsin.`),
-      h('span', {}, done ? `Maçı ${TEAMS[last.winner]} aldı.` : `${trial ? 'Önce mahkeme toplanıyor. ' : ''}Yasayı yazacak: ${players.find((p) => p.id === last.loser)?.name ?? '?'}.`)));
+      !done && playing() && h('p', {}, `Savaş payın ${f.spoils}₺. ${room().law ? 'Yasaya rüşvet de verebilirsin, sonraki orduna da ekleyebilirsin.' : 'Sonraki orduna eklenir.'}`),
+      h('span', {}, done ? `Maçı ${TEAMS[last.winner]} aldı.` : room().law && `${trial ? 'Önce mahkeme toplanıyor. ' : ''}Yasayı yazacak: ${players.find((p) => p.id === last.loser)?.name ?? '?'}.`)));
   }
 
   // İpuçlarının baktığı durum

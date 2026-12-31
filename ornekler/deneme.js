@@ -1,6 +1,6 @@
 // Bütün modları gerçek tarayıcıda baştan sona oynatır: npm run deneme  (yalnızca biri için: npm run deneme pvp)
 // Her modda iki ayrı oyuncu penceresi açılır: oda kurulur, dolmuşa binilir, iki tur oynanır, araya yasa yazılır (Yol Çalışması'nda parça konur), gazete çıkar, mahalleye dönülür.
-// Tarayıcıda ya da sunucuda tek bir hata, duran bir çizim ya da yetişemeyen bir ekran denemeyi düşürür. RESIM=klasör verilirse her evrenin görüntüsü oraya yazılır.
+// Tarayıcıda ya da sunucuda tek bir hata, duran bir çizim ya da yetişemeyen bir ekran denemeyi düşürür. LAW=kapali: oda sahibi lobide LAW'ı kapatır, maç yasasız oynanır. RESIM=klasör verilirse her evrenin görüntüsü oraya yazılır.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -21,7 +21,7 @@ import { NIGHT } from '../public/cevirme/rules.js';
 const LIVE = Number(process.env.TUR ?? 5) * 1000, LIMIT = 100_000 + LIVE * 2, LAG = 9000; // modun en uzun süresi, ekranın sunucuya yetişme payı (yolculuk sürebilir), turun kendi hâlinde oynandığı süre
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const LANES = Number(process.env.AYNI ?? 3); // aynı anda en çok bu kadar mod oynanır (her biri iki pencere), bilgisayar boğulmasın
-const HOST = 'Ayla', GUEST = 'Bora', wanted = process.argv.slice(2), shots = process.env.RESIM;
+const HOST = 'Ayla', GUEST = 'Bora', wanted = process.argv.slice(2), shots = process.env.RESIM, LAW = process.env.LAW !== 'kapali';
 
 // --- tarayıcı ---------------------------------------------------------------------------------
 
@@ -56,6 +56,7 @@ async function openBrowser() {
     const js = async (body) => { const r = await cmd('Runtime.evaluate', { expression: `(() => { ${body} })()`, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error(`${name} sayfasında: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`); return r.result.value; };
     return {
       name, cmd, js, tips: [],
+      close: () => call('Target.disposeBrowserContext', { browserContextId }).catch(() => {}),
       go: (to) => cmd('Page.navigate', { url: to }),
       click: (css) => js(`const b = document.querySelector(${JSON.stringify(css)}); if (!b || b.disabled) return false; b.click(); return true`),
       key: async (code, key, ms = 60) => { for (const type of ['rawKeyDown', 'keyUp']) { await cmd('Input.dispatchKeyEvent', { type, code, key, windowsVirtualKeyCode: code === 'Space' ? 32 : code === 'Tab' ? 9 : key.toUpperCase().charCodeAt(0) }); await wait(type === 'keyUp' ? 0 : ms); } },
@@ -169,6 +170,7 @@ async function play(browser, mode) {
     await until('Tür', () => a.click(`[data-kind=${MODES[mode].kind}]`));
     await until('Lobi panosu', () => a.click(`[data-key=mod-${mode}]`));
     for (let n = 3; n <= 4; n++) { await until('Bot ekle', () => a.js(`const b = [...document.querySelectorAll('#overlay button')].find((b) => b.textContent === 'Bot ekle'); b?.click(); return !!b`)); await until('Bot', () => room.players.length === n); }
+    if (!LAW) { await until('LAW düğmesi', () => a.click('[data-key=law]')); await until('LAW kapanması', () => b.js(`return document.body.classList.contains('lawless')`)); }
     await until('Maçı başlat', () => a.click('[data-key=start]'));
     await until('Dolmuş', () => room.hall.bus);
 
@@ -189,6 +191,7 @@ async function play(browser, mode) {
         await wait(1000);
       }
     })();
+    watch.catch(() => {}); // hatası aşağıda beklenirken görülür
 
     while (!back) {
       if (Date.now() - began > LIMIT) throw new Error(`${room.phase} evresinde süre doldu`);
@@ -209,9 +212,9 @@ async function play(browser, mode) {
       if (Date.now() - since > 1500) for (const p of pages) if (!p.lag && (read || p.tips.length > (room.phase === 'plan'))) await HANDS[room.phase]?.(p);
       await wait(150);
     }
-    const pause = mode === 'yol' ? 'koy' : 'picking';
+    const pause = mode === 'yol' ? 'koy' : LAW ? 'picking' : 'final'; // yasasız maçta turlar art arda gelir
     for (const p of ['countdown', 'playing', 'roundEnd', pause, 'final']) if (!seen.has(p)) late(`${p} evresi hiç görülmedi`);
-    if (mode === 'yol') { if (!laid) late('Parçayı oyuncu koyamadı'); } else if (!room.history.some((r) => r.owner === loser.id || LIVE > 5000)) late('Yasayı oyuncu yazamadı');
+    if (mode === 'yol') { if (!laid) late('Parçayı oyuncu koyamadı'); } else if (!LAW) { if (room.history.length || seen.has('picking') || seen.has('court')) late('LAW kapalıyken yasa çıktı'); } else if (!room.history.some((r) => r.owner === loser.id || LIVE > 5000)) late('Yasayı oyuncu yazamadı');
     if (room.gazette === undefined) late('Gazete çıkmadı');
     for (const p of pages) if (!p.tips.length) late(`${p.name} ilk maçında hiç ipucu görmedi`);
     if (process.env.IPUCU) for (const p of pages) log.push(`\n        ${p.name}: ${p.tips.join(' | ')}`);
@@ -224,6 +227,7 @@ async function play(browser, mode) {
     if (shots) for (const p of pages) await p.shot(join(shots, `${mode}-hata-${p.name}.png`)).catch(() => {});
   }
   busy = false;
+  await Promise.all(pages.map((p) => p.close())); // kapanmayan pencere arkada çizmeyi sürdürür, sonraki modları boğar
   game.close();
   return { mode, errors: [...errors], log, took: (Date.now() - began) / 1000 };
 }

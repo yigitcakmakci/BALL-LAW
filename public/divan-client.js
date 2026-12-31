@@ -37,9 +37,9 @@ export function createDivan(app) {
   function receipt() {
     const { result, crew: seats } = info(), me = app.me().id, n = room().round, sign = (v) => `${v > 0 ? '+' : ''}${v}`, writer = seats.find((q) => q.id === result.author), rows = result.last ? result.rows.toSorted((a, b) => b.gold - a.gold) : result.rows;
     return h('section', { class: 'form dv-defter' }, h('h2', {}, result.last ? 'Son mevsim de bitti' : `${n}. mevsim bitti`),
-      h('table', {}, h('thead', {}, h('tr', {}, ...['Paşa', 'Toprak', 'Söz', 'Yağma', 'Yasa', 'Bu mevsim', 'Hazine'].map((t) => h('th', { scope: 'col' }, t)))),
-        h('tbody', {}, ...rows.map((r) => { const q = seats[r.i]; return h('tr', { class: q.id === me ? 'ben' : '' }, h('td', {}, dot(q.color), q.name, r.broke > 0 && h('em', {}, r.broke > 1 ? `${r.broke} sözünden döndü` : 'sözünden döndü')), ...[r.land, r.oath, r.loot, r.law, r.gain].map((v) => h('td', {}, sign(v))), h('td', {}, String(r.gold))); }))),
-      !result.last && writer && h('p', { class: 'dip' }, writer.id === me ? 'Yasayı sen yazacaksın: bu mevsim en az sen kazandın.' : `Yasayı yazacak: ${writer.name}. Bu mevsim en az o kazandı.`));
+      h('table', {}, h('thead', {}, h('tr', {}, ...['Paşa', 'Toprak', 'Söz', 'Yağma', room().law && 'Yasa', 'Bu mevsim', 'Hazine'].filter(Boolean).map((t) => h('th', { scope: 'col' }, t)))),
+        h('tbody', {}, ...rows.map((r) => { const q = seats[r.i]; return h('tr', { class: q.id === me ? 'ben' : '' }, h('td', {}, dot(q.color), q.name, r.broke > 0 && h('em', {}, r.broke > 1 ? `${r.broke} sözünden döndü` : 'sözünden döndü')), ...[r.land, r.oath, r.loot, ...(room().law ? [r.law] : []), r.gain].map((v) => h('td', {}, sign(v))), h('td', {}, String(r.gold))); }))),
+      !result.last && room().law && writer && h('p', { class: 'dip' }, writer.id === me ? 'Yasayı sen yazacaksın: bu mevsim en az sen kazandın.' : `Yasayı yazacak: ${writer.name}. Bu mevsim en az o kazandı.`));
   }
   const how = () => [
     ['Masa', `Herkes ayrı bir paşa, takım yok. ${SEASONS} mevsim sürer, her mevsimde iki divan toplanır. Sonunda altını en çok olan kazanır.`],

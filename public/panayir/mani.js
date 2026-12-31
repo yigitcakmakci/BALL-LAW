@@ -38,10 +38,10 @@ export const CHAMP = [['{a} geçen maçın ağası', '{b} bugün onun belası'],
 export const FALLEN = [['{a} geçen maç bol bol düştü', '{b} bu işte yandı, pişti']];
 export const ROBOT = [['{a} pilini doldurdu', '{b} onu gözle durdurdu'], ['{a} vidasını sıktı', '{b} karşısına çıktı'], ['{a} kablosunu toplasın', '{b} görünce hoplasın']];
 
-// Maçın beyitleri. players: { id, bot }, past: geçen maçtan { champ, fallen }. Döner: [{ ids, lines }], herkes bir kez çağrılır
-export function verses(players, past = {}, rng = Math.random) {
+// Maçın beyitleri. law: yasasız maçta yasayı anan beyitler okunmaz. players: { id, bot }, past: geçen maçtan { champ, fallen }. Döner: [{ ids, lines }], herkes bir kez çağrılır
+export function verses(players, past = {}, rng = Math.random, law = true) {
   const pull = (list) => list.splice(Math.floor(rng() * list.length), 1)[0], left = [...players], used = new Map();
-  const from = (list) => { if (!used.get(list)?.length) used.set(list, [...list]); return pull(used.get(list)); }; // biten liste baştan karışır, beyit yinelenmez
+  const from = (list) => { if (!used.get(list)?.length) used.set(list, law ? [...list] : list.filter((l) => !l.join().includes('yasa'))); return pull(used.get(list)); }; // biten liste baştan karışır, beyit yinelenmez
   const out = [], take = (find) => { const i = left.findIndex(find); return i < 0 ? null : left.splice(i, 1)[0]; };
   const say = (a, list) => { const others = left.filter((p) => !p.bot), b = pull(others.length ? others : left); if (left.includes(b)) left.splice(left.indexOf(b), 1); out.push({ ids: [a.id, b.id], lines: from(list) }); };
   if (left.length > 1) { const p = take((q) => q.id === past.champ); if (p) say(p, CHAMP); }

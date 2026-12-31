@@ -5,19 +5,13 @@
 [data-mode=ferman] { --t0: #7448e0; --t1: #e2463b; }
 
 /* --- çerçeve --- */
-#overlay { position: fixed; inset: 0; overflow: auto; display: grid; place-items: safe center; padding: 16px; }
+#overlay { position: fixed; inset: 0; overflow: hidden auto; display: grid; place-items: safe center; padding: 16px; }
 :is([data-phase=picking], [data-phase=court]) #overlay { background: rgb(var(--perde) / .72); }
 [data-phase=buy] #overlay { background: rgb(var(--perde) / .45); }
 #overlay, #laws, #sheet, #guide, #sicil { scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
 .form { position: relative; isolation: isolate; width: min(1080px, 100%); display: grid; gap: 14px; padding: 22px 24px 20px; border: 2px solid var(--edge); background: var(--kagit); color: var(--murekkep); }
 .form.enter { animation: rise .28s cubic-bezier(.2, .9, .3, 1.1); }
 .timer { position: absolute; inset: 0 0 auto; height: 10px; clip-path: inset(0 calc(100% - var(--left, 1) * 100%) 0 0); }
-/* SUMO: bayrak zinciri. Süre azaldıkça bayraklar söner */
-:is([data-phase=home], [data-mode=klasik]) {
-  & .form { --flags: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='24'%3E%3Cpath d='M0 2H160' stroke='%231c2430' stroke-width='3'/%3E%3Cpath d='M6 3h24L18 22z' fill='%23f8dc6b'/%3E%3Cpath d='M46 3h24L58 22z' fill='%23f5b5c6'/%3E%3Cpath d='M86 3h24L98 22z' fill='%237fd1c2'/%3E%3Cpath d='M126 3h24l-12 19z' fill='%23f2875c'/%3E%3C/svg%3E"); border-radius: 20px; box-shadow: 0 9px 0 rgb(10 30 34 / .34); padding-top: 36px; }
-  & .form::before, & .timer { content: ""; position: absolute; left: 14px; right: 14px; top: -2px; height: 24px; background: var(--flags) round; background-size: 160px 24px; }
-  & .form:has(.timer)::before { opacity: .22; }
-}
 /* PvP: kesik köşe ve ikaz şeridi. Süre, şeridin kendisidir */
 .night .form {
   --cut: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 26px 100%, 0 calc(100% - 26px)); --tape: repeating-linear-gradient(-45deg, #ffc65c 0 12px, #12171f 12px 24px);
@@ -136,6 +130,18 @@ button.play:hover:not(:disabled) .poster { filter: none; }
 .crew span { margin-left: 8px; color: var(--soluk); }
 
 /* --- lobi --- */
+.wordmark { display: inline-flex; align-items: baseline; font-style: normal; white-space: nowrap; }
+.wordmark i { font-style: normal; opacity: .55; }
+.wordmark b { font-weight: inherit; }
+.brand { display: grid; grid-template-columns: auto auto auto; align-items: center; column-gap: 1px; margin-right: 14px; font-weight: 800; font-size: 34px; line-height: 1; white-space: nowrap; }
+.brand b { font-weight: 800; }
+.brand i { font-style: normal; opacity: .5; }
+.brand small { grid-column: 1 / -1; font-size: 15px; font-weight: 600; line-height: 1.1; color: var(--soluk); }
+.brand button.law { min-height: 0; padding: 1px 8px 2px; border: 0; border-radius: 6px; font: inherit; background: var(--istampa); color: var(--kagit); clip-path: none; box-shadow: none; transition: transform .16s, background .16s, color .16s; }
+.brand button.law:hover { transform: translateY(-1px); }
+.brand button.law[aria-checked=false] { background: none; color: var(--soluk); box-shadow: inset 0 0 0 2px var(--cizgi); text-decoration: line-through; text-decoration-thickness: 3px; }
+.brand.bare i { visibility: hidden; }
+body.lawless :is(.sd-laws, .db-yasa, .cv-yasalar) { display: none; } /* LAW kapalı: sahnelerin yasa panosu da kalkar */
 .code { font-size: 42px; letter-spacing: .05em; color: var(--istampa); margin-right: 8px; }
 .code small { display: block; font-size: 16px; font-weight: 600; line-height: 1; letter-spacing: 0; color: var(--soluk); }
 .half { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; }

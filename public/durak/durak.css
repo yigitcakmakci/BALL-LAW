@@ -73,10 +73,6 @@
 [data-mode=durak] #laws { padding: 8px 12px 10px; border-radius: 4px; max-height: 56dvh; box-shadow: 0 5px 14px #0008; } [data-mode=durak] #laws h2 { font-size: 20px; border-bottom: 2px solid #b23a2e; }
 [data-mode=durak] #laws li { grid-template-columns: auto 84px minmax(0, 1fr); gap: 0 8px; padding: 5px 2px; } [data-mode=durak] #laws b { font: 600 17px/1.12 var(--yazi); } [data-mode=durak] #laws .by { font-size: 15px; margin-top: 0; }
 [data-mode=durak] #laws p { padding-top: 6px; font-size: 17px; }
-/* Pano: üst kenarda hattın kendisi. Süre azaldıkça hat kısalır */
-[data-mode=durak] .form { border: 2px solid var(--edge); border-radius: 18px; padding-top: 34px; box-shadow: 0 14px 40px #000a; }
-[data-mode=durak] :is(.form::before, .timer) { content: ""; position: absolute; left: 18px; right: 18px; top: 8px; bottom: auto; height: 16px; background: radial-gradient(circle at 8px 8px, #fff 3.2px, #17131f 3.8px 6.4px, #0000 7px) 0 0 / calc((100% - 16px) / 9) 16px repeat-x, linear-gradient(#ffb545, #ffb545) 6px 6px / calc(100% - 12px) 4px no-repeat; }
-[data-mode=durak] .form:has(.timer)::before { opacity: .2; }
 [data-mode=durak] .fis-ekran { width: auto; }
 [data-phase=roundEnd][data-mode=durak] #overlay { background: #0d081466; }
 .play[data-mode=durak] span { background: #2b2138; color: #ffcf7a; }

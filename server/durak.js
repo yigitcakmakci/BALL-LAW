@@ -8,7 +8,7 @@ import { frameId } from '../public/wire.js';
 import { Inbox } from './inbox.js';
 const { hypot, floor, max, round } = Math;
 
-const TRIPS = 5; // bir maç kaç sefer
+const TRIPS = 5, BARE_TRIPS = 3; // bir maç kaç sefer, yasasız kaç
 const SEND = 2; // kaç adımda bir kare: saniyede 30
 const RANGE = 2100; // bundan uzaktaki araç yollanmaz; en geniş ekranda görünenden biraz fazla
 const IDLE = 0.4; // bu kadar süre girdi gelmezse ayak gazdan çekilir (sn)
@@ -64,11 +64,10 @@ export class Trip extends Race {
 
 export class DurakMatch {
   penalty = 'direksiyonu ters!'; // ihbarla suçlu bulunanın cezası
-  rounds = TRIPS;
   ready = new Set();
   result = null; // biten seferin fişi
 
-  constructor(room) { Object.assign(this, { room, seed: floor(room.rng() * 1e6) }); }
+  constructor(room) { Object.assign(this, { room, rounds: room.law ? TRIPS : BARE_TRIPS, seed: floor(room.rng() * 1e6) }); }
 
   get trip() { return this.room.arena; }
   lastRound() { return this.room.round >= this.rounds; }

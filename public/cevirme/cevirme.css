@@ -73,11 +73,6 @@
 [data-mode=cevirme] :is(#laws, .decree, .paper) { --kagit: #fbf6e6; --murekkep: #1c2140; --soluk: #5c6080; --cizgi: #d8d2ba; --istampa: #c8322b; --edge: #1c2140; --well: #efe8d2; --sari: #e9f58f; --pembe: #ffc2bd; }
 [data-mode=cevirme] #laws { padding: 8px 12px 10px; border-radius: 4px; max-height: 52dvh; box-shadow: 0 5px 14px #0008; } [data-mode=cevirme] #laws h2 { font-size: 20px; border-bottom: 2px solid #c8322b; }
 [data-mode=cevirme] #laws li { grid-template-columns: auto 84px minmax(0, 1fr); gap: 0 8px; padding: 5px 2px; } [data-mode=cevirme] #laws b { font: 600 17px/1.12 var(--yazi); } [data-mode=cevirme] #laws .by { font-size: 15px; margin-top: 0; } [data-mode=cevirme] #laws p { padding-top: 6px; font-size: 17px; }
-/* Pano: üst kenarı zabıtanın damalı şeridi. Süre azaldıkça şerit kısalır */
-[data-mode=cevirme] .form { border: 2px solid var(--edge); border-radius: 12px; padding-top: 34px; box-shadow: 0 14px 40px #000a; }
-[data-mode=cevirme] .form::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 14px; background: var(--dama) 0 0/14px 14px; border-radius: 10px 10px 0 0; }
-[data-mode=cevirme] .timer { left: 0; right: 0; top: 0; bottom: auto; height: 14px; background: var(--dama) 0 0/14px 14px; border-radius: 10px 10px 0 0; }
-[data-mode=cevirme] .form:has(.timer)::before { opacity: .22; }
 [data-mode=cevirme] #overlay .cv-defter { margin: auto; } .cv-defter .dip { margin-top: 4px; font-size: 19px !important; font-weight: 700; color: #1c2140 !important; }
 [data-phase=roundEnd][data-mode=cevirme] #overlay { background: #0a0e2066; }
 .play[data-mode=cevirme] span { background: #22326c; color: #e6fa6c; }

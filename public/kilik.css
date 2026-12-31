@@ -1,0 +1,272 @@
+/* Modların kılığı: aynı iskelet her modda başka bir nesnedir.
+   SUMO panayır çadırı, SON DURAK dolmuşun önü, ÇEVİRME yol denetimi, GECE DERBİSİ saha, YOL ÇALIŞMASI ozalit pafta,
+   HİSAR NÖBETİ taş sur, DİVAN halı. PvP'nin (noir/) ve FERMAN'ın (sefer/) kılıkları kendi klasörlerindedir, burada yalnızca eksikleri vardır.
+   .sus her panonun ilk çocuğudur ve yalnızca süstür. */
+.sus { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.sus::before, .sus::after { content: ""; position: absolute; }
+/* Mod kartı kendi modunun renklerini taşır; seçim çerçevesi panonunkini kullanır */
+.form { --sec: var(--istampa); } .play[aria-pressed=true], .play:focus-visible { outline-color: var(--sec); }
+.binek { display: block; width: 100%; max-width: 132px; }
+.night .sus, [data-mode=ferman] .sus { display: none; }
+
+/* ---------------------------------------------------------------- SUMO: panayır çadırı */
+:is([data-phase=home], [data-mode=klasik]) {
+  --tente: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='38'%3E%3Cg stroke='%231c2430' stroke-width='3'%3E%3Cpath d='M1.500 1.500h34.500v22a17.250 12 0 0 1-34.500 0z' fill='%234b2ba0'/%3E%3Cpath d='M36 1.500h34.500v22a17.250 12 0 0 1-34.500 0z' fill='%23fffdf4'/%3E%3C/g%3E%3C/svg%3E");
+  --solgun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='38'%3E%3Cg stroke='%231c2430' stroke-width='3'%3E%3Cpath d='M1.500 1.500h34.500v22a17.250 12 0 0 1-34.500 0z' fill='%23a9a3bd'/%3E%3Cpath d='M36 1.500h34.500v22a17.250 12 0 0 1-34.500 0z' fill='%23dcdfdc'/%3E%3C/g%3E%3C/svg%3E");
+  & .form { margin-top: 6px; padding-top: 42px; border: 3px solid #1c2430; border-top: 0; border-radius: 0 0 34px 34px; box-shadow: 0 9px 0 rgb(10 30 34 / .34); background: linear-gradient(90deg, #dfe7e4 0 10px, #0000 10px calc(100% - 10px), #dfe7e4 calc(100% - 10px)), var(--kagit); }
+  & .sus { inset: -8px -17px 0; z-index: 0; background: var(--tente) 0 0 / 72px 38px round no-repeat; background-repeat: round no-repeat; }
+  & .sus::before, & .sus::after { top: 22px; bottom: 26px; width: 11px; z-index: -1; border: 3px solid #1c2430; border-radius: 6px; background: repeating-linear-gradient(#f8dc6b 0 26px, #e2536b 26px 52px); }
+  & .sus::before { left: 3px; } & .sus::after { right: 3px; }
+  & .form:has(.timer) .sus { background-image: var(--solgun); }
+  & .timer { inset: -8px -17px auto; height: 38px; background: var(--tente) 0 0 / 72px 38px; background-repeat: round no-repeat; }
+  & .form button:not(.play, .card, .kind, .seat, .chart-pick, .law, .guesses *) { border-radius: 26px; }
+  & .form button.primary { border: 3px solid #1c2430; box-shadow: 0 5px 0 #1c2430; }
+}
+/* Kartlar minderin üstünde: resim oval arenaya oturur, altı panayır bileti */
+[data-mode=klasik] .pick {
+  & .cards { gap: 14px; margin-top: 8px; }
+  & .card { overflow: visible; border: 0; background: none; grid-template-rows: auto auto; align-content: start; }
+  & .card .scene { width: calc(100% - 20px); margin: 0 auto; aspect-ratio: 160 / 88; border-radius: 50%; border: 5px solid #a6762b; outline: 3px solid #1c2430; background: #f6f8f7; }
+  & .card > span { margin-top: -10px; padding: 14px 16px 9px; text-align: center; justify-items: center; background: radial-gradient(circle at 0 50%, #0000 9px, var(--tone) 9.6px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 9px, var(--tone) 9.6px) right / 51% 100% no-repeat; }
+  & .card .scene { position: relative; z-index: 1; }
+  & .card[aria-pressed=true] { box-shadow: none; } & .card[aria-pressed=true] .scene { border-color: #4b2ba0; outline-color: #f8dc6b; outline-width: 5px; } & .card[aria-pressed=true] b { text-decoration: underline 3px #4b2ba0; text-underline-offset: 3px; }
+  & .card.aim { border: 0; } & .card.aim .scene { outline: 4px dashed #1c2430; outline-offset: 2px; }
+}
+/* Yasa, iple asılmış bezdir */
+[data-mode=klasik] :is(.form .paper, #laws) { background: #fffdf4; border: 0; border-top: 6px solid #4b2ba0; border-radius: 0; box-shadow: inset 0 -5px 0 #4b2ba0, 0 5px 0 rgb(10 30 34 / .22); }
+[data-mode=klasik] .form .paper { padding-bottom: 18px; margin-top: 10px; }
+[data-mode=klasik] .form .paper::before { content: ""; position: absolute; left: 14px; right: 14px; bottom: calc(100% + 6px); height: 14px; border: solid #7a5532; border-width: 0 3px; }
+[data-mode=klasik] #laws { border-radius: 0 0 26px 26px; padding-bottom: 20px; } [data-mode=klasik] #laws .no { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #4b2ba0; color: #fff; font-size: 18px; }
+[data-mode=klasik] :is(.deal, .bribe li) { border-radius: 22px; }
+[data-mode=klasik] .ballot { min-height: 96px; border-radius: 50% !important; border-width: 5px; background: #f8dc6b; } [data-mode=klasik] .ballot + .ballot { background: #7fd1c2; }
+/* Kürsü: üstünden güreşilen minder */
+[data-mode=klasik] .podium { padding: 12px 34px 0; border-radius: 24px 24px 50% 50% / 24px 24px 34px 34px; background: radial-gradient(90% 130% at 50% 118%, #f6f8f7 0 44%, #4b2ba0 44.4% 46%, #f6f8f7 46.4% 50%, #a6762b 50.4% 58%, #23896a 58.4%); padding-bottom: 14px; }
+[data-mode=klasik] .step b { padding: 0 8px; background: #fffdf4; border-radius: 10px; } [data-mode=klasik] .step i { border: 3px solid #1c2430; border-radius: 50% 50% 14px 14px / 16px 16px 14px 14px; }
+[data-mode=klasik] .rank { border: 0; } [data-mode=klasik] .rank li { border: 0; border-radius: 22px; padding: 0 14px 0 6px; } [data-mode=klasik] .rank li:nth-child(odd) { background: var(--well); }
+
+/* ---------------------------------------------------------------- SON DURAK: dolmuşun önü */
+[data-mode=durak] {
+  & .form { margin-bottom: 10px; padding: 30px 30px 34px; border: 4px solid #0b0812; border-radius: 54px 54px 26px 26px; background: linear-gradient(#0000 calc(100% - 30px), #c23046 0), linear-gradient(#f6c65b 0 6px, #0000 6px), #1f182a; box-shadow: inset 0 0 0 3px #57496b, 0 16px 40px #000b; }
+  /* Tampon: farlar ve plaka. Kenarlardan aynalar çıkar */
+  & .sus { inset: auto 0 0; height: 30px; border-radius: 0 0 20px 20px; background: radial-gradient(circle at 38px 15px, #fffbe6 6px, #ffe08a 9px, #0b0812 9.6px 12px, #0000 12.6px), radial-gradient(circle at calc(100% - 38px) 15px, #fffbe6 6px, #ffe08a 9px, #0b0812 9.6px 12px, #0000 12.6px), linear-gradient(#0b0812 3px, #0000 0); }
+  & .sus::before { left: 50%; bottom: 3px; translate: -50% 0; content: "34 LAW 34"; padding: 1px 12px 1px 22px; font: 800 17px/20px var(--yazi); letter-spacing: .06em; color: #14121c; background: linear-gradient(90deg, #2757c4 0 13px, #fff 0); border: 2px solid #0b0812; border-radius: 4px; }
+  &.lawless .sus::before { content: "34 BALL 34"; }
+  & .sus::after { inset: auto -13px 100%; height: 74px; margin-bottom: 40vh; border: solid #0b0812; border-width: 0 13px; border-radius: 9px; }
+  /* Süre: tavandaki LED şerit */
+  & .form::before, & .timer { content: ""; position: absolute; inset: 12px 46px auto; height: 9px; background: radial-gradient(circle at 5px 4.5px, #ffb545 3.2px, #3a2b18 3.8px) 0 0 / 10px 9px round; }
+  & .form:has(.timer)::before { background-image: radial-gradient(circle at 5px 4.5px, #3a2e33 3.2px, #0000 3.8px); }
+  /* Başlık hat tabelasıdır */
+  & :is(.pick > header, .court > header, .front) { position: relative; padding: 10px 18px 12px; border: 3px solid #0b0812; border-radius: 12px; background: #0c0a08; color: #ffb545; box-shadow: inset 0 0 0 2px #3a2e33; }
+  & :is(.pick > header, .court > header, .front)::after { content: ""; position: absolute; inset: 0; border-radius: 9px; background: radial-gradient(circle, #0000 1.1px, #0c0a0866 1.7px) 0 0 / 4px 4px; pointer-events: none; }
+  & :is(.pick > header, .court > header, .front) :is(h1, h2, .masthead) { color: #ffb545; text-shadow: 0 0 12px #ff9a1f80; } & :is(.pick > header, .court > header, .front) :is(.lead, .kicker) { color: #ffd9a0; } & .front .dateline { border-color: #5d3f0c; }
+  & .masthead { font-size: 48px; }
+  /* Kartlar iki kapıda asılı biletlerdir: solda kim, sağda ne olur */
+  & .pick .card { grid-template: 1fr / 42% 1fr; min-height: 86px; border: 0; border-radius: 0; color: #2b1d16; --tone: #f8dc6b; background: radial-gradient(circle at 0 6px, #0000 3.4px, var(--tone) 4px) 0 0 / 51% 12px repeat-y, radial-gradient(circle at 100% 6px, #0000 3.4px, var(--tone) 4px) 100% 0 / 51% 12px repeat-y; }
+  & .pick .card.what { --tone: #ffb9c4; }
+  & .pick .card .scene { width: calc(100% - 12px); height: calc(100% - 12px); min-width: 0; min-height: 0; aspect-ratio: auto; align-self: stretch; margin: 6px 0 6px 12px; border-radius: 4px; }
+  & .pick .card > span { align-content: center; padding: 6px 14px 7px 12px; border-left: 2px dashed #2b1d1670; margin-left: 8px; } & .pick .card b { font: 800 20px/1.05 var(--yazi); }
+  & .pick .card:hover:not(:disabled) { transform: translateX(5px); background: radial-gradient(circle at 0 6px, #0000 3.4px, var(--tone) 4px) 0 0 / 51% 12px repeat-y, radial-gradient(circle at 100% 6px, #0000 3.4px, var(--tone) 4px) 100% 0 / 51% 12px repeat-y; }
+  & .pick .card[aria-pressed=true] { box-shadow: none; filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 7px #ffb545); transform: translateX(9px); } & .pick .card.aim { outline: 3px dashed #ffb545; outline-offset: 2px; }
+  & .bribe button, & .form .act, & .form .primary { border-radius: 24px; }
+  & .ballot { min-height: 84px; border: 4px solid #fff !important; outline: 4px solid #0b0812; border-radius: 18px; color: #fff !important; background: #c8322b !important; } & .ballot + .ballot { background: #1f7a45 !important; } & .ballot[aria-pressed=true] { box-shadow: 0 0 0 9px #ffb545; }
+  /* Kürsü: üç şerit, durağa en yakın olan kazanır */
+  & .podium { grid-template-columns: 1fr; gap: 0; padding: 5px 0; border: 3px solid #0b0812; border-radius: 10px; background: linear-gradient(90deg, #0000 calc(100% - 54px), #ffb545 0 calc(100% - 50px), #3b3550 0), repeating-linear-gradient(90deg, #e9e4ee 0 20px, #0000 20px 40px) 0 33.3% / 100% 2px no-repeat, repeating-linear-gradient(90deg, #e9e4ee 0 20px, #0000 20px 40px) 0 66.6% / 100% 2px no-repeat, #575469; }
+  & .step { grid-template-columns: 34px minmax(0, 1fr) 96px; align-items: center; justify-items: start; gap: 8px; height: 56px; padding: 0 62px 0 8px; color: #fff; } & .s1 { order: 1; padding-right: 4px; } & .s2 { order: 2; } & .s3 { order: 3; padding-right: 130px; }
+  & .step .binek { order: 3; } & .step i { order: 1; width: 32px; height: 32px; margin: 0; padding: 0; line-height: 32px; font-size: 21px; border-radius: 50%; } & .step b { order: 2; justify-self: end; text-shadow: 0 2px 4px #0008; }
+}
+/* Sıralama ve yasalar hattın duraklarıdır */
+[data-mode=durak] :is(.rank, #laws ol, .pick .laws) { position: relative; border: 0; background: linear-gradient(#ffb545, #ffb545) 11px 20px / 4px calc(100% - 40px) no-repeat; }
+[data-mode=durak] .rank li { padding-left: 34px; position: relative; } [data-mode=durak] .rank li::before { content: ""; position: absolute; left: 4px; width: 18px; height: 18px; border: 4px solid #ffb545; border-radius: 50%; background: #1f182a; box-sizing: border-box; }
+[data-mode=durak] :is(#laws, .pick .laws) .no { display: grid; place-items: center; width: 26px; height: 26px; border: 3px solid #ffb545; border-radius: 50%; background: #1b1524; color: #ffcf7a; font-size: 16px; }
+[data-mode=durak] #laws { border-radius: 14px; border-top: 8px solid #c23046; }
+
+/* ---------------------------------------------------------------- ÇEVİRME: yol denetimi */
+[data-mode=cevirme] {
+  & .form { padding: 36px 28px 20px; border: 0; border-radius: 0; background: #161d3d; box-shadow: 0 0 0 3px #f3f6ff, 0 0 0 9px #22326c, 0 18px 40px #000b; margin: 16px 9px 9px; width: min(1070px, calc(100% - 18px)); }
+  /* Tepe lambası: kırmızı ve mavi nöbetleşe yanar */
+  & .sus { inset: -26px auto auto 50%; translate: -50% 0; width: 230px; height: 20px; border-radius: 9px 9px 0 0; background: linear-gradient(90deg, #c8322b 0 42%, #dfe5f5 0 58%, #2757d8 0); box-shadow: inset 0 0 0 3px #0c1024; }
+  & .sus::before, & .sus::after { top: -34px; width: 150px; height: 80px; border-radius: 50%; opacity: 0; animation: tepe 1.1s infinite steps(1); }
+  & .sus::before { left: -28px; background: radial-gradient(closest-side, #ff5a4dcc, #ff5a4d00); } & .sus::after { right: -28px; background: radial-gradient(closest-side, #5c8cffdd, #5c8cff00); animation-delay: -.55s; }
+  /* Süre: inen bariyer */
+  & .form::before, & .timer { content: ""; position: absolute; inset: 9px 16px auto; height: 14px; border-radius: 7px; background: repeating-linear-gradient(115deg, #fff 0 26px, #d6352c 26px 52px); }
+  & .form:has(.timer)::before { background: repeating-linear-gradient(115deg, #28315c 0 26px, #1d264e 26px 52px); }
+  & .form h2 { letter-spacing: .01em; }
+  /* Kim: mavi bilgi levhası. Ne olur: DUR levhası */
+  & .pick .cards { gap: 14px; }
+  & .pick .card { border: 0; border-radius: 12px; overflow: visible; background: none; color: var(--murekkep); grid-template-rows: auto auto; align-content: start; }
+  & .pick .card .scene { width: 100%; background: #1d5bb8; border: 5px solid #1d5bb8; outline: 3px solid #fff; outline-offset: -5px; border-radius: 14px; aspect-ratio: 160 / 78; }
+  & .pick .card.what .scene { border: 0; outline: 0; border-radius: 0; padding: 7px; background: #d6352c; clip-path: polygon(15% 0, 85% 0, 100% 27%, 100% 73%, 85% 100%, 15% 100%, 0 73%, 0 27%); }
+  & .pick .card > span { position: relative; margin: 8px 6px 0; padding: 6px 10px 8px; text-align: center; background: #f3f6ff; color: #1c2140; border-radius: 6px; } & .pick .card small { color: #5c6080; } & .pick .card b { font: 800 19px/1.05 var(--yazi); }
+  & .pick .card > span::before { content: ""; position: absolute; left: 50%; top: -9px; width: 8px; height: 9px; margin-left: -4px; background: #8f9ac4; } /* levhanın direği */
+  & .pick .card[aria-pressed=true] { box-shadow: none; } & .pick .card[aria-pressed=true] > span { background: #d9f04a; } & .pick .card[aria-pressed=true] .scene { filter: drop-shadow(0 0 6px #d9f04a); } & .pick .card.aim > span { outline: 3px dashed #d9f04a; outline-offset: 2px; }
+  /* Damga kâğıdın dışına taşar */
+  & .paper:has(.stamp) { mask: none !important; }
+  /* Yasa, koçandan kopan makbuzdur */
+  & :is(.form .paper, #laws, .form .rank) { --dis: conic-gradient(from -45deg at 50% 100%, #0000 90deg, #000 0) 0 0; border-radius: 0; background: #fbf6e6; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; }
+  & .form .paper:not(.wide) { padding-top: 34px; } & .form .paper:not(.wide)::before { content: "CEZA MAKBUZU"; position: absolute; inset: 0 0 auto; padding: 3px 12px; font: 800 17px/20px var(--yazi); letter-spacing: .12em; background: #c8322b; color: #fff; }
+  & .primary { border-radius: 40px; border: 4px solid #161d10; box-shadow: 0 0 0 3px #d9f04a; } & .primary:active:not(:disabled) { box-shadow: 0 0 0 3px #d9f04a; }
+  & .ballot { min-height: 92px; border: 0; color: #fff !important; background: #d6352c !important; clip-path: polygon(9% 0, 91% 0, 100% 28%, 100% 72%, 91% 100%, 9% 100%, 0 72%, 0 28%); } & .ballot + .ballot { clip-path: none; border-radius: 14px; background: #1d5bb8 !important; border: 4px solid #fff; } & .ballot[aria-pressed=true] { box-shadow: none; text-decoration: underline 4px #d9f04a; text-underline-offset: 6px; }
+  & .masthead { font-size: 50px; } & .front h1 { color: #d9f04a; }
+  /* Kürsü: çevirme noktasını geçenler */
+  & .podium { padding: 16px 14px 0; border-radius: 0; background: radial-gradient(40% 70% at 50% 36%, #ffe7a83d, #0000), linear-gradient(#0c1024 62%, #46496b 0); border: 3px solid #38447a; } & .podium .binek { filter: drop-shadow(0 5px 0 #0006); }
+  & .step i { border-radius: 0; color: #1c2140; background: linear-gradient(#f3f6ff, #f3f6ff) 50% 0 / 44px 100% no-repeat, conic-gradient(#1c2140 25%, #f3f6ff 0 50%, #1c2140 0 75%, #f3f6ff 0) 0 0 / 18px 18px; }
+  & .form .rank { color: #1c2140; --soluk: #5c6080; --cizgi: #d8d2ba; border: 0; padding: 4px 14px 14px; }
+  & .form .rank em { background: #22326c; color: #fff; }
+}
+@keyframes tepe { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
+/* ---------------------------------------------------------------- GECE DERBİSİ: saha */
+[data-mode=derbi] {
+  & .form {
+    --kagit: #1d5a38; --murekkep: #f6fff2; --soluk: #c6e4c9; --cizgi: #ffffff52; --well: #123f27; --edge: #e8f7e6; --istampa: #ffcf3f; --sari: #6b5a10; --pembe: #7d2340; --round: 4px;
+    padding: 50px 34px 26px; border: 10px solid #164a2d; border-radius: 6px; box-shadow: 0 0 0 3px #0a1a12, 0 16px 40px #000b;
+    background: repeating-linear-gradient(90deg, #1d5a38 0 90px, #226541 90px 180px);
+  }
+  /* Kireç çizgileri ve köşe yayları */
+  & .sus { inset: 7px; border: 3px solid #ffffff8c; background: radial-gradient(circle at 0 0, #0000 21px, #ffffff8c 21.6px 24px, #0000 24.6px), radial-gradient(circle at 100% 0, #0000 21px, #ffffff8c 21.6px 24px, #0000 24.6px), radial-gradient(circle at 0 100%, #0000 21px, #ffffff8c 21.6px 24px, #0000 24.6px), radial-gradient(circle at 100% 100%, #0000 21px, #ffffff8c 21.6px 24px, #0000 24.6px); }
+  & :is(.pick, .court, .final) .sus::before { left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #ffffff38; } & :is(.pick, .court, .final) .sus::after { left: 50%; top: 50%; width: 260px; height: 260px; margin: -130px; border: 3px solid #ffffff38; border-radius: 50%; }
+  /* Süre: kenar reklam panosunun ampulleri */
+  & .form::before, & .timer { content: ""; position: absolute; inset: 18px 40px auto; height: 18px; border-radius: 3px; background: radial-gradient(circle at 9px 9px, #fff3b0 3.4px, #ffb400 4.6px, #0000 5.4px) 0 0 / 18px 18px round, #0d1424; }
+  & .form:has(.timer)::before { background-image: radial-gradient(circle at 9px 9px, #3a4569 4.6px, #0000 5.4px); }
+  /* Dizilişler: solda kim, sağda ne olur, santrada yasa */
+  & .pick { grid-template-columns: minmax(0, 1fr) 300px minmax(0, 1fr); gap: 12px 22px; } & .pick > header { justify-content: center; text-align: left; }
+  & .pick > .col:has(.cards) { display: contents; } & .pick > .col:has(.paper) { grid-area: 3 / 2 / auto / 3; }
+  & .pick > .col > div:has(> .cards) { grid-area: 3 / 1; } & .pick > .col > div:has(> .cards) + div:has(> .cards) { grid-area: 3 / 3; text-align: right; }
+  & .pick > .col > :is(.blank, .drop, .warn):not(.col:has(.paper) > *) { grid-column: 1 / -1; }
+  & .pick .cards { grid-template-columns: 1fr; gap: 9px; }
+  /* Hakemin kartları: sarı ve kırmızı */
+  & .pick .card { grid-template: 1fr / 40% 1fr; min-height: 96px; border: 0; border-radius: 10px; color: #231a00; --tone: #ffd21f; box-shadow: 0 4px 0 #0a1a1266; } & .pick .card.what { --tone: #e23b34; color: #fff; }
+  & .pick .card .scene { width: 100%; height: 100%; min-width: 0; min-height: 0; aspect-ratio: auto; } & .pick .card > span { align-content: center; text-align: left; } & .pick .card b { font: 800 21px/1.05 var(--yazi); }
+  & .pick .card.what .scene { order: 2; } & .pick .card.what { grid-template-columns: 1fr 40%; }
+  & .pick .card[aria-pressed=true] { box-shadow: 0 0 0 4px #fff, 0 10px 18px #0008; transform: rotate(-1.6deg) scale(1.03); } & .pick .card.what[aria-pressed=true] { transform: rotate(1.6deg) scale(1.03); } & .pick .card.aim { outline: 4px dashed #fff; outline-offset: 2px; }
+  & .form .paper { border-radius: 2px; box-shadow: 0 5px 0 #0a1a1255; }
+  & .pick :is(.deal, .bribe li), & .podium, & .rank { background: #0d1424e0; }
+  & .ballot { min-height: 104px; border: 0; border-radius: 10px; background: #e23b34 !important; color: #fff !important; } & .ballot + .ballot { background: #ffd21f !important; color: #231a00 !important; } & .ballot[aria-pressed=true] { box-shadow: 0 0 0 4px #fff; rotate: -2deg; }
+  & .masthead { font-style: normal; text-transform: uppercase; color: #ffcf3f; } & .form .rank { padding: 2px 12px; border: 0; counter-reset: sira; } & .form .rank li { counter-increment: sira; } & .form .rank li::before { content: counter(sira); width: 1.2em; text-align: center; font-weight: 800; color: #ffcf3f; } & .form .rank li:last-child { border: 0; }
+  & .podium.team { border-radius: 4px; } & .podium.team > .token { width: 84px; height: 92px; }
+  & .form .act, & .form .primary { border-radius: 4px; transform: skewX(-7deg); } & .form .primary:active:not(:disabled) { transform: skewX(-7deg) translateY(4px); }
+  & #laws .no { display: grid; place-items: center; width: 22px; height: 30px; border-radius: 3px; background: #ffd21f; color: #231a00; font-size: 18px; rotate: -6deg; } & #laws li:nth-child(even) .no { background: #e23b34; color: #fff; rotate: 5deg; }
+  & #laws { border-top: 12px solid #1f6a3a; border-radius: 4px; }
+}
+
+/* ---------------------------------------------------------------- YOL ÇALIŞMASI: ozalit pafta */
+[data-mode=yol] {
+  & .form {
+    --kagit: #1d4f96; --murekkep: #f4f9ff; --soluk: #c9dcf6; --cizgi: #7fa6dc; --well: #173f7a; --edge: #ecf6ff; --istampa: #ffd95a; --sari: #7a5c08; --round: 0px;
+    margin: 6px 0; padding: 32px 34px 26px; border: 0; border-radius: 0; box-shadow: 0 0 0 3px #1c2430, 0 14px 0 #1c243040;
+    background: linear-gradient(#ffffff17 1px, #0000 1px) 0 0 / 100% 24px, linear-gradient(90deg, #ffffff17 1px, #0000 1px) 0 0 / 24px 100%, #1d4f96;
+  }
+  & .sus { inset: 12px 14px; border: 2px solid #ecf6ff; outline: 1px solid #ecf6ff80; outline-offset: 4px; } /* çizim çerçevesi */
+  & .sus::before { right: 0; bottom: 0; content: "ÖLÇEK 1:200   PAFTA 07"; padding: 2px 12px; font: 700 13px/16px var(--daktilo); white-space: pre; color: #ecf6ff; background: #1d4f96; border: solid #ecf6ff; border-width: 2px 0 0 2px; }
+  & .form::before, & .timer { content: ""; position: absolute; inset: 4px 30px auto; height: 16px; background: var(--serit); border: 2px solid #1c2430; } & .form:has(.timer)::before { opacity: .3; }
+  & .masthead { font-size: 52px; } & .form h1 { color: #ffd95a; } & .form :is(.act, .export button, .lobby button.act) { border-style: dashed; background: #1d4f96; }
+  & .form :is(.shelf, .evening) { outline: 1.5px dashed #7fa6dc; outline-offset: -5px; }
+  & .form .primary { border: 3px solid #1c2430; box-shadow: 0 0 0 2px #ffd95a, 0 7px 0 #1c2430; } & .foot { padding-bottom: 14px; }
+  & .form :is(.st-son, .st-pafta) { --kagit: #1d4f96; --ink: #ecf6ff; color: #f4f9ff; }
+  /* Kürsü: hafriyat yığını */
+  & .podium { background: linear-gradient(#0000 calc(100% - 3px), #ecf6ff 0); padding-top: 14px; } & .step i { color: #fff; font-size: 26px; border-radius: 0; border: 2px solid #ecf6ff; border-bottom: 0; background: repeating-linear-gradient(135deg, #ecf6ff66 0 2px, #0000 2px 11px), #8a5a33; clip-path: polygon(9% 0, 91% 0, 100% 100%, 0 100%); }
+  & .rank { border: 2px solid #ecf6ff; } & .rank li { padding: 0 12px; border-color: #7fa6dc; }
+}
+
+/* ---------------------------------------------------------------- HİSAR NÖBETİ: taş sur */
+[data-mode=hisar] {
+  --tas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='72'%3E%3Crect width='120' height='72' fill='%23383050'/%3E%3Cg fill='none' stroke='%232a2340' stroke-width='3'%3E%3Cpath d='M0 1.500h120M0 37.500h120M36 0v36M98 0v36M8 36v36M66 36v36'/%3E%3C/g%3E%3Cg fill='%2342395c'%3E%3Cpath d='M42 7h32v5H42zM14 43h22v5H14zM72 58h30v5H72z'/%3E%3C/g%3E%3C/svg%3E");
+  --burc: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='74' height='26'%3E%3Cpath d='M2 28V2h42v26' fill='%23383050' stroke='%23120e20' stroke-width='4'/%3E%3Cpath d='M8 9h18v4H8z' fill='%2342395c'/%3E%3C/svg%3E");
+  --mesale: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='74' height='26'%3E%3Cpath d='M2 28V2h42v26' fill='%23f0a02c' stroke='%23120e20' stroke-width='4'/%3E%3Cpath d='M8 9h18v4H8z' fill='%23ffd98f'/%3E%3C/svg%3E");
+  & .form { --kagit: #383050; --murekkep: #f6ecd8; --soluk: #cfc3dc; --cizgi: #6a5f88; --well: #262039; --edge: #8c80ab; --istampa: #ffc65c; --sari: #6b4a14; --pembe: #7a3328; margin-top: 26px; padding: 24px 40px 22px; border: 4px solid #120e20; border-top: 0; border-radius: 0; background: var(--tas); box-shadow: 0 18px 40px #000b; }
+  & .form::before, & .timer { content: ""; position: absolute; left: -4px; right: -4px; top: -26px; height: 28px; background: var(--burc) 0 0 / 74px 26px; background-repeat: round no-repeat; }
+  & .timer { background-image: var(--mesale); inset: -26px -4px auto; }
+  /* İki yanda meşale */
+  & .sus::before, & .sus::after { top: 38px; width: 34px; height: 96px; background: radial-gradient(10px 17px at 50% 20px, #fff0b8 0 40%, #ffb03c 60%, #ff7a2a 90%, #0000), radial-gradient(circle at 50% 22px, #ffb03c66, #0000 26px), linear-gradient(#7a4a26, #7a4a26) 50% 34px / 8px 52px no-repeat; animation: titre .5s infinite alternate ease-in-out; }
+  & .sus::before { left: 3px; } & .sus::after { right: 3px; animation-delay: -.3s; }
+  & :is(.lobby) .sus { display: none; }
+  /* Kartlar surdaki kemerli pencerelerdir */
+  & .pick .cards { gap: 16px; }
+  & .pick .card { border: 0; background: none; overflow: visible; color: #221a2c; }
+  & .pick .card .scene { aspect-ratio: 160 / 90; border: 5px solid #191328; border-bottom: 0; border-radius: 50% 50% 0 0 / 62% 62% 0 0; box-shadow: 0 0 0 4px #6a5f88; background: #221a4a; }
+  & .pick .card > span { margin: 0 -7px; padding: 7px 12px 9px; text-align: center; background: #f3e8d2; border: 3px solid #191328; border-radius: 0; } & .pick .card.who > span { background: #ffd98f; } & .pick .card.what > span { background: #f0b9a2; }
+  & .pick .card[aria-pressed=true] { box-shadow: none; } & .pick .card[aria-pressed=true] .scene { box-shadow: 0 0 0 5px #ffc65c, 0 0 26px 4px #ffb03c; } & .pick .card.aim .scene { box-shadow: none; outline: 4px dashed #ffc65c; outline-offset: 1px; }
+  /* Yasa, iki çubuk arasında gerilmiş fermandır */
+  & :is(.form .paper, #laws, .decree) { --kagit: #f3e8d2; --murekkep: #221a2c; --soluk: #63564f; --cizgi: #cfbe9b; --istampa: #8c2f24; --sari: #ffd98f; --pembe: #f0b9a2; color: #221a2c; border: solid #6b3f1f; border-width: 9px 0; border-radius: 5px; background: linear-gradient(90deg, #d9c79e, #0000 14px calc(100% - 14px), #d9c79e), #f3e8d2; box-shadow: 0 6px 14px #0007; }
+  & .ballot { min-height: 96px; border: 5px solid #191328; border-radius: 50% 50% 0 0 / 46% 46% 0 0; padding-top: 22px; background: #8c2f24; } & .ballot + .ballot { background: #2f5a3c; } & .ballot[aria-pressed=true] { color: #fff; box-shadow: 0 0 0 5px #ffc65c; }
+  & .podium.kadro { position: relative; padding: 16px 14px 26px; background: linear-gradient(#0000 calc(100% - 34px), #0000 0), linear-gradient(#e08a4a, #a34f5e 45%, #3a2a5e); } & .podium.kadro.yenik { background: linear-gradient(#1a1433, #3b2145); opacity: 1; }
+  & .podium.kadro::after { content: ""; position: absolute; inset: auto 0 0; height: 32px; background: var(--burc) 0 0 / 74px 26px, #383050; background-repeat: round no-repeat; }
+  & .hn-cetvel tr.ben { color: #fff; } & .form .rank { padding: 0 12px; border: 0; background: #262039c0; }
+}
+@keyframes titre { from { filter: brightness(.92); translate: -.6px 0; } to { filter: brightness(1.12); translate: .6px 0; } }
+
+/* ---------------------------------------------------------------- DİVAN: halı, mektuplar ve mühür */
+[data-mode=divan] {
+  --kilim: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath fill='%231e2b4a' d='M0 0h60v60H0z'/%3E%3Cg fill='%23e2b04a'%3E%3Cpath d='M10 2l7 8-7 8-7-8zM50 2l7 8-7 8-7-8zM10 42l7 8-7 8-7-8zM50 42l7 8-7 8-7-8zM30 1l9 9-9 9-9-9zM30 41l9 9-9 9-9-9zM10 21l9 9-9 9-9-9zM50 21l9 9-9 9-9-9z'/%3E%3C/g%3E%3Cg fill='%23a3241a'%3E%3Cpath d='M30 5l5 5-5 5-5-5zM30 45l5 5-5 5-5-5zM10 25l5 5-5 5-5-5zM50 25l5 5-5 5-5-5z'/%3E%3C/g%3E%3Cpath fill='%235a1b1d' d='M20 20h20v20H20z'/%3E%3C/svg%3E");
+  & .form { --kagit: #5a1b1d; --murekkep: #f8edd0; --soluk: #e3c9a0; --cizgi: #a5673c; --well: #431214; --edge: #d9a94a; --istampa: #f3cf80; --kirmizi: #ff9c86; --sari: #7a5318; --pembe: #7e2a22; margin: 0 14px; width: min(1070px, calc(100% - 28px)); padding: 12px 18px 10px; border: 22px solid #1e2b4a; border-image: var(--kilim) 20 / 22px round; background: radial-gradient(60% 80% at 50% 50%, #6d2325, #0000), #5a1b1d; background-clip: padding-box; box-shadow: 0 18px 40px #000b; }
+  /* Halının iki yandaki saçakları */
+  & .sus { inset: -22px -36px; background: repeating-linear-gradient(#f0dfb4 0 3px, #0000 3px 8px) left / 14px 100% no-repeat, repeating-linear-gradient(#f0dfb4 0 3px, #0000 3px 8px) right / 14px 100% no-repeat; }
+  & .timer { inset: 0 0 auto; height: 7px; background: #e2b04a; } & .form:has(.timer) { padding-top: 20px; }
+  /* Yazım masası: üstte açılmış ferman, altında yan yana altı mektup */
+  & .pick { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  & .pick > .col:has(.paper) { order: 2; grid-template-columns: minmax(0, 1fr) 300px; align-items: start; gap: 10px 18px; } & .pick > .col:has(.paper) > * { grid-column: 2; } & .pick > .col:has(.paper) > .paper { grid-area: 1 / 1 / span 3; } & .pick > .col:has(.paper) > div:has(> .laws) { grid-column: 1 / -1; } & .pick .laws { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+  & .pick .paper { grid-template-columns: 230px minmax(0, 1fr); align-items: center; }
+  & .pick > .col:has(.cards) { order: 1; grid-template-columns: 1fr 1fr; gap: 8px 22px; } & .pick > .col:has(.cards) > :not(div:has(> .cards)) { grid-column: 1 / -1; }
+  & .pick .card { border: 0; border-radius: 0; color: #2a1a16; position: relative; overflow: visible; grid-template-rows: auto 1fr; background: linear-gradient(to bottom right, #0000 49.5%, #c9a566 50%, #0000 52%) left bottom / 50% 26px no-repeat, linear-gradient(to bottom left, #0000 49.5%, #c9a566 50%, #0000 52%) right bottom / 50% 26px no-repeat, var(--tone); --tone: #f5dfa6; box-shadow: 0 4px 10px #0007; padding-bottom: 20px; } & .pick .card.what { --tone: #f0c2ac; } & .pick .card:hover:not(:disabled) { background-color: var(--tone); }
+  & .pick .card .scene { aspect-ratio: 160 / 100; } & .pick .card > span { padding: 7px 9px 8px; } & .pick .card b { font: 800 18px/1.05 var(--yazi); } & .pick .card small { font-size: 15px; color: #68523f; }
+  & .form.court { width: min(700px, calc(100% - 28px)); }
+  & .pick .cards { gap: 9px; margin-top: 10px; } & .pick .cards > :nth-child(1) { rotate: -1.2deg; } & .pick .cards > :nth-child(3) { rotate: 1.2deg; }
+  & .pick .card::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 30px; height: 30px; margin-left: -15px; border-radius: 47% 53% 50% 50%; background: radial-gradient(circle, #0000 7px, #7d1a13 7.6px 9.4px, #0000 10px), #a3241a; opacity: 0; scale: 1.8; transition: .16s; } & .pick .card[aria-pressed=true]::after { opacity: 1; scale: 1; }
+  & .pick .card[aria-pressed=true] { box-shadow: 0 0 0 3px #f3cf80, 0 10px 18px #0008; transform: translateY(-6px); } & .pick .card.aim { outline: 3px dashed #f3cf80; outline-offset: 2px; }
+  & :is(.form .paper, #laws, .decree) { --kagit: #f3e7c8; --murekkep: #2a1a16; --soluk: #68523f; --cizgi: #d3bf93; --istampa: #1e2b4a; --sari: #f3cf80; --pembe: #edb7a0; color: #2a1a16; background: #f3e7c8; border: 0; border-radius: 0; outline: 2px solid #b8842c; outline-offset: -7px; } & .form .paper { padding: 16px; } & #laws { padding: 16px 18px; }
+  & #laws .no { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 47% 53% 50% 50%; background: #a3241a; color: #f8edd0; font-size: 16px; }
+  & .ballot { width: 128px; height: 128px; justify-self: center; border: 0; border-radius: 48% 52% 50% 50%; font-size: 20px; color: #f8edd0; background: radial-gradient(circle, #0000 48px, #7d1a13 48.6px 51px, #0000 51.6px), #a3241a !important; } & .ballot + .ballot { background: radial-gradient(circle, #0000 48px, #131d36 48.6px 51px, #0000 51.6px), #2a3d6b !important; } & .ballot[aria-pressed=true] { box-shadow: 0 0 0 5px #f3cf80; }
+  /* Kürsü: masanın başı kazananındır */
+  & .podium { padding: 10px 26px 16px; border-radius: 50%; background: radial-gradient(closest-side, #f3e7c8 0 60%, #b8842c 60.5% 63%, #7a4a26 63.5% 96%, #2a1a16 96.5% 99%, #0000 99.5%); } & .podium li { color: #2a1a16; } & .step:not(.s1) { margin-top: 34px; align-self: center; } & .s1 { align-self: start; } & .step i { width: 30px; height: 30px; line-height: 30px; padding: 0; font-size: 19px; border-radius: 48% 52% 50% 50%; color: #f8edd0; background: #1e2b4a; } & .s1 i { background: #a3241a; }
+  & .step b { padding: 0 7px; background: #f3e7c8; } & .form .rank { border: 0; } & .form .rank li { border-bottom: 1px solid #a5673c; }
+  & .front h1 { color: #f3cf80; } & .form .act { background: #5a1b1d; }
+}
+
+/* ---------------------------------------------------------------- PvP: mahkeme, mağaza, EMANET ve HASIMLAR'ın masası */
+/* Mahkeme sorgu odasıdır: tepeden lamba, tanığın önünde iki tuş */
+.night .form.court { width: min(720px, 100%); } .night .form.court::before { background: var(--tape) top / 100% 10px no-repeat, radial-gradient(70% 90% at 50% 0, #ffe9a838, #0000), repeating-linear-gradient(#0000 0 46px, #ffffff0a 46px 48px), var(--kagit); }
+.night .form.court:has(.timer)::before { background: linear-gradient(#262f3d, #262f3d) top / 100% 10px no-repeat, radial-gradient(70% 90% at 50% 0, #ffe9a838, #0000), repeating-linear-gradient(#0000 0 46px, #ffffff0a 46px 48px), var(--kagit); }
+.night .court .paper { --murekkep: #1b2028; background: #ece6d6; color: #1b2028; rotate: -.6deg; box-shadow: 0 8px 20px #000a; } .night .court .paper .strip > * { border: 4px solid #fbfaf5; border-radius: 0; }
+.night .ballot { border: 0; background: #3a2024; box-shadow: inset 0 -8px 0 #ff5a4d; } .night .ballot + .ballot { background: #1d3328; box-shadow: inset 0 -8px 0 #58c98a; } .night .ballot[aria-pressed=true] { box-shadow: inset 0 0 0 4px #ffc65c; color: #fff; }
+/* EMANET: kartlar bagaj etiketi */
+[data-game=emanet] .form.pick .card { padding: 24px 7px 0; border-radius: 0; clip-path: polygon(24px 0, calc(100% - 24px) 0, 100% 20px, 100% 100%, 0 100%, 0 20px); background: radial-gradient(circle at 50% 12px, #10161f 5px, #b98a3a 5.6px 8px, #0000 8.6px), var(--etiket); --etiket: #e8c98a; rotate: none !important; }
+[data-game=emanet] .form.pick .card.what { --etiket: #dba08c; } [data-game=emanet] .form.pick .card[aria-pressed=true] { --etiket: #ffe08a; box-shadow: none; transform: translateY(-5px); } [data-game=emanet] .form.pick .card.aim { --etiket: #fff3c8; }
+/* HASIMLAR: kartlar duvara çivili "aranıyor" ilanı */
+[data-game=hasimlar] .form.pick .card { padding: 26px 9px 0; border: 0; border-radius: 0; background: radial-gradient(circle at 50% 9px, #6b6f78 3.5px, #1b1410 4px 5px, #0000 5.6px), #dcc494; box-shadow: 0 6px 14px #000a, inset 0 0 26px #8a5a2a66; text-align: center; position: relative; }
+[data-game=hasimlar] .form.pick .card::before { content: "ARANIYOR"; position: absolute; inset: 11px 0 auto; font: 800 14px/14px var(--yazi); letter-spacing: .28em; color: #7a1d14; } [data-game=hasimlar] .form.pick .card.what::before { content: "CEZASI"; } [data-game=hasimlar] .form.pick .card .scene { filter: sepia(.45); border: 2px solid #4a2f18; }
+[data-game=hasimlar] .form.pick .card[aria-pressed=true] { box-shadow: 0 0 0 4px #ff5a4d, 0 8px 18px #000a; } [data-game=hasimlar] .form.pick .card[aria-pressed=true] .scene { filter: none; }
+
+/* ---------------------------------------------------------------- FERMAN: kadı huzuru */
+[data-mode=ferman] .court { width: min(700px, 100%); } [data-mode=ferman] .court .paper { background: #fbf1d8; color: #241c2b; border: solid #7a4a26; border-width: 9px 0; border-radius: 6px; }
+[data-mode=ferman] .ballot { min-height: 92px; border: 3px solid #241c2b; border-radius: 50% 50% 6px 6px / 44% 44% 6px 6px; padding-top: 16px; background: #e2463b; color: #fbf1d8; } [data-mode=ferman] .ballot + .ballot { background: #1d4a9a; } [data-mode=ferman] .ballot[aria-pressed=true] { color: #fff; box-shadow: 0 0 0 5px #e6b53a; }
+
+/* ---------------------------------------------------------------- itiraz ve tahmin panosu: modun küçük kâğıdı */
+.card .redacted { background: #1c2430; }
+#sheet .paper.wide { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+[data-mode=klasik] #sheet { border: 3px solid #1c2430; border-top: 14px solid #4b2ba0; border-radius: 0 0 26px 26px; } [data-mode=klasik] #sheet .sue { border-radius: 26px; }
+[data-mode=durak] #sheet { border: 4px solid #0b0812; border-radius: 26px 26px 10px 10px; border-bottom: 14px solid #c23046; } [data-mode=durak] #sheet .sue { border-radius: 24px; }
+[data-mode=cevirme] #sheet { border: 0; border-radius: 0; padding-top: 26px; box-shadow: 0 0 0 3px #f3f6ff, 0 0 0 8px #22326c; background: repeating-linear-gradient(115deg, #fff 0 18px, #d6352c 18px 36px) 0 0 / 100% 12px no-repeat, var(--kagit); } [data-mode=cevirme] #sheet .sue { border-radius: 30px; }
+[data-mode=derbi] #sheet { --kagit: #1d5a38; --murekkep: #f6fff2; --soluk: #c6e4c9; --cizgi: #ffffff52; --edge: #e8f7e6; border: 7px solid #164a2d; outline: 2px solid #ffffff8c; outline-offset: -12px; padding: 22px 24px 14px; background: repeating-linear-gradient(90deg, #1d5a38 0 44px, #226541 44px 88px); } [data-mode=derbi] #sheet .sue { background: #e23b34; color: #fff; border: 0; }
+[data-mode=hisar] #sheet { --kagit: #383050; --murekkep: #f6ecd8; --soluk: #cfc3dc; --cizgi: #6a5f88; --edge: #8c80ab; --pembe: #8c2f24; border: 4px solid #120e20; background: var(--tas); color: var(--murekkep); }
+[data-mode=divan] #sheet { --kagit: #5a1b1d; --murekkep: #f8edd0; --soluk: #e3c9a0; --cizgi: #a5673c; --edge: #d9a94a; --pembe: #a3241a; border: 14px solid #1e2b4a; border-image: var(--kilim) 20 / 14px round; }
+:is([data-mode=hisar], [data-mode=divan]) #sheet .paper { background: #f3e7c8; color: #221a2c; } :is([data-mode=hisar], [data-mode=divan], [data-mode=derbi]) #sheet .guesses button { color: #221a2c; background: #ffd98f; }
+[data-game=hasimlar] #sheet { border-top: 6px solid #ff5a4d; } [data-game=emanet] #sheet { border-top: 6px solid #ffc65c; }
+
+/* ---------------------------------------------------------------- küçük ekranlar */
+@media (max-width: 1100px) {
+  [data-mode=derbi] .pick { grid-template-columns: minmax(0, 1fr) 230px minmax(0, 1fr); gap: 10px 12px; } [data-mode=divan] .pick > .col:has(.paper) { grid-template-columns: minmax(0, 1fr) 250px; }
+}
+@media (max-width: 760px) {
+  :is([data-phase=home], [data-mode=klasik]) .sus { inset-inline: 0; } [data-mode=divan] .sus { display: none; }
+  .rank strong { white-space: nowrap; } .rank span { font-size: 16px; line-height: 1.05; text-align: right; } .podium.kadro > .token { width: 46px !important; height: 46px !important; }
+  :is([data-phase=home], [data-mode=klasik]) :is(.timer) { inset-inline: 0; } :is([data-phase=home], [data-mode=klasik]) .sus::before, :is([data-phase=home], [data-mode=klasik]) .sus::after, [data-mode=hisar] .sus, [data-mode=durak] .sus::after { display: none; }
+  [data-mode] .form { padding-inline: 14px; } [data-mode=durak] .form { border-radius: 30px 30px 20px 20px; }
+  [data-mode=derbi] .form { padding-inline: 16px; border-width: 5px; }
+  [data-mode=derbi] .pick { grid-template-columns: minmax(0, 1fr); } [data-mode=derbi] .pick > :not(.sus, .timer), [data-mode=derbi] .pick > .col > div:has(> .cards), [data-mode=derbi] .pick > .col > div:has(> .cards) + div:has(> .cards), [data-mode=derbi] .pick > .col:has(.paper) { grid-area: auto / 1; text-align: left; }
+  [data-mode=divan] .form { width: 100%; margin: 0; padding-inline: 8px; } [data-mode=divan] .pick > .col { grid-template-columns: minmax(0, 1fr) !important; } [data-mode=divan] .pick > .col > * { grid-column: 1 !important; grid-row: auto !important; } .form .paper.wide, [data-mode=divan] .pick .paper { grid-template-columns: minmax(0, 1fr); } [data-mode=divan] .pick .laws { grid-template-columns: 1fr; }
+  [data-mode=cevirme] .form { width: calc(100% - 12px); margin-inline: 6px; }
+  .masthead { font-size: 40px !important; }
+}
+@media (min-width: 761px) { [data-mode=durak] .pick > .col:has(.cards) { grid-template-columns: 1fr 1fr; gap: 12px 22px; } [data-mode=durak] .pick > .col:has(.cards) > :not(div:has(> .cards)) { grid-column: 1 / -1; } }
+[data-mode=durak] .pick .cards { grid-template-columns: minmax(0, 1fr); }
+@media (prefers-reduced-motion: reduce) { .sus::before, .sus::after { animation: none !important; } [data-mode=cevirme] .sus::before { opacity: 1; } }

@@ -216,7 +216,7 @@ export function createHisar(app) {
       last && h('p', { class: 'lead' }, won ? `${n} nöbetin ${n === 1 ? 'biri' : 'hepsi'} tutuldu.` : n - watch > 1 ? `Sancak indi. Sabaha ${n - watch - 1} nöbet kalmıştı.` : 'Sancak indi. Gün doğmak üzereydi.'),
       h('table', {}, h('thead', {}, h('tr', {}, ...['Nöbetçi', 'Düşürdüğü', 'Başkasının kapısında', 'Ziftle yakaladığı', 'Kapısı', 'Ulufe'].map((t) => h('th', { scope: 'col' }, t)))),
         h('tbody', {}, ...[...result.rows].sort((a, b) => b.pay - a.pay).map((r) => { const q = crew[r.i]; return h('tr', { class: q.id === me ? 'ben' : '' }, h('td', {}, dot(q.color), q.name), h('td', {}, String(r.kills)), h('td', {}, String(r.aid)), h('td', {}, String(r.burnt)), h('td', { class: r.fell ? 'dustu' : '' }, r.fell ? 'düştü' : `${max(1, round(r.low * 100))}%`), h('td', {}, `${r.pay}₺`)); }))),
-      !last && h('p', { class: 'dip' }, author === me ? `Yasayı sen yazacaksın: ${fallen ? 'ilk senin kapın düştü' : 'en çok senin kapın hasar aldı'}.` : `Yasayı yazacak: ${who?.name ?? '?'}. ${fallen ? 'İlk onun kapısı düştü.' : 'En çok onun kapısı hasar aldı.'}`));
+      !last && room().law && h('p', { class: 'dip' }, author === me ? `Yasayı sen yazacaksın: ${fallen ? 'ilk senin kapın düştü' : 'en çok senin kapın hasar aldı'}.` : `Yasayı yazacak: ${who?.name ?? '?'}. ${fallen ? 'İlk onun kapısı düştü.' : 'En çok onun kapısı hasar aldı.'}`));
   }
   const how = () => [
     ['Kale', 'Herkes aynı tarafta, herkesin bir kapısı var. Gün doğana kadar altı nöbet dayanırsanız hepiniz kazanırsınız.'],

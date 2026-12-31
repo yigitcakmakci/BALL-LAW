@@ -31,6 +31,9 @@ export const MODES = {
   derbi: { kind: 'futbol', name: 'GECE DERBİSİ', hint: 'İki takım, bir top, bir hakem. Golü yiyen takım yasa yazar.', who: DERBI_WHO, what: DERBI_WHAT, teams: CLUBS.map((t) => t.name), point: DERBI_POINT },
 };
 
+// LAW kapalıyken anlatımdan yasa, rüşvet ve dava cümleleri düşer ("yasak" kalır)
+export const lawless = (text) => text.split(/(?<=[.!?]) /).filter((s) => !/yasa(?!k)|rüşvet|dava/i.test(s)).join(' ');
+
 export const skin = (mode) => MODES[mode]?.of ?? mode; // ekranın biçimi, düğme sesleri ve müzik buna göre seçilir
 
 export const ruleText = (rule, mode = 'klasik') =>

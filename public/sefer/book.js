@@ -38,7 +38,7 @@ export function book({ room, rank, best }, { sound, images, laws, again, earned 
       hero?.kills > 0 && h('p', {}, `En çok asker düşüren: `, h('b', {}, hero.name), `, ${hero.kills} asker`),
       law ? h('div', { class: 'clause' }, h('h3', {}, `${law.ownerName} Yasası`), h('p', { class: 'law' }, law.text),
         h('p', { class: 'fate' }, [law.custom ? '' : law.kills ? `${law.kills} asker bu yasaya kurban gitti` : 'Kimse bu yasaya kurban gitmedi', law.cancelled ? 'mahkeme iptal etti' : law.dropped ? 'sonra kaldırıldı' : '', law.solvedBy ? `gizliydi, çözen ${law.solvedBy}` : law.wasSecret ? 'gizliydi, çözen çıkmadı' : '', law.bribe ? `yazılırken ${law.bribe.name} rüşvet verdi` : ''].filter(Boolean).join('; ')))
-        : h('p', { class: 'fate' }, i === tales.length - 1 ? 'Maç bu savaşla bitti, yasa yazılmadı.' : 'Bu savaşın ardından yasa yazılmadı.'),
+        : room.law && h('p', { class: 'fate' }, i === tales.length - 1 ? 'Maç bu savaşla bitti, yasa yazılmadı.' : 'Bu savaşın ardından yasa yazılmadı.'),
       h('div', { class: 'ranks' }, t.armies.map((army, s) => h('div', { class: `t${s}` }, h('h3', {}, `${TEAMS[s]} ordusu`), h('ul', {}, army.map(([type, left, total]) => h('li', {}, h('span', {}, TROOPS[type]?.name ?? type), h('b', {}, left ? `${total} askerden ${left} kaldı` : `${total} askerin hepsi düştü`)))))))];
   };
   const { lead, items } = room.gazette;
@@ -46,7 +46,7 @@ export function book({ room, rank, best }, { sound, images, laws, again, earned 
   const spreads = [
     { name: 'Komutanlar', left: () => page('left', 'art', frontispiece(w, { ...title(tales.length), star, best })), right: () => page('right', '', ...chiefs()) },
     ...tales.map((t, i) => ({ name: `${t.n}. savaş, ${MAPS[t.map]?.name ?? ''}`, tale: t, left: () => page('left', 'art', plate(t, w)), right: () => page('right', '', ...story(t, i)) })),
-    { name: 'Haberler ve yasalar', left: () => page('left', '', ...news()), right: () => page('right', '', laws || h('p', { class: 'fate' }, 'Bu maçta yasa yazılmadı.')) },
+    { name: room.law ? 'Haberler ve yasalar' : 'Haberler', left: () => page('left', '', ...news()), right: () => page('right', '', laws || !room.law ? laws : h('p', { class: 'fate' }, 'Bu maçta yasa yazılmadı.')) },
   ];
   open = min(open, spreads.length - 1);
 

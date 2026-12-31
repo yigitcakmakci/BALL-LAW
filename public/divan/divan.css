@@ -50,10 +50,6 @@
 /* Yeni yasa birkaç saniye okunur, sonra haritayı örtmesin */
 [data-mode=divan] #banner { justify-content: flex-start; padding-top: 84px; } [data-mode=divan] #banner > :is(.decree, .finale) { animation: dv-oku 9s both; }
 @keyframes dv-oku { 0% { opacity: 0; translate: 0 -14px; } 4%, 90% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -8px; } }
-/* Panonun üst kenarı halının bordürü: çivit üstüne altın baklavalar, süre de baklavalarda eksilir */
-[data-mode=divan] .form { border: 3px solid var(--edge); box-shadow: 0 14px 40px #000a; padding-top: 30px; --bordur: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='16'%3E%3Crect width='28' height='16' fill='%231e2b4a'/%3E%3Cpath d='M14 2l8 6-8 6-8-6zM0 4l5 4-5 4M28 4l-5 4 5 4' fill='%23e2b04a'/%3E%3Cpath d='M14 5.500l3.500 2.500-3.500 2.500-3.500-2.500z' fill='%23a3241a'/%3E%3C/svg%3E"); --bordur-bos: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='16'%3E%3Crect width='28' height='16' fill='%231e2b4a'/%3E%3Cpath d='M14 2l8 6-8 6-8-6zM0 4l5 4-5 4M28 4l-5 4 5 4' fill='%2339476b'/%3E%3C/svg%3E"); }
-[data-mode=divan] .form::before, [data-mode=divan] .timer { content: ""; position: absolute; inset: 0 0 auto; height: 16px; background: var(--bordur) round; background-size: 28px 16px; border-bottom: 2px solid var(--edge); }
-[data-mode=divan] .form:has(.timer)::before { background-image: var(--bordur-bos); opacity: 1; }
 .play[data-mode=divan] span { background: #6d1e20; color: #f3cf80; }
 #curtain[data-mode=divan] { background: #6d1e20; color: #f3cf80; }
 [data-phase=roundEnd][data-mode=divan] #overlay { background: rgb(24 10 9 / .5); }

@@ -64,10 +64,6 @@
 [data-mode=derbi] :is(#laws, .decree, .paper) { --kagit: #fdf3da; --murekkep: #2b1d16; --soluk: #6b5548; --cizgi: #d9c9a4; --istampa: #b23a2e; --edge: #2b1d16; --well: #f1e3c0; --sari: #f8dc6b; --pembe: #ffb9c4; }
 [data-mode=derbi] #laws { padding: 8px 12px 10px; border-radius: 4px; max-height: 56dvh; box-shadow: 0 5px 14px #0008; } [data-mode=derbi] #laws h2 { font-size: 20px; border-bottom: 2px solid #b23a2e; }
 [data-mode=derbi] #laws li { grid-template-columns: auto 84px minmax(0, 1fr); gap: 0 8px; padding: 5px 2px; } [data-mode=derbi] #laws b { font: 600 17px/1.12 var(--yazi); } [data-mode=derbi] #laws .by { font-size: 15px; margin-top: 0; } [data-mode=derbi] #laws p { padding-top: 6px; font-size: 17px; }
-/* Pano: üst kenarı tabelanın ampulleri. Süre azaldıkça soldan sağa kalanlar söner */
-[data-mode=derbi] .form { border: 3px solid #2c3754; border-radius: 10px; padding-top: 32px; box-shadow: 0 14px 40px #000a; }
-[data-mode=derbi] :is(.form::before, .timer) { content: ""; position: absolute; left: 14px; right: 14px; top: 8px; bottom: auto; height: 12px; background: radial-gradient(circle at 6px 6px, #ffe27a 2.6px, #ffb400 3.6px, #0000 4.4px) 0 0 / 12px 12px round; }
-[data-mode=derbi] .form:has(.timer)::before { opacity: .16; }
 [data-mode=derbi] button.primary { background: #7fd069; color: #10240f; box-shadow: 0 4px 0 #3b7a31; } [data-mode=derbi] button.primary:hover:not(:disabled) { background: #95e07f; }
 [data-phase=roundEnd][data-mode=derbi] #overlay { background: #070c1866; }
 .play[data-mode=derbi] span { background: #16203a; color: #ffcf3f; }

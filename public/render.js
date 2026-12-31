@@ -490,7 +490,7 @@ export class Renderer {
   drawSeal(x, R, room, color = STAMP) {
     const { ctx } = this;
     const round = room && (room.round === room.rounds ? 'FİNAL TURU ★ ' : `${room.round}. TUR ★ `);
-    const unit = `KAYBEDEN KURAL KOYAR ★ ${round ?? ''}`;
+    const unit = `${room?.law === false ? 'BALL' : 'BALL-LAW'} ★ ${round ?? ''}`;
     const r = R - 25, step = 15.5;
     const count = Math.max(1, Math.floor((TAU * r) / (step * unit.length)));
     const text = unit.repeat(count), da = TAU / text.length;

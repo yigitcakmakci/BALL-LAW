@@ -1,6 +1,6 @@
 // Giriş ekranı ve lobi. Bütün modların düzeni aynıdır, görünümü değişir (screens.css).
 import { COLORS, MAX_PLAYERS } from './shared.js';
-import { KINDS, MODES, gamesOf } from './modes.js';
+import { KINDS, MODES, gamesOf, lawless } from './modes.js';
 import { SHAPES } from './shapes.js';
 import { h } from './dom.js';
 import { poster, ring, token } from './art/lobby.js';
@@ -51,6 +51,12 @@ export const soundButton = () => act('ses', 'Ses', 'note', { popovertarget: 'tun
 // [başlık, masaüstü, telefon] satırlarından kural listesi
 export const ruleList = (rows) => h('dl', { class: 'how' }, rows.flatMap(([k, desk, phone]) => [h('dt', {}, k), h('dd', phone ? { class: 'desk' } : {}, desk), phone && h('dd', { class: 'phone' }, phone)]));
 
+// Oyunun adı. LAW, kapanabilen parçadır: yasalar kapalıyken ad BALL kalır
+export const wordmark = (law = true, props = {}) => h('span', { class: `wordmark${law ? '' : ' bare'}`, role: 'img', 'aria-label': law ? 'BALL-LAW' : 'BALL', ...props }, h('span', {}, 'BALL'), law && [h('i', {}, '-'), h('b', {}, 'LAW')]);
+// LAW kapalıyken tarifin yasalı satırları düşer
+const LEGAL = ['Yasa', 'Yasalar', 'Rüşvet'];
+const lawlessRows = (rows) => rows.filter(([k]) => !LEGAL.includes(k)).map(([k, ...texts]) => [k, ...texts.map((t) => t && lawless(t))]).filter(([, text]) => text);
+
 // app: { room(), me(), send(m), toast(), leave(), create(mode), join(code), redraw(), open(), isLocal, savedName(), account, how, maps, keys, settings: { mod: () => … } }
 export function createLobby(app) {
   const { account } = app, savedMode = () => (MODES[localStorage.getItem('mod')] ? localStorage.getItem('mod') : 'klasik');
@@ -98,7 +104,7 @@ export function createLobby(app) {
 
     return h('form', { class: 'form home', onsubmit: (e) => { e.preventDefault(); if (invites || $('code')?.value.trim()) join(); else create(); } },
       h('div', { class: 'col' },
-        h('h1', {}, 'Kaybeden', h('br'), 'Kural Koyar'),
+        h('h1', {}, wordmark()),
         h('p', { class: 'lead' }, 'Arkadaşlarınla kapış. Kaybeden, oyuna kalıcı bir yasa ekler.'),
         account.home(app.savedName()),
         error && h('p', { class: 'error', role: 'alert' }, error),
@@ -159,7 +165,7 @@ export function createLobby(app) {
   $('guide').addEventListener('beforetoggle', (e) => {
     const room = app.room();
     if (e.newState !== 'open' || !room) return;
-    $('guide').replaceChildren(h('h2', {}, `${MODES[room.mode].name} nasıl oynanır?`), ruleList([...(app.how[room.mode]?.() ?? RULES), EVENING_RULE]), h('button', { type: 'button', popovertarget: 'guide', popovertargetaction: 'hide' }, 'Kapat'));
+    $('guide').replaceChildren(h('h2', {}, `${MODES[room.mode].name} nasıl oynanır?`), ruleList([...(room.law ? (r) => r : lawlessRows)(app.how[room.mode]?.() ?? RULES), EVENING_RULE]), h('button', { type: 'button', popovertarget: 'guide', popovertargetaction: 'hide' }, 'Kapat'));
   });
 
   async function copy(url) {
@@ -181,7 +187,7 @@ export function createLobby(app) {
   function maps() {
     const { mode } = app.room();
     if (app.maps[mode]) return app.maps[mode]();
-    return [h('h3', {}, 'Arenalar turdan tura değişir'), h('div', { class: 'charts row' }, Object.entries(SHAPES).map(([id, s]) => h('div', { class: 'chart-pick' }, ring(id), s.name?.replace(' arena', '').replace('Ortası delik', 'Delikli') ?? 'Düz')))];
+    return [h('h3', {}, `${app.room().rounds} tur, arena her turda değişebilir`), h('div', { class: 'charts row' }, Object.entries(SHAPES).map(([id, s]) => h('div', { class: 'chart-pick' }, ring(id), s.name?.replace(' arena', '').replace('Ortası delik', 'Delikli') ?? 'Düz')))];
   }
 
   // Gece tablosunda oyuncu ve takımı; ayrılanın puanı durur
@@ -194,6 +200,13 @@ export function createLobby(app) {
     const room = app.room(), p = room.players.find((q) => q.id === r.id), free = r.id === app.me().id || room.host === app.me().id;
     if (!p) return null;
     return h(free ? 'button' : 'span', { class: `team t${p.team}`, ...(free && { type: 'button', key: `takim-${r.id}`, title: 'Karşı takıma geçir', onclick: () => app.send({ t: 'team', id: r.id }) }) }, MODES[room.mode].teams[p.team]);
+  }
+  // Adın LAW parçası düğmedir: oda sahibi yasaları kapatıp açar, gecenin ilk maçından sonra kilitlenir
+  function brand(room, free) {
+    const { law } = room, note = law ? 'Kaybeden yasa yazar' : 'Yasasız, kısa maç';
+    return h('div', { class: `brand${law ? '' : ' bare'}` }, h('b', {}, 'BALL'), (law || free) && h('i', {}, '-'),
+      free ? h('button', { type: 'button', class: 'law', key: 'law', role: 'switch', 'aria-checked': String(law), 'aria-label': 'LAW: yasalar', title: law ? 'Yasaları kapat' : 'Yasaları aç', onclick: () => app.send({ t: 'law', on: !law }) }, 'LAW') : law && h('b', { class: 'law' }, 'LAW'),
+      h('small', {}, note));
   }
   // Takımlar arasında birden çok fark varsa [az, çok]
   function lopsided(room) {
@@ -218,7 +231,7 @@ export function createLobby(app) {
     const room = app.room(), host = room.host === app.me().id, TEAMS = MODES[room.mode].teams, team = !!TEAMS, self = room.players.find((p) => p.id === app.me().id);
     const { base, url, pending, young } = address();
     const ready = room.players.filter((p) => p.on).length, boss = room.players.find((p) => p.id === room.host)?.name ?? '?';
-    const keys = (matchMedia('(pointer: coarse)').matches && KEYS[room.mode].phone) || KEYS[room.mode].desk || app.keys[room.mode](); // yarışınki oyuncunun seçimine göre
+    const keys = ((matchMedia('(pointer: coarse)').matches && KEYS[room.mode].phone) || KEYS[room.mode].desk || app.keys[room.mode]()).filter(([, text]) => room.law || lawless(text)); // yarışınki oyuncunun seçimine göre
     const night = underway(room), e = room.evening, waiting = !!e?.waiting, chooses = waiting || (host && !night);
     const pressed = waiting ? e.votes.find(([id]) => id === app.me().id)?.[1] : room.mode, votes = (id) => (waiting ? e.votes.filter(([, m]) => m === id).length : 0);
     const odd = lopsided(room), crowded = odd && room.players.filter((p) => p.team === self?.team).length === odd[1];
@@ -227,7 +240,7 @@ export function createLobby(app) {
 
     return h('section', { class: `form lobby${night ? ' night-lobby' : ''}` },
       waiting && h('i', { class: 'timer', 'data-timer': e.time }),
-      h('div', { class: 'top' }, h('h1', { class: 'code' }, h('small', {}, 'Oda'), room.code),
+      h('div', { class: 'top' }, brand(room, host && !night), h('h1', { class: 'code' }, h('small', {}, 'Oda'), room.code),
         act('copy', pending ? 'Link hazırlanıyor' : 'Davet linkini kopyala', 'link', { disabled: pending, onclick: () => copy(url) }), h('i', { class: 'gap' }),
         soundButton(), act('sicil', 'Sicil', 'card', { popovertarget: 'sicil' }), act('kurallar', 'Bütün kurallar', 'book', { popovertarget: 'guide' }), act('cik', 'Çık', 'door', { onclick: () => app.leave() })),
       manual && h('input', { key: 'link', class: 'link', readonly: true, value: url, 'aria-label': 'Davet linki', onfocus: (e) => e.target.select() }),

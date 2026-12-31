@@ -72,9 +72,6 @@
 [data-mode=yol][data-phase=koy] :is(#hud, #overlay) { pointer-events: none; } [data-mode=yol][data-phase=koy] #bar { pointer-events: auto; } [data-mode=yol][data-phase=koy] #touch { display: none; }
 [data-mode=yol] .st-baslik { left: 292px; top: 14px; } [data-mode=yol][data-phase=koy] #chat { bottom: 200px; }
 [data-phase=roundEnd][data-mode=yol] #overlay { background: #1c243059; }
-/* Pano: üst kenarda şantiye şeridi. Süre, şeridin kendisidir */
-[data-mode=yol] .form { border: 3px solid var(--ink); border-radius: 8px; padding-top: 34px; box-shadow: 0 10px 0 #1c243040; }
-[data-mode=yol] .form::before, [data-mode=yol] .timer { content: ""; position: absolute; inset: 0 0 auto; height: 14px; background: var(--serit); border-bottom: 3px solid var(--ink); } [data-mode=yol] .form::before { border-radius: 5px 5px 0 0; } [data-mode=yol] .form:has(.timer)::before { opacity: .2; }
 .play[data-mode=yol] span { background: #f2c230; color: #1c2430; }
 #curtain[data-mode=yol] { background: #f2c230; color: #1c2430; } #curtain[data-mode=yol]::before, #curtain[data-mode=yol]::after { content: ""; position: absolute; inset: 0 0 auto; height: 34px; background: repeating-linear-gradient(115deg, #1c2430 0 34px, #f2c230 34px 68px); } #curtain[data-mode=yol]::after { inset: auto 0 0; }
 .st-pafta canvas { display: block; width: 100%; border: 3px solid #1c2430; border-radius: 6px; }

@@ -10,9 +10,8 @@ Sırayla gidilir. Her iş önce oyundan ayrı, oynanır bir örnek olarak yapıl
 4. [x] **Hasımlar** (PvP). Oyunda, PvP türünün altında.
 5. [x] **Divan** (strateji). Oyunda, strateji türünün altında.
 6. [x] **Çevirme** (yarış). Oyunda, yarış türünün altında.
-7. [ ] **BALL-LAW adı ve LAW seçeneği.** En son yapılır.
-
-FERMAN'ın denge önerileri (aşağıda) sıraya bağlı değil, seçilince uygulanır.
+7. [x] **BALL-LAW adı ve LAW seçeneği.** Oyunda, düğmesi lobideki adın "LAW" parçası.
+8. [x] **Her modun kendi menüsü.** Oyunda (aşağıda).
 
 ## Yeni çeşitler
 
@@ -96,17 +95,35 @@ FERMAN'ın denge önerileri (aşağıda) sıraya bağlı değil, seçilince uygu
 - Kapalıyken yasa yazma, rüşvet, dava ve gizli madde yoktur. Hayalet bahsi kalır.
 - Yasasız maç kısa sürer: SUMO 10 yerine 6 tur, SON DURAK 5 yerine 3 sefer.
 
-## FERMAN dengesi (seçim bekliyor)
+## Menülerin kılığı
 
-Botlarla 39.104 savaşta ölçüldü. Seçilmeden hiçbir sayı değişmez.
+Lobi, yasa yazma, mahkeme, maç sonu, anayasa ve itiraz panosu her modda başka bir nesnedir (`public/kilik.css`). İskelet ortaktır, yeni mod eklenince ona da bir kılık yazılır.
 
-| Bulgu | Öneri |
-|---|---|
-| Okçu parasına göre fazla güçlü (120₺'ye 189₺'lik iş) | Atışı 4,8'den 3,4'e insin |
-| Topçu çoğu orduda parasını çıkarmıyor | Doldurma süresi 12 saniyeden 6'ya insin |
-| Hazır "Topçu desteği" ordusu %23 kazanıyor | Topçunun yerine okçu ve bir mızraklı, yeni adla; rastgele hazır ordudan "Topçu desteği" ve "Mühendis işi" çıksın |
-| İhalede fil dışındakiler taban fiyatına değmiyor | Tabanlar: fil 220, şahi top 80, deliler 90, mehter 80 |
-| Aynı orduyla sol taraf %54 kazanıyor | Askerlerin işlenme sırası her adımda dönsün |
+| Mod | Pano | Yasa kartları | Mahkemede oy | Kürsü |
+|---|---|---|---|---|
+| SUMO | Panayır çadırı | Oval minder ve bilet | Oval minder | Güreş minderi |
+| SON DURAK | Dolmuşun önü, LED tabela | Yırtma bilet, iki sütun | Kapı düğmeleri | Durağa yaklaşan üç dolmuş |
+| ÇEVİRME | Tepe lambası ve bariyer | Trafik levhaları | DUR ve GEÇ levhası | Damalı basamaklar |
+| GECE DERBİSİ | Kireç çizgili saha | Sarı ve kırmızı kart, karşılıklı dizilir | Kırmızı ve sarı kart | Formalı takım |
+| YOL ÇALIŞMASI | Mavi pafta | Yok | Yok | Toprak yığınında kepçeler |
+| HİSAR NÖBETİ | Taş sur, meşaleler | Kemerli pencereler | Kemerli kapılar | Surdaki kadro |
+| DİVAN | Kilim ve saçakları | Yan yana altı mektup | Mum mühürler | Yuvarlak masa |
+| PvP, EMANET, HASIMLAR | Suç masası (değişmedi) | Fotoğraf, bagaj etiketi, "aranıyor" ilanı | Sorgu odası düğmeleri | Olay dosyası (değişmedi) |
+| FERMAN | Otağ ve tomar (değişmedi) | Değişmedi | Kemerli kapılar | Kitap (değişmedi) |
+
+## FERMAN dengesi (uygulandı)
+
+Botlarla ölçüldü. Yüzdeler birkaç yüz savaşlık örneklerdir, birkaç puan oynayabilir. Birlik eklemeli ölçümler itişme düzeltmesinden önce alındı.
+
+| Bulgu | Yapılan | Sonuç |
+|---|---|---|
+| Okçu parasına göre fazla güçlü | Atışı 4,8'den 3,4'e indi | Orduya eklenen okçu %86 yerine %82 kazandırıyor (mızraklı %74): hâlâ biraz önde |
+| Topçu parasını çıkarmıyor | Doldurma süresi 12 saniyeden 6'ya indi | Topçu eklemek mızraklı eklemeye yaklaştı (%70'e karşı %74) |
+| "Topçu desteği" ordusu çok kaybediyor | Yerine topçusuz "Okçu perdesi" geldi, "Mühendis işi" kuradan çıktı | Okçu perdesi %60 kazanıyor, biraz önde |
+| İhalede fil dışındakiler tabanına değmiyor | Tabanlar: fil 220, şahi top 80, deliler 90, mehter 80 | İhale gerçek oyuncularla denenmedi |
+| Aynı orduyla sol taraf %60 kazanıyor | Askerlerin vuruş ve itişme sırası her adımda dönüyor; asıl neden itişmeydi | Sol taraf %46 (360 savaş) |
+
+HİSAR NÖBETİ okçu ve topçunun eski sayılarıyla oynanır (`KEPT`), onun dengesi değişmedi.
 
 GECE DERBİSİ ve PvP'nin sayılarına dokunulmaz.
 
@@ -118,7 +135,8 @@ Arkadaşlarla oynandıkça bakılacak, sorun çıkarsa öne alınır:
 - YOL ÇALIŞMASI: parça koyma süresi, kepçeyle kaldırılma, yasasız olması
 - GECE DERBİSİ
 - PvP: vuruş hissi, iki köşeye ayrılan göstergeler
-- FERMAN: sarsılma ve "ölümüne diren" emri
+- FERMAN: sarsılma ve "ölümüne diren" emri, yeni fiyatlar ve ihale tabanları
+- LAW kapalı maçların uzunluğu, menülerin yeni kılıkları
 - Mahalle, geniş kamera
 - EMANET: tur süresi, çantanın hızı, bedava silah
 - HİSAR NÖBETİ: gecenin zorluğu, takviyeler, yasaların gücü

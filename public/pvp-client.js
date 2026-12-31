@@ -276,7 +276,7 @@ export function createPvp(app) {
         return h('li', { class: r.id === me ? 'ben' : '' }, h('i', {}, `${i + 1}.`), token(COLORS[p?.color ?? 7].hex, { bot: p?.bot }), h('b', {}, app.nameOf(r.id)), h('span', {}, what), h('strong', { title: 'Bu tur' }, `+${r.score}`), h('em', { title: 'Maçtaki toplam' }, String(p?.score ?? r.score)));
       })),
       after?.length > 0 && h('span', {}, `Bu tur peşine düşenler: ${after.join(', ')}.`),
-      h('span', {}, final ? `Maçı ${best.name} aldı.` : `${note}Yasayı yazacak: ${app.nameOf(last.loser)}.`)];
+      h('span', {}, final ? `Maçı ${best.name} aldı.` : app.room().law && `${note}Yasayı yazacak: ${app.nameOf(last.loser)}.`)];
   }
 
   // Turun sonucu: çanta kimin yarısında, kimin elinde patladı. open: olay yeri göründü
@@ -285,7 +285,7 @@ export function createPvp(app) {
     if (last.void) return [h('b', {}, 'Çantaya kimse dokunmadı'), h('span', {}, 'Bu tur sayılmadı, yenisi başlıyor.')];
     const ours = last.winner === mine()?.team, { wins } = app.room().pvp, held = load?.[2];
     return [h('b', {}, `${ours ? 'Tur sizin' : 'Tur onların'}: ${wins[last.winner]} - ${wins[1 - last.winner]}`),
-      h('span', {}, `Çanta ${ours ? 'karşı yarıda' : 'sizin yarınızda'}${held ? `, ${app.nameOf(held)} taşırken` : ''} patladı. `, wins[last.winner] >= app.room().pvp.goal ? `Maçı ${TEAMS[last.winner]} aldı.` : `${note}Yasayı, takımından çantaya son dokunan ${app.nameOf(last.loser)} yazacak.`)];
+      h('span', {}, `Çanta ${ours ? 'karşı yarıda' : 'sizin yarınızda'}${held ? `, ${app.nameOf(held)} taşırken` : ''} patladı. `, wins[last.winner] >= app.room().pvp.goal ? `Maçı ${TEAMS[last.winner]} aldı.` : app.room().law && `${note}Yasayı, takımından çantaya son dokunan ${app.nameOf(last.loser)} yazacak.`)];
   }
 
   // --- ekranlar --------------------------------------------------------------------------
@@ -313,8 +313,8 @@ export function createPvp(app) {
         slot === 'gun' && power(item));
     };
     const mates = room.players.filter((p) => p.team === me?.team && p.on), waiting = room.players.filter((p) => !p.ready && p.on && p.in);
-    const news = [room.pvp.final && h('p', { class: 'warn' }, 'Bu turu alan maçı alır. Yasaların etkisi iki kat.'), room.newRule && h('p', { class: 'warn' }, `Yeni yasa: `, app.lawText(room.newRule))];
-    if (bag || solo()) return armory(me, { news: solo() ? [room.pvp.final && h('p', { class: 'warn' }, 'Son tur. Yasaların etkisi iki kat.'), news[1]] : news, waiting, mates });
+    const news = [room.pvp.final && h('p', { class: 'warn' }, `Bu turu alan maçı alır.${room.law ? ' Yasaların etkisi iki kat.' : ''}`), room.newRule && h('p', { class: 'warn' }, `Yeni yasa: `, app.lawText(room.newRule))];
+    if (bag || solo()) return armory(me, { news: solo() ? [room.pvp.final && h('p', { class: 'warn' }, `Son tur.${room.law ? ' Yasaların etkisi iki kat.' : ''}`), news[1]] : news, waiting, mates });
     return h('section', { class: 'form shop' },
       h('i', { class: 'timer', 'data-timer': total }),
       h('header', {}, h('h2', {}, room.pvp.final ? 'Karar turu' : `${room.round}. tur`), h('strong', { class: 'money' }, `${money}₺`)),
@@ -353,7 +353,7 @@ export function createPvp(app) {
     const { bag } = view, by = bag?.by, team = self.team, carry = !bag ? null : !by ? 'yerde' : by === app.me()?.id ? 'ben' : app.teamOf(by) === team ? 'biz' : 'onlar';
     if (solo()) {
       const list = desk ? [...desk.score].sort((a, b) => b[1] - a[1] || a[2] - b[2]) : [], alive = !!me && me.hp > 0;
-      return { prey: !!desk?.sir.prey, eye: alive && !!desk?.sir.eye, tip: alive && tipped && !preySeen(), last: list.length > 0 && list.at(-1)[0] === self.id && list[0][1] > 0, t: view.time, alive, dashed, ...(me && { hurt: me.hp < me.maxHp * 0.8, loading: me.reload > 0, low: me.ammo[me.slot] <= gun.mag / 4, nade: NADE.find((_, i) => me.nades & (1 << i)) }) };
+      return { prey: !!desk?.sir.prey, eye: alive && !!desk?.sir.eye, tip: alive && tipped && !preySeen(), last: app.room().law && list.length > 0 && list.at(-1)[0] === self.id && list[0][1] > 0, t: view.time, alive, dashed, ...(me && { hurt: me.hp < me.maxHp * 0.8, loading: me.reload > 0, low: me.ammo[me.slot] <= gun.mag / 4, nade: NADE.find((_, i) => me.nades & (1 << i)) }) };
     }
     return { carry, took, threw, home: !!bag && bag.x < 0 === (team === 0), near: carry === 'onlar' && !!me && Math.hypot(me.x - bag.x, me.y - bag.y) < 260, bought: Object.values(cart ?? {}).some(Boolean), t: view.time, alive: !!me && me.hp > 0, marked, dashed, ...(me && { hurt: me.hp < me.maxHp * 0.8, loading: me.reload > 0, low: me.ammo[me.slot] <= gun.mag / 4, nade: carry === 'ben' ? null : NADE.find((_, i) => me.nades & (1 << i)) }) };
   }

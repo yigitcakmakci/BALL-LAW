@@ -75,7 +75,7 @@ export function createDurak(app) {
     return h('section', { class: 'sd-fis' }, h('h2', {}, final ? 'Son sefer' : `${room().round}. sefer`), h('p', {}, 'SAHİL HATTI · GARAJ-İSKELE'),
       h('table', {}, h('tr', {}, h('th'), h('th', {}, 'Şoför'), h('th', {}, 'süre'), h('th', {}, 'yolcu'), h('th', {}, 'varış'), h('th', {}, 'kasa')),
         result.map((r) => { const p = race.byId.get(r.id); return h('tr', { class: r.id === app.me().id ? 'me' : '' }, h('td', {}, `${r.place}.`), h('td', {}, dot(p.color), p.name), h('td', {}, clock(r.time)), h('td', {}, String(r.fares)), h('td', {}, String(r.prize)), h('td', {}, `${r.kasa}₺`)); })),
-      h('p', { class: 'dip' }, final ? 'Hat kapandı. Kasası en dolu olan kazanır.' : `${trial ? 'Önce mahkeme toplanıyor. ' : ''}${mine ? 'Yasayı sen yazacaksın.' : `Yasayı yazacak: ${loser.id && app.nameOf(loser.id)}`}`));
+      h('p', { class: 'dip' }, final ? 'Hat kapandı. Kasası en dolu olan kazanır.' : room().law && `${trial ? 'Önce mahkeme toplanıyor. ' : ''}${mine ? 'Yasayı sen yazacaksın.' : `Yasayı yazacak: ${loser.id && app.nameOf(loser.id)}`}`));
   }
   // Lobideki hat haritası: yol, ara sokaklar ve duraklar
   const LABEL = { 'Çarşı': [-24, 7], 'İstasyon': [-8, 21], 'Köprübaşı': [4, 21], Lunapark: [36, 5] };
@@ -94,9 +94,9 @@ export function createDurak(app) {
     boosted ||= b.boost > 0 && race.t > 1; still = race.t > 2 && b.gas && Math.abs(b.f ?? 0) < 30 ? still + gap : 0;
     return { keys: steer.words(), t: race.t, tank: b.tank, boosted, stuck: still, stop: stop ? stop.s - b.s : -1, cut: cut ? cut.from - b.s : -1 };
   }
-  const mapPicker = () => [h('h3', {}, `${LINE_NAME}, beş sefer`), route(), h('p', { class: 'hat-not' }, 'Bir sefer iki dakika kadar sürer. Trafik ve yolcular her seferde değişir; noktalı yollar kestirmedir.')];
+  const mapPicker = () => [h('h3', {}, `${LINE_NAME}, ${room().law ? 'beş' : 'üç'} sefer`), route(), h('p', { class: 'hat-not' }, 'Bir sefer iki dakika kadar sürer. Trafik ve yolcular her seferde değişir; noktalı yollar kestirmedir.')];
   const how = () => [
-    ['Yarış', 'Garajdan iskeleye ilk varan en çok parayı alır. Beş sefer sonunda kasası en dolu olan kazanır.'],
+    ['Yarış', `Garajdan iskeleye ilk varan en çok parayı alır. ${room().law ? 'Beş' : 'Üç'} sefer sonunda kasası en dolu olan kazanır.`],
     ...steer.how('yan yan kayarsın'),
     ['Boşluk', 'Gaza abanır. Trafiğin dibinden geçtikçe ve öndekinin arkasına takıldıkça dolar.', 'Sağ alttaki tuş gaza abanır'],
     ['E ve R', 'E korna: öndekiler kenara çekilir. R sıkışınca ya da ters dönünce yola döndürür.'],
