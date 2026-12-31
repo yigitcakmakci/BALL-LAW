@@ -18,6 +18,7 @@ import { CAMASIR_WHAT, CAMASIR_WHO } from './camasir/rules.js';
 import { SONKAT_WHAT, SONKAT_WHO } from './sonkat/rules.js';
 import { YAKARTOP_WHAT, YAKARTOP_WHO } from './yakartop/rules.js';
 import { GOLF_WHAT, GOLF_WHO } from './golf/rules.js';
+import { KACAK_WHAT, KACAK_WHO } from './kacak/rules.js';
 
 // Lobideki türler, bu sırayla. Her türün altında bir ya da daha çok oyun olur
 export const KINDS = { parti: 'Parti', pvp: 'PvP', strateji: 'Strateji', yaris: 'Yarış', spor: 'Spor' };
@@ -35,6 +36,7 @@ export const MODES = {
   ferman: { kind: 'strateji', name: 'FERMAN', hint: 'Orduyu sen kurar, emri ulakla yollarsın. Savaşı kaybeden takım yasa yazar.', who: FERMAN_WHO, what: FERMAN_WHAT, teams: TEAMS, maps: Object.fromEntries(Object.values(LANDS).map((l) => [l.id, l.name])), point: FERMAN_POINT },
   hisar: { kind: 'strateji', name: 'HİSAR NÖBETİ', hint: 'Herkes aynı kalede, gün doğana kadar altı nöbet. Kapısı ilk düşen yasa yazar.', who: HISAR_WHO, what: HISAR_WHAT, maps: NIGHTS, point: HISAR_POINT },
   divan: { kind: 'strateji', name: 'DİVAN', hint: 'Kapalı zarfla verilen emirler, tutulan ve tutulmayan sözler. Mevsimde en az kazanan yasa yazar.', who: DIVAN_WHO, what: DIVAN_WHAT, maps: DIVAN_MAPS, point: DIVAN_POINT, unit: ' altın' },
+  kacak: { kind: 'strateji', name: 'KAÇAK KAT', hint: 'Aynı binaya sırayla kat çıkarsınız, malzemeden çalan çok kazanır. Bina kimin sırasında yıkılırsa yasayı o yazar.', who: KACAK_WHO, what: KACAK_WHAT },
   durak: { kind: 'yaris', name: 'SON DURAK', hint: 'Gece yarısı dolmuş yarışı. Son durağa en son varan yasa yazar.', who: DURAK_WHO, what: DURAK_WHAT, point: DURAK_POINT },
   yol: { kind: 'yaris', name: 'YOL ÇALIŞMASI', hint: 'Şantiyede kepçe yarışı. Sonuncu, yola kalıcı bir parça koyar.', who: {}, what: {}, point: DURAK_POINT }, // yasası yoldaki parçadır
   cevirme: { kind: 'yaris', name: 'ÇEVİRME', hint: 'Biriniz zabıta, gerisi dolmuş. Gecenin en az kazananı yasa yazar.', who: CEVIRME_WHO, what: CEVIRME_WHAT, point: CEVIRME_POINT },

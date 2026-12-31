@@ -382,3 +382,19 @@
 }
 [data-game=golf] #touch { display: none; }
 .play[data-mode=golf] span { background: #2f8f4a; color: #fff; }
+/* ---------------------------------------------------------------- KAÇAK KAT: tuğla duvar, ozalit proje kâğıdı, damga */
+[data-mode=kacak] {
+  --perde: 58 26 52; --kose: 4px; --kagit: #fdf6e8; --murekkep: #2b2430; --soluk: #6d5f66; --cizgi: #e2cdb4; --well: #f7e6cf; --edge: #7a4e38; --istampa: #c9364e; --sari: #ffd97a; --pembe: #f6c3b0; --accent: #b5532f; --press: #7a3118; --on: #fff;
+  & .form { margin-top: 34px; border: 4px solid #1c2430; border-radius: 4px; background: linear-gradient(#24508c0f 1px, #0000 1px) 0 0 / 100% 22px, linear-gradient(90deg, #24508c0f 1px, #0000 1px) 0 0 / 22px 100%, #fdf6e8; box-shadow: 0 12px 0 #7a4e38, 0 12px 0 4px #1c2430; overflow: visible; }
+  & .sus { inset: -34px 26px auto; height: 32px; border: 4px solid #1c2430; border-bottom: 0; background: repeating-linear-gradient(-45deg, #ffd23f 0 16px, #1c2430 16px 32px); }
+  & .timer { inset: auto 0 0; height: 8px; border-radius: 0; background: var(--accent); }
+  & .pick .card { border: 3px solid #1c2430; border-radius: 3px; color: #2b2430; background: #fff; padding: 9px; box-shadow: inset 0 -7px 0 #d9d2c4; } & .pick .card.what { background: #fbe3d3; box-shadow: inset 0 -7px 0 #e79b7a; } & .pick .card .scene { border-radius: 2px; border: 2px solid #1c2430; } & .pick .card b { font: 800 21px/1.05 var(--yazi); }
+  & .pick .card[aria-pressed=true] { background: #ffd97a; box-shadow: 0 6px 0 #1c2430; transform: translateY(-5px); } & .pick .card.aim { background: #f6c3b0; }
+  & :is(.form .paper, #laws, .decree) { --kagit: #fdf6e8; --murekkep: #2b2430; --soluk: #6d5f66; --cizgi: #e2cdb4; --istampa: #c9364e; --sari: #ffd97a; --pembe: #f6c3b0; color: #2b2430; background: #fdf6e8; border: 3px solid #1c2430; border-top: 11px solid #b5532f; border-radius: 3px; } & #laws .no { color: #c9364e; }
+  & .ballot { border: 3px solid #1c2430; border-radius: 3px; background: #b5532f; color: #fff; } & .ballot + .ballot { background: #3d6b9e; } & .ballot[aria-pressed=true] { box-shadow: 0 0 0 5px #ffd97a; }
+  & .podium { background: linear-gradient(#f08a5d, #ffc773); border: 3px solid #1c2430; padding-top: 12px; } & .step i { background: linear-gradient(#0000 calc(100% - 3px), #1c2430 0) 0 0 / 100% 20px, #d9d2c4; color: #2b2430; border: 3px solid #1c2430; border-bottom: 0; }
+  & .form .primary { border: 3px solid #1c2430; border-radius: 3px; box-shadow: 0 5px 0 #1c2430; }
+  & #sheet { border: 4px solid #1c2430; border-top: 14px solid #b5532f; border-radius: 3px; }
+}
+[data-game=kacak] #touch { display: none; } @media (orientation: portrait) { [data-game=kacak] #tip { bottom: auto; top: 178px; width: max-content; } }
+.play[data-mode=kacak] span { background: #b5532f; color: #fff; }

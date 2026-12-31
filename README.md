@@ -11,6 +11,7 @@ Maç beklerken mahallede gezilir. Oyunlar Tab'da açılan lobide türlerine gör
 - **SON KAT:** Su basan apartmanda yukarı kaçılır. Kafaya basıp sekilir, ayaktan çekilir. En son kuru kalan kazanır.
 - **YAKARTOP:** İki sokak takımı, üç top. Vurulan kenara geçer, oradan birini vurursa sahaya döner.
 - **MİNYATÜR GOLF:** Herkes aynı anda vurur, toplar çarpışır. Sonuncu, sahaya maç boyunca kalan bir engel koyar.
+- **KAÇAK KAT:** Aynı binaya sırayla kat çıkarsınız. Malzemeden çalan çok kazanır, bina kimin sırasında yıkılırsa yasayı o yazar.
 - **PvP Arena:** İki takım, silahlar ve para. 6 tur alan takım kazanır.
 - **EMANET:** PvP'nin tik tak eden çantalı hâli. Çanta kimin yarısında patlarsa o takım turu kaybeder. 4 tur alan kazanır.
 - **HASIMLAR:** PvP'nin takımsız hâli. Herkesin gizli bir hedefi var, sen de birinin hedefisin. 5 turun puanı toplanır.
@@ -93,7 +94,7 @@ Enter'a basınca sağ altta sohbet kutusu açılır, yine Enter gönderir, Esc k
 
 Tab'daki lobiden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosunda toplanır.
 
-- **Puanlar:** SUMO, KALABALIK, TEK KEPENK, KİRLİ ÇAMAŞIR, SON KAT, YAKARTOP, MİNYATÜR GOLF, HASIMLAR, DİVAN, SON DURAK, YOL ÇALIŞMASI ve ÇEVİRME'de ilk üç 4, 2, 1 puan alır. PvP, FERMAN ve GECE DERBİSİ'nde kazanan takımın her oyuncusu 3, her takımın en iyisi 1 puan daha alır. HİSAR NÖBETİ'nde gün doğarsa herkes 3, en çok ulufeyi alan 1 puan daha alır; kale düşerse yalnızca o 1 puan verilir. Gecenin son maçı iki kat sayılır.
+- **Puanlar:** SUMO, KALABALIK, TEK KEPENK, KİRLİ ÇAMAŞIR, SON KAT, YAKARTOP, MİNYATÜR GOLF, KAÇAK KAT, HASIMLAR, DİVAN, SON DURAK, YOL ÇALIŞMASI ve ÇEVİRME'de ilk üç 4, 2, 1 puan alır. PvP, FERMAN ve GECE DERBİSİ'nde kazanan takımın her oyuncusu 3, her takımın en iyisi 1 puan daha alır. HİSAR NÖBETİ'nde gün doğarsa herkes 3, en çok ulufeyi alan 1 puan daha alır; kale düşerse yalnızca o 1 puan verilir. Gecenin son maçı iki kat sayılır.
 - **Sıradaki oyun:** İlk modu oda sahibi seçer. Sonrakiler oylanır: herkesin bir oyu var, en çok oy alan mod oynanır, az önce oynanan mod da seçilebilir. Eşitlikte önde olanlar arasında kura çekilir. Oylama 30 saniye sürer, herkes oy verince beklemeden biter; botlar oy kullanmaz. Haritayı tablonun sonundaki oyuncu seçer, maçı yine oda sahibi başlatır.
 - **Takımlar:** Takımlı maçlardan önce puana göre dengelenir, lobide değiştirilebilir.
 - **Ayrılanlar:** Çıkan oyuncunun puanı durur, aynı adla dönerse geri alır. Oda sahibi geceyi erken bitirebilir.
@@ -101,7 +102,7 @@ Tab'daki lobiden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosu
 
 ## Yasalar
 
-Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları vardır: SUMO, KALABALIK, TEK KEPENK, KİRLİ ÇAMAŞIR, SON KAT, YAKARTOP ve MİNYATÜR GOLF'te 12'şer, PvP Arena'da 12 ve 13, EMANET'te ve HASIMLAR'da 13'er, FERMAN'da 14 ve 12, HİSAR NÖBETİ'nde 15 ve 11, DİVAN'da 15 ve 13, SON DURAK'ta 12'şer, ÇEVİRME'de 14 ve 13, GECE DERBİSİ'nde 12 ve 13. Aşağıdaki ödül ve cezalar SUMO ile HASIMLAR dışında puan yerine parayla ödenir (1 puan, PvP'de ve EMANET'te 500₺, FERMAN'da ve HİSAR NÖBETİ'nde 50₺, SON DURAK'ta, ÇEVİRME'de ve GECE DERBİSİ'nde 10₺, DİVAN'da 2 altın).
+Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları vardır: SUMO, KALABALIK, TEK KEPENK, KİRLİ ÇAMAŞIR, SON KAT, YAKARTOP, MİNYATÜR GOLF ve KAÇAK KAT'ta 12'şer, PvP Arena'da 12 ve 13, EMANET'te ve HASIMLAR'da 13'er, FERMAN'da 14 ve 12, HİSAR NÖBETİ'nde 15 ve 11, DİVAN'da 15 ve 13, SON DURAK'ta 12'şer, ÇEVİRME'de 14 ve 13, GECE DERBİSİ'nde 12 ve 13. Aşağıdaki ödül ve cezalar SUMO ile HASIMLAR dışında puan yerine parayla ödenir (1 puan, PvP'de ve EMANET'te 500₺, FERMAN'da ve HİSAR NÖBETİ'nde 50₺, SON DURAK'ta, ÇEVİRME'de ve GECE DERBİSİ'nde 10₺, DİVAN'da 2 altın).
 
 - **Gizli madde:** Bazı yasaların kimi tetiklediği karalanır, yalnızca yazan bilir. Yasanın yanındaki "Tahmin et" ile her tur bir tahmin yapılır, ilk bilen 2 puan alır.
 - **Anayasa Mahkemesi:** Herkes maçta bir kez, başkasının yasasına "İtiraz et" ile dava açabilir. Oyu taraf olmayanlar verir (tarafsız insan yoksa botlar), 10 saniye sürer. Çoğunluk isterse yasa kalkar; yoksa davayı açan 2 puan kaybeder.
@@ -273,6 +274,15 @@ Herkes ayrı bir paşadır, takım yoktur. Dört kişiden azsanız eksik koltukl
 - **Engel:** Sonuncu, sıradaki çukura üç engelden birini koyar: kum, su, tampon, değirmen, vantilatör, mıknatıs. Koyulan engel maç bitene kadar aynı yerde kalır; çukura, başlangıca ya da duvara denk geldiği sahada görünmez.
 - **Yasa:** Sonuncu yazar, çoğu sıradaki vuruşu bozar. Örnek: "Başka topa çarpanın topu gülle olur". Altı çukur, yasasız beş.
 
+## KAÇAK KAT
+
+- **Sıra:** Herkes aynı binaya sırayla kat çıkar. Vinç katı sallar, tıklayınca ya da dokununca kat iner; 9 saniyede bırakmazsan kendi iner.
+- **Malzeme:** Tam çimento 1, az çimento 2, deniz kumu 3 puan. Seçimini yalnızca sen görürsün. Çürük kat, üstüne yük bindikçe dayanamaz olur. Tam oturtana 1 puan daha.
+- **Denge:** Her katın üstündeki ağırlık hesaplanır; ağırlık alttaki katın dışına kayarsa bina oradan kırılır. Üstteki çubuk en çok zorlanan katı gösterir.
+- **Zabıta ve payanda:** Her binada birer hak. Zabıta son katı denetler: çalınan pay çağırana geçer, boş ihbar 1 puandır. Payanda, kat çıkmak yerine binayı doğrultur.
+- **Yıkım:** Bina kimin sırasında yıkılırsa o binadan puan alamaz ve yasayı yazar. 24 kata varan bina ruhsat alır, herkes 2 puan alır.
+- **Yasa:** Örnek: "Deniz kumu katanın vinci hızlanır". Yasa binayı tek başına yıkmaz. Beş bina, yasasız dört.
+
 ## GECE DERBİSİ
 
 - **Maç:** Yokuşspor ile İskelegücü, takım başına en çok dört kişi. Kaleciler oyunundur. İlk 5 golü atan kazanır; uzun süre gol olmazsa kaleler büyür.
@@ -371,7 +381,7 @@ Herkes yarışın tuşlarını ve bakışını kendisi seçer; lobideki yarış 
 - **Tuşlar:** Direksiyon (yukarıdaki tablo) ya da Yön tuşları. Yön tuşlarında bastığın yöne gidersin: D ileri, W ve S yukarı aşağı, A fren ve geri.
 - **Bakış:** Yandan (yol soldan sağa akar) ya da Arkadan (yol aşağıdan yukarı akar). Arkadan bakarken yön tuşlarında ileri W, sol A, sağ D'dir.
 
-KALABALIK'ta WASD yürütür, **Boşluk** işi yapar, tıklama gösterir, **Shift** koşturur. Telefonda sol çubuk, **Yap** ve **Koş** düğmeleri vardır. TEK KEPENK'te **Boşluk** her işi yapar, **Shift** omuz atar. SON KAT'ta **Boşluk** zıplatır, **Shift** ayaktan çeker. YAKARTOP'ta **sol tuş** atar, **Shift** tutar. KİRLİ ÇAMAŞIR ve MİNYATÜR GOLF yalnızca fareyle ya da parmakla oynanır.
+KALABALIK'ta WASD yürütür, **Boşluk** işi yapar, tıklama gösterir, **Shift** koşturur. Telefonda sol çubuk, **Yap** ve **Koş** düğmeleri vardır. TEK KEPENK'te **Boşluk** her işi yapar, **Shift** omuz atar. SON KAT'ta **Boşluk** zıplatır, **Shift** ayaktan çeker. YAKARTOP'ta **sol tuş** atar, **Shift** tutar. KİRLİ ÇAMAŞIR ve MİNYATÜR GOLF yalnızca fareyle ya da parmakla oynanır. KAÇAK KAT'ta **Boşluk** da katı bırakır.
 
 ÇEVİRME'de tuşlar aynıdır; **Boşluk** dolmuşta ayaktakileri çöktürür, zabıtada çevirme kurar. Bakış seçeneği yoktur.
 
@@ -447,6 +457,7 @@ GECE DERBİSİ:
 - `public/sonkat/`: SON KAT, aynı düzende
 - `public/yakartop/`: YAKARTOP, aynı düzende
 - `public/golf/`: MİNYATÜR GOLF, aynı düzende
+- `public/kacak/`: KAÇAK KAT, aynı düzende
 - `public/cevirme/`: ÇEVİRME. Semtin planı (`map.js`), kovalamacanın kuralları ve kartları (`chase.js`, `rules.js`), bot şoför ve zabıta (`wheel.js`), ağ biçimi ve tarayıcıdaki tahmini (`frames.js`, `mirror.js`), semtin çizimi (`view.js`, `ground.js`, `scene.js`, `art.js`), göstergesi (`hud.js`, `cevirme.css`), gecenin açılışı (`ride.js`), sesleri ve müziği (`noise.js`, `kacak.js`)
 - `public/cevirme-client.js`, `server/cevirme.js`: gecenin ekranı ve defteri; maçın akışı, zabıta sırası, bağlantısı kopanın yerini tutan bot
 - `public/durak-client.js`, `server/durak.js`: yarışın ekranı; maçın akışı, girdilerin sırası, seferin parası

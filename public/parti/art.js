@@ -5,4 +5,5 @@ import * as camasir from '../camasir/art.js';
 import * as sonkat from '../sonkat/art.js';
 import * as yakartop from '../yakartop/art.js';
 import * as golf from '../golf/art.js';
-export const ART = { kalabalik, kepenk, camasir, sonkat, yakartop, golf };
+import * as kacak from '../kacak/art.js';
+export const ART = { kalabalik, kepenk, camasir, sonkat, yakartop, golf, kacak };

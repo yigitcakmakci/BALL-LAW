@@ -29,4 +29,8 @@ export const PARTI_CUES = {
   'over-golf': [0.1, (d, q) => { tap(d, q, 1500, 0.8); }, 2, 0.28],
   'tile-golf': [0.44, (d, q) => { tap(d, q, 1500); for (const [at, f, k] of [[0.16, 620, 0.9], [0.22, 540, 0.7], [0.265, 480, 0.5], [0.3, 440, 0.35]]) tap(d, q, f, k, at); }, 1, 0.35],
   'press-golf': [0.2, (d, q) => { tap(d, q, 1300); thud(d, q, 0.6); }, 2, 0.5],
+  // KAÇAK KAT: tuğlaya mala; seçilince vincin zinciri ve oturan kat
+  'over-kacak': [0.12, (d, q) => { q.hiss(d, 0.7, 0.03, ['bp', 2600, 1.2]); tap(d, q, 520, 0.5, 0.02); }, 2, 0.28],
+  'tile-kacak': [0.46, (d, q) => { for (const at of [0, 0.05, 0.1, 0.15]) tap(d, q, 1900, 0.35, at); thud(d, q, 1, 0.24); }, 1, 0.38],
+  'press-kacak': [0.24, (d, q) => { thud(d, q, 1); tap(d, q, 420, 0.5, 0.03); }, 2, 0.5],
 };

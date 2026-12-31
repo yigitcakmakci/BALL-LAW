@@ -53,7 +53,7 @@ Hepsi 2-8 kişi oynanır, eksiği bot tamamlar, LAW kapalıyken de oynanır. Sı
 4. [x] **Son Kat** (parti). Su yükselen apartmanda yukarı kaçılır. Omza basılır, ayaktan çekilir. İlk ıslanan yasa yazar.
 5. [x] **Yakartop** (spor). İki takım, üç top. Vurulan kenara geçer, oradan top atarak geri dönebilir.
 6. [x] **Minyatür Golf** (spor). Herkes aynı anda vurur, toplar çarpışır. Her çukurun sonuncusu sahaya kalıcı bir engel koyar.
-7. [ ] **Kaçak Kat** (strateji). Herkes aynı arsaya sırayla kat çıkar. Çalınan malzeme binayı eğer. Bina kimin sırasında yıkılırsa yasayı o yazar.
+7. [x] **Kaçak Kat** (strateji). Herkes aynı arsaya sırayla kat çıkar. Çalınan malzeme binayı eğer. Bina kimin sırasında yıkılırsa yasayı o yazar.
 
 Ortak iskelet `public/parti/` ve `server/parti.js` içindedir; yeni oyun kendi klasörünü ve oradaki listelere birer satır ekler.
 
@@ -119,6 +119,7 @@ Arkadaşlarla oynandıkça bakılacak, sorun çıkarsa öne alınır:
 - SON KAT: suyun hızı, ayaktan çekmenin menzili
 - YAKARTOP: topun hızı, tutma aralığı, can sayısı
 - MİNYATÜR GOLF: vuruşun gücü, sahaların zorluğu, engellerin çokluğu
+- KAÇAK KAT: vincin hızı, malzemenin payı, binanın kaç kat dayandığı
 - Hesaplar, unvanlar, ilk maç ipuçları
 
 ## Bitenler
