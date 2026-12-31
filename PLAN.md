@@ -16,7 +16,7 @@ Sırayla gidilir. İşler doğrudan oyuna yapılır, ayrı örnek hazırlanmaz. 
 10. [ ] **Maç kaydı** (aşağıda).
 11. [ ] **Yasa destesi** (aşağıda).
 12. [ ] **Oyun gecesi finali** (aşağıda).
-13. [ ] **Yedi yeni oyun** (aşağıda). Maç kaydı, Yasa destesi ve finalden önce yapılır.
+13. [x] **Yedi yeni oyun** (aşağıda).
 
 ## Lobi türleri
 
