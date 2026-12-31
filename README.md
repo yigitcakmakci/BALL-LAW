@@ -448,6 +448,7 @@ GECE DERBİSİ:
 - `public/town/`: mahallenin planı ve gizli geçitleri (`plan.js`), sunucuyla ortak kuralları (`rules.js`), ağ biçimi (`frames.js`, `mirror.js`), çizimi (`view.js`, `art.js`, `tools.js`, `prints.js`), hanın ve salonun sesi ve parçaları (`band.js`, `pieces.js`, `salon-music.js`), talih salonunun ortak kuralları (`luck.js`, `games.js`), çizimi (`salon.js`, `felt.js`, `screens.js`), masa ekranı ve sesleri (`table.js`, `clinks.js`)
 - `public/screens.css`: bütün panoların ortak iskeleti
 - `public/kilik.css`: her modun kendi menü kılığı: SUMO çadırı, dolmuşun önü, yol denetimi, saha, pafta, sur, halı. PvP ve FERMAN'ınkilerin çoğu `noir/` ve `sefer/` içindedir
+- `public/dik.css`: dik telefon. Göstergeler skorların altı (`--tavan`) ile yasaların üstü (`--taban`) arasına dizilir; iki kenarı `main.js` ölçer. Yeni moda sabit yükseklikte gösterge koyma, bu ikisini kullan
 - `public/art/kursu.js`: maç sonu kürsüsünde dolmuş, kepçe ve formalı oyuncular
 - `public/art/`: kart, mod, silah ve oyuncu resimleri; hepsi kodla çizilir. Yeni kart eklenince `cards.js` içine sahnesi de yazılır (`test/art.test.js` eksik olanı söyler)
 - `public/crowd.js`, `public/scenery.js`: SUMO'nun seyircileri ve arenaların çevresi

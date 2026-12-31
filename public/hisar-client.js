@@ -60,7 +60,7 @@ export function createHisar(app) {
   // Zemin her çağrıda birkaç milisaniye boyanır; bitince true
   function lay(ms) {
     const key = `${innerWidth}x${innerHeight}`;
-    if (laid !== key) { laid = key; run = view.stage(innerWidth, innerHeight, { l: 0, r: 0, t: 48, b: 6 }); }
+    if (laid !== key) { laid = key; run = view.stage(innerWidth, innerHeight, innerHeight > innerWidth ? { l: 0, r: 0, t: 110, b: 220 } : { l: 0, r: 0, t: 48, b: 6 }); }
     if (!run) return true;
     const end = performance.now() + ms; let done;
     do done = run.next().done; while (!done && performance.now() < end);

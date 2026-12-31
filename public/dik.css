@@ -1,0 +1,40 @@
+/* Dik telefon. --tavan: skorların altı, --taban: yasaların üstü (main.js ölçer). Göstergeler bu iki kenarın arasına dizilir */
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 860px) {
+  /* İpucu yasaların üstünde durur; çubukları ve düğmeleri örtmez */
+  body:not([data-game=camasir], [data-game=kacak], [data-mode=divan], [data-mode=ferman]):is([data-phase=countdown], [data-phase=playing], [data-phase=roundEnd]) #tip { left: 50%; translate: -50%; bottom: calc(var(--taban, 236px) + 10px); width: max-content; max-width: calc(100vw - 24px); font-size: 18px; text-align: center; }
+
+  /* Yasalar her modda tek satıra yakın durur, sahayı kapatmaz: yazanın yalnızca rengi kalır, çoğalınca kutu kayar */
+  body:not([data-mode=ferman]):is([data-phase=countdown], [data-phase=playing], [data-phase=roundEnd]) #laws { max-height: 23dvh; }
+  body:not([data-mode=ferman]) #laws li { display: flex; align-items: center; gap: 7px; padding: 1px 2px; } body:not([data-mode=ferman]) #laws .text { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; }
+  body:not([data-mode=ferman]) #laws b { flex: 1; min-width: 0; font: 600 16px/1.15 var(--yazi); } body:not([data-mode=ferman]) #laws .by { margin: 0; font-size: 0; flex: none; } body:not([data-mode=ferman]) #laws .strip { width: 50px; flex: none; } body:not([data-mode=ferman]) #laws li button { min-height: 32px; font-size: 14px; padding-inline: 8px; flex: none; }
+
+  body[data-mode=yol]:is([data-phase=countdown], [data-phase=playing], [data-phase=roundEnd]) #tip { bottom: 180px; }
+
+  /* Derbi: takım skorları zaten listede, tabeladan yalnızca saat kalır. Haklar yasaların üstünde iki düğme olur */
+  .db-hud > .db-skor { display: block; top: calc(var(--tavan) + 6px); } .db-skor :is(p, b) { display: none; } .db-skor > span { display: block; padding: 3px 14px 4px; border: 0; }
+  .db-hud > .db-not { top: calc(var(--tavan) + 44px); width: calc(100vw - 24px); } .db-ilan { top: calc(var(--tavan) + 44px); }
+  [data-mode=derbi] .db-hud > .db-ben { left: auto; right: 12px; bottom: calc(var(--taban) + 8px); transform: none; grid-auto-flow: column; padding: 0; background: none; border: 0; box-shadow: none; }
+  .db-ben .db-hak { grid-template-columns: auto auto; min-height: 44px; padding: 4px 12px; background: var(--pano); border: 1.5px solid var(--kenar); border-radius: 10px; } .db-ben .db-hak u { width: 44px; }
+  .db-hud > .db-kacan { bottom: calc(var(--taban) + 62px); width: max-content; max-width: calc(100vw - 24px); } .db-hud > .db-etki { bottom: calc(var(--taban) + 62px); } .db-hud > .db-gol { bottom: calc(var(--taban) + 62px); }
+  body[data-mode=derbi]:is([data-phase=countdown], [data-phase=playing], [data-phase=roundEnd]) #tip { bottom: calc(var(--taban) + 62px); }
+
+  /* Çevirme: yolcular ile saat skorların altında, sıradaki iş yasaların üstünde */
+  .cv-hud .cv-pano { left: 12px; top: calc(var(--tavan) + 6px); } .cv-hud .cv-harita, [data-mode=cevirme] .cv-hud .cv-harita { right: 12px; top: calc(var(--tavan) + 6px); }
+  .cv-hud .cv-not { top: calc(var(--tavan) + 84px); width: calc(100vw - 24px); } .cv-hud .cv-is { bottom: calc(var(--taban) + 8px); width: max-content; max-width: calc(100vw - 24px); }
+  .cv-hud .cv-rol { top: calc(var(--tavan) + 84px); width: calc(100vw - 24px); } .cv-rol h2 { font-size: 28px; } .cv-rol p { font-size: 17px; } body:has(.cv-rol:not([hidden])) :is(.cv-is, #laws) { visibility: hidden; }
+  body[data-mode=cevirme]:is([data-phase=countdown], [data-phase=playing], [data-phase=roundEnd]) #tip { bottom: calc(var(--taban) + 76px); }
+  body[data-mode=cevirme]:is([data-phase=countdown], [data-phase=playing]):has(.cv-rol:not([hidden])) #tip { bottom: 164px; }
+
+  /* Dolmuş: hız göstergesi yer yemesin; yakıt, para ve yolcular sıralamanın sağında */
+  [data-mode=durak] .sd-hud .sd-dash { left: auto; right: 8px; top: 54px; transform: scale(.8); transform-origin: 100% 0; padding: 10px 14px; border-radius: 14px; } .sd-dash .sd-dial { display: none; }
+  .sd-hud .sd-close { top: calc(var(--tavan) + 6px); width: max-content; } .sd-hud .sd-note { top: calc(var(--tavan) + 56px); width: calc(100vw - 24px); }
+
+  body[data-mode=hisar]:is([data-phase=countdown], [data-phase=playing], [data-phase=roundEnd]) #chat { bottom: 24px; }
+  /* Divan: yasalar üstteki paşayı kapatmaz, ipucu mektupların boş yerinde durur */
+  body[data-mode=divan]:is([data-phase=countdown], [data-phase=playing], [data-phase=roundEnd]) #laws { max-height: 12dvh; } body[data-mode=divan]:not([data-phase=picking], [data-phase=court]) #tip { top: auto; bottom: 164px; }
+
+  /* Hisar: yasalar bölüklerin ve kapı düğmelerinin üstünde durur, takviye seçilirken çekilir */
+  body[data-mode=hisar]:is([data-phase=countdown], [data-phase=playing], [data-phase=roundEnd]) #laws { margin-bottom: 172px; width: 100%; } body:has(.hn-takviye:not([hidden])) #laws { visibility: hidden; }
+}
+/* Dokunmatikte klavye tuşları yazmaz; kaymanın kendi düğmesi var */
+@media (pointer: coarse) { .db-ben .db-hak:nth-child(2), .db-ben kbd, .db-kacan kbd, .sd-dash kbd, .hn-is kbd { display: none; } .hn-is button { padding-top: 5px; } }

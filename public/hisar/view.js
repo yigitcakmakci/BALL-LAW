@@ -19,6 +19,7 @@ export function sky(k) {
   return { rgb: ca.map((v, j) => round(v + (cb[j] - v) * f)), dark: da + (db - da) * f };
 }
 
+const NEAR = 0.78; // dik ekranda kale enine göre yaklaşır, iki yandaki boş ova kesilir
 export class Ramparts extends View {
   constructor(canvas) { super(canvas); this.tone = { shadow: true, gloss: false, line: 2, ink: INK }; this.fires = 1; }
   get bare() { return '#2c2a26'; }
@@ -27,7 +28,7 @@ export class Ramparts extends View {
   *stage(cssW, cssH, pad = { l: 0, r: 0, t: 0, b: 0 }) {
     const dpr = min(2, devicePixelRatio || 1), w = round(cssW * dpr), h = round(cssH * dpr), size = `${w}x${h}/${pad.l},${pad.r},${pad.t},${pad.b}/${this.keep.n}/${this.tints}`;
     if (size === this.size) return;
-    const iw = cssW - pad.l - pad.r, ih = cssH - pad.t - pad.b, k = min(iw / W, ih / H), next = Object.assign(Object.create(this), { size, w, h, sheets: new Map(), s: k * dpr, px: 1 / k, ox: (pad.l + (iw - W * k) / 2) * dpr, oy: (pad.t + (ih - H * k) / 2) * dpr });
+    const iw = cssW - pad.l - pad.r, ih = cssH - pad.t - pad.b, k = cssH > cssW ? iw / (W * NEAR) : min(iw / W, ih / H), next = Object.assign(Object.create(this), { size, w, h, sheets: new Map(), s: k * dpr, px: 1 / k, ox: (pad.l + (iw - W * k) / 2) * dpr, oy: (pad.t + (ih - H * k) / 2) * dpr });
     next.box = { x0: -next.ox / next.s, y0: -next.oy / next.s, x1: (w - next.ox) / next.s, y1: (h - next.oy) / next.s };
     next.ground = next.layer();
     yield* next.paintGround(next.ground.getContext('2d'));

@@ -269,6 +269,9 @@ const ferman = createFerman({
 });
 const tips = createTips($('tip'));
 new ResizeObserver(() => document.body.style.setProperty('--ipucu', `${$('tip').offsetHeight}px`)).observe($('tip')); // telefonda panolar ipucu kadar aşağı kayar
+// Dik telefonda skorlar üstten, yasalar alttan büyür: modların göstergeleri bu iki kenarın arasına dizilir (public/dik.css)
+const edges = new ResizeObserver(() => { const s = $('scores').getBoundingClientRect(), l = $('laws').getBoundingClientRect(), css = document.body.style; css.setProperty('--tavan', `${Math.round(s.height ? s.bottom : $('bar').getBoundingClientRect().bottom)}px`); if (l.height) css.setProperty('--taban', `${Math.round(innerHeight - l.top)}px`); });
+for (const id of ['bar', 'scores', 'laws', 'kit', 'touch', 'hud']) edges.observe($(id));
 
 const wheel = createSteer({ racing: () => ['durak', 'yol', 'cevirme'].includes(room?.mode) && ['countdown', 'playing'].includes(room.phase), send, heading: () => heading, redraw: () => town.shown && desk() });
 const durak = createDurak({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), reportButton: (p) => reportButton(p), steer: wheel });
