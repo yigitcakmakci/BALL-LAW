@@ -311,3 +311,22 @@
   & #sheet { border: 3px solid #1c2430; border-top: 16px solid #b3262c; }
 }
 .play[data-mode=kepenk] span { background: #1d2540; color: #ffdf9a; }
+/* ---------------------------------------------------------------- KİRLİ ÇAMAŞIR: ipe asılı çarşaf, kartlar mandallı */
+[data-mode=camasir] {
+  --perde: 34 66 92; --kose: 4px; --kagit: #fffdf6; --murekkep: #1f2c3d; --soluk: #54657a; --cizgi: #c9d8e6; --well: #e4eef6; --edge: #5a8fd8; --istampa: #c9364e; --sari: #ffe066; --pembe: #ffc6cf; --accent: #2f6fa8; --press: #173f66; --on: #fff;
+  --mandal: linear-gradient(#0000 14px, #8d98a4 14px 19px, #0000 19px), linear-gradient(90deg, #1c2430 2px, #e0a860 2px 12px, #1c2430 12px 14px);
+  & .form { margin-top: 34px; border: 0; border-radius: 2px 2px 26px 26px / 2px 2px 12px 12px; padding-top: 30px; background: linear-gradient(90deg, #0000 16px, #5a8fd829 16px 26px, #0000 26px calc(100% - 26px), #5a8fd829 calc(100% - 26px) calc(100% - 16px), #0000 0), #fffdf6; box-shadow: 0 0 0 3px #1c2430, 0 14px 0 #0003; overflow: visible; }
+  & .sus { inset: -22px -40vw auto; height: 40px; z-index: 0; background: var(--mandal) 0 0 / 0 0 no-repeat, linear-gradient(#0000 16px, #1c2430 16px 18px, #f3ead2 18px 21px, #1c2430 21px 23px, #0000 0); clip-path: inset(0 0 0 0); }
+  & .sus::after { content: ''; position: absolute; inset: 0 calc(40vw + 34px); background: linear-gradient(90deg, #1c2430 2px, #e0a860 2px 12px, #1c2430 12px 14px, #0000 0) 0 0 / 25% 40px; }
+  & .timer { inset: 0 0 auto; height: 9px; z-index: 0; background: var(--accent); }
+  & .pick .card { border: 2.5px solid #1c2430; border-radius: 2px; overflow: visible; color: #1f2c3d; margin-top: 9px; padding: 14px 10px 10px; background: #fff; } & .pick .card.what { background: #dcecf8; }
+  & .pick .card::before { content: ''; position: absolute; left: calc(50% - 7px); top: -13px; width: 14px; height: 30px; border-radius: 4px; background: linear-gradient(#0000 12px, #8d98a4 12px 17px, #0000 17px), #e0a860; border: 2px solid #1c2430; } & .pick .card { position: relative; } & .pick .card .scene { border: 0; } & .pick .card b { font: 800 21px/1.05 var(--yazi); }
+  & .pick .card[aria-pressed=true] { background: #ffe066; box-shadow: none; transform: rotate(-1.6deg) translateY(-3px); } & .pick .card.aim { background: #ffdce1; }
+  & :is(.form .paper, #laws, .decree) { --kagit: #fff; --murekkep: #1f2c3d; --soluk: #54657a; --cizgi: #c9d8e6; --istampa: #c9364e; --sari: #ffe066; --pembe: #ffc6cf; color: #1f2c3d; background: #fff; border: 3px solid #1c2430; border-radius: 2px 2px 14px 14px / 2px 2px 7px 7px; } & #laws .no { color: #c9364e; }
+  & .ballot { border: 3px solid #1c2430; border-radius: 4px; background: #c9364e; color: #fff; } & .ballot + .ballot { background: #2f9a5c; } & .ballot[aria-pressed=true] { box-shadow: 0 0 0 5px #ffe066; }
+  & .podium { background: linear-gradient(#0000 calc(100% - 30px), #c9bda5 0), linear-gradient(#7cc4e8, #d8f0f2); border: 3px solid #1c2430; padding-top: 12px; } & .step i { background: #e79b7a; color: #1c2430; border: 3px solid #1c2430; border-bottom: 0; }
+  & .form .primary { border: 3px solid #1c2430; border-radius: 4px; box-shadow: 0 5px 0 #1c2430; }
+  & #sheet { border: 3px solid #1c2430; border-radius: 2px 2px 20px 20px / 2px 2px 9px 9px; }
+}
+[data-game=camasir] #touch { display: none; } [data-game=camasir] #banner { padding-top: 104px; } [data-game=camasir] #tip { bottom: auto; top: 104px; }
+.play[data-mode=camasir] span { background: #2f6fa8; color: #fff; }

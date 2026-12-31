@@ -7,6 +7,7 @@ Maç beklerken mahallede gezilir. Oyunlar Tab'da açılan lobide türlerine gör
 - **SUMO:** Rakiplerini mühürden aşağı it. İlk düşen yasa yazar, maç 10 tur sürer.
 - **KALABALIK:** Pazar yerinde herkes birbirine benzer. Dört gizli işini mahalleli gibi davranarak bitir, sahteyi bulup göster. İlk yakalanan yasa yazar.
 - **TEK KEPENK:** Hep birlikte gece büfesi işletirsiniz. Kasa ortak, bahşiş tabağı götürenin. Tost yanar, tüp biter, omuz atılır.
+- **KİRLİ ÇAMAŞIR:** Herkes aynı resme birer çizgi ekler, biriniz ne çizildiğini bilmez. Yalancıyı oylayıp bulun.
 - **PvP Arena:** İki takım, silahlar ve para. 6 tur alan takım kazanır.
 - **EMANET:** PvP'nin tik tak eden çantalı hâli. Çanta kimin yarısında patlarsa o takım turu kaybeder. 4 tur alan kazanır.
 - **HASIMLAR:** PvP'nin takımsız hâli. Herkesin gizli bir hedefi var, sen de birinin hedefisin. 5 turun puanı toplanır.
@@ -89,7 +90,7 @@ Enter'a basınca sağ altta sohbet kutusu açılır, yine Enter gönderir, Esc k
 
 Tab'daki lobiden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosunda toplanır.
 
-- **Puanlar:** SUMO, KALABALIK, TEK KEPENK, HASIMLAR, DİVAN, SON DURAK, YOL ÇALIŞMASI ve ÇEVİRME'de ilk üç 4, 2, 1 puan alır. PvP, FERMAN ve GECE DERBİSİ'nde kazanan takımın her oyuncusu 3, her takımın en iyisi 1 puan daha alır. HİSAR NÖBETİ'nde gün doğarsa herkes 3, en çok ulufeyi alan 1 puan daha alır; kale düşerse yalnızca o 1 puan verilir. Gecenin son maçı iki kat sayılır.
+- **Puanlar:** SUMO, KALABALIK, TEK KEPENK, KİRLİ ÇAMAŞIR, HASIMLAR, DİVAN, SON DURAK, YOL ÇALIŞMASI ve ÇEVİRME'de ilk üç 4, 2, 1 puan alır. PvP, FERMAN ve GECE DERBİSİ'nde kazanan takımın her oyuncusu 3, her takımın en iyisi 1 puan daha alır. HİSAR NÖBETİ'nde gün doğarsa herkes 3, en çok ulufeyi alan 1 puan daha alır; kale düşerse yalnızca o 1 puan verilir. Gecenin son maçı iki kat sayılır.
 - **Sıradaki oyun:** İlk modu oda sahibi seçer. Sonrakiler oylanır: herkesin bir oyu var, en çok oy alan mod oynanır, az önce oynanan mod da seçilebilir. Eşitlikte önde olanlar arasında kura çekilir. Oylama 30 saniye sürer, herkes oy verince beklemeden biter; botlar oy kullanmaz. Haritayı tablonun sonundaki oyuncu seçer, maçı yine oda sahibi başlatır.
 - **Takımlar:** Takımlı maçlardan önce puana göre dengelenir, lobide değiştirilebilir.
 - **Ayrılanlar:** Çıkan oyuncunun puanı durur, aynı adla dönerse geri alır. Oda sahibi geceyi erken bitirebilir.
@@ -97,7 +98,7 @@ Tab'daki lobiden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosu
 
 ## Yasalar
 
-Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları vardır: SUMO, KALABALIK ve TEK KEPENK'te 12'şer, PvP Arena'da 12 ve 13, EMANET'te ve HASIMLAR'da 13'er, FERMAN'da 14 ve 12, HİSAR NÖBETİ'nde 15 ve 11, DİVAN'da 15 ve 13, SON DURAK'ta 12'şer, ÇEVİRME'de 14 ve 13, GECE DERBİSİ'nde 12 ve 13. Aşağıdaki ödül ve cezalar SUMO ile HASIMLAR dışında puan yerine parayla ödenir (1 puan, PvP'de ve EMANET'te 500₺, FERMAN'da ve HİSAR NÖBETİ'nde 50₺, SON DURAK'ta, ÇEVİRME'de ve GECE DERBİSİ'nde 10₺, DİVAN'da 2 altın).
+Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları vardır: SUMO, KALABALIK, TEK KEPENK ve KİRLİ ÇAMAŞIR'da 12'şer, PvP Arena'da 12 ve 13, EMANET'te ve HASIMLAR'da 13'er, FERMAN'da 14 ve 12, HİSAR NÖBETİ'nde 15 ve 11, DİVAN'da 15 ve 13, SON DURAK'ta 12'şer, ÇEVİRME'de 14 ve 13, GECE DERBİSİ'nde 12 ve 13. Aşağıdaki ödül ve cezalar SUMO ile HASIMLAR dışında puan yerine parayla ödenir (1 puan, PvP'de ve EMANET'te 500₺, FERMAN'da ve HİSAR NÖBETİ'nde 50₺, SON DURAK'ta, ÇEVİRME'de ve GECE DERBİSİ'nde 10₺, DİVAN'da 2 altın).
 
 - **Gizli madde:** Bazı yasaların kimi tetiklediği karalanır, yalnızca yazan bilir. Yasanın yanındaki "Tahmin et" ile her tur bir tahmin yapılır, ilk bilen 2 puan alır.
 - **Anayasa Mahkemesi:** Herkes maçta bir kez, başkasının yasasına "İtiraz et" ile dava açabilir. Oyu taraf olmayanlar verir (tarafsız insan yoksa botlar), 10 saniye sürer. Çoğunluk isterse yasa kalkar; yoksa davayı açan 2 puan kaybeder.
@@ -235,6 +236,15 @@ Herkes ayrı bir paşadır, takım yoktur. Dört kişiden azsanız eksik koltukl
 - **Kasa:** Ortaktır. 80 saniyede hedef kadar servis çıkarsa herkese 2 bahşiş daha, çıkmazsa herkesin bahşişi yarıya iner.
 - **Yasa:** Vardiyada en az bahşiş alan yazar. Örnek: "Omuz atan elindekini fırlatır". Beş vardiya, yasasız dört.
 
+## KİRLİ ÇAMAŞIR
+
+- **Kelime:** Herkes aynı kelimeyi görür, yalancı yalnızca konusunu bilir. Altı konuda 36 kelime var; kelime yalancının tarayıcısına hiç gönderilmez.
+- **Çizgi:** Sıran gelince 9 saniyede tek çizgi. Kalemi kaldırınca sıra geçer. Yediden az kişide herkes ikişer kez çizer.
+- **Oylama:** 22 saniye tartışılır (**Enter** sohbeti açar), yalancı sandığının topuna basılır. En çok oyu tek başına alan yakalanır.
+- **Son şans:** Yakalanan yalancı altı kelimeden doğrusunu seçerse yırtar.
+- **Puan:** Yakalanmayan yalancı 3, kelimeyi bilen yalancı 2. Yalancıya oy veren 1, yalancı düşünce masumların hepsi 1 puan daha.
+- **Yasa:** Yakalanan yalancı yazar, kaçtıysa boş yere en çok oy alan. Yasalar ele işler. Örnek: "Kenara değen aynadan çizer". Beş tur, yasasız dört.
+
 ## GECE DERBİSİ
 
 - **Maç:** Yokuşspor ile İskelegücü, takım başına en çok dört kişi. Kaleciler oyunundur. İlk 5 golü atan kazanır; uzun süre gol olmazsa kaleler büyür.
@@ -333,7 +343,7 @@ Herkes yarışın tuşlarını ve bakışını kendisi seçer; lobideki yarış 
 - **Tuşlar:** Direksiyon (yukarıdaki tablo) ya da Yön tuşları. Yön tuşlarında bastığın yöne gidersin: D ileri, W ve S yukarı aşağı, A fren ve geri.
 - **Bakış:** Yandan (yol soldan sağa akar) ya da Arkadan (yol aşağıdan yukarı akar). Arkadan bakarken yön tuşlarında ileri W, sol A, sağ D'dir.
 
-KALABALIK'ta WASD yürütür, **Boşluk** işi yapar, tıklama gösterir, **Shift** koşturur. Telefonda sol çubuk, **Yap** ve **Koş** düğmeleri vardır. TEK KEPENK'te **Boşluk** her işi yapar, **Shift** omuz atar.
+KALABALIK'ta WASD yürütür, **Boşluk** işi yapar, tıklama gösterir, **Shift** koşturur. Telefonda sol çubuk, **Yap** ve **Koş** düğmeleri vardır. TEK KEPENK'te **Boşluk** her işi yapar, **Shift** omuz atar. KİRLİ ÇAMAŞIR yalnızca fareyle ya da parmakla oynanır.
 
 ÇEVİRME'de tuşlar aynıdır; **Boşluk** dolmuşta ayaktakileri çöktürür, zabıtada çevirme kurar. Bakış seçeneği yoktur.
 
@@ -405,6 +415,7 @@ GECE DERBİSİ:
 - `public/parti/`: Parti oyunlarının ortak iskeleti: masa (`table.js`), kareler, tarayıcıdaki tahmin, sahne, ses. `server/parti.js` maçı yürütür
 - `public/kalabalik/`: KALABALIK. Kartlar (`rules.js`), oyun ve botlar (`game.js`), çizim (`view.js`), yazılar (`about.js`), kart resimleri (`art.js`)
 - `public/kepenk/`: TEK KEPENK, aynı düzende
+- `public/camasir/`: KİRLİ ÇAMAŞIR, aynı düzende; kelimeler ve botların çizimleri `words.js` içinde
 - `public/cevirme/`: ÇEVİRME. Semtin planı (`map.js`), kovalamacanın kuralları ve kartları (`chase.js`, `rules.js`), bot şoför ve zabıta (`wheel.js`), ağ biçimi ve tarayıcıdaki tahmini (`frames.js`, `mirror.js`), semtin çizimi (`view.js`, `ground.js`, `scene.js`, `art.js`), göstergesi (`hud.js`, `cevirme.css`), gecenin açılışı (`ride.js`), sesleri ve müziği (`noise.js`, `kacak.js`)
 - `public/cevirme-client.js`, `server/cevirme.js`: gecenin ekranı ve defteri; maçın akışı, zabıta sırası, bağlantısı kopanın yerini tutan bot
 - `public/durak-client.js`, `server/durak.js`: yarışın ekranı; maçın akışı, girdilerin sırası, seferin parası

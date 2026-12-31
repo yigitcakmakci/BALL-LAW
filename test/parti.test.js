@@ -33,8 +33,8 @@ for (const id of Object.keys(GAMES)) {
   });
 
   test(`${id}: her "kim" kartı maçlarda birini yakalar, her "ne olur" kartı bir şey yapar`, () => {
-    const seen = new Set(); let g = 0;
-    for (; g < 60 && seen.size < who.length; g++) { const rules = who.map((w, i) => ({ id: i + 1, who: w, what: pairs(what, i + g) })); run(make(id, { rules, n: 4 + (g % 5), seed: 100 + g, round: 1 + (g % def.rounds) }), (q, k) => { if (k % 3 === 0) for (const e of q.news()) if (e.type === 'law') seen.add(who[e.rule - 1]); }); }
+    const seen = new Set(), keep = {}; let g = 0;
+    for (; g < 60 && seen.size < who.length; g++) { const rules = who.map((w, i) => ({ id: i + 1, who: w, what: pairs(what, i + g) })); run(make(id, { rules, keep, n: 4 + (g % 5), seed: 100 + g, round: 1 + (g % def.rounds) }), (q, k) => { if (k % 3 === 0) for (const e of q.news()) if (e.type === 'law') seen.add(who[e.rule - 1]); }); }
     assert.deepEqual(who.filter((w) => !seen.has(w)), [], 'hiç yakalamayan kart');
     const probe = make(id); for (const w of what) assert.equal(typeof probe[`do_${w}`], 'function', `${w} etkisi yok`);
   });

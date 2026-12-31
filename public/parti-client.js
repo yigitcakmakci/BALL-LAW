@@ -41,7 +41,7 @@ export function createParti(app) {
   function build(info) {
     const r = room(), def = GAMES[r.mode]; tour = info.tour; lastSay = null; bits = tap = 0; list = null;
     mirror = new Mirror({ shape: def.shape, step: def.step ? (b, input) => def.step(b, input, undefined, info) : null, send: (k, v) => app.send({ t: 'c', k, v }) });
-    if (mode !== r.mode || !view) { mode = r.mode; root.querySelector('canvas')?.remove(); const canvas = h('canvas', { 'aria-hidden': 'true' }); root.prepend(canvas); view = new VIEWS[mode](canvas, { ...app, play, act: (m) => app.send({ t: 'o', ...m }), about: () => ABOUT[mode] }); }
+    if (mode !== r.mode || !view) { mode = r.mode; root.querySelector('canvas')?.remove(); const canvas = h('canvas', { 'aria-hidden': 'true' }); root.prepend(canvas); view = new VIEWS[mode](canvas, { ...app, play, act: (m) => app.send({ t: 'o', ...m }), latest: () => mirror?.list.at(-1), about: () => ABOUT[mode] }); }
     view.fresh?.(info); view.cam = null; view.bits = []; view.pops = [];
   }
   function onRoom() {
@@ -49,7 +49,7 @@ export function createParti(app) {
     const second = about()?.touch?.[1]; extra.hidden = !info || !second; if (second) extra.textContent = second;
     if (!info) return;
     if (info.tour !== tour || !mirror) build(info);
-    view.info = info.info; view.sheet = info; view.onRoom?.(info);
+    view.info = info.info; view.tur = info; view.onRoom?.(info);
     if (info.result && lastSay !== 'son') { lastSay = 'son'; play('tur-sonu'); }
   }
   function shout(text, go) { root.querySelector('.pt-say')?.remove(); const el = h('p', { class: `pt-say${go ? ' go' : ''}` }, text); root.append(el); setTimeout(() => el.remove(), 800); }
