@@ -17,4 +17,8 @@ export const PARTI_CUES = {
   'over-camasir': [0.12, (d, q) => { tap(d, q, 980, 0.8); tap(d, q, 760, 0.6, 0.03); }, 2, 0.28],
   'tile-camasir': [0.42, (d, q) => { for (const [at, f] of [[0, 2600], [0.13, 3300]]) for (let i = 0; i < 6; i++) q.hiss(d, 0.5, 0.012, ['bp', f, 1.2], at + i * 0.016); tap(d, q, 980, 0.7, 0.27); }, 1, 0.3],
   'press-camasir': [0.22, (d, q) => { tap(d, q, 620); tap(d, q, 820, 0.7, 0.05); thud(d, q, 0.6); }, 2, 0.5],
+  // SON KAT: su damlası; seçilince zıplayış ve cup
+  'over-sonkat': [0.12, (d, q) => { slide(d, q, 700, 1250, 0.06, 0.7); }, 2, 0.28],
+  'tile-sonkat': [0.42, (d, q) => { slide(d, q, 330, 700, 0.12, 0.7); q.hiss(d, 0.8, 0.07, ['bp', 1100, 0.8], 0.17); slide(d, q, 900, 1500, 0.06, 0.5, 0.26); }, 1, 0.35],
+  'press-sonkat': [0.22, (d, q) => { slide(d, q, 300, 620, 0.1, 0.8); thud(d, q, 0.6); }, 2, 0.5],
 };

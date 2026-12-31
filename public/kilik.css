@@ -330,3 +330,20 @@
 }
 [data-game=camasir] #touch { display: none; } [data-game=camasir] #banner { padding-top: 104px; } [data-game=camasir] #tip { bottom: auto; top: 104px; }
 .play[data-mode=camasir] span { background: #2f6fa8; color: #fff; }
+/* ---------------------------------------------------------------- SON KAT: apartman girişi, zil tahtası, altta su */
+[data-mode=sonkat] {
+  --perde: 26 52 84; --kose: 3px; --kagit: #f6e6cd; --murekkep: #2b2320; --soluk: #75614f; --cizgi: #d3b795; --well: #ecd6b6; --edge: #a87350; --istampa: #b5533f; --sari: #ffe066; --pembe: #f2b3a4; --accent: #b5533f; --press: #7a3122; --on: #fff;
+  --tugla: linear-gradient(#0000 calc(100% - 2px), #dca27a 0) 0 0 / 100% 16px, linear-gradient(90deg, #dca27a 2px, #0000 0) 0 0 / 34px 32px, linear-gradient(90deg, #dca27a 2px, #0000 0) 17px 16px / 34px 32px, #e9b48c;
+  & .form { margin-top: 26px; border: 4px solid #1c2430; border-top: 0; border-radius: 0; padding: 30px 16px 34px; background: linear-gradient(#f6e6cd, #f6e6cd) 14px 14px / calc(100% - 28px) calc(100% - 40px) no-repeat, var(--tugla); box-shadow: 0 0 0 0 #0000, 0 12px 0 #0003; overflow: visible; }
+  & .sus { inset: -20px -12px auto; height: 24px; z-index: 1; background: repeating-linear-gradient(90deg, #8f3d2e 0 26px, #b5533f 26px 38px) 0 100% / 100% 9px no-repeat, #b5533f; border: 4px solid #1c2430; border-radius: 2px; }
+  & .sus::after { content: ''; position: absolute; }
+  & .timer { inset: auto 0 0; height: 18px; z-index: 1; background: radial-gradient(13px 9px at 50% 0, #0000 96%, #2680ba) 0 0 / 26px 100%; border-top: 0; }
+  & .pick .card { border: 3px solid #1c2430; border-radius: 3px; color: #2b2320; background: #fff8ea; box-shadow: inset 0 0 0 4px #c98f69; padding: 12px; } & .pick .card.what { background: #dcecf4; box-shadow: inset 0 0 0 4px #8fb9cc; } & .pick .card .scene { border: 0; } & .pick .card b { font: 800 21px/1.05 var(--yazi); }
+  & .pick .card[aria-pressed=true] { background: #ffe066; box-shadow: inset 0 0 0 4px #e0a83a; transform: translateY(-4px); } & .pick .card.aim { background: #ffdccf; }
+  & :is(.form .paper, #laws, .decree) { --kagit: #fff8ea; --murekkep: #2b2320; --soluk: #75614f; --cizgi: #d3b795; --istampa: #b5533f; --sari: #ffe066; --pembe: #f2b3a4; color: #2b2320; background: #fff8ea; border: 3px solid #1c2430; border-bottom-width: 9px; border-bottom-color: #d8c09c; border-radius: 3px; box-shadow: 0 3px 0 #1c2430; } & #laws .no { color: #b5533f; }
+  & .ballot { border: 3px solid #1c2430; border-radius: 3px; background: #b5533f; color: #fff; } & .ballot + .ballot { background: #2680ba; } & .ballot[aria-pressed=true] { box-shadow: 0 0 0 5px #ffe066; }
+  & .podium { background: linear-gradient(#0000 calc(100% - 22px), #2680bacc 0), linear-gradient(#6f8fc0, #c4d9e4); border: 3px solid #1c2430; padding-top: 12px; } & .step i { background: #e9b48c; color: #1c2430; border: 3px solid #1c2430; border-bottom: 0; }
+  & .form .primary { border: 3px solid #1c2430; border-radius: 3px; box-shadow: 0 5px 0 #1c2430; }
+  & #sheet { border: 3px solid #1c2430; border-top: 14px solid #b5533f; border-radius: 3px; }
+}
+.play[data-mode=sonkat] span { background: #b5533f; color: #fff; }

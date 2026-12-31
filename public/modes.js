@@ -15,6 +15,7 @@ import { KALABALIK_WHAT, KALABALIK_WHO } from './kalabalik/rules.js';
 import { DERBI_WHAT, DERBI_WHO, POINT as DERBI_POINT, TEAMS as CLUBS } from './derbi/rules.js';
 import { KEPENK_WHAT, KEPENK_WHO } from './kepenk/rules.js';
 import { CAMASIR_WHAT, CAMASIR_WHO } from './camasir/rules.js';
+import { SONKAT_WHAT, SONKAT_WHO } from './sonkat/rules.js';
 
 // Lobideki türler, bu sırayla. Her türün altında bir ya da daha çok oyun olur
 export const KINDS = { parti: 'Parti', pvp: 'PvP', strateji: 'Strateji', yaris: 'Yarış', spor: 'Spor' };
@@ -25,6 +26,7 @@ export const MODES = {
   kalabalik: { kind: 'parti', name: 'KALABALIK', hint: 'Pazarda herkes birbirinin aynısı. Gizlice işini bitir, sahteyi bul. İlk yakalanan yasa yazar.', who: KALABALIK_WHO, what: KALABALIK_WHAT },
   kepenk: { kind: 'parti', name: 'TEK KEPENK', hint: 'Hep birlikte bir büfe. Tostu kimin yaptığı değil, kimin götürdüğü önemli. En az bahşiş alan yasa yazar.', who: KEPENK_WHO, what: KEPENK_WHAT },
   camasir: { kind: 'parti', name: 'KİRLİ ÇAMAŞIR', hint: 'Herkes aynı resme bir çizgi ekler, biriniz ne çizildiğini bilmez. Yakalanan yalancı yasa yazar.', who: CAMASIR_WHO, what: CAMASIR_WHAT },
+  sonkat: { kind: 'parti', name: 'SON KAT', hint: 'Su yükselen apartmanda yukarı kaçılır. Omza basılır, ayaktan çekilir. İlk ıslanan yasa yazar.', who: SONKAT_WHO, what: SONKAT_WHAT },
   pvp: { kind: 'pvp', name: 'PvP Arena', hint: 'İki takım, silahlar ve para. Turu kaybeden takım yasa yazar.', who: PVP_WHO, what: PVP_WHAT, teams: TEAMS, maps: MAPS, point: POINT },
   emanet: { kind: 'pvp', of: 'pvp', name: 'EMANET', hint: 'Tik tak eden bir çanta. Kimin yarısında patlarsa o takım yasa yazar.', who: EMANET_WHO, what: EMANET_WHAT, teams: TEAMS, maps: MAPS, point: POINT },
   hasimlar: { kind: 'pvp', of: 'pvp', name: 'HASIMLAR', hint: 'Takım yok. Herkesin gizli bir hedefi var, sen de birinin hedefisin.', who: RIVAL_WHO, what: RIVAL_WHAT, maps: MAPS },

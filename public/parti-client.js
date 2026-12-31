@@ -40,7 +40,7 @@ export function createParti(app) {
 
   function build(info) {
     const r = room(), def = GAMES[r.mode]; tour = info.tour; lastSay = null; bits = tap = 0; list = null;
-    mirror = new Mirror({ shape: def.shape, step: def.step ? (b, input) => def.step(b, input, undefined, info) : null, send: (k, v) => app.send({ t: 'c', k, v }) });
+    mirror = new Mirror({ shape: def.shape, step: def.step ? (b, input) => def.step(b, input, undefined, { ...info, others: mirror.list.at(-1)?.men?.filter((m) => info.crew[m.i]?.id !== app.me().id) }) : null, send: (k, v) => app.send({ t: 'c', k, v }) });
     if (mode !== r.mode || !view) { mode = r.mode; root.querySelector('canvas')?.remove(); const canvas = h('canvas', { 'aria-hidden': 'true' }); root.prepend(canvas); view = new VIEWS[mode](canvas, { ...app, play, act: (m) => app.send({ t: 'o', ...m }), latest: () => mirror?.list.at(-1), about: () => ABOUT[mode] }); }
     view.fresh?.(info); view.cam = null; view.bits = []; view.pops = [];
   }
@@ -58,6 +58,7 @@ export function createParti(app) {
     if (c !== null && c !== lastSay && lastSay !== 'son') { lastSay = c; shout(c || about().go, !c); play(c ? 'tick' : 'go'); }
   }
 
+  let fresh = 0;
   function draw(dt) {
     root.hidden = false; const r = room(), info = r.parti;
     view.begin(dt);
@@ -65,7 +66,7 @@ export function createParti(app) {
     const now = mirror.now; if (!now) return;
     Object.assign(view, { t: now.at, sharp: mirror.clock, me: mirror.mine(), my: app.me().id, crew: info.crew, over: !!info.result, live: live(), rules: r.rules, round: r.round, power: info.power, mouse, heading: app.heading() });
     for (const e of mirror.events.splice(0)) { if (e.type === 'law') { app.flashLaw(e.rule); law(e); } view.hear?.(e); }
-    view.draw(now, dt);
+    view.draw(now, dt); if (live() && (fresh -= dt) <= 0) { fresh = 0.25; app.panel(); } // canlı puanlar
     if (r.phase === 'countdown' || now.at < 1) count();
   }
   // Yasa yakalayınca: etkisi ekranda bir kelimeyle söylenir. Yeri yollanmadıysa yalnızca panoda parlar

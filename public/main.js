@@ -275,7 +275,7 @@ const yol = createYol({ room: () => room, me: () => me, send, left: () => Math.m
 const derbi = createDerbi({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), face: bearer, heading: () => heading, reportButton: (p) => reportButton(p), sheet: () => sheet() });
 const hisar = createHisar({ room: () => room, me: () => me, send, left: () => Math.max(0, endsAt - performance.now()), flashLaw, sheet: () => watchSheet() });
 const cevirme = createCevirme({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), reportButton: (p) => reportButton(p), steer: wheel });
-const parti = createParti({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), heading: () => heading, reportButton: (p) => reportButton(p) });
+const parti = createParti({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), heading: () => heading, reportButton: (p) => reportButton(p), panel: () => renderScores() });
 const divan = createDivan({ room: () => room, me: () => me, send, flashLaw, sheet: () => ledger() });
 const ledger = () => show(divan.opened ? `defter${room.round}` : '', divan.opened ? divan.receipt() : null);
 const watchSheet = () => show(hisar.opened ? `nobet${room.round}` : '', hisar.opened ? hisar.receipt() : null); // nöbetin cetveli, kaleye bir an bakıldıktan sonra açılır

@@ -50,7 +50,7 @@ Hepsi 2-8 kişi oynanır, eksiği bot tamamlar, LAW kapalıyken de oynanır. Sı
 1. [x] **Kalabalık** (parti). Pazar yerinde herkes mahalleliye benzer. Gizli işlerini mahalleli gibi davranarak bitirirsin, kuşkulandığını gösterirsin. İlk yakalanan yasa yazar.
 2. [x] **Tek Kepenk** (parti). Birlikte bir büfe işletilir. Siparişler yağar, tost yanar, tüp biter. Kasa ortaktır ama en çok bahşişi alan kazanır.
 3. [x] **Kirli Çamaşır** (parti). Herkes aynı resme bir çizgi ekler, yalancı ne çizildiğini bilmez.
-4. [ ] **Son Kat** (parti). Su yükselen apartmanda yukarı kaçılır. Omza basılır, ayaktan çekilir. İlk ıslanan yasa yazar.
+4. [x] **Son Kat** (parti). Su yükselen apartmanda yukarı kaçılır. Omza basılır, ayaktan çekilir. İlk ıslanan yasa yazar.
 5. [ ] **Yakartop** (spor). İki takım, üç top. Vurulan kenara geçer, oradan top atarak geri dönebilir.
 6. [ ] **Minyatür Golf** (spor). Herkes aynı anda vurur, toplar çarpışır. Her çukurun sonuncusu sahaya kalıcı bir engel koyar.
 7. [ ] **Kaçak Kat** (strateji). Herkes aynı arsaya sırayla kat çıkar. Çalınan malzeme binayı eğer. Bina kimin sırasında yıkılırsa yasayı o yazar.
@@ -116,6 +116,7 @@ Arkadaşlarla oynandıkça bakılacak, sorun çıkarsa öne alınır:
 - KALABALIK: göstermenin bekleme süresi, işlerin uzunluğu, botların ne kadar kuşkulandığı
 - TEK KEPENK: siparişlerin sıklığı, kasanın hedefi, omzun beklemesi
 - KİRLİ ÇAMAŞIR: çizgi ve oylama süreleri, kelimelerin zorluğu
+- SON KAT: suyun hızı, ayaktan çekmenin menzili
 - Hesaplar, unvanlar, ilk maç ipuçları
 
 ## Bitenler

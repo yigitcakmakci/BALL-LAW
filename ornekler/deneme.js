@@ -75,6 +75,7 @@ const twoRounds = ({ match }) => { match.rounds = 2; }, heard = (room) => (room.
 // Turu bitirir; ikinci oyuncu en az puanla kalır
 const closeWith = (loser, tail = () => {}) => (game, p = game.byId.get(loser.id)) => { for (const q of game.players) q.score = q === p ? 0 : 12 + q.i; tail(game, p); game.close(); };
 const PLAY = {
+  sonkat: { near: twoRounds, end: ({ arena: s }, loser) => { if (s.t < 3) return; const p = s.byId.get(loser.id); if (p.alive) { p.y = s.water + 40; return; } s.order = [p, ...s.order.filter((q) => q !== p)]; for (const q of s.dry.slice(1)) q.y = s.water + 40; }, done: heard },
   camasir: { near: ({ match, arena }) => { match.rounds = 2; arena.players.forEach((p) => { if (p.name === GUEST) arena.liar = p; }); }, end: ({ arena: s }, loser) => { if (s.over || s.ph > 2) return; s.liar = s.byId.get(loser.id); for (const p of s.players) s.votes.set(p.id, p === s.liar ? s.players.find((q) => q !== p).id : loser.id); s.stage(2, 0.4); }, done: heard },
   kepenk: { near: twoRounds, end: ({ arena }, loser) => { if (!arena.over) closeWith(loser)(arena); }, done: heard },
   kalabalik: { near: twoRounds, end: ({ arena }, loser) => { const p = arena.byId.get(loser.id); if (p.alive && !arena.caught.length) arena.out(p, arena.players.find((q) => q !== p)); arena.caught.sort((a, b) => (b === p) - (a === p)); arena.t = Math.max(arena.t, TIME - 0.5); }, done: heard },
