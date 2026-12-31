@@ -39,11 +39,11 @@ const ICONS = {
 };
 ICONS.card = 'M2.500 5h15v10.500h-15zM5 13c.300-2 3.700-2 4 0M7 9.800a1.300 1.300 0 1 0 0-2.600 1.300 1.300 0 0 0 0 2.600zM12 8.500h3M12 11.500h3';
 Object.assign(ICONS, { // oyun türleri
-  meydan: 'M2.500 12.500a4 4 0 1 0 8 0a4 4 0 1 0-8 0M11.500 7a3.200 3.200 0 1 0 6.400 0a3.200 3.200 0 1 0-6.400 0M12.500 14.500l3 2M6 5L4.500 2.500',
+  parti: 'M2.500 12.500a4 4 0 1 0 8 0a4 4 0 1 0-8 0M11.500 7a3.200 3.200 0 1 0 6.400 0a3.200 3.200 0 1 0-6.400 0M12.500 14.500l3 2M6 5L4.500 2.500',
   pvp: 'M10 4.500a5.500 5.500 0 1 0 0 11a5.500 5.500 0 0 0 0-11M10 2v5M10 13v5M2 10h5M13 10h5',
   strateji: 'M4.500 18V2.500M4.500 3.500c4-2 7 2 11.500 0v7.500c-4.500 2-7.500-2-11.500 0',
   yaris: 'M10 2.500a7.500 7.500 0 1 0 0 15a7.500 7.500 0 0 0 0-15M2.800 9h4.700M12.500 9h4.700M10 12v5.500M10 7a2.500 2.500 0 1 0 0 5a2.500 2.500 0 0 0 0-5',
-  futbol: 'M10 2.500a7.500 7.500 0 1 0 0 15a7.500 7.500 0 0 0 0-15M10 7l3 2.200-1.100 3.500H8.100L7 9.200zM10 7V2.800M13 9.200l4-1.200M11.900 12.700l2.300 3.200M8.100 12.700l-2.300 3.200M7 9.200L3 8',
+  spor: 'M6 3h8v5a4 4 0 0 1-8 0zM6 4.500H3c0 3 1 4 3.300 4.300M14 4.500h3c0 3-1 4-3.300 4.300M10 12v5M6.500 17h7',
 });
 const icon = (id) => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[id]}"/></svg>`; return t.content.firstChild; };
 const act = (key, text, id, props) => h('button', { type: 'button', class: 'act', key, ...props }, id && icon(id), text);

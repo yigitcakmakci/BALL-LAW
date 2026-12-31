@@ -12,7 +12,7 @@ Sırayla gidilir. Her iş önce oyundan ayrı, oynanır bir örnek olarak yapıl
 6. [x] **Çevirme** (yarış). Oyunda, yarış türünün altında.
 7. [x] **BALL-LAW adı ve LAW seçeneği.** Oyunda, düğmesi lobideki adın "LAW" parçası.
 8. [x] **Her modun kendi menüsü.** Oyunda (aşağıda).
-9. [ ] **Lobi türleri.** Futbol ve SUMO kendi başına tür olmaktan çıkar (aşağıda).
+9. [x] **Lobi türleri.** Oyunda: Parti, PvP, Strateji, Yarış, Spor.
 10. [ ] **Maç kaydı** (aşağıda).
 11. [ ] **Yasa destesi** (aşağıda).
 12. [ ] **Oyun gecesi finali** (aşağıda). Önce örnek olarak yapılır.
@@ -21,8 +21,8 @@ Sırayla gidilir. Her iş önce oyundan ayrı, oynanır bir örnek olarak yapıl
 ## Lobi türleri
 
 - Tek oyunluk tür kalmaz, yeni oyunlar geniş türlerin altına eklenir.
-- **Spor:** GECE DERBİSİ buraya geçer, "Futbol" kalkar.
-- **SUMO:** "Meydan" kalkar, SUMO ona uygun bir türe geçer. Öneri: **Parti** (kısa, itiş kakış, tek ekranlık oyunlar). Adı onay bekliyor.
+- **Parti:** kısa, itiş kakış, tek ekranlık oyunlar. SUMO burada.
+- **Spor:** GECE DERBİSİ burada.
 - PvP, Strateji ve Yarış aynı kalır.
 
 ## Maç kaydı
@@ -30,7 +30,7 @@ Sırayla gidilir. Her iş önce oyundan ayrı, oynanır bir örnek olarak yapıl
 - Her maçın modu, süresi, oyuncu ve bot sayısı, LAW'ın açık olup olmadığı, kazananı, yazılan yasaları ve oyundan çıkanlar yazılır.
 - Oyunu açan bilgisayarda, `veri/` içinde durur; hiçbir yere gönderilmez, git'e girmez.
 - Amacı denge ayarını tahminle değil gerçek maçlarla yapmak.
-- Oyuncu adlarının yazılıp yazılmayacağı onay bekliyor.
+- Oyuncu adı yazılmaz, yalnızca sayılar ve "1. oyuncu, 2. oyuncu" sırası tutulur. Oyunda hiçbir yerde görünmez.
 
 ## Yasa destesi
 
@@ -42,7 +42,7 @@ Sırayla gidilir. Her iş önce oyundan ayrı, oynanır bir örnek olarak yapıl
 
 - Gecenin son maçından sonra oynanan kısa bir kapanış: puan tablosunda önde olana karşı herkes.
 - Şu an gece yalnızca puan tablosuyla bitiyor.
-- Finalin gecenin birincisini değiştirip değiştirmeyeceği onay bekliyor.
+- Final gecenin birincisini değiştirebilir: önde olan avantajlı başlar, kaybederse birinciliği de kaybeder.
 
 ## Yeni çeşitler
 

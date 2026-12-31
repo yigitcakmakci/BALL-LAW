@@ -2,7 +2,7 @@
 
 Tarayıcıda oynanan, 2-8 kişilik parti oyunu. Her turun kaybedeni, maçın sonuna kadar geçerli bir yasa ekler. Sonunda ortada kimsenin anlamadığı bir Anayasa kalır.
 
-Maç beklerken mahallede gezilir. Oyunlar Tab'da açılan lobide türlerine göre durur (Meydan, PvP, Strateji, Yarış, Futbol), oda sahibi seçer:
+Maç beklerken mahallede gezilir. Oyunlar Tab'da açılan lobide türlerine göre durur (Parti, PvP, Strateji, Yarış, Spor), oda sahibi seçer:
 
 - **SUMO:** Rakiplerini mühürden aşağı it. İlk düşen yasa yazar, maç 10 tur sürer.
 - **PvP Arena:** İki takım, silahlar ve para. 6 tur alan takım kazanır.
