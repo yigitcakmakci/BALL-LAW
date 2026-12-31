@@ -9,7 +9,8 @@
     "start": "node server/index.js",
     "davet": "node server/index.js --davet --ac",
     "test": "node --test",
-    "deneme": "node ornekler/deneme.js"
+    "deneme": "node ornekler/deneme.js",
+    "kayit": "node server/ledger.js"
   },
   "engines": {
     "node": ">=20"

@@ -5,6 +5,8 @@ import { KINDS, MODES, gamesOf, lawless } from './modes.js';
 import { SHAPES } from './shapes.js';
 import { h } from './dom.js';
 import { poster, ring, token } from './art/lobby.js';
+import { scene } from './art/cards.js';
+import { DECKS, LEAST as DECK_LEAST, nameOf, spare } from './deck.js';
 import { play } from './sound.js';
 import { keep, onAdopt } from './prefs.js';
 import { EVENING_RULE, ballots, eveningBar, pointsNote, standings, turnLine, underway, votersOf } from './evening.js';
@@ -170,6 +172,25 @@ export function createLobby(app) {
     $('guide').replaceChildren(h('h2', {}, `${MODES[room.mode].name} nasıl oynanır?`), ruleList([...(room.law ? (r) => r : lawlessRows)(app.how[room.mode]?.() ?? RULES), EVENING_RULE]), h('button', { type: 'button', popovertarget: 'guide', popovertargetaction: 'hide' }, 'Kapat'));
   });
 
+  // Yasa destesi: oda sahibi kartlara basıp çıkarır, ötekiler bakar
+  function deckBoard() {
+    const room = app.room(), { mode, deck } = room, host = room.host === app.me().id, box = $('deste'), at = document.activeElement?.closest?.('#deste') && document.activeElement.dataset.key, now = nameOf(mode, deck), top = box.scrollTop;
+    const group = (kind, title) => { const all = MODES[mode][kind], ids = Object.keys(all), open = ids.filter((id) => !deck.includes(`${kind}-${id}`)).length; return [h('h3', {}, title, ' ', h('small', {}, `${open} / ${ids.length} kart`)), h('div', { class: 'cards', role: 'group', 'aria-label': title }, ids.map((id) => {
+      const card = `${kind}-${id}`, on = !deck.includes(card), stuck = on && !spare(mode, deck, card);
+      return h('button', { type: 'button', class: 'kart', key: `deste-${card}`, disabled: !host, 'aria-pressed': String(on), onclick: () => (stuck ? app.toast(`En az ${DECK_LEAST} kart açık kalmalı`, 'report') : app.send({ t: 'deste', card, on: !on })) }, scene(mode, id), h('b', {}, all[id].text), h('small', {}, all[id].hint));
+    }))]; };
+    box.replaceChildren(h('h2', {}, `${MODES[mode].name}, yasa destesi`), h('p', {}, host ? 'Yasa yazarken yalnızca açık kartlar çıkar. Karta bas, desteden çıkar ya da geri koy.' : 'Yasa yazarken yalnızca açık kartlar çıkar. Desteyi oda sahibi seçer.'),
+      h('div', { class: 'seg', role: 'group', 'aria-label': 'Hazır desteler' }, Object.entries(DECKS).map(([id, d]) => h('button', { type: 'button', key: `deste-set-${id}`, disabled: !host, title: d.say, 'aria-pressed': String(now === id), onclick: () => app.send({ t: 'deste', set: id }) }, d.name))),
+      ...group('who', 'Kim?'), ...group('what', 'Ne olur?'), h('button', { type: 'button', class: 'son', popovertarget: 'deste', popovertargetaction: 'hide' }, 'Kapat'));
+    box.scrollTop = top; if (at) box.querySelector(`[data-key="${at}"]`)?.focus({ preventScroll: true });
+  }
+  $('deste').addEventListener('beforetoggle', (e) => { if (e.newState === 'open' && app.room()?.deck) deckBoard(); });
+  function deckLine(room) {
+    const box = $('deste'); if (box.matches(':popover-open')) queueMicrotask(() => { if (app.room()?.deck) deckBoard(); else box.hidePopover(); });
+    if (!room.deck) return null; const now = nameOf(room.mode, room.deck), all = Object.keys(MODES[room.mode].who).length + Object.keys(MODES[room.mode].what).length;
+    return h('div', { class: 'deckline' }, h('p', {}, h('b', {}, `Yasa destesi: ${now ? DECKS[now].name : 'Kendi seçimin'}`), `${all} karttan ${all - room.deck.length} tanesi açık`), h('button', { type: 'button', key: 'deste-ac', popovertarget: 'deste' }, room.host === app.me().id ? 'Kartları seç' : 'Kartlara bak'));
+  }
+
   async function copy(url) {
     const { young } = address();
     try { await navigator.clipboard.writeText(url); play('copied'); app.toast(young ? 'Link kopyalandı, bir iki dakikaya açılır' : 'Link kopyalandı', 'ok'); } catch { manual = true; app.open(); app.redraw(); document.querySelector('.link')?.select(); app.toast('Kopyalanamadı, linki seçip kendin kopyala', 'report'); }
@@ -258,7 +279,7 @@ export function createLobby(app) {
         h('div', {}, night ? standings(e, app.me().id, { seat: nightSeat, side: team && !waiting && nightSide }) : team
           ? TEAMS.map((name, t) => h('div', { class: 'side' }, h('h3', {}, name), seats(room.players.filter((p) => p.team === t), 4, self?.team !== t)))
           : [h('h3', {}, `${room.players.length} / ${MAX_PLAYERS} kişi`), seats(room.players, MAX_PLAYERS)]),
-        h('div', {}, waiting ? pointsNote() : maps())),
+        h('div', {}, waiting ? pointsNote() : maps(), !waiting && deckLine(room))),
       night && uneven,
       h('div', { class: 'foot' },
         host && [act('bot+', 'Bot ekle', null, { disabled: room.players.length >= MAX_PLAYERS, onclick: () => app.send({ t: 'bot', add: true }) }),

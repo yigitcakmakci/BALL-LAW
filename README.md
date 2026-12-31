@@ -42,6 +42,7 @@ Giriş ekranında **Misafir**, **Giriş yap** ve **Hesap aç** vardır. Misafir 
 - **Sicil:** Lobideki **Sicil** düğmesi odadaki hesapları yan yana gösterir. Misafir de buradan, odadan çıkmadan hesap açabilir; elindeki fişler hesabına geçer. Şifre de buradan değişir.
 - **Unvanlar:** Maçta ya da handa başına gelenlerden kazanılır, hesaba bir kez yazılır, güç vermez. Kazanınca maç sonunun gazetesinde duyurulur. Sicil'den takılan unvan mahallede adın altında durur; kazanılmayanlar orada yazmaz. Misafir ve botlarla tek başına oynayan kazanamaz.
 - **Oturum:** Davet linki değişince tarayıcı kimseyi tanıyamaz, o yüzden yeni linkte bir kez giriş yapılır. Aynı adreste kaldıkça giriş açık durur.
+- **Maç kaydı:** Her maçın modu, süresi, kaç kişi oynandığı, kazananın sırası, yazılan yasa kartları ve çıkanlar `veri/maclar.jsonl` dosyasına yazılır. Ad, elle yazılan yasa ve oda kodu yazılmaz, dosya hiçbir yere gönderilmez. `npm run kayit` mod mod özetini gösterir; denge ayarı buna bakılarak yapılır.
 - **Dosya:** Hesaplar oyunu açan bilgisayarda, `veri/hesaplar.json` içinde durur; şifrelerin kendisi değil özeti yazılır. Klasör git'e girmez, yedeklemek için kopyalaman yeter. Başka bir klasör için `VERI` ortam değişkeni verilir.
 
 ## İlk maç
@@ -108,6 +109,10 @@ Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları v
 - **Anayasa Mahkemesi:** Herkes maçta bir kez, başkasının yasasına "İtiraz et" ile dava açabilir. Oyu taraf olmayanlar verir (tarafsız insan yoksa botlar), 10 saniye sürer. Çoğunluk isterse yasa kalkar; yoksa davayı açan 2 puan kaybeder.
 - **Rüşvet:** Yasa yazılırken diğerleri bir karta dokunup "olsun" ya da "olmasın" diye en çok 3 puan teklif eder. Yazan yalnızca birini kabul edebilir; puan hemen geçer, yasa anlaşmaya uymak zorunda kalır. Yazan botsa en yüksek teklifi alır.
 - **Hayalet bahsi (SUMO):** Düşen, turda bir kez sıradaki düşecek kişiye oynar. Bilirse 2 puan, yalnız iki kişi kaldıysa 1 puan alır. Düşüşten önceki son saniyede oynanan bahis sayılmaz, hak geri verilir.
+
+### Yasa destesi
+
+Lobide **Kartları seç** ile oda sahibi hangi yasa kartlarının çıkabileceğini belirler; ötekiler bakabilir. Hazır desteler: **Hepsi**, **Sakin** (kimsenin turunu bozmayanlar), **Kaos** (ortalığı karıştıranlar). Karta basınca desteden çıkar ya da geri girer, her türden en az beş kart açık kalır. Her modun destesi ayrıdır, maç başlayınca kilitlenir.
 
 ### LAW'ı kapatmak
 
@@ -468,6 +473,7 @@ GECE DERBİSİ:
 - `public/stamps.js`: kamera yaklaşırken yavaşlatmasın diye resim olarak hazır tutulan yazılar
 - `public/instruments.js`, `public/music.js`, `public/voltaj.js`: çalgılar, Mahalle ve Voltaj setlerinin besteleri; hepsi kodla üretilir, ses dosyası yoktur
 - `server/tape.js` ve `public/replay.js`: son vuruş tekrarı. Sunucu turun son saniyelerini saklar, tur bitince herkese yollar
+- `server/ledger.js`: maç kaydı ve özeti. `public/deck.js`: yasa destesi
 - `server/evening.js` ve `public/evening.js`: oyun gecesinin puanları ve ekranları
 - `public/sound.js`: efektler; `public/cues.js`: menü, uyarı ve geçiş seslerinin tarifi; `public/buttons.js`: hangi düğmenin üstüne gelince ve basınca ne ses vereceği
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik ayarı

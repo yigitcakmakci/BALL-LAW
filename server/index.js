@@ -8,6 +8,7 @@ import { WebSocketServer } from 'ws';
 import { Accounts } from './accounts.js';
 import { createDesk, sessionOf } from './desk.js';
 import { Direct } from './direct.js';
+import { Ledger } from './ledger.js';
 import { Pacer } from './pace.js';
 import { Room, cleanText } from './room.js';
 import { openTunnel } from './tunnel.js';
@@ -37,7 +38,7 @@ const invitation = (room) => room && {
 const isNear = ({ socket, headers }) => /^(::ffff:)?127\.|^::1$/.test(socket.remoteAddress ?? '') && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(headers.host ?? '') && !headers['cf-ray'] && !headers['x-forwarded-for'];
 
 // accounts: verilmezse hesaplar yalnızca bellekte durur
-export function createGame({ roomOptions = {}, accounts = new Accounts() } = {}) {
+export function createGame({ roomOptions = {}, accounts = new Accounts(), ledger = null } = {}) {
   // Dosyalar baştan belleğe alınır: oyun açıkken klasörde yapılan değişiklik oynayanları etkilemez.
   const files = new Map(listFiles(PUBLIC).map((f) => ['/' + relative(PUBLIC, f).split(sep).join('/'), { ext: extname(f), body: readFileSync(f) }]));
   const rooms = new Map();
@@ -76,7 +77,7 @@ export function createGame({ roomOptions = {}, accounts = new Accounts() } = {})
     let code;
     do code = Array.from({ length: 4 }, () => CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)]).join('');
     while (rooms.has(code));
-    const room = new Room(code, { town: true, ...roomOptions, accounts, getLink: () => link, onEmpty: () => rooms.delete(code) });
+    const room = new Room(code, { town: true, ...roomOptions, accounts, ledger, getLink: () => link, onEmpty: () => rooms.delete(code) });
     rooms.set(code, room);
     return room;
   }
@@ -206,8 +207,8 @@ export function listen(http, port, host, tries = 10) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const data = process.env.VERI ?? fileURLToPath(new URL('../veri/', import.meta.url)); // hesaplar burada durur
-  const game = createGame({ accounts: new Accounts(data, { log: (text) => console.log(`\n  ${text}`) }) });
+  const data = process.env.VERI ?? fileURLToPath(new URL('../veri/', import.meta.url)); // hesaplar ve maç kaydı burada durur
+  const log = (text) => console.log(`\n  ${text}`), game = createGame({ accounts: new Accounts(data, { log }), ledger: new Ledger(data, { log }) });
   // Pencere kapatılınca da son hâl yazılsın
   process.on('exit', () => game.close());
   for (const sign of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sign, () => process.exit(0));

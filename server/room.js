@@ -4,6 +4,7 @@ import { APPEAL_COST, BET_POINTS, BRIBE_MAX, COLORS, EVENING, GUESS_POINTS, MARK
 import { MODES, ruleText, worth } from '../public/modes.js';
 import { encode, frameId, withEvents } from '../public/wire.js';
 import { SHAPES } from '../public/shapes.js';
+import { DECKS, cardsOf, hasDeck, setOf, spare } from '../public/deck.js';
 import { verses } from '../public/panayir/mani.js';
 import { encodeTown } from '../public/town/frames.js';
 import { Arena, TICK } from './arena.js';
@@ -14,6 +15,7 @@ import { addMatch, card } from './accounts.js';
 import { award, countOf, honorNews } from './titles.js';
 import { TITLES } from '../public/titles.js';
 import { writeEvening, writeGazette } from './gazette.js';
+import { Entry } from './ledger.js';
 import { PvpMatch } from './pvp.js';
 import { EmanetMatch } from './emanet.js';
 import { RivalMatch } from './hasimlar.js';
@@ -96,13 +98,16 @@ const STROLL = 2; // mahallede kaç adımda bir kare gider: saniyede 30
 
 export class Room {
   // town: lobi gezilen mahalledir ve maça dolmuşla gidilir; kapalıysa "başlat" maçı hemen başlatır (testler)
-  constructor(code, { town = false, timing = {}, rounds = ROUNDS, rng = Math.random, accounts = null, getLink = () => ({ url: null, pending: false }), onEmpty = () => {} } = {}) {
+  constructor(code, { town = false, timing = {}, rounds = ROUNDS, rng = Math.random, accounts = null, ledger = null, getLink = () => ({ url: null, pending: false }), onEmpty = () => {} } = {}) {
     this.code = code;
     this.timing = { ...TIMING, ...timing };
     this.length = rounds; // yasalı maçın tur sayısı
     this.law = true; // BALL-LAW'ın LAW'ı: kapalıyken yasa, rüşvet, dava ve gizli madde yoktur
+    this.decks = {}; // mod -> desteden çıkarılan kartlar (deck.js)
     this.rng = rng;
     this.accounts = accounts;
+    this.ledger = ledger; // maç kaydı (ledger.js); entry: süren maçınki
+    this.entry = null;
     this.getLink = getLink;
     this.onEmpty = onEmpty;
     this.players = [];
@@ -206,6 +211,7 @@ export class Room {
     this.players.push(player);
     this.bind(player, account);
     this.match?.join(player);
+    this.entry?.seat(player);
     if (spare) this.match?.adopt?.(player, spare);
     this.evening?.seat(player, this.players);
     if (color !== null) this.takeColor(player, color); // geçen seferki rengi boşsa onu ver
@@ -266,6 +272,15 @@ export class Room {
       const first = Number(this.rng() < 0.5);
       order.forEach(({ p }, i) => { p.team = (i + first) % 2; });
     }
+    this.sync();
+  }
+
+  // Yasa destesi: hazır deste (set) ya da tek kart (card, on)
+  sortDeck({ set, card, on }) {
+    const { mode } = this, off = this.decks[mode] ?? [];
+    if (!this.law || !hasDeck(mode) || this.evening?.waiting) return;
+    if (Object.hasOwn(DECKS, set ?? '')) this.decks[mode] = setOf(mode, set);
+    else if (cardsOf(mode).includes(card) && typeof on === 'boolean') { if (on) this.decks[mode] = off.filter((c) => c !== card); else if (!off.includes(card) && spare(mode, off, card)) this.decks[mode] = [...off, card]; }
     this.sync();
   }
 
@@ -343,6 +358,7 @@ export class Room {
   remove(p) {
     clearTimeout(p.dropTimer);
     this.arena?.setInput(p.id, 0, 0);
+    if (this.running) this.entry?.leave(p, this.round);
     if (this.running) this.gone.push({ id: p.id, name: p.name, color: p.color, team: p.team, bot: p.bot });
     this.players = this.players.filter((q) => q !== p);
     this.dropOffer(p);
@@ -357,6 +373,7 @@ export class Room {
   }
 
   close() {
+    this.logMatch('kapandi');
     this.hall?.luck.close(); // masadaki fişler sahibine döner
     this.closed = true; // sonradan kopan bağlantılar yeni evre başlatmasın
     clearTimeout(this.timer);
@@ -370,6 +387,7 @@ export class Room {
   setPhase(phase, ms, next) {
     clearTimeout(this.timer);
     this.phase = phase;
+    this.entry?.phase(phase);
     this.phaseEndsAt = ms ? Date.now() + ms : 0;
     if (ms) this.timer = setTimeout(next, ms);
   }
@@ -402,6 +420,7 @@ export class Room {
     this.gazette = null;
     this.quits.clear();
     this.match = MATCHES[this.mode] ? new MATCHES[this.mode](this) : null;
+    this.entry = this.ledger && new Entry(this);
     this.nextRound();
   }
 
@@ -471,6 +490,7 @@ export class Room {
 
   // poll: oyun gecesinde sıradaki mod oylanır. Oyuncu eksilip yarıda kalan maçın modu yeniden oylanmaz
   backToLobby(notice = null, poll = !notice) {
+    this.logMatch(poll ? 'bozuldu' : 'eksildi');
     clearInterval(this.loop);
     this.quits.clear();
     this.setPhase('lobby');
@@ -722,7 +742,10 @@ export class Room {
     this.sync();
   }
 
+  logMatch(end) { if (this.entry && this.round) this.ledger.write(this.entry.close(this, end)); this.entry = null; }
+
   finish() {
+    this.logMatch('bitti');
     this.arena = null;
     this.gazette = writeGazette(this);
     if (!this.match) { // sonraki maçta cazgır bunu hatırlar
@@ -775,11 +798,11 @@ export class Room {
 
   deal(by) {
     const { who: WHO, what: WHAT } = MODES[this.mode];
-    const active = new Set(this.rules.map((r) => r.what));
+    const active = new Set(this.rules.map((r) => r.what)), off = this.decks[this.mode] ?? [];
     // başkasının gizli maddesi elde "zaten var" diye belli olmasın
     const taken = (who, what) => this.rules.some((r) => r.who === who && r.what === what && (!r.secret || r.owner === by));
     const crowd = this.players.filter((p) => p.connected).length;
-    const whoPool = Object.keys(WHO).filter((k) => (!WHO[k].needs || active.has(WHO[k].needs)) && crowd >= (WHO[k].min ?? 0));
+    const whoPool = Object.keys(WHO).filter((k) => (!WHO[k].needs || active.has(WHO[k].needs)) && crowd >= (WHO[k].min ?? 0) && !off.includes(`who-${k}`));
     const draw = (pool) => {
       const rest = [...pool], out = [];
       while (out.length < 3) out.push(rest.splice(Math.floor(this.rng() * rest.length), 1)[0]);
@@ -789,7 +812,7 @@ export class Room {
     // zincir kurmayı mümkün kılan kart varsa çoğu zaman eldekilere girsin
     const linking = whoPool.filter((k) => WHO[k].needs && !who.includes(k));
     if (linking.length && this.rng() < 0.5) who[2] = linking[Math.floor(this.rng() * linking.length)];
-    const what = draw(Object.keys(WHAT));
+    const what = draw(Object.keys(WHAT).filter((k) => !off.includes(`what-${k}`)));
     const blocked = who.flatMap((a) => what.filter((b) => taken(a, b)).map((b) => `${a}+${b}`));
     return { who, what, blocked };
   }
@@ -1105,6 +1128,7 @@ export class Room {
         if (this.evening?.waiting) this.ballot(p, m.mode); else if (p === this.host() && !this.evening?.matches.length) this.setUp(m);
         break;
       case 'law': if (p === this.host() && this.open && !this.evening?.matches.length) this.setUp(m); break; // gecenin ilk maçından sonra değişmez
+      case 'deste': if (p === this.host() && this.open) this.sortDeck(m); break; // maç başlayınca kilitlenir
       case 'map': if (p === this.chooser() && this.open) this.setUp(m); break;
       case 'shuffle': if (p === this.host() && this.open) this.setUp(m); break;
       case 'team': this.switchTeam(p, m.id); break;
@@ -1186,6 +1210,7 @@ export class Room {
       mode: this.mode,
       law: this.law,
       map: this.map,
+      deck: this.phase === 'lobby' && this.law && !this.evening?.waiting && hasDeck(this.mode) ? this.decks[this.mode] ?? [] : null,
       pvp: this.pvp?.state(viewer) ?? null,
       ferman: this.ferman?.state(viewer) ?? null,
       durak: this.durak?.state() ?? null,

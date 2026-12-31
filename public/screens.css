@@ -8,7 +8,7 @@
 #overlay { position: fixed; inset: 0; overflow: hidden auto; display: grid; place-items: safe center; padding: 16px; }
 :is([data-phase=picking], [data-phase=court]) #overlay { background: rgb(var(--perde) / .72); }
 [data-phase=buy] #overlay { background: rgb(var(--perde) / .45); }
-#overlay, #laws, #sheet, #guide, #sicil { scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+#overlay, #laws, #sheet, #guide, #deste, #sicil { scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
 .form { position: relative; isolation: isolate; width: min(1080px, 100%); display: grid; gap: 14px; padding: 22px 24px 20px; border: 2px solid var(--edge); background: var(--kagit); color: var(--murekkep); }
 .form.enter { animation: rise .28s cubic-bezier(.2, .9, .3, 1.1); }
 .timer { position: absolute; inset: 0 0 auto; height: 10px; clip-path: inset(0 calc(100% - var(--left, 1) * 100%) 0 0); }
@@ -236,7 +236,7 @@ kbd { font: 800 16px/1 var(--yazi); min-width: 28px; padding: 6px 7px; text-alig
 .dawn .steps { flex-wrap: wrap; }
 .dawn .steps li { flex: 1 1 30%; grid-template-columns: 62px minmax(0, 1fr); }
 .dawn .steps .poster { width: 62px; }
-#paint, #guide, #sicil { margin: 0; inset: auto; border: 2px solid var(--edge); border-radius: calc(var(--round) * 1.4); background: var(--kagit); color: var(--murekkep); box-shadow: 0 8px 30px rgb(0 0 0 / .4); }
+#paint, #guide, #deste, #sicil { margin: 0; inset: auto; border: 2px solid var(--edge); border-radius: calc(var(--round) * 1.4); background: var(--kagit); color: var(--murekkep); box-shadow: 0 8px 30px rgb(0 0 0 / .4); }
 #paint { padding: 10px 12px 12px; }
 #paint:popover-open { display: grid; grid-template-columns: repeat(6, 44px); gap: 4px; }
 #paint h3 { grid-column: 1 / -1; font-weight: 800; font-size: 19px; }
@@ -245,10 +245,18 @@ kbd { font: 800 16px/1 var(--yazi); min-width: 28px; padding: 6px 7px; text-alig
 #paint .token { width: 40px; height: 40px; margin: auto; }
 #paint [aria-pressed=true] { box-shadow: 0 0 0 3px var(--istampa); }
 #paint .taken::after { content: ""; position: absolute; left: 2px; right: 2px; top: 50%; height: 3px; background: var(--murekkep); transform: rotate(-45deg); }
-:is(#guide, #sicil) { inset: 0; margin: auto; width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 20px 24px; }
-:is(#guide, #sicil):popover-open { display: grid; gap: 14px; height: fit-content; }
-:is(#guide, #sicil)::backdrop { background: rgb(var(--perde, 14 46 48) / .55); }
-:is(#guide, #sicil) h2 { font-weight: 800; font-size: 28px; line-height: 1.1; }
+:is(#guide, #deste, #sicil) { inset: 0; margin: auto; width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 20px 24px; }
+:is(#guide, #deste, #sicil):popover-open { display: grid; gap: 14px; height: fit-content; }
+#deste:popover-open { width: min(980px, calc(100vw - 24px)); }
+#deste .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 8px; }
+#deste .kart { display: grid; align-content: start; gap: 5px; padding: 6px; text-align: left; border: 2px solid var(--murekkep); border-radius: var(--round); background: var(--kagit); color: var(--murekkep); }
+#deste .kart svg { width: 100%; height: auto; border-radius: 4px; } #deste .kart b { font-weight: 800; font-size: 17px; line-height: 1.05; } #deste .kart small { font-size: 14px; line-height: 1.1; color: var(--soluk); }
+#deste .kart[aria-pressed=false] { border-style: dashed; border-color: var(--soluk); background: none; } #deste .kart[aria-pressed=false] > * { opacity: .38; filter: grayscale(1); }
+#deste .kart:disabled { cursor: default; opacity: 1; } #deste h3 { font-weight: 800; font-size: 20px; } #deste h3 small { font-weight: 600; font-size: 16px; color: var(--soluk); }
+#deste .seg { justify-self: start; } #deste .seg [aria-pressed=true] { background: var(--accent); color: var(--on, #fff); opacity: 1; } #deste .son { position: sticky; bottom: -20px; }
+.deckline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 12px; } .deckline p { flex: 1 1 150px; font-size: 17px; line-height: 1.15; } .deckline b { display: block; font-weight: 800; }
+:is(#guide, #deste, #sicil)::backdrop { background: rgb(var(--perde, 14 46 48) / .55); }
+:is(#guide, #deste, #sicil) h2 { font-weight: 800; font-size: 28px; line-height: 1.1; }
 
 /* --- yasa kartları --- */
 .scene { display: block; }

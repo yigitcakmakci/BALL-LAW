@@ -13,8 +13,8 @@ Sırayla gidilir. İşler doğrudan oyuna yapılır, ayrı örnek hazırlanmaz. 
 7. [x] **BALL-LAW adı ve LAW seçeneği.** Oyunda, düğmesi lobideki adın "LAW" parçası.
 8. [x] **Her modun kendi menüsü.** Oyunda (aşağıda).
 9. [x] **Lobi türleri.** Oyunda: Parti, PvP, Strateji, Yarış, Spor.
-10. [ ] **Maç kaydı** (aşağıda).
-11. [ ] **Yasa destesi** (aşağıda).
+10. [x] **Maç kaydı** (aşağıda).
+11. [x] **Yasa destesi** (aşağıda).
 12. [ ] **Oyun gecesi finali** (aşağıda).
 13. [x] **Yedi yeni oyun** (aşağıda).
 
@@ -31,12 +31,14 @@ Sırayla gidilir. İşler doğrudan oyuna yapılır, ayrı örnek hazırlanmaz. 
 - Oyunu açan bilgisayarda, `veri/` içinde durur; hiçbir yere gönderilmez, git'e girmez.
 - Amacı denge ayarını tahminle değil gerçek maçlarla yapmak.
 - Oyuncu adı yazılmaz, yalnızca sayılar ve "1. oyuncu, 2. oyuncu" sırası tutulur. Oyunda hiçbir yerde görünmez.
+- Dosya `veri/maclar.jsonl`, mod mod özeti `npm run kayit`. Elle yazılan yasanın metni de tutulmaz.
 
 ## Yasa destesi
 
 - Oda sahibi lobide, maç başlamadan kart çıkarır ya da hazır bir deste seçer (örneğin Sakin, Kaos).
 - Her modun kartları ayrı olduğundan deste de moda göre tutulur. Yasa yazarken seçenek kalacak kadar kart hep açık kalır.
 - LAW kapalıyken görünmez. Maç başlayınca kilitlenir.
+- Her türden en az beş kart açık kalır. Hazır desteler yalnızca "ne olur" kartlarını ayırır (`public/deck.js`).
 
 ## Oyun gecesi finali
 
