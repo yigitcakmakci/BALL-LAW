@@ -37,6 +37,7 @@ export class PartiMatch {
     if (room.players.filter((p) => p.connected && !p.sub).length < 2) return room.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
     const here = () => room.players.filter((p) => p.connected);
     while (here().length < def.least && room.players.length < MAX_PLAYERS) room.addBot().sub = true;
+    if (this.wins) { room.evenTeams({ held: true }); const side = (t) => here().filter((p) => p.team === t).length; while (side(0) !== side(1) && room.players.length < MAX_PLAYERS) room.addBot(Number(side(1) < side(0))).sub = true; } // takımlar denk
     const crew = this.crew = here().map((p) => ({ id: p.id, name: p.name, color: p.color, bot: p.bot, team: p.team }));
     const wait = (room.newRule ? timing.nightWithRule : def.wait ?? timing.night) + (first ? (room.rode ? timing.ride : timing.curtain) : 0);
     Object.assign(this, { result: null, passed: new Set() }); this.seed++;

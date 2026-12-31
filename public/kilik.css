@@ -347,3 +347,21 @@
   & #sheet { border: 3px solid #1c2430; border-top: 14px solid #b5533f; border-radius: 3px; }
 }
 .play[data-mode=sonkat] span { background: #b5533f; color: #fff; }
+/* ---------------------------------------------------------------- YAKARTOP: asfalta tebeşirle çizilmiş */
+[data-mode=yakartop] {
+  --t0: #c8641a; --t1: #0f8276; --perde: 38 44 54; --kose: 6px; --kagit: #fff; --murekkep: #1c2430; --soluk: #55606e; --cizgi: #ffffff59; --well: #4c5560; --edge: #ffffffb0; --istampa: #ffc46b; --sari: #ffe066; --pembe: #ffb9a0; --accent: #ff9d2e; --press: #8a4a08; --on: #1c2430;
+  --tebesir: radial-gradient(circle at 20% 30%, #ffffff12 0 1px, #0000 2px) 0 0 / 9px 11px, radial-gradient(circle at 70% 60%, #0000001f 0 1px, #0000 2px) 0 0 / 13px 7px;
+  & .form { --kagit: #5b6470; --murekkep: #fff; --soluk: #dbe1e8; margin-top: 26px; border: 0; border-radius: 6px; background: var(--tebesir), #5b6470; color: #fff; outline: 4px dashed #ffffffc4; outline-offset: -14px; padding: 30px; box-shadow: 0 0 0 4px #1c2430, 0 14px 0 #0004; overflow: visible; }
+  & .sus { inset: -21px 24px auto; height: 44px; z-index: 1; background: radial-gradient(circle at 22px 22px, #0000 17px, #1c2430 17px 20px, #0000 20px), radial-gradient(ellipse 9px 20px at 9px 22px, #0000 88%, #fff 90% 99%, #0000), radial-gradient(ellipse 9px 20px at 35px 22px, #0000 88%, #fff 90% 99%, #0000), radial-gradient(circle at 22px 22px, #e23b4e 18px, #0000 19px); background-size: 44px 44px; background-repeat: no-repeat; }
+  & .timer { inset: auto 0 0; height: 8px; background: #ffe066; }
+  & .form :is(p, small, .note, label) { color: #eef2f6; } & .form :is(input, textarea) { background: #fff; color: #1c2430; }
+  & .pick .card { border: 3px solid #1c2430; border-radius: 6px; color: #1c2430; background: #fff4e0; padding: 10px; box-shadow: 0 5px 0 #1c2430; } & .pick .card.what { background: #dcf3ef; } & .pick .card .scene { border: 2px solid #1c2430; } & .pick .card b { font: 800 21px/1.05 var(--yazi); } & .pick .card small { color: #4b5563; }
+  & .pick .card[aria-pressed=true] { background: #ffe066; transform: translateY(-5px); box-shadow: 0 10px 0 #1c2430; } & .pick .card.aim { background: #ffd3c0; }
+  & :is(.form .paper, #laws, .decree) { --kagit: #4c5560; --murekkep: #fff; --soluk: #dbe1e8; --cizgi: #ffffff59; --istampa: #ffc46b; --sari: #ffe066; --pembe: #8a4a3c; color: #fff; background: var(--tebesir), #4c5560; border: 3px solid #1c2430; border-radius: 6px; } & #laws .no { color: #ffc46b; }
+  & .ballot { border: 3px solid #1c2430; border-radius: 6px; background: #ff9d2e; color: #1c2430; } & .ballot + .ballot { background: #19b5a5; } & .ballot[aria-pressed=true] { box-shadow: 0 0 0 5px #ffe066; }
+  & .podium { background: linear-gradient(#b9b2a3 34px, #1c2430 34px 38px, #5b6470 38px); border: 3px solid #1c2430; padding-top: 12px; color: #fff; } & .podium.team b { background: var(--t0); color: #fff; } & .podium.team.t1 b { background: var(--t1); }
+  & .form .primary { border: 3px solid #1c2430; border-radius: 6px; box-shadow: 0 5px 0 #1c2430; }
+  & #sheet { border: 3px solid #1c2430; border-radius: 6px; }
+}
+[data-mode=yakartop] #scores .t0 { border-left: 5px solid #ff9d2e; } [data-mode=yakartop] #scores .t1 { border-left: 5px solid #19b5a5; }
+.play[data-mode=yakartop] span { background: #ff9d2e; color: #1c2430; }

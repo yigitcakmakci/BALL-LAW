@@ -310,6 +310,7 @@ const match = () => (room.pvp?.solo ? null : room.pvp) ?? room.ferman ?? room.de
 const deck = () => MODES[room.mode];
 const worth = (points) => worthIn(points, room.mode);
 const wallet = () => room.durak ?? room.derbi ?? room.hisar ?? room.divan ?? room.cevirme; // paranın puan hanesinde durduğu modlar
+const settled = () => match() ?? (room.skor ? { wins: room.skor } : null); // maç sonunda da takımların skoru
 const purse = () => (room.parti ? myself()?.score ?? 0 : wallet() ? Math.floor((myself()?.score ?? 0) / deck().point) : match() ? Math.floor(match().money / match().point) : myself()?.score ?? 0);
 
 function flashLaw(id) {
@@ -580,10 +581,10 @@ renderAudio();
 
 // Turun ve maçın sonu: kaybeden takım zafer sesi duymaz
 function finish(mine) {
-  const teams = match(), over = room.phase === 'final', winner = teams && (over ? Number(teams.wins[1] > teams.wins[0]) : room.last.winner);
+  const teams = settled(), over = room.phase === 'final', winner = teams && (over ? Number(teams.wins[1] > teams.wins[0]) : room.last.winner);
   if (!over && room.last.void) return play('stamp'); // sayılmayan tur
   if (room.hisar && !room.hisar.won) return play('defeat'); // kale hepinizin
-  if (room.pvp?.solo || room.divan || room.cevirme || (room.parti && !teams)) { // herkes tek başına: ses de kişiye göre
+  if (room.pvp?.solo || room.divan || room.cevirme || (ABOUT[room.mode] && !teams)) { // herkes tek başına: ses de kişiye göre
     const first = over ? [...room.players].sort((a, b) => b.score - a.score || b.wins - a.wins)[0].id : room.last.winner;
     if (first !== mine?.id) return play(!over && room.last.loser === mine?.id ? 'lost' : 'stamp');
   }
@@ -898,10 +899,10 @@ function finalView() {
   const rank = [...room.players].sort((a, b) => b.score - a.score || b.wins - a.wins);
   const laws = room.history, e = room.evening;
   const top = Math.max(0, ...laws.map((l) => l.kills));
-  const teams = match(), best = teams && Number(teams.wins[1] > teams.wins[0]), rounds = teams || room.hisar ? room.round : room.rounds;
+  const teams = settled(), best = teams && Number(teams.wins[1] > teams.wins[0]), rounds = teams || room.hisar ? room.round : room.rounds;
   if (teams) rank.sort((a, b) => (b.team === best) - (a.team === best) || b.score - a.score || a.deaths - b.deaths);
   const cur = ['durak', 'derbi', 'yol', 'hisar', 'cevirme'].includes(room.mode) ? '₺' : room.divan ? ' altın' : '', TEAMS = deck().teams, played = (p) => { const r = room.derbi?.sheet?.find((q) => q.id === p.id); return [[r?.goals, 'gol'], [r?.assists, 'asist'], [r?.steals, 'top çalma']].filter(([n]) => n).map(([n, what]) => `, ${n} ${what}`).join(''); };
-  const note = (p) => (room.parti ? `${teams ? `${TEAMS[p.team]}, ` : ''}${ABOUT[room.mode].final(p)}` : room.ferman ? `${TEAMS[p.team]}, ${p.deaths} asker kaybetti` : room.pvp?.solo ? `${p.wins} tur birinciliği, ${p.deaths} kez düştü` : room.pvp ? `${TEAMS[p.team]}, ${p.deaths} kez düştü` : room.derbi ? `${TEAMS[p.team]}${played(p)}` : ['durak', 'yol'].includes(room.mode) ? `${p.wins} birincilik` : room.mode === 'cevirme' ? (p.wins ? `${p.wins} geceyi önde kapattı` : 'hiçbir geceyi önde kapatamadı') : room.hisar ? hisar.note(p) : room.divan ? divan.note(p) : `${p.wins} tur`);
+  const note = (p) => (ABOUT[room.mode] ? [teams && TEAMS[p.team], ABOUT[room.mode].final(p)].filter(Boolean).join(', ') : room.ferman ? `${TEAMS[p.team]}, ${p.deaths} asker kaybetti` : room.pvp?.solo ? `${p.wins} tur birinciliği, ${p.deaths} kez düştü` : room.pvp ? `${TEAMS[p.team]}, ${p.deaths} kez düştü` : room.derbi ? `${TEAMS[p.team]}${played(p)}` : ['durak', 'yol'].includes(room.mode) ? `${p.wins} birincilik` : room.mode === 'cevirme' ? (p.wins ? `${p.wins} geceyi önde kapattı` : 'hiçbir geceyi önde kapatamadı') : room.hisar ? hisar.note(p) : room.divan ? divan.note(p) : `${p.wins} tur`);
   const earned = (p) => { const n = e?.rows.find((r) => r.id === p.id)?.points.at(-1); return e && h('em', { class: n ? '' : 'nil', title: 'Gece puanı' }, `+${n ?? 0}`); };
   const data = { paper: PAPERS[room.mode], code: room.code, rounds: talk().count(rounds), gazette: room.gazette, rank: rank.map((p) => ({ ...p, note: note(p) })) };
 

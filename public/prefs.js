@@ -1,5 +1,5 @@
 // Kişisel ayarlar tarayıcıda durur. Hesabı olanınki sunucuya da yazılır: link değişse, başka bilgisayardan girilse de geri gelir.
-const NUMBER = /^\d{1,3}$/, SWITCH = /^[01]$/, WORD = /^[a-z]{1,16}$/, WORDS = /^([a-z-]{2,16}(,[a-z-]{2,16}){0,79})?$/;
+const NUMBER = /^\d{1,3}$/, SWITCH = /^[01]$/, WORD = /^[a-z]{1,16}$/, WORDS = /^([a-z-]{2,16}(,[a-z-]{2,16}){0,239})?$/;
 const KEYS = {
   renk: NUMBER, mod: WORD, sessiz: SWITCH, 'efekt-sesi': NUMBER, muziksiz: SWITCH, 'muzik-sesi': NUMBER, 'muzik-seti': WORD,
   'ferman-gorunum': WORD, 'durak-tus': WORD, 'durak-bakis': WORD, ipucu: WORDS, 'ipucu-kapali': SWITCH,

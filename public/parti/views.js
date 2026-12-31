@@ -3,4 +3,5 @@ import Pazar from '../kalabalik/view.js';
 import Bufe from '../kepenk/view.js';
 import Avlu from '../camasir/view.js';
 import Apartman from '../sonkat/view.js';
-export const VIEWS = { kalabalik: Pazar, kepenk: Bufe, camasir: Avlu, sonkat: Apartman };
+import Sokak from '../yakartop/view.js';
+export const VIEWS = { kalabalik: Pazar, kepenk: Bufe, camasir: Avlu, sonkat: Apartman, yakartop: Sokak };

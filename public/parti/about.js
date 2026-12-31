@@ -3,5 +3,6 @@ import kalabalik from '../kalabalik/about.js';
 import kepenk from '../kepenk/about.js';
 import camasir from '../camasir/about.js';
 import sonkat from '../sonkat/about.js';
-export const ABOUT = { kalabalik, kepenk, camasir, sonkat };
+import yakartop from '../yakartop/about.js';
+export const ABOUT = { kalabalik, kepenk, camasir, sonkat, yakartop };
 export const from = (key) => Object.fromEntries(Object.entries(ABOUT).map(([id, a]) => [id, a[key]]));

@@ -72,7 +72,7 @@ for (const id of Object.keys(GAMES)) {
     while (room.phase !== 'final' && guard++ < 200) {
       if (room.phase === 'playing') { let k = 0; while (!room.arena.over && k++ < 60 * 300) { if (k % 2 === 0) room.handle(p, { t: 'c', k: k - 1, v: [0, 0] }); room.arena.step(); room.match.send(); } assert.ok(room.arena.over, 'tur bitti'); room.endRound(); const { result } = seat.view.parti; assert.equal(result.rows.length, room.match.crew.length); assert.ok(result.rows.every((r) => Number.isInteger(r.total))); if (law) assert.equal(result.writer, room.last.loser); } else next();
     }
-    assert.equal(room.phase, 'final'); assert.ok(law ? room.history.length >= def.rounds - 1 - (MODES[id].teams ? 3 : 0) : !room.history.length); assert.ok(seat.frames.some((f) => f.parti && f.ack > 0)); const paper = JSON.stringify(seat.view.gazette); assert.doesNotMatch(paper, /undefined|NaN|null puan|\[object/); assert.ok(seat.view.gazette.items.length >= 2, paper); if (!law) assert.doesNotMatch(paper, /yasa(?!k)/i); room.close();
+    assert.equal(room.phase, 'final'); assert.deepEqual(seat.view.skor, MODES[id].teams ? room.match.wins : null); assert.ok(law ? room.history.length >= def.rounds - 1 - (MODES[id].teams ? 3 : 0) : !room.history.length); assert.ok(seat.frames.some((f) => f.parti && f.ack > 0)); const paper = JSON.stringify(seat.view.gazette); assert.doesNotMatch(paper, /undefined|NaN|null puan|\[object/); assert.ok(seat.view.gazette.items.length >= 2, paper); if (!law) assert.doesNotMatch(paper, /yasa(?!k)/i); room.close();
   });
 }
 

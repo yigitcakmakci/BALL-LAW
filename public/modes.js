@@ -16,6 +16,7 @@ import { DERBI_WHAT, DERBI_WHO, POINT as DERBI_POINT, TEAMS as CLUBS } from './d
 import { KEPENK_WHAT, KEPENK_WHO } from './kepenk/rules.js';
 import { CAMASIR_WHAT, CAMASIR_WHO } from './camasir/rules.js';
 import { SONKAT_WHAT, SONKAT_WHO } from './sonkat/rules.js';
+import { YAKARTOP_WHAT, YAKARTOP_WHO } from './yakartop/rules.js';
 
 // Lobideki türler, bu sırayla. Her türün altında bir ya da daha çok oyun olur
 export const KINDS = { parti: 'Parti', pvp: 'PvP', strateji: 'Strateji', yaris: 'Yarış', spor: 'Spor' };
@@ -37,6 +38,7 @@ export const MODES = {
   yol: { kind: 'yaris', name: 'YOL ÇALIŞMASI', hint: 'Şantiyede kepçe yarışı. Sonuncu, yola kalıcı bir parça koyar.', who: {}, what: {}, point: DURAK_POINT }, // yasası yoldaki parçadır
   cevirme: { kind: 'yaris', name: 'ÇEVİRME', hint: 'Biriniz zabıta, gerisi dolmuş. Gecenin en az kazananı yasa yazar.', who: CEVIRME_WHO, what: CEVIRME_WHAT, point: CEVIRME_POINT },
   derbi: { kind: 'spor', name: 'GECE DERBİSİ', hint: 'İki takım, bir top, bir hakem. Golü yiyen takım yasa yazar.', who: DERBI_WHO, what: DERBI_WHAT, teams: CLUBS.map((t) => t.name), point: DERBI_POINT },
+  yakartop: { kind: 'spor', name: 'YAKARTOP', hint: 'İki takım, üç top. Vurulan kenara geçer, oradan birini vurup dönebilir. Kaybeden takım yasa yazar.', who: YAKARTOP_WHO, what: YAKARTOP_WHAT, teams: ['Üst Sokak', 'Alt Sokak'] },
 };
 
 // LAW kapalıyken anlatımdan yasa, rüşvet ve dava cümleleri düşer ("yasak" kalır)

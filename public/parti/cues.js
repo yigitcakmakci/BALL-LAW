@@ -21,4 +21,8 @@ export const PARTI_CUES = {
   'over-sonkat': [0.12, (d, q) => { slide(d, q, 700, 1250, 0.06, 0.7); }, 2, 0.28],
   'tile-sonkat': [0.42, (d, q) => { slide(d, q, 330, 700, 0.12, 0.7); q.hiss(d, 0.8, 0.07, ['bp', 1100, 0.8], 0.17); slide(d, q, 900, 1500, 0.06, 0.5, 0.26); }, 1, 0.35],
   'press-sonkat': [0.22, (d, q) => { slide(d, q, 300, 620, 0.1, 0.8); thud(d, q, 0.6); }, 2, 0.5],
+  // YAKARTOP: plastik topun asfaltta sekişi
+  'over-yakartop': [0.14, (d, q) => { slide(d, q, 300, 170, 0.05, 1); q.hiss(d, 0.4, 0.015, ['bp', 1900, 1]); }, 2, 0.3],
+  'tile-yakartop': [0.42, (d, q) => { for (const [at, k] of [[0, 1], [0.15, 0.7], [0.25, 0.45]]) { slide(d, q, 320, 170, 0.05, k, at); q.hiss(d, 0.4 * k, 0.014, ['bp', 1900, 1], at); } }, 1, 0.35],
+  'press-yakartop': [0.24, (d, q) => { q.hiss(d, 0.9, 0.03, ['bp', 1300, 0.8]); slide(d, q, 420, 150, 0.09, 1); }, 2, 0.5],
 };

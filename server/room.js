@@ -1195,6 +1195,7 @@ export class Room {
       divan: this.divan?.state() ?? null,
       cevirme: this.cevirme?.state() ?? null,
       parti: this.parti?.state(viewer) ?? null,
+      skor: this.phase === 'final' ? this.parti?.wins ?? null : null, // takımlı parti maçının sonucu
       evening: this.evening?.state({ phase: this.phase, players: this.players, host: this.host()?.id ?? null, total: this.timing.choose }) ?? null,
       phase: this.phase,
       leaving: this.phase === 'lobby' && !!this.hall?.bus, // dolmuş yolda

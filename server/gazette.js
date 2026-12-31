@@ -78,7 +78,7 @@ export function writeGazette({ players, history, mode = 'klasik', pvp = null, fe
   if (solo) return { lead: rivalLead(rank[0], rank[1], deed), items: choose(news) };
   if (pvp) return { lead: teamLead(pvp.wins, players, MODES[mode].teams), items: choose(news) };
 
-  if (parti?.wins) return { lead: teamLead(parti.wins, players, MODES[mode].teams), items: choose(news) };
+  if (parti?.wins) return { lead: teamLead(parti.wins, players, MODES[mode].teams, 5, 'puan topladı'), items: choose(news) };
   if (parti) return { lead: { name: rank[0].name, ...ABOUT[mode].lead(rank[0], rank[1], deed) }, items: choose(news) };
 
   if (hisar) {
@@ -393,11 +393,11 @@ function warNews({ players, most, deed, add }) {
   if (a?.score > 20) add(3, 'Asker babası', `${a.name}, ${a.deaths} asker kaybedip ${a.score} düşman askeri vurdu.`, a);
 }
 
-function teamLead(wins, players, names, wide = 5) { // wide: bu kadar farktan sonrası eziciliktir
+function teamLead(wins, players, names, wide = 5, did = wide < 5 ? 'düşman askeri vurdu' : 'rakip eledi') { // wide: bu kadar farktan sonrası eziciliktir
   const won = Number(wins[1] > wins[0]), gap = Math.abs(wins[0] - wins[1]), score = `${wins[won]} - ${wins[1 - won]}`;
   const star = players.filter((p) => p.team === won).sort((a, b) => b.score - a.score || a.deaths - b.deaths)[0];
   const title = gap >= wide ? 'Ezici çoğunluk' : gap === 1 ? 'Kıl payı' : gap === 0 ? 'Karar çıkmadı' : 'Sandıktan çıkan';
-  return { name: names[won], title, text: star ? `Sonuç ${score}. Takımın yıldızı: ${star.name}, ${star.score} ${wide < 5 ? 'düşman askeri vurdu' : 'rakip eledi'}.` : `Sonuç ${score}.` };
+  return { name: names[won], title, text: star ? `Sonuç ${score}. Takımın yıldızı: ${star.name}, ${star.score} ${did}.` : `Sonuç ${score}.` };
 }
 
 function lead(w, second, deed) {
