@@ -11,6 +11,6 @@ export const PARTI_CUES = {
   'press-kalabalik': [0.22, (d, q) => { tap(d, q, 430); thud(d, q, 0.7); }, 2, 0.5],
   // TEK KEPENK: maşanın tezgâha vuruşu; seçilince cızırtı ve servis zili
   'over-kepenk': [0.12, (d, q) => { tap(d, q, 1450, 0.7); tap(d, q, 1900, 0.4, 0.035); }, 2, 0.28],
-  'tile-kepenk': [0.75, (d, q) => { q.hiss(d, 0.45, 0.07, ['hp', 3200]); q.ring(d, [[2093, 0.6, 0.12], [4190, 0.2, 0.06]], 0.14); q.ring(d, [[2093, 0.5, 0.1], [4190, 0.2, 0.05]], 0.24); }, 1, 0.24],
+  'tile-kepenk': [0.5, (d, q) => { q.hiss(d, 0.45, 0.045, ['hp', 3200]); q.ring(d, [[2093, 0.6, 0.08], [4190, 0.2, 0.05]], 0.1); q.ring(d, [[2093, 0.5, 0.06], [4190, 0.2, 0.05]], 0.22); }, 1, 0.24],
   'press-kepenk': [0.25, (d, q) => { thud(d, q, 1); q.hiss(d, 0.35, 0.05, ['hp', 3000], 0.03); }, 2, 0.45],
 };
