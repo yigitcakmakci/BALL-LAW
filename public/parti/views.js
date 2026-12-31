@@ -6,4 +6,5 @@ import Apartman from '../sonkat/view.js';
 import Sokak from '../yakartop/view.js';
 import Bahce from '../golf/view.js';
 import Arsa from '../kacak/view.js';
-export const VIEWS = { kalabalik: Pazar, kepenk: Bufe, camasir: Avlu, sonkat: Apartman, yakartop: Sokak, golf: Bahce, kacak: Arsa };
+import Meydan from '../taht/view.js';
+export const VIEWS = { kalabalik: Pazar, kepenk: Bufe, camasir: Avlu, sonkat: Apartman, yakartop: Sokak, golf: Bahce, kacak: Arsa, taht: Meydan };

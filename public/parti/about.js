@@ -6,5 +6,6 @@ import sonkat from '../sonkat/about.js';
 import yakartop from '../yakartop/about.js';
 import golf from '../golf/about.js';
 import kacak from '../kacak/about.js';
-export const ABOUT = { kalabalik, kepenk, camasir, sonkat, yakartop, golf, kacak };
+import taht from '../taht/about.js';
+export const ABOUT = { kalabalik, kepenk, camasir, sonkat, yakartop, golf, kacak, taht };
 export const from = (key) => Object.fromEntries(Object.entries(ABOUT).map(([id, a]) => [id, a[key]]));

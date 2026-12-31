@@ -30,7 +30,7 @@ export const total = (row) => row.points.reduce((a, n) => a + (n ?? 0), 0);
 
 export class Evening {
   // rows: gecede yer almış herkes; ayrılanın puanı durur, aynı adla dönerse geri alır
-  constructor(goal, rng = Math.random) { Object.assign(this, { goal, rng, matches: [], rows: [], waiting: false, closed: false, ballots: new Map(), poll: null }); }
+  constructor(goal, rng = Math.random) { Object.assign(this, { goal, rng, matches: [], rows: [], waiting: false, closed: false, crown: null, ballots: new Map(), poll: null }); }
 
   get final() { return this.matches.length === this.goal - 1; } // sıradaki maç sonuncu mu: puanlar iki kat
   get over() { return this.matches.length >= this.goal; }
@@ -41,11 +41,19 @@ export class Evening {
     return Object.assign(row, { id: p.id, name: p.name, color: p.color, bot: p.bot });
   }
 
-  // Toplam puan; eşitlikte kazanılan maç, sonra son maçın puanı, en son kura
+  // Toplam puan; eşitlikte kazanılan maç, sonra son maçın puanı, en son kura. Finalde tacı alan hepsinin önündedir
   standing() {
     const last = (r) => r.points[this.matches.length - 1] ?? 0;
-    return [...this.rows].sort((a, b) => total(b) - total(a) || b.won - a.won || last(b) - last(a) || b.luck - a.luck);
+    const top = this.crown?.winner;
+    return [...this.rows].sort((a, b) => (b.id === top) - (a.id === top) || total(b) - total(a) || b.won - a.won || last(b) - last(a) || b.luck - a.luck);
   }
+
+  // --- final ---
+
+  // Önde olan odadaysa ve karşısına çıkacak biri varsa final oynanır
+  ready(players) { const here = players.filter((p) => p.connected && !p.sub); return this.over && !this.crown && here.length > 1 && here.some((p) => p.id === this.standing()[0]?.id); }
+  // Oyuna giden: tacı takan, ikinciyle puan farkı, tablonun sırası
+  stage() { const rows = this.standing(); return { leader: this.crown.leader, gap: total(rows[0]) - (rows[1] ? total(rows[1]) : 0), order: rows.map((r) => r.id) }; }
 
   // --- sıradaki modun oylaması ---
 
@@ -102,13 +110,13 @@ export class Evening {
 
   // Maç sürerken yalnızca kaçıncı maç olduğu gider, tablo maç aralarında yollanır
   state({ phase, players, host, total: time }) {
-    const { goal, matches, closed, waiting, poll, over } = this, no = matches.length + (phase === 'final' ? 0 : 1), final = no === goal;
-    if (phase !== 'lobby' && phase !== 'final') return { goal, no, final };
+    const { goal, matches, closed, waiting, poll, over, crown } = this, no = Math.min(goal, matches.length + (phase === 'final' ? 0 : 1)), final = no === goal;
+    if (phase !== 'lobby' && phase !== 'final') return { goal, no, final, ...(crown && { crown }) };
     const here = new Map(players.map((p) => [p.id, p]));
     return {
-      goal, no, final, closed, waiting, over, time, poll, votes: waiting ? this.votes(players) : [], picker: matches.length ? this.picker(players) : host,
+      goal, no, final, crown, finale: this.ready(players), closed, waiting, over, time, poll, votes: waiting ? this.votes(players) : [], picker: matches.length ? this.picker(players) : host,
       matches: matches.map(({ mode, map, winner, score, twice }) => ({ mode, map, winner, score, twice })),
-      rows: this.standing().filter((r) => here.has(r.id) || (total(r) && !r.bot)).map((r) => ({
+      rows: this.standing().filter((r) => here.has(r.id) || (total(r) && !r.bot) || r.id === crown?.winner).map((r) => ({
         id: r.id, name: r.name, color: r.color, bot: r.bot, here: here.has(r.id), won: r.won, total: total(r),
         points: matches.map((_, i) => r.points[i] ?? null), up: matches.length > 1 && r.places.length === matches.length ? (r.places.at(-2) ?? r.places.at(-1)) - r.places.at(-1) : 0,
       })),

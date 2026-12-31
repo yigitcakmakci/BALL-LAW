@@ -365,6 +365,13 @@
 }
 [data-mode=yakartop] #scores .t0 { border-left: 5px solid #ff9d2e; } [data-mode=yakartop] #scores .t1 { border-left: 5px solid #19b5a5; }
 .play[data-mode=yakartop] span { background: #ff9d2e; color: #1c2430; }
+/* ---------------------------------------------------------------- GECE FİNALİ: kadife ve yaldız */
+[data-mode=taht] {
+  --perde: 34 14 48; --kose: 10px; --kagit: #fff8e6; --murekkep: #2b1638; --soluk: #6d5876; --cizgi: #dfc88f; --well: #f5e6c0; --edge: #b88a2c; --istampa: #a3203f; --sari: #ffd95a; --pembe: #f6c3cd; --accent: #a3203f; --press: #6d1029; --on: #fff;
+  & .form { border: 4px solid #2b1638; border-top: 16px solid #a3203f; border-radius: 10px; background: #fff8e6; box-shadow: inset 0 0 0 4px #e8b93c, 0 14px 0 #0004; }
+  & #sheet { border: 3px solid #2b1638; border-top: 14px solid #a3203f; border-radius: 10px; }
+}
+.play[data-mode=taht] span { background: #a3203f; color: #fff; }
 /* ---------------------------------------------------------------- MİNYATÜR GOLF: ahşap kenarlı çim, puan kartı */
 [data-mode=golf] {
   --perde: 20 58 32; --kose: 8px; --kagit: #fffdf0; --murekkep: #1d3324; --soluk: #55705c; --cizgi: #bcd9bf; --well: #e3f2e0; --edge: #8a5227; --istampa: #d23b3b; --sari: #ffe066; --pembe: #ffc7bd; --accent: #2f8f4a; --press: #17552a; --on: #fff;

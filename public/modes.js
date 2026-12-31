@@ -44,6 +44,10 @@ export const MODES = {
   yakartop: { kind: 'spor', name: 'YAKARTOP', hint: 'İki takım, üç top. Vurulan kenara geçer, oradan birini vurup dönebilir. Kaybeden takım yasa yazar.', who: YAKARTOP_WHO, what: YAKARTOP_WHAT, teams: ['Üst Sokak', 'Alt Sokak'] },
   golf: { kind: 'spor', name: 'MİNYATÜR GOLF', hint: 'Herkes aynı anda vurur, toplar çarpışır. Sonuncu yasa yazar, sahaya kalıcı bir engel koyar.', who: GOLF_WHO, what: GOLF_WHAT },
 };
+// Gece finali: yalnızca oyun gecesinin sonunda oynanır, seçilemez. Bu yüzden MODES'un sayılan anahtarları arasında değildir
+export const FINALE = 'taht';
+Object.defineProperty(MODES, FINALE, { value: { kind: 'parti', name: 'GECE FİNALİ', hint: 'Önde olan tacı takar, ötekiler kapmaya çalışır.', who: {}, what: {} } });
+export const playable = (mode) => Object.keys(MODES).includes(mode);
 
 // LAW kapalıyken anlatımdan yasa, rüşvet ve dava cümleleri düşer ("yasak" kalır)
 export const lawless = (text) => text.split(/(?<=[.!?]) /).filter((s) => !/yasa(?!k)|rüşvet|dava/i.test(s)).join(' ');

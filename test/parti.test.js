@@ -1,6 +1,7 @@
 // Parti oyunlarının hepsinden istenen: turlar biter, sayılar bozulmaz, her kart çalışır, kare bozulmaz, kötü hatta kendi gövden sekmez, maç oynanır.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { FINALE } from '../public/modes.js'; // lobiden başlatılamaz, akışı taht.test.js'te
 import { Room } from '../server/room.js';
 import { GAMES } from '../public/parti/games.js';
 import { ABOUT } from '../public/parti/about.js';
@@ -64,7 +65,7 @@ for (const id of Object.keys(GAMES)) {
     fix.sort((a, b) => a - b); const p95 = fix[Math.floor(fix.length * 0.95)]; assert.ok(way > 300, `yalnızca ${way.toFixed(0)} gidildi`); assert.ok(p95 < 14, `düzeltmelerin %95'i ${p95.toFixed(1)} altında`);
   });
 
-  for (const law of [true, false]) test(`${id}: ${law ? 'yasalı' : 'yasasız'} maç baştan sona oynanır, gazete çıkar`, () => {
+  if (id !== FINALE) for (const law of [true, false]) test(`${id}: ${law ? 'yasalı' : 'yasasız'} maç baştan sona oynanır, gazete çıkar`, () => {
     const room = new Room('TEST', { rng: dice(5) }); room.setPhase = function (phase, ms, next) { this.phase = phase; this.pending = next ?? null; this.phaseEndsAt = null; }; room.runLoop = () => {};
     const seat = { frames: [], view: null }, p = room.addPlayer('Ayşe', { send: (d) => { if (typeof d !== 'string') return seat.frames.push(decode(new Uint8Array(d))); const m = JSON.parse(d); if (m.t === 'room') seat.view = m; } }); room.addPlayer('Can', { send() {} }); room.addBot();
     const next = () => { const f = room.pending; room.pending = null; f(); }; room.handle(p, { t: 'mode', mode: id }); if (!law) room.handle(p, { t: 'law', on: false }); room.handle(p, { t: 'start' });

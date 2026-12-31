@@ -76,6 +76,8 @@ test('gece akışı: mod oylanır, haritayı sonuncu seçer, son maç iki kat, s
   play({ K1: 1, K2: 8, K3: 5 });
   assert.equal(room.evening.over, true);
   on(a, { t: 'lobby' });
+  assert.deepEqual([room.mode, room.arena.king.id], ['taht', b.id], 'gazeteden önce final: taç önde olanda');
+  room.arena.close(room.arena.king); room.arena.seal(); room.match.endRound(); room.next(); // tacını korur
   assert.deepEqual([room.phase, view().evening.closed, view().gazette.lead.name], ['final', true, 'K2']);
   assert.deepEqual(view().evening.rows.map((r) => r.total), [13, 9, 7], 'son maçın puanı iki kat');
   on(a, { t: 'lobby' });

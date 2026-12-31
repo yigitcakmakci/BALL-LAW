@@ -15,7 +15,7 @@ Sırayla gidilir. İşler doğrudan oyuna yapılır, ayrı örnek hazırlanmaz. 
 9. [x] **Lobi türleri.** Oyunda: Parti, PvP, Strateji, Yarış, Spor.
 10. [x] **Maç kaydı** (aşağıda).
 11. [x] **Yasa destesi** (aşağıda).
-12. [ ] **Oyun gecesi finali** (aşağıda).
+12. [x] **Oyun gecesi finali** (aşağıda).
 13. [x] **Yedi yeni oyun** (aşağıda).
 
 ## Lobi türleri
@@ -43,7 +43,9 @@ Sırayla gidilir. İşler doğrudan oyuna yapılır, ayrı örnek hazırlanmaz. 
 ## Oyun gecesi finali
 
 - Gecenin son maçından sonra oynanan kısa bir kapanış: puan tablosunda önde olana karşı herkes.
-- Şu an gece yalnızca puan tablosuyla bitiyor.
+- Önde olan tacı takar, 60 saniye korumaya çalışır. Ötekiler atılıp taş söker; taşlar biterse taç en çok sökene geçer.
+- Taş sayısı rakip sayısına ve puan farkına göredir. Botlarla ölçüldü: fark küçükken önde olan maçların %46-73'ünde, fark büyükken %79-93'ünde birinci kaldı.
+- Önde olan çıkmışsa ya da gece erken bitirilirse final oynanmaz; bozulan final tabloyu değiştirmez. Finalde yasa yoktur.
 - Final gecenin birincisini değiştirebilir: önde olan avantajlı başlar, kaybederse birinciliği de kaybeder.
 
 ## Yedi yeni oyun
@@ -122,6 +124,8 @@ Arkadaşlarla oynandıkça bakılacak, sorun çıkarsa öne alınır:
 - YAKARTOP: topun hızı, tutma aralığı, can sayısı
 - MİNYATÜR GOLF: vuruşun gücü, sahaların zorluğu, engellerin çokluğu
 - KAÇAK KAT: vincin hızı, malzemenin payı, binanın kaç kat dayandığı
+- Gece finali: taş sayısı, atılışın beklemesi, süre
+- Yasa destesi: hazır destelerin içeriği
 - Hesaplar, unvanlar, ilk maç ipuçları
 
 ## Bitenler

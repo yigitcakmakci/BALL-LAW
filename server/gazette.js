@@ -157,12 +157,15 @@ export function writeEvening(evening, rng = evening.rng) {
     const climb = rows.slice(1).map((r) => ({ r, n: Math.max(0, ...r.places.filter(Number.isFinite)) - rows.indexOf(r) })).sort((a, b) => b.n - a.n)[0];
     if (climb?.n > 2) add(3 + climb.n, 'Merdiveni üçer üçer çıktı', `${climb.r.name}, ${rows.indexOf(climb.r) + climb.n + 1}. sıradan ${rows.indexOf(climb.r) + 1}. sıraya yükseldi.`, climb.r);
   }
+  const { crown } = evening, was = crown?.winner && rows.find((r) => r.id === crown.leader);
+  if (was && was !== first) add(9, 'Taç el değiştirdi', `${was.name} finale önde girdi. ${first.name} tacı bitime ${crown.secs} saniye kala aldı.`, was);
+  else if (was) add(7, 'Taç yerinde kaldı', `${was.name} finalde ${count > 0 && rows.length > 2 ? 'herkese karşı' : 'rakibine karşı'} ${crown.left} taşla dayandı.`, was);
   const deadly = matches.filter((m) => m.deadly).map((m) => ({ ...m, k: m.deadly.kills / ({ emanet: 4, hasimlar: 4, ferman: 8, hisar: 20, durak: 6, derbi: 6, divan: 4, cevirme: 6 }[m.mode] ?? 1) })).sort((a, b) => b.k - a.k)[0];
   if (deadly) add(4, 'Gecenin en ölümcül yasası', `"${deadly.deadly.text}" ${deadly.deadly.kills} ${{ ferman: 'askere mal oldu', hisar: 'askere mal oldu', durak: 'kez uygulandı', derbi: 'kez uygulandı', divan: 'kez uygulandı', cevirme: 'kez uygulandı' }[deadly.mode] ?? 'kurban aldı'}. Yazan: ${deadly.deadly.by}.`);
   if (rows[end] && rows[end] !== first) add(1, 'Umut bir sonraki geceye', `${rows[end].name} geceyi ${total(rows[end])} puanla son sırada kapattı.`, rows[end]);
   const written = matches.reduce((a, m) => a + m.laws, 0);
   add(0, 'Gecenin bilançosu', `${count} maç oynandı${written ? `, ${written} yasa yazıldı` : ''}.`);
-  return { lead: first ? eveningLead(first, second, rows) : { name: '?', title: 'Gece erken bitti', text: '' }, items: choose(news) };
+  return { lead: first ? was && was !== first ? { name: first.name, title: 'Finalde tacı kaptı', text: `Tabloda ${total(first)} puanı vardı, ${was.name} ${total(was)} puanla öndeydi. Son sözü final söyledi.` } : eveningLead(first, second, rows) : { name: '?', title: 'Gece erken bitti', text: '' }, items: choose(news) };
 }
 
 function eveningLead(w, second, rows) {

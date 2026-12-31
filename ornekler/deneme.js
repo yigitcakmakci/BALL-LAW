@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { WebSocket } from 'ws';
 import { createGame, listen } from '../server/index.js';
-import { MODES } from '../public/modes.js';
+import { FINALE, MODES } from '../public/modes.js';
 import { STEP, WIN_ROUNDS } from '../public/pvp.js';
 import { GOAL as BAG_ROUNDS } from '../public/emanet/rules.js';
 import { ROUND } from '../public/hasim/rules.js';
@@ -74,7 +74,10 @@ async function openBrowser() {
 const twoRounds = ({ match }) => { match.rounds = 2; }, heard = (room) => (room.humans().every((p) => room.match.inbox.get(p.id)?.ack > 0) ? '' : 'Tuşlar sunucuya ulaşmadı');
 // Turu bitirir; ikinci oyuncu en az puanla kalır
 const closeWith = (loser, tail = () => {}) => (game, p = game.byId.get(loser.id)) => { for (const q of game.players) q.score = q === p ? 0 : 12 + q.i; tail(game, p); game.close(); };
+// Oyun gecesinin üç maçını hesapça bitirir; oda sahibi önde kalır
+function lastMatch(room) { room.sync = () => {}; for (let i = 0; i < 3; i++) { room.evening.waiting = false; room.begin(); room.players.forEach((p, k) => { p.played = 1; p.score = 9 - k; }); room.finish(); if (i < 2) room.backToLobby(); } delete room.sync; room.sync(); }
 const PLAY = {
+  taht: { near: () => {}, end: ({ arena: s }, loser) => { const p = s.byId.get(loser.id); if (p === s.king) return; p.score = 40; s.jewels = 0; s.close(p); }, done: (room) => (room.evening?.crown ? heard(room) : 'Final gece bitmeden başladı') },
   kacak: { near: twoRounds, end: ({ arena: s }, loser) => { if (s.over || s.ph > 2) return; s.falling = null; s.at_ = s.line.findIndex((q) => q.id === loser.id); for (const q of s.players) q.score += 3; while (s.floors.length < 5) s.floors.push({ ...s.block, x: s.floors.length * 90, weak: 0, by: 1, pay: 1, seen: 1 }); s.check(s.now); }, done: heard },
   golf: { near: twoRounds, end: ({ arena: s }, loser) => { if (s.over || s.ph === 3) return; const p = s.byId.get(loser.id), [x, y] = s.course.tee; Object.assign(p, { x, y, in: 0 }); s.order = s.order.filter((q) => q !== p); for (const q of s.players) if (q !== p && !q.in) { q.used ||= 1; s.sink(q); } s.stage(3); }, done: heard },
   yakartop: { near: ({ match }) => { match.rounds = 2; match.wins[1 - match.room.players.find((p) => p.name === GUEST).team] = 0; }, end: ({ arena: s }, loser) => { if (s.t < 3) return; const p = s.byId.get(loser.id); s.first ??= [null, null]; s.first[p.team] = p.id; for (const q of s.court(p.team).filter((q) => q !== p)) s.send(q); if (!s.over) s.send(p); }, done: heard },
@@ -178,15 +181,17 @@ async function play(browser, mode) {
     await until('Mahalle', () => a.js(`return document.body.dataset.phase === 'lobby' && document.body.dataset.mode !== ''`));
     await wait(800);
     await a.key('Tab', 'Tab');
-    await until('Tür', () => a.click(`[data-kind=${MODES[mode].kind}]`));
-    await until('Lobi panosu', () => a.click(`[data-key=mod-${mode}]`));
+    if (mode !== FINALE) {
+      await until('Tür', () => a.click(`[data-kind=${MODES[mode].kind}]`));
+      await until('Lobi panosu', () => a.click(`[data-key=mod-${mode}]`));
+    } else await until('Oyun gecesi', () => a.click('[data-key=gece-3]'));
     for (let n = 3; n <= 4; n++) { await until('Bot ekle', () => a.js(`const b = [...document.querySelectorAll('#overlay button')].find((b) => b.textContent === 'Bot ekle'); b?.click(); return !!b`)); await until('Bot', () => room.players.length === n); }
     if (!LAW) { await until('LAW düğmesi', () => a.click('[data-key=law]')); await until('LAW kapanması', () => b.js(`return document.body.classList.contains('lawless')`)); }
-    await until('Maçı başlat', () => a.click('[data-key=start]'));
-    await until('Dolmuş', () => room.hall.bus);
+    if (mode === FINALE) lastMatch(room); // gecenin maçları oynanmış sayılır, finale gazetedeki düğmeyle geçilir
+    else { await until('Maçı başlat', () => a.click('[data-key=start]')); await until('Dolmuş', () => room.hall.bus); }
 
     // Gözcü: evreler, ekranların yetişmesi ve kare sayısı
-    let phase = '', since = Date.now(), hurried = '', started = false, back = false, laid = false;
+    let phase = '', since = Date.now(), hurried = '', started = false, back = false, laid = false, crowned = null;
     const seen = new Set(), loser = room.players.find((p) => p.name === GUEST);
     const watch = (async () => {
       while (busy) {
@@ -218,14 +223,15 @@ async function play(browser, mode) {
       if (room.phase === 'playing' && hurried !== phase && LIVE <= 5000) PLAY[mode].keep?.(room);
       if (room.phase === 'playing' && Date.now() - since > LIVE && (hurried !== phase || mode === 'derbi')) { hurried = phase; const missing = PLAY[mode].done?.(room, loser); if (missing) late(missing); PLAY[mode].end(room, loser); }
       if (room.phase === 'koy' && room.yol.lay.done && room.yol.lay.by === loser.id && Date.now() - since < 14_000) laid = true; // süre dolmadan, kendi eliyle
+      if (room.evening?.crown?.winner) crowned = room.evening.crown.winner;
       if (room.phase === 'final' && Date.now() - since > 3000 && !a.lag) await a.click('[data-key=lobby]');
       const read = room.round > 1 || !['buy', 'tender', 'plan'].includes(room.phase) || Date.now() - since > 10_000; // ilk turda önce ipucu okunur
       if (Date.now() - since > 1500) for (const p of pages) if (!p.lag && (read || p.tips.length > (room.phase === 'plan'))) await HANDS[room.phase]?.(p);
       await wait(150);
     }
-    const pause = mode === 'yol' ? 'koy' : LAW ? 'picking' : 'final'; // yasasız maçta turlar art arda gelir
+    const pause = mode === 'yol' ? 'koy' : LAW && mode !== FINALE ? 'picking' : 'final'; // yasasız maçta turlar art arda gelir
     for (const p of ['countdown', 'playing', 'roundEnd', pause, 'final']) if (!seen.has(p)) late(`${p} evresi hiç görülmedi`);
-    if (mode === 'yol') { if (!laid) late('Parçayı oyuncu koyamadı'); } else if (!LAW) { if (room.history.length || seen.has('picking') || seen.has('court')) late('LAW kapalıyken yasa çıktı'); } else if (!room.history.some((r) => r.owner === loser.id || LIVE > 5000)) late('Yasayı oyuncu yazamadı');
+    if (mode === 'yol') { if (!laid) late('Parçayı oyuncu koyamadı'); } else if (mode === FINALE) { if (crowned !== loser.id) late('Taç el değiştirmedi'); } else if (!LAW) { if (room.history.length || seen.has('picking') || seen.has('court')) late('LAW kapalıyken yasa çıktı'); } else if (!room.history.some((r) => r.owner === loser.id || LIVE > 5000)) late('Yasayı oyuncu yazamadı');
     if (room.gazette === undefined) late('Gazete çıkmadı');
     for (const p of pages) if (!p.tips.length) late(`${p.name} ilk maçında hiç ipucu görmedi`);
     if (process.env.IPUCU) for (const p of pages) log.push(`\n        ${p.name}: ${p.tips.join(' | ')}`);
@@ -245,8 +251,8 @@ async function play(browser, mode) {
 
 // --- sırayla, üçer üçer -----------------------------------------------------------------------------
 
-const modes = Object.keys(MODES).filter((m) => !wanted.length || wanted.includes(m)), crashed = [];
-if (!modes.length) { console.log(`Böyle bir mod yok. Olanlar: ${Object.keys(MODES).join(', ')}`); process.exit(1); }
+const modes = [...Object.keys(MODES), FINALE].filter((m) => !wanted.length || wanted.includes(m)), crashed = [];
+if (!modes.length) { console.log(`Böyle bir mod yok. Olanlar: ${[...Object.keys(MODES), FINALE].join(', ')}`); process.exit(1); }
 if (shots) mkdirSync(shots, { recursive: true });
 process.on('uncaughtException', (e) => crashed.push(`Sunucu: ${e.stack.split('\n').slice(0, 3).join(' <- ')}`));
 const browser = await openBrowser();

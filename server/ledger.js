@@ -3,7 +3,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MODES, ruleText } from '../public/modes.js';
+import { FINALE, MODES, ruleText } from '../public/modes.js';
 import { nameOf } from '../public/deck.js';
 import { matchPoints } from './evening.js';
 
@@ -53,6 +53,7 @@ export function digest(rows) {
     if (quits) out.push(`  Maç sürerken ${quits} kişi çıktı`);
     if (laws.length) { out.push(`  Çok yazılan: ${most(laws.map((y) => ruleText({ who: y.kim, what: y.ne }, mod))).map(([t, n]) => `${t} (${n})`).join(', ')}`); const idle = most(laws.filter((y) => !y.tuttu).map((y) => MODES[mod].who[y.kim].text)); if (idle.length) out.push(`  Hiç tutmayan "kim": ${idle.map(([t, n]) => `${t} (${n})`).join(', ')}`); const cut = most(laws.filter((y) => y.iptal).map((y) => MODES[mod].what[y.ne].text)); if (cut.length) out.push(`  İptal edilen "ne olur": ${cut.map(([t, n]) => `${t} (${n})`).join(', ')}`); }
   }
+  const crowns = rows.filter((r) => r.mod === FINALE && r.son === 'bitti'), kept = crowns.filter((r) => r.oyuncular.find((p) => p.oyuncu === r.kazanan[0])?.sayilar.t_lider); if (crowns.length) out.push(`${MODES[FINALE].name}: ${crowns.length} kez oynandı, önde olan ${kept.length} kez birinciliğini korudu`);
   return out.length ? out.join('\n') : 'Henüz kayıtlı maç yok.';
 }
 

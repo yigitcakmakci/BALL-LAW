@@ -99,6 +99,7 @@ Tab'daki lobiden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosu
 - **Sıradaki oyun:** İlk modu oda sahibi seçer. Sonrakiler oylanır: herkesin bir oyu var, en çok oy alan mod oynanır, az önce oynanan mod da seçilebilir. Eşitlikte önde olanlar arasında kura çekilir. Oylama 30 saniye sürer, herkes oy verince beklemeden biter; botlar oy kullanmaz. Haritayı tablonun sonundaki oyuncu seçer, maçı yine oda sahibi başlatır.
 - **Takımlar:** Takımlı maçlardan önce puana göre dengelenir, lobide değiştirilebilir.
 - **Ayrılanlar:** Çıkan oyuncunun puanı durur, aynı adla dönerse geri alır. Oda sahibi geceyi erken bitirebilir.
+- **Final:** Son maçtan sonra tabloda önde olan tacı takar, ötekilerin hepsine karşı 60 saniye korur. **Boşluk** ile atılıp ona çarpan bir taş söker; taşlar biterse taç en çok sökene geçer ve gecenin birincisi o olur. Tacı takan daha sık atılır, çarptığını savurur; farkı büyükse taşı da çoktur. Önde olan oyundan çıkmışsa final oynanmaz.
 - Sonunda bütün maçların haberleriyle gecenin gazetesi çıkar.
 
 ## Yasalar
@@ -474,6 +475,7 @@ GECE DERBİSİ:
 - `public/instruments.js`, `public/music.js`, `public/voltaj.js`: çalgılar, Mahalle ve Voltaj setlerinin besteleri; hepsi kodla üretilir, ses dosyası yoktur
 - `server/tape.js` ve `public/replay.js`: son vuruş tekrarı. Sunucu turun son saniyelerini saklar, tur bitince herkese yollar
 - `server/ledger.js`: maç kaydı ve özeti. `public/deck.js`: yasa destesi
+- `public/taht/`: gece finali. Lobide seçilmediği için `MODES` listesinde sayılmaz (`FINALE`)
 - `server/evening.js` ve `public/evening.js`: oyun gecesinin puanları ve ekranları
 - `public/sound.js`: efektler; `public/cues.js`: menü, uyarı ve geçiş seslerinin tarifi; `public/buttons.js`: hangi düğmenin üstüne gelince ve basınca ne ses vereceği
 - `public/soundtrack.js`: hangi sahnede hangi müziğin çalacağı, geçişler ve müzik ayarı

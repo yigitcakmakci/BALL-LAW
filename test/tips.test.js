@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MODES } from '../public/modes.js';
+import { FINALE, MODES } from '../public/modes.js';
 
 // Tarayıcıdaki kayıt yeri
 const store = new Map();
@@ -15,7 +15,7 @@ const all = Object.values(TIPS).flat(), ids = [...new Set(all.map((q) => q.id))]
 const full = { coin: 'para', goal: 35, keys: '[W] gaz.', nade: { key: 3, name: 'el bombasını' } }, words = (q, k = 'text') => (typeof q[k] === 'function' ? q[k](full) : q[k]);
 
 test('her modun ipuçları var, hepsi tek cümle ve kısa', () => {
-  assert.deepEqual(Object.keys(TIPS).sort(), Object.keys(MODES).sort());
+  assert.deepEqual(Object.keys(TIPS).sort(), [...Object.keys(MODES), FINALE].sort());
   for (const q of all) for (const k of ['text', 'phone']) {
     if (q[k] == null) continue;
     const text = words(q, k), end = text.replace(/\[[^\]]+\]/g, '');

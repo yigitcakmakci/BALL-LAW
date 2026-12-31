@@ -248,7 +248,7 @@ function hold(m, start) {
     while (waiting.length && !held) { const [x, use] = waiting.shift(); use(x); }
   });
 }
-const opening = (m) => (m.evening ? { title: `${m.evening.no}. maç`, note: `${MODES[m.mode].name}${m.evening.final ? ', puanlar iki kat' : ''}` } : {
+const opening = (m) => (m.evening?.crown ? { title: 'Gece finali', note: ABOUT.taht.note(1, m.parti) } : m.evening ? { title: `${m.evening.no}. maç`, note: `${MODES[m.mode].name}${m.evening.final ? ', puanlar iki kat' : ''}` } : {
   title: ABOUT[m.mode]?.sheet.title(m.round) ?? (m.mode === 'ferman' ? `${m.round}. savaş` : m.mode === 'durak' ? `${m.round}. sefer` : m.mode === 'derbi' ? MODES.derbi.name : m.mode === 'yol' ? 'Yol Çalışması' : m.mode === 'hisar' ? `${m.round}. nöbet` : m.mode === 'divan' ? `${m.round}. mevsim` : m.mode === 'cevirme' ? `${m.round}. gece` : `${m.round}. tur`),
   note: m.parti ? ABOUT[m.mode].note(m.rounds, m.parti) : m.mode === 'durak' ? LINE_NAME : m.mode === 'derbi' ? MODES.derbi.teams.join(', ') : m.mode === 'yol' ? `${SITE_NAME}, ${m.rounds} yarış` : m.mode === 'hisar' ? `${MODES.hisar.maps[m.hisar.night]}, sabaha ${m.hisar.rounds} nöbet` : m.mode === 'divan' ? `${MODES.divan.maps[m.divan.map]}, ${m.rounds} mevsim` : m.mode === 'cevirme' ? `Semt, ${m.rounds} gece` : m.mode === 'klasik' ? SHAPES[m.arena?.shape]?.name ?? 'Düz arena' : MODES[m.mode].maps[(m.pvp ?? m.ferman)?.map] ?? '',
 });
@@ -648,7 +648,7 @@ function onRoom(prev) {
 
   $('round').className = room.evening ? 'two' : '';
   $('dash').textContent = { durak: 'Gaz', derbi: 'Kay', yol: 'Kova', cevirme: room.cevirme?.cop === me.id ? 'Çevir' : 'Çök' }[phase !== 'lobby' && room.mode] ?? (room.parti ? parti.dash() : 'Atıl');
-  $('round').textContent = phase === 'lobby' ? '' : (room.evening ? `${room.evening.no}. maç\n` : '') + (!match() && !room.durak && !room.yol && !room.cevirme && !room.parti && !board() && room.round === room.rounds ? 'Final turu' : talk().round(room.round));
+  $('round').textContent = phase === 'lobby' ? '' : (room.evening ? room.evening.crown ? 'Gece finali' : `${room.evening.no}. maç\n` : '') + (!match() && !room.durak && !room.yol && !room.cevirme && !room.parti && !board() && room.round === room.rounds ? 'Final turu' : talk().round(room.round));
   ferman.onRoom();
   durak.onRoom();
   derbi.onRoom();
@@ -912,8 +912,8 @@ function finalView() {
             top > 0 && l.kills === top && h('em', {}, 'En ölümcül')),
           h('strong', {}, l.custom ? '–' : `${l.kills} ${talk().victim}`)))));
   const next = [
-      e && h('p', { class: 'lead' }, e.over ? 'Gecenin son maçı bitti, puanlar iki kat yazıldı.' : `Gecenin ${e.no}. maçı bitti. Sıradaki modu birlikte oylayacaksınız.`),
-      e ? host ? h('button', { type: 'button', class: 'primary again', key: 'lobby', onclick: () => send({ t: 'lobby' }) }, e.over ? 'Gecenin gazetesini çıkar' : 'Gece tablosuna geç') : h('p', { class: 'wait again' }, `${e.over ? 'Gecenin gazetesini' : 'Gece tablosunu'} ${nameOf(room.host)} açacak.`) : host
+      e && h('p', { class: 'lead' }, e.finale ? `Gecenin son maçı bitti, puanlar iki kat yazıldı. Finalde ${e.rows[0]?.name} tacı takacak, ötekiler kapmaya çalışacak.` : e.over ? 'Gecenin son maçı bitti, puanlar iki kat yazıldı.' : `Gecenin ${e.no}. maçı bitti. Sıradaki modu birlikte oylayacaksınız.`),
+      e ? host ? h('button', { type: 'button', class: 'primary again', key: 'lobby', onclick: () => send({ t: 'lobby' }) }, e.finale ? 'Finale geç' : e.over ? 'Gecenin gazetesini çıkar' : 'Gece tablosuna geç') : h('p', { class: 'wait again' }, `${e.finale ? 'Finali' : e.over ? 'Gecenin gazetesini' : 'Gece tablosunu'} ${nameOf(room.host)} ${e.finale ? 'başlatacak' : 'açacak'}.`) : host
         ? h('div', { class: 'or again' },
           h('button', { type: 'button', class: 'primary', key: 'again', onclick: () => send({ t: 'start' }) }, 'Tekrar oyna'),
           h('button', { type: 'button', key: 'lobby', onclick: () => send({ t: 'lobby' }) }, 'Lobiye dön'))

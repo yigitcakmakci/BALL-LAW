@@ -1,7 +1,7 @@
 // Giriş ekranı ve lobi. Bütün modların düzeni aynıdır, görünümü değişir (screens.css).
 import { from } from './parti/about.js';
 import { COLORS, MAX_PLAYERS } from './shared.js';
-import { KINDS, MODES, gamesOf, lawless } from './modes.js';
+import { KINDS, MODES, gamesOf, lawless, playable } from './modes.js';
 import { SHAPES } from './shapes.js';
 import { h } from './dom.js';
 import { poster, ring, token } from './art/lobby.js';
@@ -63,7 +63,7 @@ const lawlessRows = (rows) => rows.filter(([k]) => !LEGAL.includes(k)).map(([k, 
 
 // app: { room(), me(), send(m), toast(), leave(), create(mode), join(code), redraw(), open(), isLocal, savedName(), account, how, maps, keys, settings: { mod: () => … } }
 export function createLobby(app) {
-  const { account } = app, savedMode = () => (MODES[localStorage.getItem('mod')] ? localStorage.getItem('mod') : 'klasik');
+  const { account } = app, savedMode = () => (playable(localStorage.getItem('mod')) ? localStorage.getItem('mod') : 'klasik');
   let mode = savedMode(); // kurulacak odanın modu
   onAdopt(() => { mode = savedMode(); });
   let call = null; // davet linkindeki oda: { code, card }; card yoksa oda kapanmış

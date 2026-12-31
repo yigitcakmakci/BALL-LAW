@@ -1,7 +1,7 @@
 // Bir oda: oyuncular, turlar, kural seçimi ve puanlar.
 import { randomUUID } from 'node:crypto';
 import { APPEAL_COST, BET_POINTS, BRIBE_MAX, COLORS, EVENING, GUESS_POINTS, MARK, MAX_PLAYERS, MAX_RULES } from '../public/shared.js';
-import { MODES, ruleText, worth } from '../public/modes.js';
+import { FINALE, MODES, playable, ruleText, worth } from '../public/modes.js';
 import { encode, frameId, withEvents } from '../public/wire.js';
 import { SHAPES } from '../public/shapes.js';
 import { DECKS, cardsOf, hasDeck, setOf, spare } from '../public/deck.js';
@@ -264,7 +264,7 @@ export class Room {
 
   // Lobideki ayarlar: mod, harita, takımları karıştırma
   setUp(m) {
-    if (m.t === 'mode' && Object.hasOwn(MODES, m.mode) && m.mode !== this.mode) Object.assign(this, { mode: m.mode, map: null });
+    if (m.t === 'mode' && playable(m.mode) && m.mode !== this.mode) Object.assign(this, { mode: m.mode, map: null });
     if (m.t === 'map' && !this.evening?.waiting) this.map = Object.hasOwn(MODES[this.mode].maps ?? {}, m.map) ? m.map : null;
     if (m.t === 'law' && typeof m.on === 'boolean') this.law = m.on;
     if (m.t === 'shuffle') {
@@ -491,6 +491,10 @@ export class Room {
   // poll: oyun gecesinde sıradaki mod oylanır. Oyuncu eksilip yarıda kalan maçın modu yeniden oylanmaz
   backToLobby(notice = null, poll = !notice) {
     this.logMatch(poll ? 'bozuldu' : 'eksildi');
+    if (this.evening?.crown && !this.evening.closed) { // final bozulursa tablo olduğu gibi kalır
+      if (notice) this.broadcast({ t: 'toast', kind: 'report', text: notice });
+      return this.closeEvening();
+    }
     clearInterval(this.loop);
     this.quits.clear();
     this.setPhase('lobby');
@@ -529,14 +533,17 @@ export class Room {
 
   // Gazeteden sonra: sıradaki maçın seçimi, gecenin gazetesi ya da boş lobi
   onward() {
-    if (this.evening?.over && !this.evening.closed) return this.closeEvening();
+    if (this.evening?.over && !this.evening.closed) {
+      this.players = this.players.filter((p) => !p.sub);
+      return this.evening.ready(this.players) ? this.crowning() : this.closeEvening();
+    }
     if (this.evening?.closed) this.evening = null;
     this.backToLobby();
   }
 
   // Oy, süre bitene kadar değiştirilebilir
   ballot(p, mode) {
-    if (p.bot || !Object.hasOwn(MODES, mode)) return;
+    if (p.bot || !playable(mode)) return;
     this.evening.ballots.set(p.id, mode);
     this.checkPoll();
     this.sync();
@@ -556,7 +563,16 @@ export class Room {
     this.sync();
   }
 
+  // Gece finali (public/taht/): önde olana karşı herkes. Gecenin son modu saklanır, gazete onun kılığında çıkar
+  crowning() {
+    this.evening.crown = { leader: this.evening.standing()[0].id, winner: null, mode: this.mode, law: this.law };
+    Object.assign(this, { mode: FINALE, map: null, law: false }); // finalde yasa yoktur
+    this.begin();
+  }
+
   closeEvening() {
+    const { crown } = this.evening;
+    if (crown) { clearInterval(this.loop); this.quits.clear(); Object.assign(this, { mode: crown.mode, law: crown.law, arena: null, round: 0 }); }
     this.evening.closed = true;
     this.evening.waiting = false;
     const { matches } = this.evening, best = this.find(this.evening.standing()[0]?.id);
@@ -746,6 +762,7 @@ export class Room {
 
   finish() {
     this.logMatch('bitti');
+    if (this.evening?.crown) { const { king, left, secs } = this.match.result; Object.assign(this.evening.crown, { winner: king, left, secs }); return this.closeEvening(); }
     this.arena = null;
     this.gazette = writeGazette(this);
     if (!this.match) { // sonraki maçta cazgır bunu hatırlar

@@ -8,7 +8,7 @@ import { RIVAL_POSTER } from './hunt.js';
 import { HISAR_POSTER } from './keep.js';
 import { DIVAN_POSTER, table } from './table.js';
 import { CEVIRME_POSTER } from './patrol.js';
-import { MODES } from '../modes.js';
+import { FINALE, MODES } from '../modes.js';
 import { ART } from '../parti/art.js';
 
 // Oyuncunun topu. Botun anteni var; kopan oyuncu soluktur
@@ -31,7 +31,7 @@ export const POSTERS = {
   derbi: DERBY_POSTER,
   ...Object.fromEntries(Object.entries(ART).map(([id, art]) => [id, art.POSTER])),
 };
-const order = Object.keys(MODES);
+const order = [...Object.keys(MODES), FINALE];
 for (const id of order) { const art = POSTERS[id]; delete POSTERS[id]; POSTERS[id] = art; } // lobideki sırayla
 export const poster = (mode) => svg(`poster/${mode}`, '0 0 320 120', 'poster', () => POSTERS[mode]);
 

@@ -19,6 +19,7 @@ export class PartiMatch {
 
   constructor(room) {
     this.room = room; this.def = GAMES[room.mode]; this.seed = floor(room.rng() * 1e6);
+    this.keep = this.def.open?.(room) ?? {};
     this.rounds = min(room.rounds, room.law ? this.def.rounds : this.def.bare);
     this.map = this.def.maps ? (Object.hasOwn(this.def.maps, room.map ?? '') ? room.map : null) : null;
     if (MODES[room.mode].teams) this.wins = [0, 0];

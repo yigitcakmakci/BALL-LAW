@@ -33,4 +33,8 @@ export const PARTI_CUES = {
   'over-kacak': [0.12, (d, q) => { q.hiss(d, 0.7, 0.03, ['bp', 2600, 1.2]); tap(d, q, 520, 0.5, 0.02); }, 2, 0.28],
   'tile-kacak': [0.46, (d, q) => { for (const at of [0, 0.05, 0.1, 0.15]) tap(d, q, 1900, 0.35, at); thud(d, q, 1, 0.24); }, 1, 0.38],
   'press-kacak': [0.24, (d, q) => { thud(d, q, 1); tap(d, q, 420, 0.5, 0.03); }, 2, 0.5],
+  // GECE FİNALİ: madenî şıngırtı; seçilince borazan
+  'over-taht': [0.16, (d, q) => { q.ring(d, [[1760, 0.5, 0.04], [2640, 0.3, 0.03]]); }, 2, 0.24],
+  'tile-taht': [0.48, (d, q) => { for (const [at, f] of [[0, 392], [0.1, 392], [0.2, 587]]) slide(d, q, f, f, at > 0.15 ? 0.24 : 0.09, 0.6, at, 0.7); }, 1, 0.24],
+  'press-taht': [0.24, (d, q) => { thud(d, q, 0.8); q.ring(d, [[1175, 0.4, 0.06]], 0.02); }, 2, 0.45],
 };

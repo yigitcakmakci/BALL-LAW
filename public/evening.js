@@ -1,11 +1,11 @@
 // Oyun gecesinin ekranları: lobideki şerit, puan tablosu ve gecenin gazetesi. Kuralları server/evening.js içindedir.
 import { COLORS, EVENING } from './shared.js';
-import { MODES } from './modes.js';
+import { FINALE, MODES } from './modes.js';
 import { h } from './dom.js';
 import { moon, poster, token } from './art/lobby.js';
 
 const { places, win, star } = EVENING;
-export const EVENING_RULE = ['Oyun gecesi', `Bütün modlar tek puan tablosunda. Herkesin tek başına oynadığı modlarda ilk üç ${places.join(', ')} puan, takımlı modlarda kazanan takım ${win} puan, her takımın en iyisi ${star} puan daha alır. Sıradaki mod oylanır, haritayı gecenin sonuncusu seçer. Son maç iki kat sayılır.`];
+export const EVENING_RULE = ['Oyun gecesi', `Bütün modlar tek puan tablosunda. Herkesin tek başına oynadığı modlarda ilk üç ${places.join(', ')} puan, takımlı modlarda kazanan takım ${win} puan, her takımın en iyisi ${star} puan daha alır. Sıradaki mod oylanır, haritayı gecenin sonuncusu seçer. Son maç iki kat sayılır. Ardından final oynanır: önde olan tacı takar, ötekiler kapmaya çalışır; tacı alan gecenin birincisi olur.`];
 
 // Haritayı kim seçiyor; ilk maçtan önce modu da o seçer
 export const chooserOf = (room) => room.evening?.picker ?? room.host;
@@ -15,11 +15,12 @@ const nameIn = (e, id) => e.rows.find((r) => r.id === id)?.name ?? '?';
 
 // Oynananlar, sıradaki ve kalan maçlar
 export function eveningSteps(e, now) {
+  const king = e.crown?.winner && nameIn(e, e.crown.winner);
   return h('ol', { class: 'steps' }, Array.from({ length: e.closed ? e.matches.length : e.goal }, (_, i) => {
     const m = e.matches[i], last = i === e.goal - 1;
     if (m) return h('li', { class: 'done', title: `${MODES[m.mode].name}${m.map ? `, ${m.map}` : ''}: ${m.winner}, ${m.score}` }, poster(m.mode), h('b', {}, MODES[m.mode].name.split(' ')[0]), h('span', {}, m.winner));
     return h('li', { class: i === e.matches.length ? 'now' : '' }, h('b', {}, `${i + 1}. maç`), h('span', {}, i === e.matches.length && now ? now : last ? 'İki kat puan' : ''));
-  }));
+  }), king && h('li', { class: 'done tac', title: `Gece finali: ${king}` }, poster(FINALE), h('b', {}, 'Final'), h('span', {}, king)));
 }
 
 // Lobinin üstündeki şerit: önce geceyi açma düğmeleri, ilk maçtan sonra gecenin gidişi
@@ -63,7 +64,7 @@ export function standings(e, me, { seat, side } = {}) {
 
 // Mod seçilirken haritaların yerinde: puanlar nasıl dağılıyor
 export const pointsNote = () => h('div', { class: 'points' }, h('h3', {}, 'Puanlar'),
-  h('dl', { class: 'how' }, h('dt', {}, 'Tek başına'), h('dd', {}, `İlk üç: ${places.join(', ')}`), h('dt', {}, 'Takımlı'), h('dd', {}, `Kazanan takım ${win}, her takımın en iyisi +${star}`), h('dt', {}, 'Son maç'), h('dd', {}, 'Bütün puanlar iki kat')));
+  h('dl', { class: 'how' }, h('dt', {}, 'Tek başına'), h('dd', {}, `İlk üç: ${places.join(', ')}`), h('dt', {}, 'Takımlı'), h('dd', {}, `Kazanan takım ${win}, her takımın en iyisi +${star}`), h('dt', {}, 'Son maç'), h('dd', {}, 'Bütün puanlar iki kat'), h('dt', {}, 'Final'), h('dd', {}, 'Önde olan tacını herkese karşı korur')));
 
 // Görsele çevrilecek gazete: önce maçlar, sonra haberler
 export const eveningPaper = (room) => {
