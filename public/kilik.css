@@ -365,3 +365,20 @@
 }
 [data-mode=yakartop] #scores .t0 { border-left: 5px solid #ff9d2e; } [data-mode=yakartop] #scores .t1 { border-left: 5px solid #19b5a5; }
 .play[data-mode=yakartop] span { background: #ff9d2e; color: #1c2430; }
+/* ---------------------------------------------------------------- MİNYATÜR GOLF: ahşap kenarlı çim, puan kartı */
+[data-mode=golf] {
+  --perde: 20 58 32; --kose: 8px; --kagit: #fffdf0; --murekkep: #1d3324; --soluk: #55705c; --cizgi: #bcd9bf; --well: #e3f2e0; --edge: #8a5227; --istampa: #d23b3b; --sari: #ffe066; --pembe: #ffc7bd; --accent: #2f8f4a; --press: #17552a; --on: #fff;
+  & .form { margin-top: 30px; border: 15px solid #b8763f; border-radius: 18px; background: #fffdf0; box-shadow: 0 0 0 4px #1c2430, inset 0 0 0 3px #1c2430, 0 14px 0 #0003; overflow: visible; }
+  & .sus { inset: -62px auto auto calc(100% - 96px); width: 70px; height: 76px; z-index: 1; background: linear-gradient(90deg, #1c2430 3px, #fff 3px 7px, #1c2430 7px 10px) 0 0 / 10px 100% no-repeat; }
+  & .sus::after { content: ''; position: absolute; left: 8px; top: 0; width: 52px; height: 32px; background: #e23b4e; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+  & .timer { inset: auto 0 0; height: 8px; border-radius: 4px; background: var(--accent); }
+  & .pick .card { border: 3px solid #1c2430; border-radius: 10px; color: #1d3324; background: #fff; padding: 9px; } & .pick .card.what { background: #e3f2e0; } & .pick .card .scene { border-radius: 6px; border: 2px solid #1c2430; } & .pick .card b { font: 800 21px/1.05 var(--yazi); }
+  & .pick .card[aria-pressed=true] { background: #ffe066; box-shadow: 0 6px 0 #1c2430; transform: translateY(-5px); } & .pick .card.aim { background: #ffdcd4; }
+  & :is(.form .paper, #laws, .decree) { --kagit: #fffdf0; --murekkep: #1d3324; --soluk: #55705c; --cizgi: #bcd9bf; --istampa: #d23b3b; --sari: #ffe066; --pembe: #ffc7bd; color: #1d3324; background: linear-gradient(#0000 27px, #bcd9bf 27px 28px, #0000 0) 0 8px / 100% 28px, #fffdf0; border: 3px solid #1c2430; border-radius: 8px; } & #laws .no { color: #d23b3b; }
+  & .ballot { border: 3px solid #1c2430; border-radius: 10px; background: #d23b3b; color: #fff; } & .ballot + .ballot { background: #2f8f4a; } & .ballot[aria-pressed=true] { box-shadow: 0 0 0 5px #ffe066; }
+  & .podium { background: repeating-linear-gradient(90deg, #5fc06a 0 46px, #6acb75 46px 92px); border: 3px solid #1c2430; padding-top: 12px; } & .step i { background: #b8763f; color: #fff; border: 3px solid #1c2430; border-bottom: 0; }
+  & .form .primary { border: 3px solid #1c2430; border-radius: 10px; box-shadow: 0 5px 0 #1c2430; }
+  & #sheet { border: 9px solid #b8763f; border-radius: 12px; outline: 3px solid #1c2430; }
+}
+[data-game=golf] #touch { display: none; }
+.play[data-mode=golf] span { background: #2f8f4a; color: #fff; }
