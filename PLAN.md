@@ -12,10 +12,41 @@ Sırayla gidilir. Her iş önce oyundan ayrı, oynanır bir örnek olarak yapıl
 6. [x] **Çevirme** (yarış). Oyunda, yarış türünün altında.
 7. [x] **BALL-LAW adı ve LAW seçeneği.** Oyunda, düğmesi lobideki adın "LAW" parçası.
 8. [x] **Her modun kendi menüsü.** Oyunda (aşağıda).
+9. [ ] **Lobi türleri.** Futbol ve SUMO kendi başına tür olmaktan çıkar (aşağıda).
+10. [ ] **Maç kaydı** (aşağıda).
+11. [ ] **Yasa destesi** (aşağıda).
+12. [ ] **Oyun gecesi finali** (aşağıda). Önce örnek olarak yapılır.
+13. [ ] **Yeni ve farklı oyunlar.** Hangileri olacağı seçilmedi. Yeni türlerin altına gelirler.
+
+## Lobi türleri
+
+- Tek oyunluk tür kalmaz, yeni oyunlar geniş türlerin altına eklenir.
+- **Spor:** GECE DERBİSİ buraya geçer, "Futbol" kalkar.
+- **SUMO:** "Meydan" kalkar, SUMO ona uygun bir türe geçer. Öneri: **Parti** (kısa, itiş kakış, tek ekranlık oyunlar). Adı onay bekliyor.
+- PvP, Strateji ve Yarış aynı kalır.
+
+## Maç kaydı
+
+- Her maçın modu, süresi, oyuncu ve bot sayısı, LAW'ın açık olup olmadığı, kazananı, yazılan yasaları ve oyundan çıkanlar yazılır.
+- Oyunu açan bilgisayarda, `veri/` içinde durur; hiçbir yere gönderilmez, git'e girmez.
+- Amacı denge ayarını tahminle değil gerçek maçlarla yapmak.
+- Oyuncu adlarının yazılıp yazılmayacağı onay bekliyor.
+
+## Yasa destesi
+
+- Oda sahibi lobide, maç başlamadan kart çıkarır ya da hazır bir deste seçer (örneğin Sakin, Kaos).
+- Her modun kartları ayrı olduğundan deste de moda göre tutulur. Yasa yazarken seçenek kalacak kadar kart hep açık kalır.
+- LAW kapalıyken görünmez. Maç başlayınca kilitlenir.
+
+## Oyun gecesi finali
+
+- Gecenin son maçından sonra oynanan kısa bir kapanış: puan tablosunda önde olana karşı herkes.
+- Şu an gece yalnızca puan tablosuyla bitiyor.
+- Finalin gecenin birincisini değiştirip değiştirmeyeceği onay bekliyor.
 
 ## Yeni çeşitler
 
-Çeşitler lobideki türlerin (Meydan, PvP, Strateji, Yarış, Futbol) altında durur. Her biri yeni bir his getirmeli ve yasalar kapalıyken de oynanmalı.
+Çeşitler lobideki türlerin altında durur. Her biri yeni bir his getirmeli ve yasalar kapalıyken de oynanmalı.
 
 ### Emanet
 - Tik tak eden bir çanta elden ele geçer, ne zaman patlayacağını kimse bilmez.
