@@ -85,8 +85,10 @@ const PLAY = {
   camasir: { near: ({ match, arena }) => { match.rounds = 2; arena.players.forEach((p) => { if (p.name === GUEST) arena.liar = p; }); }, end: ({ arena: s }, loser) => { if (s.over || s.ph > 2) return; s.liar = s.byId.get(loser.id); for (const p of s.players) s.votes.set(p.id, p === s.liar ? s.players.find((q) => q !== p).id : loser.id); s.stage(2, 0.4); }, done: heard },
   kepenk: { near: twoRounds, end: ({ arena }, loser) => { if (!arena.over) closeWith(loser)(arena); }, done: heard },
   kalabalik: { near: twoRounds, end: ({ arena }, loser) => { const p = arena.byId.get(loser.id); if (p.alive && !arena.caught.length) arena.out(p, arena.players.find((q) => q !== p)); arena.caught.sort((a, b) => (b === p) - (a === p)); arena.t = Math.max(arena.t, TIME - 0.5); }, done: heard },
-  klasik: { near() {}, keep: ({ arena }) => { for (const p of arena.alive()) if (Math.hypot(p.x, p.y) > arena.radius * 0.55) { p.x *= 0.5; p.y *= 0.5; } }, // kendi kendine düşen olmasın, ilk düşen belli olsun
-    end: (room, loser) => { for (const p of room.arena.alive()) if (p.id === loser.id || p.bot) p.x = p.id === loser.id ? 4000 : 3000; } },
+  klasik: { near() {}, keep: ({ arena }) => { // tur bitirilene dek her adımda bakılır: kendi kendine düşen olmasın, ilk düşen belli olsun
+    if (Object.hasOwn(arena, 'step')) return; const { step } = arena;
+    arena.step = function (...x) { for (const p of this.alive()) if (Math.hypot(p.x, p.y) > this.radius * 0.55) { p.x *= 0.5; p.y *= 0.5; } return step.apply(this, x); };
+  }, end: (room, loser) => { delete room.arena.step; for (const p of room.arena.alive()) if (p.id === loser.id || p.bot) p.x = p.id === loser.id ? 4000 : 3000; } },
   pvp: { near: ({ match }) => { match.wins = [WIN_ROUNDS - 2, WIN_ROUNDS - 2]; }, end: (room, loser) => { const b = room.arena; for (const p of [b.byId.get(loser.id), ...b.players]) if (p.alive && p.team === loser.team) b.eliminate(p, null, 'gun', null); } },
   emanet: { near: ({ match }) => { match.wins = [BAG_ROUNDS - 2, BAG_ROUNDS - 2]; }, end: (room, loser) => { // çanta ikinci oyuncunun elinde, kendi yarısında patlar
     const b = room.arena, p = b.byId.get(loser.id);
