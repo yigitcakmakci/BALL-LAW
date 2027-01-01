@@ -78,7 +78,7 @@ export class DurakMatch {
 
   prepare() {
     const { room } = this, { timing } = room, first = room.round === 1, active = room.players.filter((p) => p.connected);
-    if (active.length < 2) return room.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
+    if (active.length < 2) return room.backToLobby('Kimse kalmadı, maç yarıda kaldı.');
     // İlk seferde ızgara kurayla, sonrakilerde kasası dolu olan arkada
     const crew = active.map((p) => ({ p, at: room.rng() })).sort((a, b) => a.p.score - b.p.score || a.at - b.at).map(({ p }) => ({ id: p.id, name: p.name, color: p.color, bot: p.bot }));
     const wait = (room.newRule ? timing.gridWithRule : timing.grid) + (first ? (room.rode ? timing.ride : timing.curtain) : 0);

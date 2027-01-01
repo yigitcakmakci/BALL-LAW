@@ -84,7 +84,7 @@ export class DerbiMatch {
     const { room } = this, { timing } = room, first = room.round === 1;
     room.evenTeams({ held: true });
     const active = [...room.players]; // kopan da sahadadır, yerine bot oynar
-    if (room.lonely || ![0, 1].every((t) => active.some((p) => p.team === t))) return room.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
+    if (room.lonely || ![0, 1].every((t) => active.some((p) => p.team === t))) return room.backToLobby('Kimse kalmadı, maç yarıda kaldı.');
     // Diziliş her golde değişir: ilk sıradaki ortada başlar
     const at = new Map(active.map((p) => [p.id, room.rng()])), crew = active.sort((a, b) => a.team - b.team || at.get(a.id) - at.get(b.id)).map((p) => ({ id: p.id, name: p.name, color: p.color, bot: p.bot, team: p.team, cards: this.cards.get(p.id) ?? 0 }));
     const wait = (room.newRule ? timing.whistleWithRule : timing.whistle) + (first ? (room.rode ? timing.ride : timing.curtain) : 0);

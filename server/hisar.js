@@ -233,7 +233,7 @@ export class HisarMatch {
 
   prepare() {
     const { room } = this, { timing } = room, first = !this.hold, active = room.players.filter((p) => p.connected);
-    if (active.length < 2) return room.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
+    if (active.length < 2) return room.backToLobby('Kimse kalmadı, maç yarıda kaldı.');
     const rules = room.rules.filter((r) => r.who), power = this.lastRound() && this.rounds > 1 ? 2 : 1;
     if (first) {
       this.crew = this.gather(active);

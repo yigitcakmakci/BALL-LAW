@@ -55,7 +55,7 @@ export class PvpMatch {
 
   prepare() {
     const { room } = this, list = this.muster();
-    if (!list) return room.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
+    if (!list) return room.backToLobby('Kimse kalmadı, maç yarıda kaldı.');
     this.ready.clear();
     this.bought.clear();
     this.before.clear();

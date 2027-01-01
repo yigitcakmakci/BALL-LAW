@@ -42,7 +42,7 @@ export class FermanMatch {
     const { room } = this;
     room.evenTeams();
     const teams = [this.active(0), this.active(1)];
-    if (!teams[0].length || !teams[1].length) return room.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
+    if (!teams[0].length || !teams[1].length) return room.backToLobby('Kimse kalmadı, maç yarıda kaldı.');
     this.map = this.mapAt(room.round);
     for (const m of [this.ready, this.plans, this.shares, this.riders, this.refill, this.felled]) m.clear();
     const most = Math.max(...teams.map((t) => t.length)), pot = potFor(most);

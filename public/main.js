@@ -968,7 +968,7 @@ function finalView() {
           h('div', { class: 'hesap' }, h('strong', {}, l.custom ? (l.kills ? `${l.kills} tutanak` : '–') : `${l.kills} ${talk().victim}`),
             room.orfVotes && !l.cancelled && l.orf === undefined && h('button', { type: 'button', class: 'orf', key: `orf-${l.id}`, 'aria-pressed': String(room.orfVotes[me.id] === l.id), title: 'Çoğunluk isterse bu oyunda hep yürürlükte başlar', onclick: () => send({ t: 'orf', id: l.id }) }, 'Örf olsun', Object.entries(room.orfVotes).filter(([, v]) => v === l.id).map(([v]) => dot(room.players.find((p) => p.id === Number(v))?.color ?? 7))))))));
   const next = [
-      e && h('p', { class: 'lead' }, e.finale ? `Gecenin son maçı bitti, puanlar iki kat yazıldı. Finalde ${e.rows[0]?.name} tacı takacak, ötekiler kapmaya çalışacak.` : e.over ? 'Gecenin son maçı bitti, puanlar iki kat yazıldı.' : `Gecenin ${e.no}. maçı bitti. Sıradaki modu birlikte oylayacaksınız.`),
+      e?.over && h('p', { class: 'lead' }, e.finale ? `Son maç iki kat yazıldı. Taç şimdilik ${e.rows[0]?.name}, kapan alır.` : 'Son maç iki kat yazıldı.'),
       e ? host ? h('button', { type: 'button', class: 'primary again', key: 'lobby', onclick: () => send({ t: 'lobby' }) }, e.finale ? 'Finale geç' : e.over ? 'Gecenin gazetesini çıkar' : 'Gece tablosuna geç') : h('p', { class: 'wait again' }, `${e.finale ? 'Finali' : e.over ? 'Gecenin gazetesini' : 'Gece tablosunu'} ${nameOf(room.host)} ${e.finale ? 'başlatacak' : 'açacak'}.`) : host
         ? h('div', { class: 'or again' },
           h('button', { type: 'button', class: 'primary', key: 'again', onclick: () => send({ t: 'start' }) }, room.scope === 'tek' ? 'Tekrar oyna' : 'Torbadan yenisini çek'),

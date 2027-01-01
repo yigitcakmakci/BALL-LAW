@@ -78,7 +78,7 @@ export class CevirmeMatch {
 
   prepare() {
     const { room } = this, { timing } = room, first = room.round === 1;
-    if (room.players.filter((p) => p.connected && !p.sub).length < 2) return room.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
+    if (room.players.filter((p) => p.connected && !p.sub).length < 2) return room.backToLobby('Kimse kalmadı, maç yarıda kaldı.');
     const here = () => room.players.filter((p) => p.connected);
     while (here().length < LEAST && room.players.length < MAX_PLAYERS) room.addBot().sub = true; // dört kişiden azsa kalanı bot tamamlar
     const crew = here().map((p) => ({ id: p.id, name: p.name, color: p.color, bot: p.bot }));

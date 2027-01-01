@@ -35,7 +35,7 @@ export class PartiMatch {
 
   prepare() {
     const { room, def } = this, { timing } = room, first = room.round === 1;
-    if (room.players.filter((p) => p.connected && !p.sub).length < 2) return room.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
+    if (room.players.filter((p) => p.connected && !p.sub).length < 2) return room.backToLobby('Kimse kalmadı, maç yarıda kaldı.');
     const here = () => room.players.filter((p) => p.connected);
     while (here().length < def.least && room.players.length < MAX_PLAYERS) room.addBot().sub = true;
     if (this.wins) { room.evenTeams({ held: true }); const side = (t) => here().filter((p) => p.team === t).length; while (side(0) !== side(1) && room.players.length < MAX_PLAYERS) room.addBot(Number(side(1) < side(0))).sub = true; } // takımlar denk

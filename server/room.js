@@ -431,7 +431,7 @@ export class Room {
   }
 
   begin() {
-    if (this.hall && this.phase === 'lobby' && this.players.filter((q) => q.connected).length < 2) return this.backToLobby('Yeterli oyuncu kalmadı, dolmuş geri döndü.');
+    if (this.hall && this.phase === 'lobby' && this.players.filter((q) => q.connected).length < 2) return this.backToLobby('Kimse kalmadı, dolmuş boş döndü.');
     clearInterval(this.loop);
     this.rode = this.phase === 'lobby'; // dolmuşla mı gelindi, gazeteden mi başlandı
     this.round = 0;
@@ -648,7 +648,7 @@ export class Room {
   prepare() {
     if (this.match) return this.match.prepare();
     const active = this.players.filter((p) => p.connected);
-    if (active.length < 2) return this.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
+    if (active.length < 2) return this.backToLobby('Kimse kalmadı, maç yarıda kaldı.');
     const top = Math.max(...active.map((p) => p.score)), low = Math.min(...active.map((p) => p.score));
     this.bets.clear();
     const shape = this.shapes[this.round - 1] ?? 'disc';
@@ -1023,7 +1023,7 @@ export class Room {
     if ((kind !== 'what' && (kind !== 'who' || pick.secret)) || !pick[kind].includes(card) || typeof want !== 'boolean') return;
     if (!Number.isInteger(points) || points < 1 || points > Math.min(BRIBE_MAX, this.purse(p))) return;
     const offer = { id: this.nextOfferId++, by: p.id, kind, card, want, points };
-    if (!this.options(offer).length) return this.tell(p, 'Bu istekle yazılabilecek yasa kalmıyor.');
+    if (!this.options(offer).length) return this.tell(p, 'Bununla yazılacak yasa kalmıyor, başka karta bas.');
     this.dropOffer(p);
     pick.offers.push(offer);
   }

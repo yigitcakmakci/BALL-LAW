@@ -54,7 +54,7 @@ export class DivanMatch {
 
   prepare() {
     const { room } = this, { timing } = room, first = !this.council;
-    if (room.players.filter((p) => p.connected && !p.sub).length < 2) return room.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
+    if (room.players.filter((p) => p.connected && !p.sub).length < 2) return room.backToLobby('Kimse kalmadı, maç yarıda kaldı.');
     if (first) {
       this.told = new Map(); // kime en son hangi hâli yollandı
       this.crew = this.muster();

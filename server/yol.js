@@ -68,7 +68,7 @@ export class YolMatch {
 
   prepare() {
     const { room } = this, { timing } = room, first = room.round === 1, active = room.players.filter((p) => p.connected);
-    if (active.length < 2) return room.backToLobby('Yeterli oyuncu kalmadı, maç durdu.');
+    if (active.length < 2) return room.backToLobby('Kimse kalmadı, maç yarıda kaldı.');
     // İlk yarışta ızgara kurayla, sonrakilerde geçen yarışın sonuncusu önde; yeni gelen arkada
     const crew = active.map((p) => ({ p, at: first ? 0 : -(this.places.get(p.id) ?? 0), by: room.rng() })).sort((a, b) => a.at - b.at || a.by - b.by).map(({ p }) => ({ id: p.id, name: p.name, color: p.color, bot: p.bot }));
     const wait = timing.grid + (first ? (room.rode ? timing.ride : timing.curtain) : 0);
