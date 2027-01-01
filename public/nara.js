@@ -85,9 +85,10 @@ function sing(pcm, { vol = 1, rate = 1, pan = 0 } = {}) {
 // Oda değişince: yeni naralar arkada indirilir
 export function learn(room) {
   list = room?.players ?? []; code = room?.code ?? null;
+  const live = new Set(list.map((p) => p.nara)); for (const k of ready.keys()) if (!live.has(k)) ready.delete(k); // silinen ya da yenilenen nara bellekte kalmaz
   for (const { nara } of list) if (nara && !ready.has(nara)) {
     ready.set(nara, null);
-    fetch(`/nara/${code}/${nara}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => ready.set(nara, grow(new Uint8Array(b))), () => ready.delete(nara));
+    fetch(`/nara/${code}/${nara}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => ready.has(nara) && ready.set(nara, grow(new Uint8Array(b))), () => ready.delete(nara));
   }
 }
 export const recorded = (id) => !!ready.get(list.find((p) => p.id === id)?.nara);
@@ -113,9 +114,11 @@ const text = (b) => btoa(String.fromCharCode(...b)), bytes = (s) => Uint8Array.f
 const WHY = { NotAllowedError: 'Mikrofon izni verilmedi.', NotFoundError: 'Mikrofon bulunamadı.', NotReadableError: 'Mikrofonu başka bir program kullanıyor.' };
 export const canRecord = () => !!globalThis.navigator?.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined';
 
-async function capture(started) {
+// wanted(): izin gelene kadar ekran değişmiş olabilir; düğmesi görünmüyorsa mikrofon kayda geçmeden kapanır (undefined)
+async function capture(started, wanted) {
   const mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
   try {
+    if (!wanted()) return undefined;
     const rec = new MediaRecorder(mic), parts = []; rec.ondataavailable = (e) => parts.push(e.data);
     const done = new Promise((ok, no) => { rec.onstop = ok; rec.onerror = () => no(new Error('kayit')); });
     rec.start(); started(); setTimeout(() => rec.state !== 'inactive' && rec.stop(), LONG * 1000 + 120); await done;
@@ -131,9 +134,11 @@ export function createNara(app) {
   const set = (v) => { busy = v; app.redraw(); paint(); };
   async function record(id) {
     if (busy) return;
+    const at = app.room().code, wanted = () => app.room()?.code === at && !!document.querySelector(`[data-key="nara-${id}"]`)?.checkVisibility();
     set({ id, step: 'izin' });
     try {
-      const pcm = await capture(() => set({ id, step: 'kayit' }));
+      const pcm = await capture(() => set({ id, step: 'kayit' }), wanted);
+      if (pcm === undefined) return;
       if (!pcm) return app.toast('Ses duyulmadı, bir daha dene', 'report');
       const body = shrink(pcm); set({ id, step: 'yolla' }); await post(id, body); sing(pcm);
       if (id === app.me().id) try { localStorage.setItem(HOME, text(body)); } catch { /* yer yoksa yalnızca bu odada durur */ }

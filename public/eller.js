@@ -26,7 +26,8 @@ export function createHands(app) {
   let hold = null, press = null, swallow = false, sentAt = 0, soreUntil = 0, pickOf = null, frame = 0, queued = null;
 
   const author = () => app.room()?.phase === 'picking' && app.room().pick.by === app.me();
-  const mayTouch = () => app.room()?.phase === 'picking' && !author() && performance.now() > soreUntil && app.left() > LAST;
+  const last = () => (app.room().players.find((p) => p.id === app.room().pick.by)?.bot ? 1500 : LAST); // bot çabuk yazar, sunucudaki sınırla aynı
+  const mayTouch = () => app.room()?.phase === 'picking' && !author() && performance.now() > soreUntil && app.left() > last();
   const pictureOf = (k) => document.querySelector(`#overlay .pick .card[data-key="${k}"] .scene`)?.getBoundingClientRect();
   // Kendi kolun aşağıdan gelir, ötekilerinki yanlardan
   const angleOf = (id) => (id === app.me() ? 0.12 : (id % 2 ? 1 : -1) * (PI / 2 + (((id * 7) % 5) - 2) * 0.16));
@@ -39,9 +40,9 @@ export function createHands(app) {
   function lift(id) { const q = hands.get(id); if (q && !q.out) q.out = 'cek'; }
 
   function slap(id) { if (!hands.get(id) || hands.get(id).out) return; app.send({ t: 'tokat', id }); hit(id); }
-  function hit(id) {
+  function hit(id, echo = false) { // echo: yazanın kendi şaplağı sunucudan döndü, sesi zaten çaldı
     const q = hands.get(id); if (id === app.me()) { soreUntil = performance.now() + SORE; drop(false); navigator.vibrate?.([40, 30, 60]); }
-    play('tokat'); setTimeout(() => app.cry(id), 90);
+    if (!echo) { play('tokat'); setTimeout(() => app.cry(id), 90); }
     if (!q || q.out === 'tokat') return;
     q.out = 'tokat'; q.hitAt = performance.now(); q.el.classList.add('kizardi');
     const star = document.createElement('div'); star.className = 'sap'; star.innerHTML = `<svg viewBox="-90 -90 180 180"><polygon points="${STAR}"/><text y="13">ŞAP!</text></svg>`;
@@ -52,7 +53,7 @@ export function createHands(app) {
   function paint(now) {
     const dt = min(0.05, (now - was) / 1000 || 0.016); was = now; frame = 0;
     if (app.room()?.phase !== 'picking') { clear(); return; }
-    if (app.left() < LAST && !(app.room().players.find((p) => p.id === app.room().pick.by)?.bot)) for (const q of hands.values()) lift(q.id);
+    if (app.left() < last()) for (const q of hands.values()) lift(q.id);
     for (const q of hands.values()) {
       const r = pictureOf(q.k); if (!r && !q.out) q.out = 'cek';
       if (r) { const tx = r.left + r.width * q.x, ty = r.top + r.height * q.y, f = q.px === undefined || q.id === app.me() ? 1 : 1 - Math.exp(-dt * 18); q.px = q.px === undefined ? tx : q.px + (tx - q.px) * f; q.py = q.py === undefined ? ty : q.py + (ty - q.py) * f; q.size = min(1.15, max(0.5, r.width / 128)); }
@@ -91,7 +92,7 @@ export function createHands(app) {
   document.addEventListener('click', (e) => { if (swallow && e.detail) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true); // el koymak rüşvet kutusunu açmasın
 
   return {
-    news(m) { if (m.t === 'tokat') hit(m.id); else if (m.k === null) lift(m.id); else if (app.room()?.phase === 'picking') set(m.id, m.k, m.x, m.y); },
+    news(m) { if (m.t === 'tokat') hit(m.id, author()); else if (m.k === null) lift(m.id); else if (app.room()?.phase === 'picking') set(m.id, m.k, m.x, m.y); },
     enter() { const r = app.room(), key = r.phase === 'picking' ? `${r.round}:${r.pick.by}` : null; if (key !== pickOf) { pickOf = key; soreUntil = 0; clear(); } },
   };
 }

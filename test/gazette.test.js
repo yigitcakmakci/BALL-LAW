@@ -138,3 +138,8 @@ test('gazete yalnızca maç bitince yollanır, ayrılan oyuncu yazıyı bozmaz',
   assert.ok(view.gazette.items.some((i) => i.who === a && /2 kez (birini aşağı itti|değdi|biri düştü|itti)/.test(i.text)));
   room.close();
 });
+
+test('adın içindeki sayı yazıya çevrilmez, haberdeki sayı çevrilir', () => {
+  const people = [person(1, 'Ali 1', 9, 3, { bribeIn: 1, suitLost: 1 }), person(2, '1 Numara', 2, 1, { first: 1, solved: 1 }), person(3, 'Can', 1, 0, { first: 2 })];
+  for (let i = 0; i < 40; i++) { const g = writeGazette({ players: people, history: [law({ title: 'Madde 1 Yasası', ownerName: 'Ali 1', kills: 4 })], rng: dice(i + 1) }); for (const { text } of everyone(g)) assert.doesNotMatch(text, /Ali [Bb]ir(?! )|Ali bir |[Bb]ir Numara|Madde bir/, text); }
+});

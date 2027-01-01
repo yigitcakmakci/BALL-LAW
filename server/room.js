@@ -371,6 +371,7 @@ export class Room {
     this.hurryPick(p);
     if (this.checkHalt()) return;
     this.checkPoll();
+    this.checkOrf();
     this.sync();
     this.checkCourt();
     this.match?.checkReady();
@@ -380,7 +381,7 @@ export class Room {
   // Yasayı yazacak kişi gittiyse herkesi bekletme
   hurryPick(p) {
     this.yol?.hurry(p);
-    if (this.phase !== 'picking' || this.pick.by !== p.id) return;
+    if (this.phase !== 'picking' || this.pick.by !== p.id || this.pick.sealed) return;
     this.pick.total = this.timing.botPick;
     this.setPhase('picking', this.timing.botPick, () => this.enactRandom());
   }
@@ -397,6 +398,7 @@ export class Room {
     if (!p.bot) this.hurryPick(p);
     this.standIn(p);
     this.checkPoll();
+    this.checkOrf();
     this.sync();
     this.checkCourt();
     this.match?.checkReady();
@@ -455,6 +457,7 @@ export class Room {
     this.arena = null; // önceki maçın sahası yeni oyununki sanılmasın
     this.orfVotes = {};
     this.inherit();
+    this.mac = (this.mac ?? 0) + 1; // kaçıncı maç: gazetenin fotoğrafı hangisine ait, bundan bilinir
     this.leavingPhase = this.phase; // evre değişene kadar yayın susar: eksiği tamamlayan botlar eklenirken maç yarım kuruludur
     this.match = MATCHES[this.mode] ? new MATCHES[this.mode](this) : null;
     this.entry = this.ledger && new Entry(this);
@@ -480,9 +483,16 @@ export class Room {
     const rule = this.phase === 'final' && this.customs && this.history.find((r) => r.id === id);
     if (!rule || rule.cancelled || rule.orf !== undefined) return;
     if (this.orfVotes[p.id] === id) delete this.orfVotes[p.id]; else this.orfVotes[p.id] = id;
-    const crew = this.humans().filter((q) => q.connected), votes = crew.filter((q) => this.orfVotes[q.id] === id).length;
-    if (votes * 2 > crew.length) { this.customs.set(this.mode, rule); for (const r of this.history) delete r.orf; rule.orf = 0; this.orfVotes = {}; this.broadcast({ t: 'toast', kind: 'coin', text: `Artık örf: ${lawName(rule)}. Bundan sonra her maça yürürlükte başlar.` }); }
+    this.checkOrf();
     this.sync();
+  }
+  // Oy verince ve biri çıkınca sayılır. Tek kişi örf koyamaz: defter bütün odalarındır
+  checkOrf() {
+    if (this.phase !== 'final' || !this.customs) return;
+    const crew = this.humans().filter((q) => q.connected), count = new Map(); for (const q of crew) { const id = this.orfVotes[q.id]; if (id) count.set(id, (count.get(id) ?? 0) + 1); }
+    const [id] = [...count].find(([, n]) => n > 1 && n * 2 > crew.length) ?? [], rule = this.history.find((r) => r.id === id); if (!rule) return;
+    this.customs.set(this.mode, rule); for (const r of this.history) delete r.orf; rule.orf = 0; this.orfVotes = {};
+    this.broadcast({ t: 'toast', kind: 'coin', text: `Artık örf: ${lawName(rule)}. Bundan sonra her maça yürürlükte başlar.` });
   }
 
   // İlk tur düz arenadır. Kalanlara farklı biçimler karışık dağıtılır, hepsinden en az bir tane çıkar.
@@ -528,7 +538,7 @@ export class Room {
     }
     if (snap.e.some((e) => e[0] === 'polled')) this.closeField();
     const { bus } = this.hall;
-    if (bus?.open && !this.open) { bus.open = false; this.sync(); } // dolmuş kalkıyor, açık kalan paneller kapansın
+    if (bus?.open && !this.open) { bus.open = false; if (MODES[this.mode].teams) this.evenTeams({ gap: 1 }); this.sync(); } // dolmuş kalkıyor, açık kalan paneller kapansın
     if (snap.e.some((e) => e[0] === 'launched')) this.begin();
   }
 
@@ -568,6 +578,7 @@ export class Room {
     this.players = this.players.filter((p) => !p.sub); // maçtan çıkanların yerini tutan botlar
     this.round = 0;
     this.rules = [];
+    this.history = []; // kartlar öbür oyunun olabilir
     this.pick = null;
     this.bets.clear();
     this.newRule = null;
@@ -697,8 +708,8 @@ export class Room {
       shape: active.length >= (SHAPES[shape].min ?? 0) ? shape : 'disc',
       rng: this.rng,
     });
-    const opening = this.round === 1 && !this.newRule;
-    if (opening) this.introduce(active);
+    const opening = this.round === 1 && this.parade === null; // ilk turda örfe dava açılırsa tanıtım yinelenmez
+    if (opening) this.introduce(active); else this.parade = false;
     this.setPhase('countdown', (this.newRule ? this.timing.countdownWithRule : this.timing.countdown) + (opening ? this.parade.total + (this.rode ? this.timing.ride : this.timing.curtain) : 0), () => this.play());
     this.sync();
     this.sendFrame({ ...this.arena.snapshot(), still: true });
@@ -906,6 +917,7 @@ export class Room {
     };
     const { timing } = this;
     const payer = this.humans().some((q) => q.connected && q !== by && this.purse(q) > 0);
+    this.pick.since = Date.now();
     this.pick.total = !by.connected ? timing.botPick : by.bot ? (payer ? timing.botBribe : timing.botPick) : blank ? timing.pickBlank : timing.pick;
     if (this.pick.tutanak) this.pick.total = Math.max(this.pick.total, timing.docket);
     this.setPhase('picking', this.pick.total, () => this.enactRandom());
@@ -930,9 +942,10 @@ export class Room {
   // target: gösterilen oyuncu, 0: kimse çiğnemedi
   blame(p, target) {
     const t = this.pick?.tutanak, q = target === 0 ? null : this.find(target);
-    if (this.phase !== 'picking' || !t || t.done || !t.jury.includes(p.id) || (target !== 0 && (!q || q.bot || (q.told ?? 0) >= TOLD))) return;
+    if (this.phase !== 'picking' || !t || t.done || !t.jury.includes(p.id) || (target !== 0 && (!q || q.bot))) return;
+    if ((q?.told ?? 0) >= TOLD) return this.tell(p, `${q.name} bu maçta ${TOLD} tutanak yedi, yenisi yazılmaz.`);
     t.votes[p.id] = target;
-    if (t.jury.every((id) => Object.hasOwn(t.votes, id) || !this.find(id)?.connected)) this.closeDocket();
+    if (t.jury.every((id) => Object.hasOwn(t.votes, id) || !this.find(id)?.connected)) { this.closeDocket(); if (this.pick.sealed) return this.addRule(this.sealed); }
     this.sync();
   }
   closeDocket() {
@@ -940,7 +953,7 @@ export class Room {
     const votes = Object.values(t.votes), count = new Map(); for (const v of votes) count.set(v, (count.get(v) ?? 0) + 1);
     const [id, n] = [...count].sort((a, b) => b[1] - a[1])[0] ?? [0, 0], guilty = id && n >= 2 && n * 2 > votes.length ? this.find(id) : null;
     t.done = { id: guilty?.id ?? 0 }; if (!guilty) return;
-    const owner = this.find(rule.owner); guilty.told = (guilty.told ?? 0) + 1; rule.kills++; this.note(guilty.id, 'tutanak'); if (owner === guilty) this.note(guilty.id, 'ownGoals');
+    const owner = this.find(rule.owner); guilty.told = (guilty.told ?? 0) + 1; rule.kills++; this.note(guilty.id, 'tutanak'); if (owner === guilty) owner.ownGoals++;
     this.pay(guilty, -1); if (owner && owner !== guilty) this.pay(owner, 1);
     this.broadcast({ t: 'toast', kind: 'guilty', text: `Tutanak tutuldu: ${guilty.name}, "${rule.text}". ${this.worth(1)} gitti${owner && owner !== guilty ? `, ${owner.name} aldı` : ''}.` });
   }
@@ -968,7 +981,7 @@ export class Room {
 
   select(p, { who, what, drop, title }) {
     const { pick } = this;
-    if (this.phase !== 'picking' || pick.by !== p.id) return;
+    if (this.phase !== 'picking' || pick.by !== p.id || pick.sealed) return;
     if (pick.who.includes(who) && fits(pick.deal, 'who', who)) pick.sel.who = who;
     if (pick.what.includes(what) && fits(pick.deal, 'what', what)) pick.sel.what = what;
     if (pick.full && this.rules.some((r) => r.id === drop)) pick.sel.drop = drop;
@@ -985,16 +998,24 @@ export class Room {
 
   enact(p, text, title) {
     const { pick } = this;
-    if (this.phase !== 'picking' || pick.by !== p.id) return;
+    if (this.phase !== 'picking' || pick.by !== p.id || pick.sealed) return;
     if (typeof title === 'string') pick.sel.title = cleanText(title, LAW_NAME);
     if (typeof text === 'string' && pick.blank) {
       if (pick.deal?.want) return; // belli bir kart için puan aldı
       const clean = cleanText(text, 60);
-      if (clean.length >= 3) this.addRule({ text: clean });
+      if (clean.length >= 3) this.seal({ text: clean });
       return;
     }
     const { who, what } = pick.sel;
-    if (who && what && !pick.blocked.includes(`${who}+${what}`)) this.addRule({ who, what });
+    if (who && what && !pick.blocked.includes(`${who}+${what}`)) this.seal({ who, what });
+  }
+  // Tutanak açıkken basılan damga oylamayı kesmez: yasa, oylar tamamlanınca ya da tutanağın süresi dolunca çıkar
+  seal(def) {
+    const { pick } = this, left = pick.tutanak && !pick.tutanak.done ? pick.since + this.timing.docket - Date.now() : 0;
+    if (left <= 0) return this.addRule(def);
+    pick.sealed = true; this.sealed = def; // yasanın kendisi pick'e konmaz, gizli madde sızardı
+    this.setPhase('picking', left, () => this.addRule(def));
+    this.sync();
   }
 
   // Eldeki kartlarla, verilen anlaşmaya uyarak yazılabilecek yasalar
@@ -1057,7 +1078,7 @@ export class Room {
   // Bir kart yazılsın ya da yazılmasın diye puan teklifi. Herkesin tek teklifi olur, yenisi eskisinin yerine geçer.
   offer(p, { kind, card, want, points }) {
     const { pick } = this;
-    if (this.phase !== 'picking' || pick.by === p.id || pick.deal) return;
+    if (this.phase !== 'picking' || pick.by === p.id || pick.deal || pick.sealed) return;
     if ((kind !== 'what' && (kind !== 'who' || pick.secret)) || !pick[kind].includes(card) || typeof want !== 'boolean') return;
     if (!Number.isInteger(points) || points < 1 || points > Math.min(BRIBE_MAX, this.purse(p))) return;
     const offer = { id: this.nextOfferId++, by: p.id, kind, card, want, points };
@@ -1071,7 +1092,7 @@ export class Room {
   // Yazan yalnızca birini kabul eder: puan hemen geçer, yasa anlaşmaya uymak zorunda kalır
   acceptOffer(p, id) {
     const { pick } = this;
-    if (this.phase !== 'picking' || pick.by !== p.id || pick.deal) return;
+    if (this.phase !== 'picking' || pick.by !== p.id || pick.deal || pick.sealed) return;
     const offer = pick.offers.find((o) => o.id === id), payer = offer && this.find(offer.by);
     if (!payer) return;
     if (!this.canPay(offer)) {
@@ -1204,7 +1225,7 @@ export class Room {
     if (cancelled) {
       rule.dropped = rule.cancelled = true;
       rule.suedBy = court.byName;
-      if (rule.orf !== undefined) { this.customs?.drop(this.mode); this.broadcast({ t: 'toast', kind: 'report', text: `Örf düştü: ${lawName(rule)}${rule.orf ? `, ${rule.orf} gün dayandı` : ''}` }); }
+      if (rule.orf !== undefined && this.humans().filter((q) => q.connected).length > 1 && this.customs?.drop(this.mode, rule)) { this.broadcast({ t: 'toast', kind: 'report', text: `Örf düştü: ${lawName(rule)}${rule.orf ? `, ${rule.orf} gün dayandı` : ''}` }); }
       rule.secret = false;
       this.rules = this.rules.filter((r) => r !== rule);
       if (this.newRule === rule) this.newRule = null;
@@ -1356,7 +1377,7 @@ export class Room {
   // Maç bitti: geçen maçın vekil naraları kalkar, birinci yenisini kaydeder
   daring() {
     for (const p of this.players) p.taklit = null;
-    const crew = this.humans().filter((p) => p.connected && p.played), scored = matchPoints(crew, this.match?.wins, this.match?.coop), rank = crew.sort((a, b) => (scored.get(b.id)?.won ?? 0) - (scored.get(a.id)?.won ?? 0) || b.score - a.score || b.wins - a.wins);
+    const crew = this.humans().filter((p) => p.connected && p.played), scored = matchPoints(crew, this.match?.wins, this.match?.coop), rank = crew.sort((a, b) => (scored.get(b.id)?.won ?? 0) - (scored.get(a.id)?.won ?? 0) || b.score - a.score || (this.match?.wins ? a.deaths - b.deaths : 0) || b.wins - a.wins); // maç sonu sıralamasıyla aynı
     this.dare = rank.length > 1 ? { from: rank[0].id, to: rank.at(-1).id } : null;
   }
 
@@ -1401,13 +1422,14 @@ export class Room {
     return {
       t: 'room',
       code: this.code,
+      mac: this.mac ?? 0,
       link: this.getLink().url,
       linkPending: this.getLink().pending,
       mode: this.mode,
       scope: this.lucky ? this.scope : 'tek',
       law: this.law,
       spoken: this.spoken,
-      orfVotes: this.phase === 'final' && this.customs ? this.orfVotes : null,
+      orfVotes: this.phase === 'final' && this.customs && this.humans().filter((p) => p.connected).length > 1 ? this.orfVotes : null, // tek kişiye düğme çıkmaz
       map: this.map,
       deck: this.phase === 'lobby' && this.law && !this.evening?.waiting && hasDeck(this.mode) ? this.decks[this.mode] ?? [] : null,
       pvp: this.pvp?.state(viewer) ?? null,

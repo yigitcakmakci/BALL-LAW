@@ -191,3 +191,19 @@ test('oylama: az önceki mod yeniden kazanabilir, oy değişebilir, eşitlikte y
   assert.deepEqual(room.evening.rows.slice(0, 4).map((r) => [r.votes, r.heard]), [[2, 2], [2, 1], [2, 1], [2, 1]]);
   room.close();
 });
+
+test('sıradaki oyun belli olduktan sonra gece bitirilirse önceki oyunun yasaları yeni oyunun kartlarıyla okunmaz', () => {
+  const { room, crew: [a, b, c], on, view } = night(3); on(a, { t: 'start' }); room.play(); room.startPick([a.id]); room.enactRandom(); assert.equal(room.history.length, 1);
+  for (const q of room.players) { q.played = 1; q.score = q.id; } room.finish(); on(a, { t: 'lobby' }); for (const q of [a, b, c]) on(q, { t: 'mode', mode: 'golf' }); room.next?.();
+  assert.equal(room.mode, 'golf'); on(a, { t: 'dawn' }); assert.equal(view().phase, 'final'); assert.deepEqual(view().history ?? [], []); room.close();
+});
+test('dolmuş kalkarken eksilen takım dengelenir', () => {
+  const room = new Room('DENGE', { town: true, rng: () => 0.5 }), crew = ['A', 'B', 'C', 'D'].map((n) => room.addPlayer(n, { send() {} })); room.mode = 'pvp'; crew.forEach((q, i) => { q.team = i < 3 ? 0 : 1; });
+  try { room.hall.launch('pvp'); Object.assign(room.hall.bus, { phase: 'leave', open: true }); room.stream(room.hall.snapshot()); assert.equal(crew.filter((q) => q.team === 0).length, 2); } finally { room.close(); }
+});
+test('geceye sonradan gelip kazanan için "ilk maçtan beri önde" denmez', () => {
+  const e = new Evening(3, () => 0), crew = [p(1, 9), p(2, 5), p(3, 1)], late = p(4, 0);
+  const room = (who, scores) => { who.forEach((q, i) => { q.score = scores[i]; q.deeds = {}; }); return { players: who, history: [], mode: 'klasik', map: null, match: null, find: (id) => who.find((q) => q.id === id) }; };
+  e.record(room(crew, [5, 9, 1])); e.record(room([...crew, late], [5, 1, 2, 20])); e.record(room([...crew, late], [5, 1, 2, 20]));
+  const g = writeEvening(e, [], () => 0); assert.equal(g.lead.name, 'K4'); assert.doesNotMatch(g.lead.title + g.lead.text, /İlk maçtan|Koltuktan hiç|Tabelayı hiç/);
+});

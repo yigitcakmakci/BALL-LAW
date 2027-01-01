@@ -33,6 +33,10 @@ function paint(ctx, { paper = 'Resmî Gazete', code, rounds, edition, gazette, r
     for (const word of text.split(' ')) {
       const next = lines.at(-1) ? `${lines.at(-1)} ${word}` : word;
       if (ctx.measureText(next).width <= width || !lines.at(-1)) lines[lines.length - 1] = next; else lines.push(word);
+      while (ctx.measureText(lines.at(-1)).width > width && [...lines.at(-1)].length > 1) { // boşluksuz uzun söz harfinden bölünür, komşu sütuna taşmaz
+        const all = [...lines.pop()]; let n = all.length - 1; while (n > 1 && ctx.measureText(all.slice(0, n).join('')).width > width) n--;
+        lines.push(all.slice(0, n).join(''), all.slice(n).join(''));
+      }
     }
     return lines;
   };

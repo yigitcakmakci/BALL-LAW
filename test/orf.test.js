@@ -1,7 +1,7 @@
 // Örf: masanın çoğunluğuyla kalıcı olan yasa; dosyası, yaşı, maça girişi ve mahkemeyle düşmesi
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Customs } from '../server/orf.js';
@@ -35,9 +35,21 @@ test('dosyada durur; bozuk satır ve oyundan kalkmış kart atlanır', () => {
     const one = new Customs(dir); one.set('klasik', { who: 'dash', what: 'ice', title: 'Çay Kanunu', ownerName: 'Mert', ownerColor: 2 }); one.set('durak', { text: 'Gülen yanar', ownerName: 'Ece', ownerColor: 1 }); assert.deepEqual([...new Customs(dir).list.keys()], ['klasik', 'durak']);
     const file = join(dir, 'orf.json'), raw = JSON.parse(readFileSync(file, 'utf8')); raw.golf = { who: 'yok', what: 'yok', since: 1 }; raw.hayalet = raw.klasik; raw.klasik.color = 99; raw.yol = raw.klasik; writeFileSync(file, JSON.stringify(raw)); const two = new Customs(dir); assert.deepEqual([...two.list.keys()], ['klasik', 'durak']); assert.equal(two.get('klasik').color, 7);
     writeFileSync(file, '{bozuk'); let said = 0; assert.equal(new Customs(dir, { log: () => { said++; } }).list.size, 0); assert.equal(said, 1);
+    const kenar = readdirSync(dir).filter((f) => f.startsWith('orf.json.bozuk-')); assert.equal(kenar.length, 1); assert.equal(readFileSync(join(dir, kenar[0]), 'utf8'), '{bozuk', 'bozuk dosyanın üstüne yazılmaz');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 test('örf her oyunda maçı ayağa kaldırır', () => {
   for (const mode of Object.keys(MODES)) { if (!Object.keys(MODES[mode].who ?? {}).length || mode === 'taht') continue; const customs = new Customs(), { who, what } = MODES[mode]; customs.set(mode, { who: Object.keys(who)[0], what: Object.keys(what)[0], ownerName: 'Mert', ownerColor: 2 });
     const { room, crew: [a] } = table(customs); room.addBot(); room.handle(a, { t: 'mode', mode }); room.handle(a, { t: 'start' }); assert.equal(room.rules.length, 1, mode); assert.notEqual(room.phase, 'lobby', mode); room.next?.(); room.close(); }
+});
+test('örf defteri bütün odaların: tek kişi örf koyamaz, kaldıramaz, başka odanın yeni örfüne dokunamaz', () => {
+  const customs = new Customs(), rule = { who: 'dash', what: 'ice', title: null, ownerName: 'Mert', ownerColor: 2 }, alone = new Room('TEKK', { customs, rng: () => 0.4 }); alone.setPhase = function (phase, ms, next) { this.phase = phase; this.next = next ?? null; }; alone.runLoop = () => {};
+  const p = alone.addPlayer('Yabancı', { send() {} }); alone.addBot(); alone.addBot(); alone.handle(p, { t: 'start' }); alone.play(); const law = write(alone, p); alone.finish(); alone.handle(p, { t: 'orf', id: law.id }); assert.equal(customs.get('klasik'), null);
+  customs.set('klasik', rule); alone.handle(p, { t: 'start' }); const sue = (room) => { room.court = { by: 1, byName: 'x', rule: room.rules[0], jury: [], votes: new Map([[1, true]]) }; room.verdict(); };
+  sue(alone); assert.equal(alone.rules.length, 0, 'o maçta düşer'); assert.ok(customs.get('klasik'), 'defterde durur'); alone.close();
+  const { room, crew: [a] } = table(customs); room.handle(a, { t: 'start' }); customs.set('klasik', { ...rule, what: 'bomb' }); sue(room); assert.equal(customs.get('klasik').what, 'bomb', 'bu arada konan yeni örf durur'); room.close();
+});
+test('oy vermeyen çıkınca örf oyları yeniden sayılır', () => {
+  const customs = new Customs(), { room, crew: [a, b, c] } = table(customs), d = room.addPlayer('Derya'); d.send = () => {}; room.handle(a, { t: 'start' }); room.play(); const law = write(room, a); room.finish();
+  for (const p of [a, b]) room.handle(p, { t: 'orf', id: law.id }); assert.equal(customs.get('klasik'), null, 'dörtte iki yetmez'); room.disconnect(c); assert.equal(customs.get('klasik')?.who, law.who); room.close();
 });

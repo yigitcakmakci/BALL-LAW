@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WebSocket } from 'ws';
-import { createServer } from 'node:http';
+import { createServer, request } from 'node:http';
 import { createGame, listen } from '../server/index.js';
 import { Room, cleanText } from '../server/room.js';
 import { URL_PATTERN, waitUntil } from '../server/tunnel.js';
@@ -244,4 +244,10 @@ test('bir rengi yalnızca bir oyuncu alabilir, bot rengini bırakır', () => {
   room.handle(a, { t: 'color', color: 11 });
   assert.equal(a.color, want, 'maç sırasında değişmez');
   room.close();
+});
+
+test('çözülemeyen adres sunucuyu düşürmez', async () => {
+  const game = createGame(), port = await listen(game.http, 0, '127.0.0.1');
+  const raw = (path) => new Promise((ok, no) => { const r = request({ host: '127.0.0.1', port, path }, (res) => { res.resume(); ok(res.statusCode); }); r.on('error', no); r.end(); });
+  try { for (const path of ['//', '///x:abc', '/\\']) assert.equal(await raw(path), 400, path); assert.equal(await raw('/'), 200); } finally { game.close(); }
 });

@@ -51,6 +51,7 @@ export function createGame({ roomOptions = {}, accounts = new Accounts(), ledger
   let link = { url: null, pending: false }; // url varken pending: link alındı, dışarıdan daha açılmıyor
 
   const http = createServer((req, res) => {
+    if (!URL.canParse(req.url, 'http://x')) return void res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' }).end('Bulunamadı'); // "//" gibi çözülemeyen adres sunucuyu düşürmesin
     const path = new URL(req.url, 'http://x').pathname;
     if (path.startsWith('/hesap/')) return void desk(req, res, path.slice(7));
     if (path.startsWith('/nara/')) return void voices(req, res, path.slice(6));

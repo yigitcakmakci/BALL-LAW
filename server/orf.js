@@ -20,12 +20,17 @@ export class Customs {
     try {
       mkdirSync(dir, { recursive: true });
       for (const [mode, r] of Object.entries(JSON.parse(readFileSync(this.file, 'utf8')))) { const kept = sound(mode, r); if (kept) this.list.set(mode, kept); }
-    } catch (e) { if (e.code !== 'ENOENT') log(`Örf dosyası okunamadı, boş başlandı: ${e.message}`); }
+    } catch (e) { // bozuk dosyanın üstüne yazılmaz, kenara ayrılır
+      if (e.code === 'ENOENT') return;
+      log(`Örf dosyası okunamadı, boş başlandı: ${e.message}`);
+      try { renameSync(this.file, `${this.file}.bozuk-${now()}`); } catch { this.file = null; }
+    }
   }
   get(mode) { return this.list.get(mode) ?? null; }
   age(mode) { const r = this.get(mode); return r ? Math.max(0, Math.floor((this.now() - r.since) / DAY)) : 0; } // gün
   set(mode, rule) { const r = sound(mode, { ...rule, name: rule.ownerName, color: rule.ownerColor, since: this.now() }); if (r) { this.list.set(mode, r); this.save(); } return r; }
-  drop(mode) { if (this.list.delete(mode)) this.save(); }
+  // Bu arada başka bir oda yenisini koyduysa düşen yasa o değildir
+  drop(mode, rule) { const r = this.get(mode); if (!r || ['who', 'what', 'text'].some((k) => (r[k] ?? null) !== (rule[k] ?? null))) return false; this.list.delete(mode); this.save(); return true; }
   save() {
     if (!this.file) return;
     try { writeFileSync(`${this.file}.yeni`, JSON.stringify(Object.fromEntries(this.list), null, 1)); renameSync(`${this.file}.yeni`, this.file); } catch (e) { this.log(`Örf yazılamadı: ${e.message}`); }

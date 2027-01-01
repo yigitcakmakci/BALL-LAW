@@ -213,7 +213,7 @@ function setRoom(m) {
   m.all = [...m.players, ...m.gone]; // tur sürerken çıkanın da adı ve rengi bilinsin
   room = m;
   endsAt = m.left == null ? 0 : m.at + m.left;
-  if (!outside(m) && (!prev || outside(prev))) camera.reset();
+  if (!prev || prev.mac !== m.mac) camera.reset(); // fotoğraf yalnızca kendi maçının gazetesine girer
   learn(m); nara.enter(); hands.enter();
   onRoom(prev);
   nara.paint();
@@ -830,7 +830,7 @@ function pickView() {
     onclick: () => { if (mine) send({ t: 'sel', [kind]: id }); else if (canBribe) { draft = { want: false, points: 1, ...draft, round: room.round, kind, card: id }; redraw(); } },
   }, scene(room.mode, id), h('span', {}, h('b', {}, dict[id].text), h('small', {}, dict[id].hint)));
   // Telefonda panonun altına yapışır: kartlara bakarken de görünür
-  const stamp = mine && h('button', { type: 'button', class: `primary${NARROW.matches ? ' stuck' : ''}`, key: 'enact', disabled: !who || !what || clash, onclick: () => send({ t: 'enact', title: nameBox() }) }, NARROW.matches && (!who || !what) ? 'İki kart seç' : room.ferman ? 'Tuğrayı çek' : 'Damgayı bas');
+  const stamp = mine && h('button', { type: 'button', class: `primary${NARROW.matches ? ' stuck' : ''}`, key: 'enact', disabled: pick.sealed || !who || !what || clash, onclick: () => send({ t: 'enact', title: nameBox() }) }, pick.sealed ? 'Damga hazır, tutanak bekleniyor' : NARROW.matches && (!who || !what) ? 'İki kart seç' : room.ferman ? 'Tuğrayı çek' : 'Damgayı bas');
   const row = (title, cards) => h('div', {}, h('h3', {}, title), h('div', { class: 'cards', role: 'group', 'aria-label': title }, cards));
 
   return h('section', { class: `form pick${mine ? ' mine' : ''}` },
@@ -851,7 +851,7 @@ function pickView() {
           pick.spoken && h('div', { class: 'sozler' }, pick.spoken.map((t) => h('button', { type: 'button', key: `soz-${t}`, onclick: () => { const box = overlay.querySelector('[data-key=blank]'); box.value = t; box.focus(); } }, t))),
           h('div', { class: 'or' },
             h('input', { id: 'blank', key: 'blank', maxlength: 60, minlength: 3, required: true, placeholder: 'Kimse "abi" diyemez', autocomplete: 'off' }),
-            h('button', { type: 'submit', key: 'blankgo' }, 'Bunu damgala')))
+            h('button', { type: 'submit', key: 'blankgo', disabled: !!pick.sealed }, 'Bunu damgala')))
         : h('p', { class: 'warn' }, `${author?.name ?? '?'} boş kart çekti. Ne yazacağı belli olmaz.`)),
       mine && pick.full && h('div', { class: 'drop' },
         h('h3', {}, 'Anayasa dolu, çizili yasa kalkacak'),
@@ -1142,7 +1142,8 @@ function renderSheet() {
   for (const li of $('laws').querySelectorAll('[data-law]')) li.classList.toggle('open', !!r && Number(li.dataset.law) === r.id);
   if (!r || (!r.hidden && !canName(r))) { openLaw = null; sheet.hidden = true; $('laws').style.maxHeight = ''; return; }
   const close = () => { openLaw = null; renderSheet(); };
-  const focused = document.activeElement?.dataset?.key;
+  const focused = document.activeElement?.dataset?.key, old = Number(sheet.dataset.law) === r.id ? sheet.querySelector('[data-key=ad-koy]') : null, typed = old && { value: old.value, at: old.selectionStart }; // yazılmakta olan ad, odadan haber gelince silinmesin
+  sheet.dataset.law = r.id;
   sheet.hidden = false;
   sheet.replaceChildren(...[
     !beside && h('div', { class: 'paper wide' }, strip(r, room.mode), h('p', { class: 'law' }, lawText(r))),
@@ -1155,7 +1156,9 @@ function renderSheet() {
     }, scene(room.mode, id), h('span', {}, w.text)))),
     r.hidden && h('p', { class: 'fine' }, canGuess(r) ? `${talk().once ?? `Her ${talk().turn} tek tahmin hakkın var.`} İlk bilen ${worth(GUESS_POINTS)} alır.` : talk().again ?? `Tahminini kullandın, sonraki ${talk().turn} yine dene.`),
     h('button', { type: 'button', class: 'plain', key: 'kapat', onclick: close }, 'Kapat')].filter(Boolean));
+  const box = typed && sheet.querySelector('[data-key=ad-koy]'); if (box) box.value = typed.value;
   if (focused) sheet.querySelector(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
+  if (box && focused === 'ad-koy') box.setSelectionRange(typed.at, typed.at);
   // İkisi birden sığmazsa anayasa kısalır, sorulan yasa görünür kalır
   const laws = $('laws'), { left, right, top, width } = laws.getBoundingClientRect(), wide = Math.max(width, 310);
   sheet.style.cssText = beside ? `width:${wide}px;left:${Math.min(left, right - wide)}px;right:auto;top:0;max-height:${innerHeight - top - 178}px` : '';

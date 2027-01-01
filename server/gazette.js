@@ -13,12 +13,13 @@ const CAP = 5; // sayı ne kadar büyük olursa olsun haberin ağırlığına en
 const SHARE = 2.5; // hakkında haber çıkmamış insanın payı
 const MEMORY = 48; // odanın hatırladığı başlık: beş maçlık gece, akşam gazetesiyle birlikte sığar. Daha uzunu çeşidi tüketir, asıl haber düşer
 
-// Bir ve sıfır yazıyla yazılır: "bir kez", "sıfır galibiyet". Tırnak içindeki yasa metnine dokunulmaz
-const spell = (text) => text.split(/("[^"]*")/).map((s, i) => (i % 2 ? s : s.replace(/(^|[.] )([01]) (?=\p{L})(?!bir)/gu, (_, a, d) => a + ['Sıfır ', 'Bir '][d]).replace(/(?<= )([01]) (?=\p{L})(?!bir)/gu, (_, d) => ['sıfır ', 'bir '][d]))).join('');
+// Bir ve sıfır yazıyla yazılır: "bir kez", "sıfır galibiyet". Tırnak içindeki yasa metnine ve adlara dokunulmaz
+const guard = (names) => { const own = [...new Set(names.filter((n) => n && /(^|\s)[01](\s|$)/.test(n)))].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')); return new RegExp(`("[^"]*"${own.length ? `|(?<![\\p{L}\\p{N}])(?:${own.join('|')})(?![\\p{L}\\p{N}])` : ''})`, 'u'); };
+const spell = (text, kept) => text.split(kept).map((s, i) => (i % 2 ? s : s.replace(/(^|[.] )([01]) (?=\p{L})(?!bir)/gu, (_, a, d) => a + ['Sıfır ', 'Bir '][d]).replace(/(?<= )([01]) (?=\p{L})(?!bir)/gu, (_, d) => ['sıfır ', 'bir '][d]))).join('');
 
 // Yazı işleri. people: hakkında haber çıkabilecekler, printed: odanın son bastığı başlıklar (yerinde güncellenir)
-function desk(people, printed, rng) {
-  const news = [], age = ([title, , named]) => (named ? -1 : printed.lastIndexOf(title)); // named: başlık yazanın koyduğu yasa adı, tekrar sayılmaz
+function desk(people, printed, rng, titles = []) {
+  const kept = guard([...people.map((p) => p.name), ...titles]), news = [], age = ([title, , named]) => (named ? -1 : printed.lastIndexOf(title)); // named: başlık yazanın koyduğu yasa adı, tekrar sayılmaz
   const fresh = (pairs) => pairs.filter((v) => age(v) < 0);
   const put = (topic, who, weight, spare, pairs) => news.push({ topic, who: who?.id ?? null, weight: (weight + rng() * 1.5) * (who?.bot ? 0.7 : 1) - (spare ? 1 : 0), spare, pairs }); // topic: aynı konunun yalnız bir haberi basılır; spare: yalnızca bekleyen biri için
   const add = (who, weight, ...pairs) => put({}, who, weight, false, pairs);
@@ -35,7 +36,7 @@ function desk(people, printed, rng) {
     const pool = pools.map(fresh).find((q) => q.length) ?? [pools.flat().sort((a, b) => age(a) - age(b))[0]], [title, text] = pool[Math.floor(rng() * pool.length)];
     printed.push(title);
     printed.splice(0, printed.length - MEMORY);
-    return { title, text: spell(text) };
+    return { title, text: spell(text, kept) };
   };
   // text: manşetin cümlesi, orada adı geçene boş satır yazılmaz. lead: manşetteki kişi, hakkında haber çıkmış sayılır
   const choose = ({ text }, lead = null) => {
@@ -64,7 +65,7 @@ export function writeGazette({ players, history, mode = 'klasik', pvp = null, fe
   const pay = (n) => worth(n, mode), race = mode === 'durak', army = ferman || hisar, caught = race || !!derbi || !!cevirme || !!parti, bag = mode === 'emanet', solo = !!pvp?.solo, often = bag || solo ? 0.25 : 1; // solo: HASIMLAR. often: düşenin döndüğü modlarda düşüşler dört kat sıktır
   const sum = (n) => (race || yol || cevirme || derbi || hisar ? `${n}₺` : divan ? `${n} altın` : ferman ? `${n} asker` : pvp && !solo ? `${n} rakip` : mode === 'kepenk' ? `${n} bahşiş` : `${n} puan`);
   const rank = [...players].sort((a, b) => b.score - a.score || b.wins - a.wins), [first, second] = rank, last = rank.at(-1);
-  const all = (key) => players.reduce((s, q) => s + (q.deeds[key] ?? 0), 0), { add, law: bill, line, idle, pick, choose } = desk(players, printed, rng), foes = (p) => players.filter((q) => q !== p && !(MODES[mode].teams && q.team === p.team)).length;
+  const all = (key) => players.reduce((s, q) => s + (q.deeds[key] ?? 0), 0), { add, law: bill, line, idle, pick, choose } = desk(players, printed, rng, history.flatMap((r) => [r.title, r.ownerName])), foes = (p) => players.filter((q) => q !== p && !(MODES[mode].teams && q.team === p.team)).length;
   const teams = solo ? null : (pvp ?? ferman ?? derbi ?? parti)?.wins, star = teams ? starOf(players, teams) : solo ? first : null, rest = (key) => (p) => (p === star ? 0 : p.deeds[key] ?? 0); // star: sayısı manşette yazan, aynı sayı altta haber olmaz
   const hit = (p, n) => (foes(p) > 1 ? `${n} kişiyi` : `rakibini ${n} kez`), ctx = { players, add, line, all, pick, sum, hit, star, rest }; // tek rakibi olan "6 kişiyi" düşüremez
 
@@ -134,7 +135,7 @@ export function writeGazette({ players, history, mode = 'klasik', pvp = null, fe
 
   line('tutanak', 1, 3, 1, (w, n) => [
     ['Ağzından kaçırdı', `${w} hakkında ${n} tutanak. Ben öyle demedim diyor.`],
-    ['Masa şahit', `${n} tutanak tutuldu. Hepsinde aynı ad: ${w}.`],
+    ['Masa şahit', n > 1 ? `${n} tutanak tutuldu. Hepsinde aynı ad: ${w}.` : `Tutanak tutuldu. Altındaki ad: ${w}.`],
     ['Ses kaydı istedi', `${w}, ${n} tutanak. Masa vermedi.`]]);
   line('terlik', 1, 2, 1, (w, n) => [
     ['Adrese teslim terlik', `${w} tribünden attı, ${n} kişi düştü.`],
@@ -214,7 +215,7 @@ function lawNews(players, law, { history, text, toll, deadly }) {
     ['Aynen böyle yazdı', `${said} İmza: ${own.ownerName}.`],
     ['Virgülüne dokunmadık', `${said} Yazan: ${own.ownerName}.`],
     ['Buna da el kaldırdılar', `${said} Teklif: ${own.ownerName}.`]]));
-  const old = history.find((r) => r.orf > 0 && !r.cancelled);
+  const old = history.find((r) => r.orf > 0 && !r.dropped);
   if (old) law(old, null, 2,
     ['Eski köye yeni âdet giremedi', `${lawName(old)} ${standing(old.orf)}. Kaldıran çıkmadı.`],
     ['Dededen kalma', `${lawName(old)} yine yerindeydi. ${standing(old.orf)[0].toLocaleUpperCase('tr')}${standing(old.orf).slice(1)}.`]);
@@ -661,7 +662,7 @@ function nightLead(pick, w, second, rows, was) {
   const score = total(w), low = rows.length - 1, won = `${score} puan, ${w.won} galibiyet.`;
   const own = [['Kupayla uyuyacak', won], ['Evde anlatacak', won], ['Yarın izin almış', won]];
   if (was && was !== w) return { name: w.name, ...pick([['Son otobüse yetişti', `Tabloda ${score} puanı vardı, ${was.name} ${total(was)} puanla öndeydi.`], ['Taç ona daha iyi oturdu', `${was.name} ${total(was)} puanla giydi, ${w.name} ${score} puanla kaptı.`]], own) };
-  const risen = low > 1 && w.places.slice(0, -1).some((x) => x >= low), always = w.places.length > 2 && w.places.every((x) => x === 0);
+  const risen = low > 1 && w.places.slice(0, -1).some((x) => x >= low), always = w.places.length > 2 && [...w.places].every((x) => x === 0);
   return soloLead({ pick, sum: (n) => `${n} puan`, players: rows }, { ...w, score }, second && { ...second, score: total(second) }, { near: 2, wide: 8, facts: won, own,
     odd: risen ? [['Uyuyor sanmıştık', `Bir ara sonuncuydu, ${score} puanla birinci bitirdi.`], ['Motor geç ısındı', `Sonunculuktan ${score} puana.`]] : always ? [['Koltuktan hiç kalkmadı', `İlk maçtan son maça önde, ${score} puan.`], ['Tabelayı hiç değiştirmedik', `En üstte hep aynı ad. ${score} puan.`]] : !w.won ? [['Hiç göze batmadı', `${score} puan, sıfır galibiyet.`]] : null });
 }

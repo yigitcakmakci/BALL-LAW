@@ -31,9 +31,9 @@ test('nara HTTP ile gelir, anahtarıyla dinlenir; yabancı, büyük ve aceleci k
     const p = room.addPlayer('Ayşe', { send() {} }), at = `http://127.0.0.1:${port}/nara/SESS`, post = (body, token = p.token, id = p.id) => fetch(`${at}/${id}`, { method: 'POST', headers: { 'x-anahtar': token }, body });
     assert.equal((await post(voice())).status, 204); assert.equal((await post(voice())).status, 429, 'art arda yollanamaz'); const { key } = p.nara;
     const r = await fetch(`${at}/${key}`); assert.equal(r.status, 200); assert.equal((await r.arrayBuffer()).byteLength, 2000); assert.match(r.headers.get('cache-control'), /immutable/); assert.equal(r.headers.get('content-type'), 'application/octet-stream');
-    p.sungAt = 0; assert.equal((await post(voice(), 'baskasi')).status, 404); assert.equal((await post(voice(MOST + 1)).catch(() => ({ status: 413 }))).status, 413); assert.equal(p.nara.key, key);
+    p.sung = []; assert.equal((await post(voice(), 'baskasi')).status, 404); assert.equal((await post(voice(MOST + 1)).catch(() => ({ status: 413 }))).status, 413); assert.equal(p.nara.key, key);
     for (const bad of ['/nara/', '/nara/SESS', '/nara/YOKK/x', `/nara/SESS/${key}/x`, '/nara/SESS/yok']) assert.equal((await fetch(`http://127.0.0.1:${port}${bad}`)).status, 404, bad);
-    p.sungAt = 0; assert.equal((await post(Buffer.alloc(0))).status, 204); assert.equal(p.nara, null, 'boş kayıt siler');
+    p.sung = []; assert.equal((await post(Buffer.alloc(0))).status, 204); assert.equal(p.nara, null, 'boş kayıt siler');
   } finally { game.close(); }
 });
 test('birinci, sonuncunun gelecek maçtaki narasını kaydeder; hak bir maç sürer', () => {
@@ -73,5 +73,31 @@ test('tutanak: çoğunluğun gösterdiği bir puan verir, yasanın sahibi alır;
   say(b, c.id); say(a, 99); say(a, undefined); assert.deepEqual(room.pick.tutanak.votes, {}); say(a, b.id); say(a, c.id); say(d, c.id); assert.equal(room.pick.tutanak.done, null); say(c, d.id); assert.deepEqual(room.pick.tutanak.done, { id: c.id });
   assert.deepEqual([a.score, c.score, d.score, law.kills, c.deeds.tutanak], [4, 2, 3, 1, 1]); say(d, a.id); assert.equal(a.score, 4, 'kapanan tutanak açılmaz'); room.enactRandom(); assert.equal(c.score, 2, 'bir kez'); room.close();
   const k = start(), [e, , g, f] = k.crew; k.room.handle(e, { t: 'tutanak', id: g.id }); k.room.handle(g, { t: 'tutanak', id: f.id }); k.room.handle(f, { t: 'tutanak', id: 0 }); assert.deepEqual(k.room.pick.tutanak.done, { id: 0 }); assert.deepEqual(k.crew.map((p) => p.score), [3, 3, 3, 3]); k.room.close();
-  const y = start(), [u, , v] = y.crew; y.room.handle(u, { t: 'tutanak', id: u.id }); y.room.handle(v, { t: 'tutanak', id: u.id }); y.room.enactRandom(); assert.deepEqual([u.score, u.deeds.ownGoals], [2, 1], 'süre dolunca sayılır; kendi yasası, kendi cebinden'); y.room.close();
+  const y = start(), [u, , v] = y.crew; y.room.handle(u, { t: 'tutanak', id: u.id }); y.room.handle(v, { t: 'tutanak', id: u.id }); y.room.enactRandom(); assert.deepEqual([u.score, u.ownGoals], [2, 1], 'süre dolunca sayılır; kendi yasası, kendi cebinden'); y.room.close();
+});
+test('tutanak: suçlanan yazar damgayı basıp kaçamaz, oylar bitince ya da süre dolunca yasa çıkar; üç tutanak yiyene yenisi yazılmaz', () => {
+  const open = () => { const t = table(['Ayşe', 'Barış', 'Can', 'Derya'], { rng: () => 0.1 }), [a, b] = t.crew; t.room.handle(a, { t: 'start' }); t.room.play(); pen(t.room, a); t.room.handle(a, { t: 'enact', text: 'Kimse abi diyemez' }); pen(t.room, b); return t; };
+  const stamp = (room, p) => { const { who, what, blocked } = room.pick; for (const w of who) for (const x of what) if (!blocked.includes(`${w}+${x}`)) { room.handle(p, { t: 'sel', who: w, what: x }); return room.handle(p, { t: 'enact' }); } };
+  const { room, crew: [a, b, c, d] } = open(), n = room.rules.length; stamp(room, b); assert.equal(room.phase, 'picking'); assert.equal(room.rules.length, n); assert.equal(a.view.pick.sealed, true); assert.ok(!('def' in a.view.pick));
+  const sel = { ...room.pick.sel }; room.handle(b, { t: 'sel', who: room.pick.who.find((w) => w !== sel.who) }); room.handle(b, { t: 'enact' }); assert.deepEqual(room.pick.sel, sel, 'damgadan dönülmez');
+  for (const p of [a, c, d]) room.handle(p, { t: 'tutanak', id: b.id }); assert.equal(b.deeds.tutanak, 1); assert.equal(room.rules.length, n + 1); assert.deepEqual([room.rules.at(-1).who, room.rules.at(-1).what], [sel.who, sel.what]); room.close();
+  const k = open(); stamp(k.room, k.crew[1]); k.room.next(); assert.equal(k.room.rules.length, 2, 'oy çıkmazsa süre bekletir'); k.room.close();
+  const g = open(); g.room.pick.since -= 60_000; stamp(g.room, g.crew[1]); assert.equal(g.room.rules.length, 2, 'süresi dolan tutanak bekletmez'); g.room.close();
+  const z = open(), notes = [], [e, , f] = z.crew, was = e.send; e.send = (m) => { was(m); if (typeof m === 'string' && m.includes('tutanak yedi')) notes.push(m); }; f.told = 3; z.room.handle(e, { t: 'tutanak', id: f.id }); assert.equal(notes.length, 1); assert.deepEqual(z.room.pick.tutanak.votes, {}); z.room.close();
+});
+test('bir kişi dakikada en çok on kayıt yollar', async () => {
+  const game = createGame(), port = await listen(game.http, 0, '127.0.0.1'), room = new Room('DOLU', {}); game.rooms.set('DOLU', room);
+  try {
+    const p = room.addPlayer('Ayşe', { send() {} }), post = () => fetch(`http://127.0.0.1:${port}/nara/DOLU/${p.id}`, { method: 'POST', headers: { 'x-anahtar': p.token }, body: voice() }).then((r) => r.status);
+    p.sung = Array.from({ length: 9 }, () => Date.now() - 5000); assert.equal(await post(), 204); p.sung = p.sung.map((t) => t - 2000); assert.equal(await post(), 429); p.sung = p.sung.map((t) => t - 60_000); assert.equal(await post(), 204);
+  } finally { game.close(); }
+});
+test('kullanılmayan nara tarayıcının belleğinde kalmaz', async () => {
+  const { learn, recorded } = await import('../public/nara.js'), was = globalThis.fetch, asked = []; let late;
+  globalThis.fetch = (url) => { asked.push(url); const ok = { ok: true, arrayBuffer: async () => new Uint8Array(20).buffer }; return url.endsWith('/gec') ? new Promise((done) => { late = () => done(ok); }) : Promise.resolve(ok); };
+  const room = (nara) => ({ code: 'ABCD', players: [{ id: 1, nara }] }), tick = () => new Promise((r) => setTimeout(r, 5));
+  try {
+    learn(room('ilk')); await tick(); assert.ok(recorded(1)); learn(room('gec')); learn(room('son')); late(); await tick(); assert.ok(recorded(1));
+    learn(room('ilk')); await tick(); learn(room('gec')); assert.equal(recorded(1), false, 'geç inen kayıt geri konmaz'); assert.deepEqual(asked.map((u) => u.split('/').at(-1)), ['ilk', 'gec', 'son', 'ilk', 'gec']);
+  } finally { globalThis.fetch = was; }
 });
