@@ -1,0 +1,2 @@
+# cmd, satır sonu CRLF olmayan dosyada etiketleri bulamayabilir; zip ile inende de öyle kalsın
+*.bat -text

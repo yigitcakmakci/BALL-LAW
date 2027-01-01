@@ -1,21 +1,18 @@
 // Cloudflare'in hesapsız "quick tunnel" özelliğiyle geçici bir https linki açar.
 import { spawn } from 'node:child_process';
 import { Resolver, lookup } from 'node:dns/promises';
-import { existsSync } from 'node:fs';
 import { request } from 'node:https';
+import { indir, kurulu } from './parca.js';
 
-const CANDIDATES = [
-  'C:\\Program Files (x86)\\cloudflared\\cloudflared.exe',
-  'C:\\Program Files\\cloudflared\\cloudflared.exe',
-];
 const DOMAIN = 'trycloudflare.com';
 
 export const URL_PATTERN = /https:\/\/(?!api\.)[a-z0-9-]+\.trycloudflare\.com/;
 
-// onUrl: adres alındı. onReady: dışarıdan gerçekten açılıyor
-export function openTunnel(port, { onUrl, onReady, onFail }) {
-  // winget kurulumdan sonra PATH ancak yeni pencerede güncellenir, o yüzden bilinen yerlere de bak
-  const bin = CANDIDATES.find(existsSync) ?? 'cloudflared';
+// onUrl: adres alındı. onReady: dışarıdan gerçekten açılıyor. onFetch: cloudflared ilk kez iniyor
+export async function openTunnel(port, { onUrl, onReady, onFail, onFetch }) {
+  let bin;
+  try { bin = kurulu() ?? await indir({ say: onFetch }); } catch (e) { return onFail(`Davet linki için gereken program inmedi (${e.message}). Oyun şimdilik yalnızca bu bilgisayarda açılır.\n  İnterneti kontrol edip pencereyi kapat, oyunu yeniden başlat.`); }
+  if (!bin) return onFail('Arkadaşların bağlanabilmesi için cloudflared gerekli. Kurulumu: https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/\n  Kurunca oyunu yeniden başlat.');
   const child = spawn(bin, ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${port}`], {
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
@@ -38,9 +35,7 @@ export function openTunnel(port, { onUrl, onReady, onFail }) {
 
   child.on('error', (e) => {
     closed = true;
-    onFail(e.code === 'ENOENT'
-      ? 'Arkadaşların bağlanabilmesi için cloudflared gerekli. Kurmak için:\n    winget install --id Cloudflare.cloudflared\n  Sonra bu pencereyi kapatıp oyunu yeniden başlat.'
-      : `Davet linki açılamadı: ${e.message}`);
+    onFail(`Davet linki açılamadı: ${e.message}`);
   });
   child.on('exit', (code) => {
     closed = true;

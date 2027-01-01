@@ -27,9 +27,11 @@ Maç beklerken mahallede gezilir. Oyunlar Tab'da açılan lobide türlerine gör
 
 ## Arkadaşlarla oynamak
 
-1. Bir kez cloudflared kur (hesap gerekmez): `winget install --id Cloudflare.cloudflared`
-2. `baslat.bat` dosyasına çift tıkla. Oyun tarayıcında açılır.
+1. Oyunu indir: GitHub'da **Code > Download ZIP**, sonra zip'e sağ tıklayıp **Tümünü ayıkla**.
+2. Klasördeki `baslat.bat` dosyasına çift tıkla. İlk açılışta gerekenleri kendisi indirir (Node.js ve davet linkini açan cloudflared, toplam 100 MB kadar), sonra oyun tarayıcında açılır. Windows "bilgisayarınızı korudu" derse **Ek bilgi > Yine de çalıştır**.
 3. Modu seçip oda kur. Davet linki birkaç saniyede gelir ama dışarıdan açılması bir iki dakika sürebilir, açıldığında lobideki uyarı kalkar; sol üstteki "Davet et" ile kopyalayıp arkadaşlarına at. Linki açan, kimin hangi oyuna çağırdığını görür.
+
+İndirilenler oyunun `arac/` klasöründe durur, bilgisayara bir şey kurulmaz ve yönetici izni istenmez; oyunu silince onlar da gider. Node.js ya da cloudflared zaten kuruluysa onlar kullanılır. Mac ve Linux'ta: Node.js 20 ya da yenisi, `npm install`, `npm run davet`.
 
 Siyah pencere açık kaldığı sürece oyun çalışır. Link her başlatışta değişir. Tek başına denemek için lobiden bot ekleyebilirsin.
 
@@ -448,6 +450,7 @@ GECE DERBİSİ:
 - `public/town/`: mahallenin planı ve gizli geçitleri (`plan.js`), sunucuyla ortak kuralları (`rules.js`), ağ biçimi (`frames.js`, `mirror.js`), çizimi (`view.js`, `art.js`, `tools.js`, `prints.js`), hanın ve salonun sesi ve parçaları (`band.js`, `pieces.js`, `salon-music.js`), talih salonunun ortak kuralları (`luck.js`, `games.js`), çizimi (`salon.js`, `felt.js`, `screens.js`), masa ekranı ve sesleri (`table.js`, `clinks.js`)
 - `public/screens.css`: bütün panoların ortak iskeleti
 - `public/kilik.css`: her modun kendi menü kılığı: SUMO çadırı, dolmuşun önü, yol denetimi, saha, pafta, sur, halı. PvP ve FERMAN'ınkilerin çoğu `noir/` ve `sefer/` içindedir
+- `server/parca.js`: davet programını indirir ve özetini doğrular. Sürüm yükseltince özetleri de değiştir; Node'un sürümü ve özeti `baslat.bat` içindedir
 - `public/dik.css`: dik telefon. Göstergeler skorların altı (`--tavan`) ile yasaların üstü (`--taban`) arasına dizilir; iki kenarı `main.js` ölçer. Yeni moda sabit yükseklikte gösterge koyma, bu ikisini kullan
 - `public/art/kursu.js`: maç sonu kürsüsünde dolmuş, kepçe ve formalı oyuncular
 - `public/art/`: kart, mod, silah ve oyuncu resimleri; hepsi kodla çizilir. Yeni kart eklenince `cards.js` içine sahnesi de yazılır (`test/art.test.js` eksik olanı söyler)

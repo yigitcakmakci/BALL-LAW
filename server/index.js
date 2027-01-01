@@ -230,6 +230,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     game.setLink(null, true);
     console.log('  Arkadaşların için link hazırlanıyor...');
     openTunnel(port, {
+      onFetch() { console.log('  Davet için küçük bir program iniyor (55 MB, yalnızca ilk açılışta)...'); },
       onUrl(url) {
         game.setLink(url, true);
         console.log(`\n  Arkadaşlarına at:  ${url}\n  Link bir iki dakika içinde açılır. Bu pencere açık kaldığı sürece çalışır, kapatmak için Ctrl+C.`);
