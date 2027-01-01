@@ -11,6 +11,7 @@ import { A, B, C, TICK, openKeys, packKeys } from '../public/parti/table.js';
 import { MODES } from '../public/modes.js';
 import { dice } from '../public/durak/road.js';
 import { decode, withEvents } from '../public/wire.js';
+import { Scene } from '../public/parti/scene.js';
 
 const crewOf = (n, humans = []) => Array.from({ length: n }, (_, i) => ({ id: i + 1, name: `B${i}`, color: i, bot: !humans.includes(i + 1), team: i % 2 })), pairs = (list, k) => list[k % list.length];
 const make = (id, o = {}) => { const def = GAMES[id], maps = Object.keys(def.maps ?? {}); return new def.Game({ crew: crewOf(o.n ?? 6), seed: 3, map: maps[(o.seed ?? 0) % (maps.length || 1)] ?? null, ...o }); };
@@ -128,4 +129,9 @@ test('geç gelen savrulma kendi gövdeni ışınlatmaz, sunucudaki yer değişti
     const m = new Mirror({ shape: def.shape, step: def.step, send: (k, v) => up.push({ at: t + lag, k, v: [...v] }) });
     for (let n = 1; n < 150; n++) { t += TICK; while (up[0]?.at <= t) { const c = up.shift(); c.v.forEach((k, i) => keys.push([c.k + i, k])); } const c = keys.shift(); if (c) [last, p.keys] = c; if (n === 60) act(s, p); s.step(); if (n % 3 === 0) { s.news(); down.push({ at: t + lag, body: encodeParti(def.shape, s.pack(1), { tour: 1, n: s.tick, t: s.t, ack: last }) }); } while (down[0]?.at <= t) m.frame(decode(new Uint8Array(down.shift().body))); m.update(TICK, () => ({ x: 0, y: 1, act: 0 }), true); const q = m.mine(); if (o && q) look.push(Math.hypot(q.x - o.x, q.y - o.y)); o = q; } return Math.max(...look.slice(20)); };
   assert.ok(play((s, p) => s.send(p, Math.PI)) < 150); assert.ok(play((s, p) => { p.x = p.x > 400 ? 100 : 600; }) > 250);
+});
+test('son anda kamera o kişiye kayar; hareket istemeyende kaymaz, kişi ekranda değilse bir kez oraya geçer', () => {
+  const was = globalThis.matchMedia, play = (calm, x) => { globalThis.matchMedia = () => ({ matches: calm }); const v = new Scene({ getContext: () => ({}) }, {}), seen = []; Object.assign(v, { w: 1000, h: 600, box: { x: 200, y: 0, w: 800, h: 600 } }); v.outro({ id: 1 }); for (let i = 0; i <= 60; i++) { v.now = i * TICK; v.cam = { x: 500, y: 300, z: 1 }; v.lens(x, 300, 2); seen.push(v.toScreen(x, 300)[0]); } return { seen, z: v.cam.z, steps: new Set(seen.map(Math.round)).size }; };
+  const slide = play(false, 1800); assert.ok(slide.seen[0] === 1800 && slide.steps > 20); assert.ok(Math.abs(slide.seen.at(-1) - 600) < 1, 'boş yerin ortasında durur'); assert.equal(slide.z, 2);
+  const cut = play(true, 1800); assert.equal(cut.steps, 1); assert.ok(Math.abs(cut.seen[0] - 600) < 1); const still = play(true, 700); assert.deepEqual([still.steps, still.seen[0], still.z], [1, 700, 1]); globalThis.matchMedia = was;
 });

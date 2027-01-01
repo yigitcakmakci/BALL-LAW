@@ -42,7 +42,7 @@ export class Mirror {
     const k = exp(-MELT * dt); this.ex *= k; this.ey *= k;
     this.now = this.blend(); if (!this.cut) return;
     while (this.held.length && this.held[0].at <= this.clock - BACK) this.events.push(this.held.shift().e);
-    const { from } = this.cut, m = this.now?.me?.[0]; if (!from || !m || !this.step) return; this.cut.from = null; this.ex = from.x - m.x; this.ey = from.y - m.y; if (hypot(this.ex, this.ey) > SNAP) this.ex = this.ey = 0;
+    const { from } = this.cut, m = this.now?.me?.[0]; if (!from || !m || !this.step) return; this.cut.from = null; this.ex = from.x - m.x; this.ey = from.y - m.y;
   }
   // Kendi gövdemizin çizileceği yer
   mine() { const b = this.own; if (!b) return null; if (!this.step) return b; if (this.cut && !this.cut.from && this.now?.me?.[0]) { const [m] = this.now.me; return { ...m, fx: m, x: m.x + this.ex, y: m.y + this.ey }; } const k = this.acc / TICK; return { ...b, x: b.ox + (b.x - b.ox) * k + this.ex, y: b.oy + (b.y - b.oy) * k + this.ey }; }

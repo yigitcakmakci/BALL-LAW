@@ -22,7 +22,7 @@ export default class Pazar extends Scene {
     if (e.type === 'bagir') { this.cries.set(e.k, this.now + 1.6); play('hey'); }
     if (e.type === 'puan') this.pop(e.n > 0 ? '+1' : '-1', e.x, e.y - 30, { color: e.n > 0 ? '#9ff08a' : '#ff9d8a', size: 30 });
     if (e.type === 'takas') { play('swap', 0.6); this.burst(e.x, e.y, 6, ['#a98bf5']); this.burst(e.x2, e.y2, 6, ['#a98bf5']); }
-    if (e.type === 'bitis') this.outro(e);
+    if (e.type === 'bitis') { this.outro(e); if (e.id === null) this.pops = []; }
     if (e.type === 'son') play('kl-canlar', 0.6);
   }
   // Gösterilen kişi: farenin altındaki, menzildeki
@@ -75,7 +75,7 @@ export default class Pazar extends Scene {
   draw(now, dt) {
     const { me, box } = this; if (!me) this.follow(800, 450, FIELD, min(box.w / FIELD.w, box.h / FIELD.h), dt); else this.follow(me.x, me.y, FIELD, max(0.74, min(1.35, this.w / 1450)), dt);
     const last = this.coda && now.men.find((m) => (m.k === me?.k ? this.my : this.crew[m.c - 1]?.id) === this.coda.id); if (last) this.lens(last.x * 0.86 + FIELD.w * 0.07, last.y * 0.9 + FIELD.h * 0.05, this.cam.z * 1.6); else if (this.coda?.id === null) { // süre bittiyse ekibin tamamı görünür: kim neredeymiş
-      const men = now.men.filter((m) => m.c || m.k === me?.k), xs = men.map((m) => m.x), ys = men.map((m) => m.y), x0 = min(...xs), x1 = max(...xs), y0 = min(...ys), y1 = max(...ys); if (men.length) this.lens((x0 + x1) / 2, (y0 + y1) / 2, min(this.cam.z * 1.35, box.w / (x1 - x0 + 260), box.h / (y1 - y0 + 240)), 0.9);
+      const men = now.men.filter((m) => m.c), xs = men.map((m) => m.x), ys = men.map((m) => m.y), x0 = min(...xs), x1 = max(...xs), y0 = min(...ys), y1 = max(...ys); if (men.length === this.crew.length) this.lens((x0 + x1) / 2, (y0 + y1) / 2, min(this.cam.z * 1.35, box.w / (x1 - x0 + 260), box.h / (y1 - y0 + 240)), 0.9);
     }
     const mouse = this.toWorld(this.mouse.x, this.mouse.y); this.last = now.men; const aim = me && !me.kedi && !this.coda && !this.mouse.touch && this.mouse.seen ? this.pick(...mouse) : null, reach = aim && hypot(aim.x - me.x, aim.y - me.y) < EYE, job = me && !me.kedi && !this.coda ? JOBS[LIST[me.job]] : null;
     this.world((c) => {
@@ -86,7 +86,7 @@ export default class Pazar extends Scene {
       if (me && !me.kedi && this.mouse.seen && this.live && !this.coda && this.t > 0) { c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 2; c.setLineDash([4, 12]); c.beginPath(); c.arc(me.x, me.y, EYE, 0, PI * 2); c.stroke(); c.setLineDash([]); }
       const men = now.men.map((m) => (m.k === me?.k ? { ...m, x: me.x, y: me.y, own: true, a: hypot(me.vx, me.vy) > 20 ? Math.atan2(me.vy, me.vx) : m.a } : m)).sort((a, b) => (this.coda ? (a.c > 0) - (b.c > 0) : 0) || a.y - b.y); // açılan kimlik mahallelinin arkasında kalmasın
       for (const m of men) this.man(c, m, m === aim || m.k === aim?.k, reach, dt);
-      if (me && this.live) { const y = me.y - R - 26 - abs(sin(this.now * 4)) * 6; c.fillStyle = COLORS[this.crew.find((p) => p.id === this.my)?.color ?? 7].hex; c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(me.x - 10, y - 8); c.lineTo(me.x + 10, y - 8); c.lineTo(me.x, y + 6); c.closePath(); c.fill(); c.stroke(); if (me.work > 0) this.dial(me.x, me.y, R + 11, me.work / 2, '#ffe066'); }
+      if (me && this.live && !(this.coda && men.some((m) => m.own && m.c))) { const y = me.y - R - 26 - abs(sin(this.now * 4)) * 6; c.fillStyle = COLORS[this.crew.find((p) => p.id === this.my)?.color ?? 7].hex; c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(me.x - 10, y - 8); c.lineTo(me.x + 10, y - 8); c.lineTo(me.x, y + 6); c.closePath(); c.fill(); c.stroke(); if (me.work > 0) this.dial(me.x, me.y, R + 11, me.work / 2, '#ffe066'); }
       this.drift(dt); this.shouts();
     });
     if (this.live && me && !this.coda) this.hud(me, job);
@@ -97,14 +97,15 @@ export default class Pazar extends Scene {
   target(c, job, me) { const q = 1 + sin(this.now * 5) * 0.07, near = hypot(job.x - me.x, job.y - me.y) < REACH; c.save(); c.translate(job.x, job.y); c.scale(q, q * 0.72); c.strokeStyle = INK; c.lineWidth = 9; c.setLineDash([20, 12]); c.lineDashOffset = -this.now * 30; c.beginPath(); c.arc(0, 0, REACH, 0, PI * 2); c.stroke(); c.strokeStyle = near ? '#9ff08a' : '#ffe066'; c.lineWidth = 5; c.stroke(); c.restore(); }
 
   man(c, m, aimed, reach, dt) {
-    const r = R * (m.f & F.dev ? 1.5 : 1), crew = this.crew[m.c - 1], y = m.y, moving = m.own ? this.me.vx || this.me.vy : m.f & F.run, bob = m.f & F.busy ? abs(sin(this.now * 9 + m.k)) * 4 : 0;
+    const crew = this.crew[m.c - 1], r = R * (m.f & F.dev ? 1.5 : 1) * (crew && this.coda ? max(1, 0.6 / this.cam.z) : 1), // telefonda uzaklaşan kamerada açılan seçilsin
+       y = m.y, moving = m.own ? this.me.vx || this.me.vy : m.f & F.run, bob = m.f & F.busy ? abs(sin(this.now * 9 + m.k)) * 4 : 0;
     if (m.f & F.cat) return this.kitty(c, m, COLORS[crew?.color ?? 7].hex, crew && crew.id === this.coda?.id);
     if (aimed) { c.strokeStyle = reach && !(this.me.cool > 0) ? '#ff5a3c' : '#9aa6b4'; c.lineWidth = 4; c.beginPath(); c.arc(m.x, y, r + 9, 0, PI * 2); c.stroke(); for (let i = 0; i < 4; i++) { const a = i * PI / 2; c.beginPath(); c.moveTo(m.x + cos(a) * (r + 4), y + sin(a) * (r + 4)); c.lineTo(m.x + cos(a) * (r + 15), y + sin(a) * (r + 15)); c.stroke(); } }
     this.ball(m.x, y - bob, r, crew ? COLORS[crew.color].hex : SKIN, { look: m.a, mood: m.f & F.cry ? 'o' : '', squash: moving ? 0 : 0 });
     if (!(m.f & F.hat)) { c.fillStyle = CAP; c.strokeStyle = INK; c.lineWidth = 2; const by = y - bob - r * 0.62, d = cos(m.a) >= 0 ? 1 : -1; c.beginPath(); c.ellipse(m.x, by, r * 0.86, r * 0.42, 0, PI, 0); c.closePath(); c.fill(); c.stroke(); c.beginPath(); c.ellipse(m.x + d * r * 0.7, by + 1, r * 0.5, r * 0.15, 0, 0, PI * 2); c.fill(); c.stroke(); this.hats.delete(m.k); } else { // uçan şapka
-      const at = this.hats.get(m.k) ?? 0; this.hats.set(m.k, at + dt); if (at < 1.2) { c.save(); c.translate(m.x + at * 60, y - 30 - sin(at * 2.6) * 60); c.rotate(at * 7); c.fillStyle = CAP; c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 0, r * 0.86, r * 0.42, 0, PI, 0); c.closePath(); c.fill(); c.stroke(); c.restore(); } c.strokeStyle = INK; c.lineWidth = 1.6; for (const s of [-3, 0, 3]) { c.beginPath(); c.moveTo(m.x + s, y - r); c.lineTo(m.x + s * 2, y - r - 6); c.stroke(); } }
+      const at = this.hats.get(m.k) ?? 0; this.hats.set(m.k, at + dt); if (at < 1.2 || (this.coda && at < this.late)) { const q = min(at, 1.5); c.save(); c.translate(m.x + q * 60 * (r / R), y - (30 + sin(q * 2.6) * 60) * (r / R)); c.rotate((q * PI * 2) / 0.75); c.fillStyle = CAP; c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 0, r * 0.86, r * 0.42, 0, PI, 0); c.closePath(); c.fill(); c.stroke(); c.restore(); } c.strokeStyle = INK; c.lineWidth = 1.6; for (const s of [-3, 0, 3]) { c.beginPath(); c.moveTo(m.x + s, y - r); c.lineTo(m.x + s * 2, y - r - 6); c.stroke(); } }
     if (m.f & F.don) this.marks({ don: 1 }, m.x, y, r); if (m.own) this.marks({ ...this.me, don: 0 }, m.x, y, r);
-    const last = crew && crew.id === this.coda?.id; if (crew && (!m.own || last)) this.text(crew.name, m.x, y + r + (last ? 20 : 14), last ? 26 : this.coda ? max(17, 17 / this.cam.z) : 17); if (this.cries.get(m.k) > this.now) this.bubble('BENİM! BENİM!', m.x, y - r - 16, 22);
+    const last = crew && crew.id === this.coda?.id; if (crew && (!m.own || this.coda)) { const size = last ? 26 : this.coda ? max(17, 13 / this.cam.z) : 17; this.text(crew.name, m.x, y + r + size * 0.8, size); } if (this.cries.get(m.k) > this.now) this.bubble('BENİM! BENİM!', m.x, y - r - 16, 22);
   }
   cap(c, x, y, turn = 0) { c.save(); c.translate(x, y); c.rotate(turn); c.fillStyle = CAP; c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 0, 17, 13, 0, PI, 0); c.closePath(); c.fill(); c.stroke(); c.beginPath(); c.ellipse(13, 1, 9, 3, 0, 0, PI * 2); c.fill(); c.stroke(); c.restore(); }
   kitty(c, m, color, last = false) {

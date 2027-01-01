@@ -37,12 +37,13 @@ export class Yakartop extends Table {
       if (!p.out && abs(p.x - MID) < size(p.fx) + 3) { if (!p.line) this.fire('cizgide', p, 1.5); p.line = true; } else p.line = false;
       p.edge = p.out ? p.edge + TICK : 0; if (p.edge > 7) { p.edge = 0; this.fire('kenarda', p); }
     }
-    this.players.forEach((p, i) => { for (const q of this.players.slice(i + 1)) { if (p.team !== q.team || p.out !== q.out || p.uc || q.uc) continue; const r = size(p.fx) + size(q.fx), dx = q.x - p.x, dy = q.y - p.y, d = hypot(dx, dy) || 1; if (d < r) { const k = (r - d) / 2 / d; p.x -= dx * k; p.y -= dy * k; q.x += dx * k; q.y += dy * k; } } });
+    this.apart();
     for (const b of this.balls) { if (!b.own) this.fly(b); if (this.ended) return; }
     if (this.tick % 360 === 0) for (const t of [0, 1]) { const c = this.court(t); if (c.length === 1) this.fire('sonkalan', c[0]); }
     if (this.t > this.late && this.balls.length < LATE[2]) { this.late += LATE[1]; this.balls.push(this.fresh(MID, FIELD.h * (0.15 + this.rng() * 0.7))); this.say('yeni', { x: MID, y: round(this.balls.at(-1).y) }); }
     if (this.t > LONG) { const [a, b] = [0, 1].map((t) => this.court(t).length * 100 + this.hits[t]); this.close(a === b ? Number(this.rng() < 0.5) : Number(b > a)); }
   }
+  apart() { this.players.forEach((p, i) => { for (const q of this.players.slice(i + 1)) { if (p.team !== q.team || p.out !== q.out || p.uc || q.uc) continue; const r = size(p.fx) + size(q.fx), dx = q.x - p.x, dy = q.y - p.y, d = hypot(dx, dy) || 1; if (d < r) { const k = (r - d) / 2 / d; p.x -= dx * k; p.y -= dy * k; q.x += dx * k; q.y += dy * k; } } }); }
   move(p) { const was = p.uc; step(p, p.input); if (was && !p.uc) { this.say('indi', { id: p.id, ...this.at(p) }); if (p.owed) { p.owed = 0; this.do_topver(p); } } }
   carry({ ball, x, y, a, fx }) { const r = size(fx) + 6; ball.x = x + cos(a) * r; ball.y = y + sin(a) * r; }
   launch(p) {
@@ -95,7 +96,7 @@ export class Yakartop extends Table {
   }
   // Son an: uçan kenara iner, onu vuran top da yükselip kafasına
   after() {
-    const { bonk: q } = this; for (const p of this.players) { this.move(p); if (p.ball) this.carry(p); } for (const b of this.balls) if (!b.own && b !== q?.b) this.roll(b); if (!q) return;
+    const { bonk: q } = this; for (const p of this.players) { this.move(p); if (p.ball) this.carry(p); } this.apart(); for (const b of this.balls) if (!b.own && b !== q?.b) this.roll(b); if (!q) return;
     const { b, p } = q, top = size(p.fx) + BALL, s = (this.t - this.coda.at) / BONK, z = zone(p.team, 1);
     if (s < 1) { b.x = q.x + (z.x + z.w / 2 - q.x) * s; b.y = q.y + (p.y - q.y) * s; b.h = 1200 * s * (1 - s) + top * s; return; }
     if (!q.hit) { q.hit = true; this.say('bonk', { id: p.id, ...this.at(p) }); } const u = min(1, (s - 1) * 2.6); b.h = top * (1 - u * u) + 130 * u * (1 - u); b.x += (p.team ? 1 : -1) * 170 * (1 - u * 0.6) * TICK;

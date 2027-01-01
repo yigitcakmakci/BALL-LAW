@@ -32,9 +32,10 @@ export class Scene {
   // Turu bitiren an: 'bitis' olayıyla başlar. late: kaç saniyedir sürüyor
   outro({ id }) { this.coda = { id, t: this.now, calm: calm() }; }
   get late() { return this.coda ? this.now - this.coda.t : -1; }
-  // Son anda kamera (x, y)'ye yumuşakça yaklaşır, z: varacağı büyüklük. Oyunun kendi kamerası altta sürer; hareket istemeyende yerinden oynamaz
+  // Son anda kamera (x, y)'ye yumuşakça yaklaşır, z: varacağı büyüklük. Oyunun kendi kamerası altta sürer. Hareket istemeyende kaymaz: orası ekranda değilse ya da sığmıyorsa bir kez oraya geçer
   lens(x, y, z, len = 0.7) {
-    const { coda, cam, box } = this; if (!coda || coda.calm) return; const q = min(1, this.late / len), k = q * q * (3 - 2 * q), to = cam.z + (z - cam.z) * k, cx = box.x + box.w / 2 - this.w / 2, cy = box.y + box.h / 2 - this.h / 2, px = cam.x + cx / cam.z, py = cam.y + cy / cam.z;
+    const { coda, cam, box } = this; if (!coda) return; if (coda.calm) { if (coda.cut === undefined) { const [sx, sy] = this.toScreen(x, y); coda.cut = z > cam.z * 0.8 && sx > box.x && sx < box.x + box.w && sy > box.y && sy < box.y + box.h ? null : [x, y, z]; } if (!coda.cut) return; [x, y, z] = coda.cut; }
+    const q = coda.calm ? 1 : min(1, this.late / len), k = q * q * (3 - 2 * q), to = cam.z + (z - cam.z) * k, cx = box.x + box.w / 2 - this.w / 2, cy = box.y + box.h / 2 - this.h / 2, px = cam.x + cx / cam.z, py = cam.y + cy / cam.z;
     this.base = cam; this.cam = { z: to, x: px + (x - px) * k - cx / to, y: py + (y - py) * k - cy / to };
   }
   toWorld(px, py) { const { cam } = this; return cam ? [(px - this.w / 2) / cam.z + cam.x, (py - this.h / 2) / cam.z + cam.y] : [0, 0]; }
