@@ -9,7 +9,7 @@ import { scene } from './art/cards.js';
 import { DECKS, LEAST as DECK_LEAST, nameOf, spare } from './deck.js';
 import { play } from './sound.js';
 import { keep, onAdopt } from './prefs.js';
-import { EVENING_RULE, ballots, eveningBar, pointsNote, standings, turnLine, underway, votersOf } from './evening.js';
+import { EVENING_RULE, ballots, eveningBar, mayName, onField, pointsNote, standings, turnLine, underway, votersOf } from './evening.js';
 
 const $ = (id) => document.getElementById(id), HINT = { klasik: 'Rakibini mühürden aşağı it', pvp: 'İki takım, silah ve para', emanet: 'Tik tak eden çantayı karşı yarıya at', hasimlar: 'Gizli hedefini bul, avcını sez', ferman: 'Ordunu kur, emri ulakla yolla', hisar: 'Hepiniz aynı kalede, sabaha kadar', ...from('hint'), divan: 'Söz ver, zarfını mühürle, kime güveneceğini seç', durak: 'Yolcunu kap, son durağa ilk var', derbi: 'Hakemi kolla, golü at', yol: 'Sonuncu yola kalıcı parça koyar', cevirme: 'Biriniz zabıta, yolcunu zamanında çöktür' };
 const CALL = { klasik: "SUMO'ya", pvp: "PvP Arena'ya", emanet: "EMANET'e", hasimlar: "HASIMLAR'a", ferman: "FERMAN'a", hisar: "HİSAR NÖBETİ'ne", divan: "DİVAN'a", durak: "SON DURAK'a", derbi: "GECE DERBİSİ'ne", yol: "YOL ÇALIŞMASI'na", cevirme: "ÇEVİRME'ye", ...from('call') };
@@ -262,7 +262,7 @@ export function createLobby(app) {
     const { base, url, pending, young } = address();
     const ready = room.players.filter((p) => p.on).length, boss = room.players.find((p) => p.id === room.host)?.name ?? '?';
     const keys = ((matchMedia('(pointer: coarse)').matches && KEYS[room.mode].phone) || KEYS[room.mode].desk || app.keys[room.mode]()).filter(([, text]) => room.law || lawless(text)); // yarışınki oyuncunun seçimine göre
-    const night = underway(room), e = room.evening, waiting = !!e?.waiting, chooses = waiting || (host && !night);
+    const night = underway(room), e = room.evening, waiting = !!e?.waiting, field = onField(room), gone = room.leaving || room.coming, chooses = field ? mayName(room, app.me().id) : waiting || (host && !night);
     const pressed = waiting ? e.votes.find(([id]) => id === app.me().id)?.[1] : room.mode, votes = (id) => (waiting ? e.votes.filter(([, m]) => m === id).length : 0);
     const odd = lopsided(room), crowded = odd && room.players.filter((p) => p.team === self?.team).length === odd[1];
     const uneven = odd && h('p', { class: 'warn', role: 'status' }, `Takımlar dengesiz: ${odd[0]} kişiye karşı ${odd[1]} kişi.${host ? ' Takımları karıştır ya da bir oyuncuya tıklayıp karşıya geçir.' : crowded ? ' Karşı takıma geçebilirsin.' : ''}`); // tuşların yerine çıkar: panel uzarsa yapışık alt satırın arkasında kalırdı
@@ -278,8 +278,8 @@ export function createLobby(app) {
       young && h('p', { class: 'warn', role: 'status' }, 'Davet linki daha yeni, bir iki dakika içinde açılır. Şimdiden atabilirsin; açamayan bir dakika sonra yeniden denesin.'),
       eveningBar(room, { host, send: app.send }),
       night && turnLine(room, app.me().id),
-      night ? h('div', { class: `plays${chooses ? '' : ' watch'}${waiting ? ' poll' : ''}`, role: 'group', 'aria-label': waiting ? 'Sıradaki mod oylaması' : night || host ? 'Oyun modu' : `Oyun modu, ${boss} seçiyor` }, Object.entries(MODES).map(([id, m]) => h('button', {
-        type: 'button', class: 'play', key: `mod-${id}`, 'data-mode': id, disabled: !chooses, 'aria-pressed': String(pressed === id), onclick: () => pressed !== id && app.send({ t: 'mode', mode: id }),
+      night ? !room.coming && h('div', { class: `plays${chooses ? '' : ' watch'}${waiting ? ' poll' : ''}`, role: 'group', 'aria-label': field ? 'Aday göster' : waiting ? 'Sıradaki mod oylaması' : night || host ? 'Oyun modu' : `Oyun modu, ${boss} seçiyor` }, Object.entries(MODES).map(([id, m]) => h('button', {
+        type: 'button', class: 'play', key: `mod-${id}`, 'data-mode': id, disabled: !chooses, 'aria-pressed': String(field ? e.stands.some((s) => s.mode === id) : pressed === id), onclick: () => pressed !== id && app.send({ t: 'mode', mode: id }),
       }, poster(id), waiting && ballots(room, id), h('span', {}, h('b', {}, m.name), votes(id) ? `${votes(id)} oy` : HINT[id]))))
         : shelf(room.leaving ? { mode: room.mode, scope: 'tek' } : room, (to) => app.send(to.mode ? { t: 'mode', mode: to.mode } : { t: 'scope', scope: to.scope }), { free: host && !room.leaving, key: 'mod', side: lucky ? null : odd ? uneven : h('div', {}, h('ul', { class: 'keys' }, keys.map(([caps, text]) => h('li', {}, caps.map((k) => h('kbd', {}, k)), h('span', {}, text)))), app.settings[room.mode]?.()) }),
       h('div', { class: 'half' },
@@ -294,8 +294,8 @@ export function createLobby(app) {
           team && !waiting && act('karistir', 'Takımları karıştır', null, { onclick: () => app.send({ t: 'shuffle' }) }),
           night && act('gece-bitir', performance.now() - sure < 4000 ? 'Emin misin? Yine bas' : 'Geceyi bitir', null, { onclick: endNight })],
         host
-          ? h('button', { type: 'button', class: 'primary', key: 'start', disabled: ready < 2 || waiting || room.leaving, onclick: begin }, room.leaving ? 'Dolmuş yolda' : waiting ? `Oylama sürüyor, ${e.votes.length} / ${votersOf(room).length}` : ready < 2 ? 'En az 2 kişi gerekli' : odd && performance.now() - risky < 4000 ? 'Emin misin? Yine bas' : e ? `${e.final ? 'Son maçı' : `${e.no}. maçı`} başlat` : 'Oyna')
-          : h('p', { class: 'wait' }, night ? (waiting && !pressed ? 'Oynamak istediğin moda tıkla.' : `Maçı ${boss} başlatacak.`) : lucky ? `Oyun torbadan çıkacak, maçı ${boss} başlatacak.` : `${MODES[room.mode].maps ? 'Modu ve haritayı' : 'Modu'} ${boss} seçiyor, maçı o başlatacak.`)));
+          ? h('button', { type: 'button', class: 'primary', key: 'start', disabled: ready < 2 || waiting || gone, onclick: begin }, gone ? 'Dolmuş yolda' : field ? 'Oylama meydanda' : waiting ? `Oylama sürüyor, ${e.votes.length} / ${votersOf(room).length}` : ready < 2 ? 'En az 2 kişi gerekli' : odd && performance.now() - risky < 4000 ? 'Emin misin? Yine bas' : e ? `${e.final ? 'Son maçı' : `${e.no}. maçı`} başlat` : 'Oyna')
+          : h('p', { class: 'wait' }, field ? 'Dolmuş oylama bitince gelir.' : gone ? 'Dolmuş yolda.' : night ? (waiting && !pressed ? 'Oynamak istediğin moda tıkla.' : `Maçı ${boss} başlatacak.`) : lucky ? `Oyun torbadan çıkacak, maçı ${boss} başlatacak.` : `${MODES[room.mode].maps ? 'Modu ve haritayı' : 'Modu'} ${boss} seçiyor, maçı o başlatacak.`)));
   }
 
   return { home, view, invite, reset() { manual = false; sure = risky = -1e9; } };

@@ -238,7 +238,7 @@ function enter(m) {
   const from = (room ? room.mode !== m.mode && (document.querySelector(`[data-key=mod-${m.mode}]`) ?? document.querySelector(`[data-kind=${MODES[m.mode].kind}]`)) : overlay.querySelector('.primary'))?.getBoundingClientRect?.(), start = performance.now();
   hold(m, (go) => {
     // Mahallenin ve FERMAN'ın zemini önceden boyanır
-    const ready = () => (m.phase === 'lobby' ? town.ahead() : m.mode !== 'ferman' || !outside(m)) || document.body.classList.contains('camp') || ferman.ahead(m.ferman?.map ?? m.map) || performance.now() - start > 1500;
+    const ready = () => (m.phase === 'lobby' ? town.ahead(m) : m.mode !== 'ferman' || !outside(m)) || document.body.classList.contains('camp') || ferman.ahead(m.ferman?.map ?? m.map) || performance.now() - start > 1500;
     const poll = () => { if (ready()) iris(go, from ? { x: from.x + from.width / 2, y: from.y + from.height / 2 } : null, m.phase === 'final'); else setTimeout(poll, 12); };
     poll();
   });
@@ -646,8 +646,8 @@ function onRoom(prev) {
   town.onRoom(prev);
   if (phase === 'lobby' && town.shown) walk.release();
   if (room.leaving && !prev?.leaving) clearView(); // dolmuş görünsün
-  if (prev?.phase === 'lobby' && phase === 'lobby' && prev.mode !== room.mode && !town.shown && !room.leaving) toast(`Sıradaki mod: ${MODES[room.mode].name}`);
-  if (prev?.phase === 'lobby' && !prev.leaving && phase === 'lobby' && room.leaving && room.scope !== 'tek') toast(`Torbadan çıkan: ${MODES[room.mode].name}`);
+  if (prev?.phase === 'lobby' && phase === 'lobby' && prev.mode !== room.mode && !town.shown && !room.leaving && !room.coming) toast(`Sıradaki mod: ${MODES[room.mode].name}`);
+  if (prev?.phase === 'lobby' && !prev.leaving && !prev.coming && phase === 'lobby' && room.leaving && room.scope !== 'tek') toast(`Torbadan çıkan: ${MODES[room.mode].name}`);
   if (prev?.phase === 'lobby' && phase === 'lobby' && prev.law !== room.law && room.host !== me.id) toast(room.law ? 'LAW açıldı: kaybeden yasa yazar' : 'LAW kapandı: yasasız, kısa maç', 'report');
   const dawn = !!room.evening?.closed && !prev?.evening?.closed; // gecenin gazetesi açıldı
   if (prev?.phase !== phase || prev?.round !== room.round || dawn) {

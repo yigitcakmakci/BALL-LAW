@@ -1,7 +1,7 @@
 // Mahallenin kuralları: maç dışında oyuncuların gezdiği yer. Ağdan ve odadan habersizdir, onları room.js bağlar.
 // Hareket, atılma ve çarpışma SUMO'nun kendisidir, bu yüzden his birebir aynıdır.
-import { ARM, BALL_R, BOARD, CANS, CELLAR, DOORS, DOWN, FLOOR, FOUNTAIN, GOAL, HAN, HIDES, MUHTAR, PITCH, SALON, SEATS, TEA, TOWN, UP, WELL, WEST, below, cellAt, heading, inside, near, roomAt, settle, zoneAt } from '../public/town/plan.js';
-import { BOARDING, BUS, SEALS, SIP, SONGS, doorOf, offerFor, tailFor } from '../public/town/rules.js';
+import { ARM, BALL_R, BOARD, CANS, CELLAR, DOORS, DOWN, FLOOR, FOUNTAIN, GOAL, HAN, HIDES, MUHTAR, PITCH, ROOMS, SALON, SEATS, STANDS, TEA, TOWN, UP, WELL, WEST, below, cellAt, heading, inside, near, roomAt, settle, standAt, zoneAt } from '../public/town/plan.js';
+import { BOARDING, BUS, SEALS, SIP, SONGS, SURE, doorOf, offerFor, tailFor } from '../public/town/rules.js';
 import { Arena, TICK } from './arena.js';
 import { Casino } from './casino.js';
 
@@ -32,7 +32,9 @@ export class Hall extends Arena {
     this.seals = [];
     this.found = []; // son bulunan mühürler: { name, color }
     this.hide();
-    this.bus = null; // { mode, x, phase: come | wait | suck | go, left }
+    this.bus = null; // { mode, x, phase: come | wait | suck | go, left, open: ayarlar kalkana kadar açık }
+    this.poll = null; // meydandaki oylama: { left, sure, said }
+    this.votes = new Map(); // biten oylamada kim hangi halkadaydı
     this.luck = new Casino(this);
     this.spots = new Map(); // ayrılanların yeri: sayfayı yenileyen kaldığı yere döner
     for (const p of players) this.add(p);
@@ -218,7 +220,8 @@ export class Hall extends Arena {
     this.collide();
     for (const e of this.events.slice(from)) if (e[0] === 'h') this.struck(e);
     this.rollBall();
-    for (const b of this.alive()) if (!b.fly && b.seat === null) { settle(b, BODY, (nx, ny, what) => this.bump(b, nx, ny, what)); this.stand(b); }
+    for (const b of this.alive()) if (!b.fly && b.seat === null) { settle(b, BODY, (nx, ny, what) => this.bump(b, nx, ny, what), this.poll ? ROOMS : []); this.stand(b); }
+    if (this.poll) this.tally();
     this.wrestle();
     this.luck.step();
     this.music();
@@ -350,11 +353,37 @@ export class Hall extends Arena {
     }
   }
 
+  // --- oylama: süre bitince kim hangi halkadaysa oyu odur ------------------------------------------
+
+  // Herkes havuzun çevresine dizilir; binalar ve geçitler bitene kadar kapalıdır
+  gather(secs) {
+    this.poll = { left: secs, sure: 0, said: 0 };
+    const a = this.rng() * 6.28, n = this.players.length;
+    this.players.forEach((p, i) => { const k = a + (i / n) * 6.28; Object.assign(p, { x: FOUNTAIN.x + cos(k) * 166, y: FOUNTAIN.y + sin(k) * 166, vx: 0, vy: 0, fx: cos(k), fy: sin(k), job: null }); });
+  }
+  // Oyuncu -> halka. Botun gövdesi iter ama oyu yoktur
+  stood() { return new Map(this.alive().filter((p) => !p.bot).map((p) => [p.id, standAt(p.x, p.y)]).filter(([, n]) => n >= 0)); }
+  get countdown() { const q = this.poll; return q ? min(q.left, q.sure ? SURE - q.sure : 99) : 0; }
+  tally() {
+    const q = this.poll, on = this.stood(), people = this.alive().filter((p) => !p.bot).length;
+    q.left -= TICK;
+    q.sure = people > 1 && on.size === people && new Set(on.values()).size === 1 ? q.sure + TICK : 0; // herkes aynı halkadaysa beklenmez
+    const left = this.countdown, n = Math.ceil(left);
+    if (n !== q.said && n > 0 && n <= 3) this.events.push(['count']);
+    q.said = n;
+    if (left > 0) return;
+    this.votes = on;
+    this.poll = null;
+    this.events.push(['polled']);
+  }
+  // Bir tabela değişti: aynı halkada sözleşmiş olanlar yeniden düşünsün
+  swap() { this.poll.sure = 0; this.events.push(['swap']); }
+
   // --- maç başlıyor: dolmuş gelir, en çok BOARDING saniye bekler; insanlar binince botları içeri çekip hemen kalkar -----------------
 
-  launch(mode) {
+  launch(mode, open = false) {
     if (this.bus) return;
-    this.bus = { mode, x: WEST - BUS.w - 60, v: 760, phase: 'come', left: BOARDING };
+    this.bus = { mode, open, x: WEST - BUS.w - 60, v: 760, phase: 'come', left: BOARDING };
     this.events.push(['launch', mode]);
   }
   doorway() { return doorOf(this.bus); }
@@ -408,7 +437,7 @@ export class Hall extends Arena {
     if (k >= 1) this.board(b);
   }
   reopen() {
-    this.bus = null;
+    this.bus = this.poll = null;
     this.luck.close();
     this.spots.clear();
     this.chain = [];
@@ -425,7 +454,7 @@ export class Hall extends Arena {
     if (b.seat >= 2) return; // masadaki botu casino.js oynatır
     if (b.seat !== null) { if (this.arm.seats.includes(null) && this.arm.t > 16) this.rise(b); return; }
     if (this.bus?.phase === 'wait') { if (b.job?.kind !== 'bus') b.job = { kind: 'bus', until: 9e9, slow: b.grip > 0.86 }; }
-    else if (!b.job || b.job.until < this.t) b.job = this.pickJob(b);
+    else if (!b.job || b.job.until < this.t || (b.job.kind === 'ring') !== !!this.poll) b.job = this.poll ? { kind: 'ring', n: floor(this.rng() * STANDS.length), until: this.t + 6 + this.rng() * 9, dx: (this.rng() - 0.5) * 120, dy: (this.rng() - 0.5) * 120 } : this.pickJob(b);
     // Köşeye sıkışan bir an yana çekilir, sonra yoluna döner
     if (!b.mark || !(b.ix || b.iy) || hypot(b.x - b.mark.x, b.y - b.mark.y) > 30) b.mark = { x: b.x, y: b.y, t: this.t };
     else if (this.t - b.mark.t > 1.4) { const a = this.rng() * 6.28; b.aside = { until: this.t + 0.45, x: cos(a), y: sin(a) }; b.mark = null; }
@@ -441,6 +470,11 @@ export class Hall extends Arena {
     if (i > 0) { b.ix = b.iy = 0; if (j.until < this.t + 0.3) this.unlink(b.id); return; }
     switch (j.kind) {
       case 'bus': { const [x, y] = this.doorway(); if (!j.slow) go(x, y - 10, 6); else b.ix = b.iy = 0; break; } // biri hep oyalanır
+      case 'ring': { // halkasına yürür, arada yanındakine omuz atar
+        const q = STANDS[j.n], foe = go(q.x + j.dx, q.y + j.dy, 20) && this.rng() < 0.007 && this.bodies().find((p) => p !== b && hypot(p.x - b.x, p.y - b.y) < 105);
+        if (foe) { [b.ix, b.iy] = heading(b.x, b.y, foe.x, foe.y); dash(1); }
+        break;
+      }
       case 'tea': if (go(TEA.x + j.dx, TEA.y + 10) && b.tea) b.job = { kind: 'chat', until: this.t + 9, x: 2900 + this.rng() * 700, y: 470 + this.rng() * 240, line: BREW[floor(this.rng() * BREW.length)] }; break;
       case 'ball': {
         const q = this.ball;
@@ -480,7 +514,7 @@ export class Hall extends Arena {
   // Saniyede 30 kez giden kare; ağ biçimi public/town/frames.js'tedir
   snapshot() {
     return {
-      n: round(this.t * 1000), clock: this.clock, bus: this.bus, ball: this.ball, arm: this.arm, chain: this.chain,
+      n: round(this.t * 1000), clock: this.clock, bus: this.bus, poll: this.countdown, ball: this.ball, arm: this.arm, chain: this.chain,
       p: this.players, cats: this.cats, clerks: this.clerks, e: this.events.splice(0),
     };
   }

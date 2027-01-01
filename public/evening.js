@@ -5,7 +5,7 @@ import { h } from './dom.js';
 import { moon, poster, token } from './art/lobby.js';
 
 const { places, win, star } = EVENING;
-export const EVENING_RULE = ['Oyun gecesi', `Bütün modlar tek puan tablosunda. Herkesin tek başına oynadığı modlarda ilk üç ${places.join(', ')} puan, takımlı modlarda kazanan takım ${win} puan, her takımın en iyisi ${star} puan daha alır. Sıradaki mod oylanır, haritayı gecenin sonuncusu seçer. Son maç iki kat sayılır. Ardından final oynanır: önde olan tacı takar, ötekiler kapmaya çalışır; tacı alan gecenin birincisi olur.`];
+export const EVENING_RULE = ['Oyun gecesi', `Bütün modlar tek puan tablosunda. Herkesin tek başına oynadığı modlarda ilk üç ${places.join(', ')} puan, takımlı modlarda kazanan takım ${win} puan, her takımın en iyisi ${star} puan daha alır. Sıradaki oyun oylanır: en az üç kişiyseniz meydanda, süre bitince kim hangi halkada duruyorsa oyu odur. Haritayı gecenin sonuncusu seçer. Son maç iki kat sayılır. Ardından final oynanır: önde olan tacı takar, ötekiler kapmaya çalışır; tacı alan gecenin birincisi olur.`];
 
 // Haritayı kim seçiyor; ilk maçtan önce modu da o seçer
 export const chooserOf = (room) => room.evening?.picker ?? room.host;
@@ -18,7 +18,7 @@ export function eveningSteps(e, now) {
   const king = e.crown?.winner && nameIn(e, e.crown.winner);
   return h('ol', { class: 'steps' }, Array.from({ length: e.closed ? e.matches.length : e.goal }, (_, i) => {
     const m = e.matches[i], last = i === e.goal - 1;
-    if (m) return h('li', { class: 'done', title: `${MODES[m.mode].name}${m.map ? `, ${m.map}` : ''}: ${m.winner}, ${m.score}` }, poster(m.mode), h('b', {}, MODES[m.mode].name.split(' ')[0]), h('span', {}, m.winner));
+    if (m) return h('li', { class: 'done', title: `${MODES[m.mode].name}${m.map ? `, ${m.map}` : ''}: ${m.winner}, ${m.score}` }, poster(m.mode), h('b', {}, MODES[m.mode].name), h('span', {}, m.winner));
     return h('li', { class: i === e.matches.length ? 'now' : '' }, h('b', {}, `${i + 1}. maç`), h('span', {}, i === e.matches.length && now ? now : last ? 'İki kat puan' : ''));
   }), king && h('li', { class: 'done tac', title: `Gece finali: ${king}` }, poster(FINALE), h('b', {}, 'Final'), h('span', {}, king)));
 }
@@ -41,13 +41,18 @@ export function ballots(room, mode) {
   return list.length > 0 && h('i', { class: 'voters', title: list.map((p) => p.name).join(', ') }, list.map((p) => token(COLORS[p.color].hex)));
 }
 
+// Oylama meydandaysa panel aday göstermeye yarar: gecede bir kez
+export const onField = (room) => !!room.evening?.waiting && !!room.evening.stands;
+export const mayName = (room, me) => onField(room) && !room.evening.rows.find((r) => r.id === me)?.named;
+
 // Tablonun üstündeki cümle: oylama sürerken nasıl işlediği, bitince ne çıktığı ve haritayı kimin seçtiği
 export function turnLine(room, me) {
-  const e = room.evening, mine = e.picker === me, who = nameIn(e, e.picker), { name, maps } = MODES[room.mode];
+  const e = room.evening, mine = e.last === me, who = nameIn(e, e.last), { name, maps } = MODES[room.mode];
+  if (onField(room)) return h('p', { class: 'turn mine' }, h('b', {}, 'Oylama meydanda.'), h('span', {}, mayName(room, me) ? 'Listeden bir oyunu aday gösterebilirsin, gecede bir kez. En az kişinin durduğu tabelanın yerine geçer.' : 'Aday gösterme hakkını bu gece kullandın.'));
   if (e.waiting) return h('p', { class: 'turn mine' }, h('b', {}, 'Sıradaki modu oylayın.'), h('span', {}, `En çok oy alan oynanır, eşitlikte kura çekilir. ${e.votes.length} / ${votersOf(room).length} kişi oy verdi.`));
-  const { count, drawn } = e.poll ?? {}, given = Object.entries(count ?? {}).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
-  const said = !e.poll ? `Sırada ${name} var.` : !drawn ? `Oylamayı ${name} kazandı.` : given.length ? `Oylar eşit çıktı, kurada ${name} çıktı.` : `Kimse oy vermedi, kurada ${name} çıktı.`;
-  return h('p', { class: 'turn' }, h('b', {}, said), h('span', {}, [given.length && `${given.map(([id, n]) => `${MODES[id].name} ${n}`).join(', ')}.`, maps && (mine ? 'Gecenin sonuncusu sensin, haritayı sen seçebilirsin.' : `Haritayı gecenin sonuncusu ${who} seçiyor.`)].filter(Boolean).join(' ')));
+  const { count, drawn, last } = e.poll ?? {}, given = Object.entries(count ?? {}).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+  const said = last ? `Oylar eşit çıktı, gecenin sonuncusu ${nameIn(e, last)} ${name} dedi.` : !e.poll ? `Sırada ${name} var.` : !drawn ? `Oylamayı ${name} kazandı.` : given.length ? `Oylar eşit çıktı, kurada ${name} çıktı.` : `Kimse oy vermedi, kurada ${name} çıktı.`;
+  return h('p', { class: 'turn' }, h('b', {}, said), h('span', {}, [given.length && `${given.map(([id, n]) => `${MODES[id].name} ${n}`).join(', ')}.`, maps && (mine ? 'Gecenin sonuncusu sensin, haritayı sen seçebilirsin.' : `Haritayı gecenin sonuncusu ${who} seçiyor${e.picker === me ? ', istersen sen de değiştirebilirsin' : ''}.`)].filter(Boolean).join(' ')));
 }
 
 // rows: puan sırası. seat(row): lobide oyuncunun adı ve topu, side(row): takım düğmesi

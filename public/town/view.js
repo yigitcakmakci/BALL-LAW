@@ -4,7 +4,7 @@ import { COLORS } from '../shared.js';
 import { Crowd } from '../crowd.js';
 import { drop, guard, onWipe, store } from '../vault.js';
 import { clear, stamp } from './prints.js';
-import { ARM, BALL_R, BARBUT, BOARD, CANS, BAR, CARD_TABLES, CART, CASH, CELLAR, DEEP, FLOOR, FOUNTAIN, HAN, HEARTH, KEGS, KIOSK, KITE, LAMPS, LINE, MUHTAR, PAINTER, PALMS, PARKED, PITCH, PLANE, POKER, ROOMS, ROULETTE, SALON, SCARE, SEATS, SLOTS, SOFAS, STAGE, STAIRS, STAND, TABLES, TEA_TABLES, TIPS, TOOLS, TOWER, TOWN, TRACK, TREES, W, WELL, WEST, cellAt, roomAt, zoneAt } from './plan.js';
+import { ARM, BALL_R, BARBUT, BOARD, CANS, BAR, CARD_TABLES, CART, CASH, CELLAR, DEEP, FLOOR, FOUNTAIN, HAN, HEARTH, KEGS, KIOSK, KITE, LAMPS, LINE, MUHTAR, PAINTER, PALMS, PARKED, PITCH, PLANE, POKER, ROOMS, ROULETTE, SALON, SCARE, SEATS, SLOTS, SOFAS, STAGE, STAIRS, STAND, STANDS, TABLES, TEA_TABLES, TIPS, TOOLS, TOWER, TOWN, TRACK, TREES, W, WELL, WEST, cellAt, roomAt, zoneAt } from './plan.js';
 import { BOARDING, BUS, SEALS, SIP, SONGS } from './rules.js';
 import { CANOPY, FONT, SKYLINE, GLOW, INK, PAPER, ROOFS, ROOF_GLOW, SIDES, SPRITES, STAMP, TAU, TRUNK, TYPE, glass, oval, paintTile, panel, shape, vanBody, write } from './art.js';
 import { tool } from './tools.js';
@@ -15,6 +15,7 @@ import { laundry } from './corner.js';
 import { BOWL, TONES } from './salon.js';
 import { Felt, luckSpot } from './felt.js';
 import { Games } from './screens.js';
+import { Stands, VIEW } from './stands.js';
 
 const BODY = 27, FAR = [2700, 1400], NEAR = [2000, 1040]; // ekrana sığan en geniş alan: dışarıda, binada ve mahzende
 const TW = 1000, TH = 680, KEEP = 26; // zemin karesinin ölçüsü, bellekte tutulan kare sayısı
@@ -47,7 +48,7 @@ export class View {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d', { alpha: false });
     this.cam = null; this.lean = 0; // lean: ekranın altından ne kadarını masa ekranı örtüyor
-    this.tiles = new Map(); this.roofs = {}; this.open = shutRoofs(); this.leaf = this.crystal = 1; this.felt = new Felt(this); this.games = new Games(this);
+    this.tiles = new Map(); this.roofs = {}; this.open = shutRoofs(); this.leaf = this.crystal = 1; this.felt = new Felt(this); this.games = new Games(this); this.stands = new Stands(this, LINES);
     this.light = Object.assign(document.createElement('canvas'), { width: 8, height: 8 });
     this.eyes = new Map();
     this.bits = []; this.notes = []; this.bubbles = []; this.inks = [];
@@ -77,12 +78,13 @@ export class View {
   }
   // Maçta mahalle görünmez: resimleri bellekte yer tutmasın
   rest() {
-    this.wipe(); clear();
+    this.wipe(); clear(); this.stands.reset();
     this.canvas.width = this.canvas.height = this.light.width = this.light.height = 8;
     this.cam = null; this.bits = []; this.notes = []; this.bubbles = []; this.inks = []; this.eyes.clear(); this.quake = this.shut = 0; this.open = shutRoofs();
   }
   // Mahalleye girmeden önce havuzun çevresini boyar, her çağrıda bir kare. Hazırsa true
-  ahead() {
+  ahead(evening) {
+    this.stands.show(evening);
     if (!this.cam) this.fit({ x: FOUNTAIN.x, y: 820 }, 0);
     const [a, b, c, d] = this.span();
     for (let r = b; r <= d; r++) for (let q = a; q <= c; q++) if (q >= WEST / TW - 1 && r >= 0 && q < W / TW && r < (DEEP + SKYLINE) / TH && !this.tiles.has(`${q},${r},${this.goal}`)) { this.tile(q, r); return false; }
@@ -97,10 +99,11 @@ export class View {
     if (!w || !h) return false;
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
     // 40'ın katları tam piksele otursun ki kareler arasında çizgi görünmesin
-    const scale = ([a, b]) => ceil(max(w / a, h / b, 0.5 * dpr) * 40) / 40, near = scale(NEAR), far = scale(FAR), z = zoneAt(at.x, at.y);
-    if (this.near !== near || this.far !== far) { Object.assign(this, { near, far, size: 0 }); this.wipe(); }
+    const scale = ([a, b]) => ceil(max(w / a, h / b, 0.5 * dpr) * 40) / 40, near = scale(NEAR), far = scale(FAR), all = floor(min(w / VIEW.w, h / VIEW.h) * 40) / 40, z = zoneAt(at.x, at.y), vote = z === TOWN && this.stands.busy;
+    if (this.near !== near || this.far !== far || this.all !== all) { Object.assign(this, { near, far, all, size: 0 }); this.wipe(); }
     // İçeri girince yaklaşır, çıkınca uzaklaşır; başka yere ışınlanınca beklemeden
-    this.goal = z !== TOWN || roomAt(at.x, at.y) ? near : far;
+    this.goal = vote ? all : z !== TOWN || roomAt(at.x, at.y) ? near : far;
+    if (vote) { const a = max(0, w / this.goal / 2 - 110), b = max(0, h / this.goal / 2 - 110); at = { x: max(at.x - a, min(at.x + a, VIEW.x)), y: max(at.y - b, min(at.y + b, VIEW.y)) }; } // oylamada bütün halkalar görünür, uzaklaşan yine izlenir
     if (!this.size || !this.cam || this.cam.z !== z || abs(this.goal - this.size) < 0.002) this.size = this.goal; else this.size += (this.goal - this.size) * (1 - exp(-dt * 5));
     this.big = near / this.size;
     const s = this.size, fit = (view, from, len, v) => (len * s <= view ? from + len / 2 : max(from + view / s / 2, min(from + len - view / s / 2, v)));
@@ -126,13 +129,13 @@ export class View {
   }
 
   ground() {
-    const { ctx, seen: [x0, y0, x1, y1], size: s, goal } = this, cols = W / TW, rows = (DEEP + SKYLINE) / TH, old = goal === this.near ? this.far : this.near;
+    const { ctx, seen: [x0, y0, x1, y1], size: s, goal } = this, cols = W / TW, rows = (DEEP + SKYLINE) / TH, others = [this.near, this.far, this.all].filter((q) => q !== goal);
     let spare = 1; // görünmeyen komşulardan her karede en çok biri hazırlanır; kamera yaklaşırken görünenler de teker teker yenilenir
     const snap = (v, o) => (round(v * s + o) - o) / s; // ölçek değişirken de kareler arasında çizgi kalmasın
     const want = (c, r, now) => {
       if (c < WEST / TW - 1 || r < 0 || c >= cols || r >= rows) return null;
       const pick = (size) => { const key = `${c},${r},${size}`, t = this.tiles.get(key); if (t) { this.tiles.delete(key); this.tiles.set(key, t); } return t; }; // en son kullanılan en sonda durur
-      return pick(goal) ?? (spare-- > 0 ? this.tile(c, r) : now ? pick(old) ?? this.tile(c, r) : null);
+      return pick(goal) ?? (spare-- > 0 ? this.tile(c, r) : now ? others.map(pick).find(Boolean) ?? this.tile(c, r) : null);
     };
     const [a, b, c, d] = this.span();
     for (let r = b; r <= d; r++) for (let q = a; q <= c; q++) { const t = want(q, r, true); if (t) { const x = snap(q * TW, this.x), y = snap(r * TH - SKYLINE, this.y); ctx.drawImage(t.canvas, x, y, snap((q + 1) * TW, this.x) - x, snap((r + 1) * TH - SKYLINE, this.y) - y); this.last = t.canvas; } }
@@ -146,7 +149,8 @@ export class View {
 
   pop(text, x, y, color = INK, px = 30, life = 1.3) { this.notes.push({ text, x, y, color, px, t: 0, life }); }
   burst(x, y, n, colors, v = 320, up = 0) { if (!calm.matches) for (let i = 0; i < n; i++) { const a = any(0, TAU), k = any(0.3, 1) * v; this.bits.push({ x, y, vx: cos(a) * k, vy: sin(a) * k - up, r: any(3, 7), color: colors[i % colors.length], t: 0, life: any(0.4, 0.9), spin: any(-9, 9), square: up > 0 }); } }
-  bubble(who, text) { this.bubbles = this.bubbles.filter((b) => b.who !== who); this.bubbles.push({ who, text, t: 0, life: 3.4 + min(4, text.length * 0.04) }); }
+  // Oylamada yalnızca oyuncular konuşur, mahallelinin balonu tabelaları örtmesin
+  bubble(who, text) { if (this.stands.busy && typeof who !== 'number') return; this.bubbles = this.bubbles.filter((b) => b.who !== who); this.bubbles.push({ who, text, t: 0, life: 3.4 + min(4, text.length * 0.04) }); }
   // Balonun satırları: en çok üç, sığmayanın sonu kesilir
   rows(text) {
     const { ctx } = this, wide = (s) => ctx.measureText(s).width, rows = [''];
@@ -219,6 +223,7 @@ export class View {
   draw(dt, now, hall, meId, offer) {
     const { ctx } = this, me = hall.byId.get(meId), bus = hall.bus, inBus = me?.aboard && bus;
     this.hall = hall;
+    this.stands.step(dt, hall);
     const at = inBus ? { x: min(bus.x, BUS.stop + 260) + BUS.w / 2, y: BUS.y } : me ?? { x: FOUNTAIN.x, y: FOUNTAIN.y };
     if (!this.fit(at, dt)) return;
     const room = me?.alive && !me.fly ? roomAt(me.x, me.y)?.id : null;
@@ -232,7 +237,9 @@ export class View {
     const q = calm.matches ? 0 : this.quake, sx = round(sin(now / 17) * q), sy = round(cos(now / 13) * q);
     ctx.setTransform(this.size, 0, 0, this.size, this.x + sx, this.y + sy);
     if (this.cam.z === SALON) { ctx.fillStyle = '#1d080e'; ctx.fillRect(this.seen[0] - 20, this.seen[1] - 20, this.seen[2] - this.seen[0] + 40, this.seen[3] - this.seen[1] + 40); }
+    if (this.stands.busy) { ctx.fillStyle = INK; ctx.fillRect(this.seen[0] - 20, this.seen[1] - 20, this.seen[2] - this.seen[0] + 40, this.seen[3] - this.seen[1] + 40); } // dik telefonda mahallenin dışı da görünür
     this.ground();
+    this.stands.floor();
     this.people(dt, hall, at);
     this.floorThings(dt, now, hall);
     if (this.cam.z === SALON) { this.felt.room(now, hall); this.games.room(now, hall); }
@@ -242,6 +249,7 @@ export class View {
     this.wrestle(now, hall);
     for (const p of hall.alive()) if (zoneAt(p.x, p.y) === this.cam.z && !this.hush(p.x, p.y)) this.name(p, p.id === meId, hall);
     if (this.cam.z === SALON) hall.luck.poker.seats.forEach((q, n) => { if (q?.id < 0) { const { x, y } = POKER.seats[n]; this.name({ ...regularOf(q.id), x, y: y + 6, size: 1, seat: 2 }, false, hall); } });
+    this.stands.clock();
     this.effects(dt);
     this.talk(dt, hall, at);
     if (offer) this.key(offer, now, me);
@@ -299,6 +307,7 @@ export class View {
       if (this.sees(PITCH.x, PITCH.y, PITCH.w, PITCH.h)) { list.push([hall.ball.y, () => this.paperBall(hall.ball)]); list.push([PITCH.y - 16, () => this.score(hall)]); }
       for (const b of hall.birds) put(b.y + (b.up > 0 ? 400 : 0), b.x - 30, 60, 600, () => this.bird(b, now));
       if (hall.bus) list.push([BUS.y + BUS.h - 6, () => this.dolmus(hall, now)]);
+      this.stands.standing(put);
     }
     for (const c of hall.cats) if (!this.hush(c.x, c.y)) put(c.y, c.x - 40, 80, 60, () => this.cat(c, now));
     this.hands(hall, list);
@@ -565,6 +574,7 @@ export class View {
       for (const b of ROOMS) { const k = this.open[b.id] * dark; if (k > 0.03) { c.globalAlpha = k * 0.62; c.fillStyle = b === HAN ? '#ffc98a' : '#fff0d0'; c.fillRect(b.x, b.y, b.w, b.h); } }
       if (this.open.han > 0.03) { lamp(STAGE.x + STAGE.w / 2, STAGE.y + 50, 330, dark * this.open.han * 0.8 * flick); lamp(ARM.x + 46, ARM.y, 200, dark * this.open.han * 0.5); const k = dark * this.open.han; lamp(HEARTH.x + HEARTH.w / 2, HEARTH.y + 40, 280, k * 0.8 * (flick + sin(now / 61) * 0.04)); lamp(STAIRS.x + STAIRS.w / 2, STAIRS.y + 40, 190, k * 0.7); lamp(BAR.x + BAR.w / 2, BAR.y - 30, 200, k * 0.6); }
       lamp(-370, 1330, 300, dark * 0.75, 'white', 180);
+      if (this.stands.list) for (const q of STANDS) lamp(q.x, q.y - 30, 250, dark * 0.9, 'white', 230);
       if (hall.bus) { lamp(hall.bus.x + BUS.w + 150, BUS.y + 70, 300, dark, 'white', 130); lamp(hall.bus.x + BUS.w / 2, BUS.y + 40, 300, dark * 0.7); }
       const me = hall.byId.get(meId); if (me?.alive) lamp(me.x, me.y, 190, dark * 0.35, 'white');
     }

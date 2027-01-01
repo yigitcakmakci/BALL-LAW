@@ -42,7 +42,10 @@ Kapalıyken yasa yazma, rüşvet, dava ve gizli madde yoktur, turlar art arda ge
 Tab'daki lobiden "3 maç" ya da "5 maç" seçilirse maçlar tek bir puan tablosunda toplanır.
 
 - **Puanlar:** SUMO, KALABALIK, TEK KEPENK, KİRLİ ÇAMAŞIR, SON KAT, YAKARTOP, MİNYATÜR GOLF, KAÇAK KAT, HASIMLAR, DİVAN, SON DURAK, YOL ÇALIŞMASI ve ÇEVİRME'de ilk üç 4, 2, 1 puan alır. PvP, FERMAN ve GECE DERBİSİ'nde kazanan takımın her oyuncusu 3, her takımın en iyisi 1 puan daha alır. HİSAR NÖBETİ'nde gün doğarsa herkes 3, en çok ulufeyi alan 1 puan daha alır; kale düşerse yalnızca o 1 puan verilir. Gecenin son maçı iki kat sayılır.
-- **Sıradaki oyun:** İlk modu oda sahibi seçer. Sonrakiler oylanır: herkesin bir oyu var, en çok oy alan mod oynanır, az önce oynanan mod da seçilebilir. Eşitlikte önde olanlar arasında kura çekilir. Oylama 30 saniye sürer, herkes oy verince beklemeden biter; botlar oy kullanmaz. Haritayı tablonun sonundaki oyuncu seçer, maçı yine oda sahibi başlatır.
+- **Sıradaki oyun:** İlk oyunu oda sahibi seçer, sonrakiler oylanır. En az üç kişiyseniz oylama meydandadır: dört halkadan üçünde gecede oynanmamış oyunlar, birinde az önceki oyun durur. 24 saniye bitince hangi halkadaysan oyun odur, halkada durmayan oy vermemiş sayılır. Atılıp birbirinizi itebilirsiniz. Herkes aynı halkada 4 saniye durursa beklenmez. Eşitlikte gecenin sonuncusunun durduğu halka kazanır, o önde olanlardan birinde değilse kura çekilir. Botlar iter ama oyları sayılmaz.
+- **Aday gösterme:** Herkes gecede bir kez, oylama sürerken Tab'daki listeden bir oyunu aday gösterebilir. En az kişinin durduğu tabelanın yerine geçer. Son 5 saniyede aday gösterilemez.
+- **İki kişiyken** oylama Tab'daki listeden yapılır: 30 saniye sürer, ikiniz de oy verince beklemeden biter, eşitlikte kura çekilir, maçı oda sahibi başlatır.
+- **Harita:** Tablonun sonundaki oyuncu seçer. Meydandaki oylamadan sonra dolmuş kalkana kadar oda sahibi de değiştirebilir.
 - **Takımlar:** Takımlı maçlardan önce puana göre dengelenir, lobide değiştirilebilir.
 - **Ayrılanlar:** Çıkan oyuncunun puanı durur, aynı adla dönerse geri alır. Oda sahibi geceyi erken bitirebilir.
 - **Final:** Son maçtan sonra tabloda önde olan tacı takar, ötekilerin hepsine karşı 60 saniye korur. **Boşluk** ile atılıp ona çarpan bir taş söker; taşlar biterse taç en çok sökene geçer ve gecenin birincisi o olur. Tacı takan daha sık atılır, çarptığını savurur; farkı büyükse taşı da çoktur. Önde olan oyundan çıkmışsa final oynanmaz.
@@ -315,7 +318,7 @@ GECE DERBİSİ:
 
 Oda kurulunca herkes havuzun başında belirir. Hareket ve atılma SUMO'dakiyle aynıdır, **E** yakındaki şeyi kullanır, **Tab** lobiyi açar. Kamera dışarıda uzaktan bakar, bir binaya ya da mahzene girince yaklaşır.
 
-- **Dolmuş:** Oda sahibi **Oyna**'ya basınca gelir, en çok 10 saniye bekler. **E**'ye (telefonda **Kullan**'a) basan olduğu yerden biner, bütün insanlar binince botlar beklenmeden kalkar. Binmeyeni kapısından içeri çeker. Yola çıktıktan sonra mod ve takımlar değişmez. Gazeteden "Tekrar oyna" denirse dolmuş beklenmez.
+- **Dolmuş:** Oda sahibi **Oyna**'ya basınca gelir, en çok 10 saniye bekler. **E**'ye (telefonda **Kullan**'a) basan olduğu yerden biner, bütün insanlar binince botlar beklenmeden kalkar. Binmeyeni kapısından içeri çeker. Yola çıktıktan sonra mod ve takımlar değişmez. Gazeteden "Tekrar oyna" denirse dolmuş beklenmez. Oyun gecesinde meydandaki oylama bitince kendiliğinden gelir, kalkana kadar harita ve takımlar değişebilir. Oylama sürerken binalar ve geçitler kapalıdır.
 - **Kırık Mühür Hanı:** İki müzisyen takımı altı parça çalar. İstek kutusundan şarkı seçilir, duvardaki çalgılar 1-8 tuşlarıyla çalınır, pistte halay kurulur, masada bilek güreşi yapılır.
 - **Talih Salonu:** Hanın alt katı. Handaki kırmızı halılı merdivenden inilir, kendi müziği çalar. Masaya ya da makineye yanaşıp **E**'ye basınca, 21 ve pokerde tabureye oturunca oyunun ayrıntılı ekranı açılır; tuşlar ekranın altında yazar. Fişler yalnızca burada geçer, bitince merdivenin solundaki kasa veresiye verir. Hesabı olanın fişi bir dahaki oyuna kalır.
   - **Rulet** ve iki **21** masası.

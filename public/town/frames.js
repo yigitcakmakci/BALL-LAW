@@ -2,7 +2,7 @@
 // Saniyede 30 kare gider: sekiz kişiyle 170 bayt kadar.
 import { SIP } from './rules.js';
 
-const HEAD = 28, PLAYER = 12, CAT = 5, CLERK = 4;
+const HEAD = 29, PLAYER = 12, CAT = 5, CLERK = 4;
 const PHASES = [null, 'come', 'wait', 'suck', 'go'], ARMS = ['wait', 'ready', 'go', 'done'], MOODS = ['sit', 'walk', 'follow', 'run'];
 const TAU = Math.PI * 2, COOL = 1.1;
 const u8 = (v) => Math.max(0, Math.min(255, Math.round(v)));
@@ -21,6 +21,7 @@ export function encodeTown(s) {
   v.setInt16(16, pos(s.ball.x)); v.setInt16(18, pos(s.ball.y)); v.setUint8(20, u8(s.ball.drop * 100));
   v.setUint8(21, ARMS.indexOf(s.arm.phase)); v.setInt8(22, Math.round(Math.max(-1, Math.min(1, s.arm.pos)) * 127)); v.setUint8(23, u8(s.arm.t * 8));
   s.arm.seats.forEach((id, i) => v.setUint16(24 + i * 2, id ?? 0));
+  v.setUint8(28, s.poll > 0 ? Math.max(1, u8(s.poll * 10)) : 0); // meydandaki oylamadan kalan
   let o = HEAD;
   for (const p of s.p) {
     const on = p.on === 'tea' ? 1 : p.on ? 2 + Number(p.on.slice(3)) : 0;
@@ -44,7 +45,7 @@ export function decodeTown(v) {
   const at = (o) => v.getInt16(o) / 8, [p, cats, clerks, chain] = [0, 1, 2, 3].map((i) => v.getUint8(8 + i)), phase = PHASES[v.getUint8(12)], seat = (i) => v.getUint16(24 + i * 2) || null;
   const s = {
     t: 's', town: true, n: v.getUint32(1), tour: v.getUint8(5), clock: v.getUint16(6) / 65535,
-    bus: phase ? { phase, x: at(13), left: v.getUint8(15) / 16 } : null, ball: { x: at(16), y: at(18), drop: v.getUint8(20) / 100 },
+    poll: v.getUint8(28) / 10, bus: phase ? { phase, x: at(13), left: v.getUint8(15) / 16 } : null, ball: { x: at(16), y: at(18), drop: v.getUint8(20) / 100 },
     arm: { phase: ARMS[v.getUint8(21)], pos: v.getInt8(22) / 127, t: v.getUint8(23) / 8, seats: [seat(0), seat(1)] }, p: [], cats: [], clerks: [], chain: [], e: [],
   };
   let o = HEAD;
