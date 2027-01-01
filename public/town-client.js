@@ -38,6 +38,7 @@ export function createTown(app) {
   view.stands.thud = (x) => { const m = self(); playAt('over-map', { vol: 0.9, pan: m ? Math.max(-0.7, Math.min(0.7, (x - m.x) / 1100)) : 0, dip: 1 }); };
   const table = createTable({ send: app.send, mirror, view, me: () => mirror.byId.get(id()) });
   let hopped = false; // top yuvaya düşerken seksek sesi bir kez çalar
+  let late = false; // oylamanın son saniyeleri
   let hailed = false; // dolmuşa binmek istedi, kapının açılmasını bekliyor
   let learned = 0, dashed = 0; // 1 yürüdü, 2 atıldı, 4 bir şey kullandı
 
@@ -100,6 +101,7 @@ export function createTown(app) {
     songs.hidden = true;
     app.change(open);
     render();
+    if (open && onField(app.room())) document.querySelector('#overlay .turn')?.scrollIntoView(); // telefonda kartlar panelin altında kalıyor
   }
   function ask(i) { if (SONGS[i]) app.send({ t: 'song', id: SONGS[i].id }); songs.hidden = true; }
   function note(n) { const p = self(); if (p?.tool == null) return; app.send({ t: 'note', n }); mirror.strum(p.id); strike(p.tool, n); } // kendi sesini beklemeden duyar
@@ -158,6 +160,7 @@ export function createTown(app) {
       if (e[0] === 'note' && e[1] !== id() && me && roomAt(me.x, me.y) === HAN) strike(e[2], e[3], 0.7);
     }
     hop(me);
+    if (late !== (late = mirror.poll?.left <= LATE) && late && shown) toggle(false); // paneldeki de halkasına koşsun
     view.stands.show(room.evening);
     view.draw(dt, now, mirror, id(), shown || table.busy ? null : mirror.offer(me));
     advise(me);

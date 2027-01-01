@@ -409,6 +409,7 @@ function paint(now, dt) {
   if (rerun(now, dt)) return tickTimers(now);
   const over = !!room?.pvp && room.phase === 'roundEnd' && now - endedAt > 1150;
   if (over !== surveying) { surveying = over; if (over) renderBanner(); }
+  if (room?.phase === 'final') tickTimers(now);
   if (room?.phase === 'lobby') {
     town.draw(now, dt);
     if (skin(room.mode) === 'pvp') pvp.rehearse(now); else if (room.mode === 'klasik') renderer.rehearse(now); // maçın efektleri arkada hazırlanır
@@ -921,8 +922,9 @@ function finalView() {
             top > 0 && l.kills === top && h('em', {}, 'En ölümcül')),
           h('strong', {}, l.custom ? '–' : `${l.kills} ${talk().victim}`)))));
   const next = [
+      e && room.left !== null && h('i', { class: 'timer', 'data-timer': e.time }), // süre dolunca gece kendiliğinden sürer
       e && h('p', { class: 'lead' }, e.finale ? `Gecenin son maçı bitti, puanlar iki kat yazıldı. Finalde ${e.rows[0]?.name} tacı takacak, ötekiler kapmaya çalışacak.` : e.over ? 'Gecenin son maçı bitti, puanlar iki kat yazıldı.' : `Gecenin ${e.no}. maçı bitti. Sıradaki modu birlikte oylayacaksınız.`),
-      e ? host ? h('button', { type: 'button', class: 'primary again', key: 'lobby', onclick: () => send({ t: 'lobby' }) }, e.finale ? 'Finale geç' : e.over ? 'Gecenin gazetesini çıkar' : 'Gece tablosuna geç') : h('p', { class: 'wait again' }, `${e.finale ? 'Finali' : e.over ? 'Gecenin gazetesini' : 'Gece tablosunu'} ${nameOf(room.host)} ${e.finale ? 'başlatacak' : 'açacak'}.`) : host
+      e ? host ? h('button', { type: 'button', class: 'primary again', key: 'lobby', onclick: () => send({ t: 'lobby' }) }, e.finale ? 'Finale geç' : e.over ? 'Gecenin gazetesini çıkar' : 'Oylamaya geç') : h('p', { class: 'wait again' }, `${e.finale ? 'Finali' : e.over ? 'Gecenin gazetesini' : 'Oylamayı'} ${nameOf(room.host)} ${e.finale ? 'başlatacak' : 'açacak'}.`) : host
         ? h('div', { class: 'or again' },
           h('button', { type: 'button', class: 'primary', key: 'again', onclick: () => send({ t: 'start' }) }, room.scope === 'tek' ? 'Tekrar oyna' : 'Torbadan yenisini çek'),
           room.scope !== 'tek' && h('button', { type: 'button', key: 'same', onclick: () => send({ t: 'start', same: true }) }, 'Aynısını oyna'),

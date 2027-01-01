@@ -85,6 +85,7 @@ export const TIMING = {
   choose: 30_000, // oyun gecesinde sıradaki modun oylaması
   chosen: 2500, // herkes oy verince kalan süre; son anda fikir değiştirmeye yeter
   field: 24_000, // oylama meydandaysa
+  paper: 60_000, // o zaman gazete de kendiliğinden kapanır: oda sahibi yerinde değilse gece durmasın
 };
 
 const ROUNDS = 10, BARE_ROUNDS = 6; // yasasız maç daha kısadır
@@ -178,6 +179,7 @@ export class Room {
   get running() { return this.phase !== 'lobby' && this.phase !== 'final'; }
 
   humans() { return this.players.filter((p) => !p.bot); }
+  get crowded() { return !!this.hall && this.humans().filter((p) => p.connected).length >= FIELD; }
   host() { return this.humans().find((p) => p.connected) ?? null; }
   find(id) { return this.players.find((p) => p.id === id); }
 
@@ -533,7 +535,7 @@ export class Room {
     this.cases = [];
     this.court = null;
     this.notice = notice;
-    const field = !!this.hall && this.humans().filter((p) => p.connected).length >= FIELD;
+    const field = this.crowded;
     if (this.evening) this.evening.stands = null;
     if (this.evening?.matches.length && poll) {
       this.evening.open(field ? this.mode : null);
@@ -821,7 +823,7 @@ export class Room {
     }
     const honored = this.register();
     this.evening?.record(this);
-    this.setPhase('final');
+    this.setPhase('final', this.evening && this.crowded ? this.timing.paper : 0, () => this.onward());
     this.sync();
     for (const { p, ids } of honored) this.honor(p, ids);
   }
@@ -1290,7 +1292,7 @@ export class Room {
       cevirme: this.cevirme?.state() ?? null,
       parti: this.parti?.state(viewer) ?? null,
       skor: this.phase === 'final' ? this.parti?.wins ?? null : null, // takımlı parti maçının sonucu
-      evening: this.evening?.state({ phase: this.phase, players: this.players, host: this.host()?.id ?? null, total: this.evening.stands ? this.timing.field : this.timing.choose, chooser: this.open && this.hall?.bus && viewer === this.host() ? viewer.id : null }) ?? null,
+      evening: this.evening?.state({ phase: this.phase, players: this.players, host: this.host()?.id ?? null, total: this.timing[this.phase === 'final' ? 'paper' : this.evening.stands ? 'field' : 'choose'], chooser: this.open && this.hall?.bus && viewer === this.host() ? viewer.id : null }) ?? null,
       phase: this.phase,
       leaving: this.phase === 'lobby' && !!this.hall?.bus && !this.open, // dolmuş yolda
       coming: this.open && !!this.hall?.bus, // oylamadan sonra geliyor, kalkana kadar ayarlar açık

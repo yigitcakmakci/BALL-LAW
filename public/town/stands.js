@@ -10,7 +10,7 @@ import { MINUTES } from './rules.js';
 const { abs, ceil, cos, max, min, sin, PI } = Math;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export const FALL = 0.3; // tabelanın yere inişi (sn)
-const OUT = [-46, 0, 0, 46]; // üst tabelalar banklarda oturanların önüne gelmesin
+const OUT = [-46, 24, -24, 46]; // tabelalar banklarda oturanların ve üst halkaların önüne gelmesin
 const BOARD = 52, LEG = 30, TAG = 26; // tahtanın, ayağın ve üstündeki etiketin boyu
 export const VIEW = { x: FOUNTAIN.x, y: 772, w: 1114, h: 860 }; // oylamada ekrana sığması gereken alan
 
@@ -56,7 +56,7 @@ export class Stands {
     this.folk = this.list.map(() => []);
     if (this.won === null) for (const p of hall.alive()) { const n = p.bot ? -1 : standAt(p.x, p.y); if (n >= 0) this.folk[n].push(p); }
     this.list.forEach((s, i) => { s.t += dt; s.hop += dt; if (this.won === null && this.folk[i].length !== s.n) { s.n = this.folk[i].length; s.hop = 0; } });
-    if (this.news && this.since > this.end) { this.view.pop(this.news, FOUNTAIN.x, FOUNTAIN.y - 130, INK, 40, 2.4); this.news = null; }
+    if (this.news && this.since > this.end) { this.view.pop(this.news, FOUNTAIN.x, FOUNTAIN.y, INK, 44, 2.4); this.news = null; }
     this.falls?.forEach((at, i) => {
       if (at === null || this.list[i].down || this.since < at + FALL) return;
       this.list[i].down = true;
@@ -91,10 +91,10 @@ export class Stands {
   }
 
   // --- tabelalar: dibine göre sıraya girer ----------------------------------------------------------------
-  standing(put) { this.list?.forEach((s, i) => { const q = STANDS[i], x = q.x + OUT[i], y = q.y - q.r - 4; put(y, x - 200, 400, 200, () => this.sign(s, i, x, y)); }); }
+  standing(put) { this.list?.forEach((s, i) => { const q = STANDS[i], x = q.x + OUT[i], y = q.y - q.r - 4; put(y - (i % 3 ? 120 : 70), x - 200, 400, 200, () => this.sign(s, i, x, y)); }); } // alttakilerin ardından geçen tabelanın önünde görünür
   sign(s, i, x, y) {
     const { view } = this, { ctx } = view, old = s.t < 0.15 && s.was, mode = old || s.mode, [name, tone] = this.signs[mode], tag = old ? '' : s.again ? 'Rövanş' : s.by ? `Aday: ${s.by}` : '', time = `${MINUTES[mode]} dk`;
-    ctx.font = `800 34px ${FONT}`; const a = ctx.measureText(name).width; ctx.font = `600 23px ${FONT}`; const b = ctx.measureText(time).width, w = ceil(a + b + 50), h = BOARD + LEG + TAG;
+    ctx.font = `800 34px ${FONT}`; const a = ctx.measureText(name).width; ctx.font = `600 23px ${FONT}`; const b = ctx.measureText(time).width; ctx.font = `700 19px ${FONT}`; const tw = tag && ctx.measureText(tag).width + 20, w = ceil(max(a + b + 50, tw + 44)), h = BOARD + LEG + TAG; // uzun adlı aday tahtayı genişletir
     const at = this.falls?.[i] ?? null, u = at === null ? 0 : max(0, this.since - at), down = calm.matches ? Number(u > 0) : u < FALL ? (u / FALL) ** 2 : 1 - 0.2 * abs(sin((u - FALL) * 14)) * max(0, 1 - (u - FALL) * 4);
     const grow = this.open(i), stay = this.stay(i), k = max(1, min(1.35, view.big)), won = i === this.won && !calm.matches ? this.since - this.end : -1, jump = won > 0 && won < 0.9 ? abs(sin(won * 7)) * 26 * (1 - won) : 0;
     if (grow < 0.02 || stay < 0.02) return;
@@ -102,7 +102,7 @@ export class Stands {
     ctx.save(); ctx.globalAlpha = stay; ctx.translate(side, y - jump); ctx.rotate(down * 0.05 * (i % 2 ? 1 : -1)); ctx.scale(k * (s.t < 0.3 ? grow : 1), k * (s.t < 0.3 ? 1 : grow) * (1 - down * 0.72));
     ctx.drawImage(stamp(ctx, `seçim|${mode}|${tag}`, w, h, (c) => {
       for (const px of [22, w - 32]) panel(c, px, TAG + BOARD - 6, 10, LEG + 4, '#6b3f26', { line: 2.5 });
-      if (tag) { c.font = `700 19px ${FONT}`; const tw = c.measureText(tag).width + 20; panel(c, 12, 2, tw, TAG + 8, '#f8dc6b', { r: 6, line: 2.5 }); write(c, tag, 12 + tw / 2, 15, 19, INK, { weight: 700 }); }
+      if (tag) { panel(c, 12, 2, tw, TAG + 8, '#f8dc6b', { r: 6, line: 2.5 }); write(c, tag, 12 + tw / 2, 15, 19, INK, { weight: 700 }); }
       panel(c, 2, TAG, w - 4, BOARD, PAPER, { r: 7, line: 4, stroke: tone }); write(c, name, 15, TAG + BOARD / 2 + 2, 34, tone, { align: 'left' }); write(c, time, w - 15, TAG + BOARD / 2 + 3, 23, '#52605f', { weight: 600, align: 'right' });
     }), -w / 2, -h, w, h);
     if (s.n && u === 0) { const z = 1 + 0.5 * max(0, 1 - s.hop * 6); ctx.translate(w / 2 - 2, -h + TAG + 2); ctx.scale(z, z); ctx.drawImage(stamp(ctx, `sayı|${s.n}`, 48, 48, (c) => { oval(c, 24, 24, 23, 23, PAPER); oval(c, 24, 24, 20, 20, INK); write(c, s.n, 24, 26, 33, PAPER); }), -24, -24, 48, 48); }

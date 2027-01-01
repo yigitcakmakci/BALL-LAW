@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { WebSocket } from 'ws';
 import { createGame, listen } from '../server/index.js';
 import { Hall } from '../server/hall.js';
@@ -395,6 +396,64 @@ test('iki kişiyken eski panel oylaması sürer, dolmuşu oda sahibi çağırır
     room.closePoll();
     assert.deepEqual([room.mode, room.hall.bus], ['golf', null]);
   } finally { room.close(); }
+});
+
+test('gecede üç kişiyken gazete süre dolunca kendiliğinden kapanır, meydan açılır; iki kişiyken oda sahibini bekler', async () => {
+  for (const [people, goal, next] of [[3, 3, 'lobby'], [2, 3, 'final'], [3, 1, 'over']]) {
+    const room = new Room('GECE', { town: true, timing: { paper: 40 } }), crew = ['Ayşe', 'Barış', 'Can'].slice(0, people).map((name) => room.addPlayer(name, { send() {} }));
+    try {
+      room.handle(crew[0], { t: 'evening', goal: 3 });
+      if (goal === 1) for (const mode of ['golf', 'yol']) room.evening.matches.push({ mode, winner: 'Ayşe', score: '1' });
+      room.begin();
+      for (const p of room.players) Object.assign(p, { played: 1, score: p.id });
+      room.finish();
+      assert.deepEqual([room.phase, room.state(crew[1]).left !== null], ['final', people > 2]);
+      await new Promise((r) => setTimeout(r, 90));
+      if (next === 'over') assert.ok(room.evening.crown, 'son maçtan sonra finale geçilir'); else assert.deepEqual([room.phase, !!room.hall.poll], [next, next === 'lobby']);
+    } finally { room.close(); }
+  }
+});
+
+test('meydanda oda sahibi kopar, herkes gider, geri dönen kaldığı halkada bulur kendini', () => {
+  const { room, crew: [a, b, c], step, at, voted } = field();
+  try {
+    at(b, 1);
+    room.disconnect(b); room.disconnect(a);
+    clearInterval(room.loop);
+    assert.equal(room.host(), c);
+    room.reconnect(b.token, { send() {} });
+    clearInterval(room.loop);
+    const q = room.hall.byId.get(b.id);
+    assert.equal(standAt(q.x, q.y), 1);
+    room.disconnect(b);
+    clearInterval(room.loop);
+    while (!voted()) { at(c, 3); step(0.05, voted); }
+    assert.deepEqual([room.mode, room.hall.bus, room.evening.poll.won], [room.evening.stands[3].mode, null, 3], 'tek kişi kalınca dolmuş gelmez');
+    assert.ok(room.open && !room.evening.waiting);
+  } finally { room.close(); }
+});
+
+test('bot, halkasında kımıldamadan durana omuz atmaz ve son saniyelerde yerinden oynamaz', () => {
+  const { room, crew, step } = field(3, { bots: 5, seed: 91 });
+  try {
+    const { hall } = room, bots = hall.players.filter((p) => p.bot), dashed = [], press = hall.pressDash;
+    hall.pressDash = function (id) { dashed.push(id); return press.call(this, id); };
+    crew.forEach((p, i) => put(hall, p.id, 1900 + i * 70, 200)); // uzakta, kımıldamıyorlar
+    bots.slice(1).forEach((p) => hall.remove(p.id));
+    for (let i = 0; i < 180; i++) { put(hall, crew[0].id, bots[0].x + 60, bots[0].y); step(0.1); }
+    assert.equal(dashed.length, 0);
+    while (hall.poll.left > LATE - 0.5) step(0.1);
+    crew.forEach((p, i) => put(hall, p.id, 1900 + i * 70, 200));
+    step(0.5);
+    const { x, y } = bots[0];
+    step(3);
+    assert.ok(Math.hypot(bots[0].x - x, bots[0].y - y) < 6);
+  } finally { room.close(); }
+});
+
+test('telefonda mahallenin çubuğu her oyundan sonra görünür: az önceki oyunun kılığı onu kapatamaz', () => {
+  const css = readFileSync(new URL('../public/town.css', import.meta.url), 'utf8');
+  assert.match(css, /\.stroll #hud #touch \{ display: flex;/); // golf, hisar, divan, çamaşır ve kaçak kat maçta çubuğu gizler
 });
 
 test('botlar halkalara yürür, binalara girmez', () => {
