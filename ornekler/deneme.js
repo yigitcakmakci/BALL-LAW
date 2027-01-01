@@ -193,7 +193,7 @@ async function play(browser, mode) {
     else { await until('Maçı başlat', () => a.click('[data-key=start]')); await until('Dolmuş', () => room.hall.bus); }
 
     // Gözcü: evreler, ekranların yetişmesi ve kare sayısı
-    let phase = '', since = Date.now(), hurried = '', started = false, back = false, laid = false, crowned = null;
+    let phase = '', since = Date.now(), hurried = '', started = false, back = false, laid = false, crowned = null, laws = []; // laws: maçın yasaları, oda lobiye dönünce unutur
     const seen = new Set(), loser = room.players.find((p) => p.name === GUEST);
     const watch = (async () => {
       while (busy) {
@@ -219,6 +219,7 @@ async function play(browser, mode) {
       if (now !== phase) {
         if (room.phase !== 'lobby' && !started) { started = true; PLAY[mode].near(room); }
         if (seen.has('final') && room.phase === 'lobby') back = true;
+        if (room.phase === 'final') laws = room.history;
         phase = now; since = Date.now(); seen.add(room.phase); log.push(`${room.phase} ${clock()}`);
       }
       for (const p of pages) if (shots && !p.lag && Date.now() - since > 1300 && p.taken !== phase && phase) { p.taken = phase; await p.shot(join(shots, `${mode}-${log.length}-${phase}-${p.name}.png`)); }
@@ -233,7 +234,7 @@ async function play(browser, mode) {
     }
     const pause = mode === 'yol' ? 'koy' : LAW && mode !== FINALE ? 'picking' : 'final'; // yasasız maçta turlar art arda gelir
     for (const p of ['countdown', 'playing', 'roundEnd', pause, 'final']) if (!seen.has(p)) late(`${p} evresi hiç görülmedi`);
-    if (mode === 'yol') { if (!laid) late('Parçayı oyuncu koyamadı'); } else if (mode === FINALE) { if (crowned !== loser.id) late('Taç el değiştirmedi'); } else if (!LAW) { if (room.history.length || seen.has('picking') || seen.has('court')) late('LAW kapalıyken yasa çıktı'); } else if (!room.history.some((r) => r.owner === loser.id || LIVE > 5000)) late('Yasayı oyuncu yazamadı');
+    if (mode === 'yol') { if (!laid) late('Parçayı oyuncu koyamadı'); } else if (mode === FINALE) { if (crowned !== loser.id) late('Taç el değiştirmedi'); } else if (!LAW) { if (laws.length || seen.has('picking') || seen.has('court')) late('LAW kapalıyken yasa çıktı'); } else if (!laws.some((r) => r.owner === loser.id || LIVE > 5000)) late('Yasayı oyuncu yazamadı');
     if (room.gazette === undefined) late('Gazete çıkmadı');
     for (const p of pages) if (!p.tips.length) late(`${p.name} ilk maçında hiç ipucu görmedi`);
     if (process.env.IPUCU) for (const p of pages) log.push(`\n        ${p.name}: ${p.tips.join(' | ')}`);

@@ -830,7 +830,7 @@ function pickView() {
     onclick: () => { if (mine) send({ t: 'sel', [kind]: id }); else if (canBribe) { draft = { want: false, points: 1, ...draft, round: room.round, kind, card: id }; redraw(); } },
   }, scene(room.mode, id), h('span', {}, h('b', {}, dict[id].text), h('small', {}, dict[id].hint)));
   // Telefonda panonun altına yapışır: kartlara bakarken de görünür
-  const stamp = mine && h('button', { type: 'button', class: `primary${NARROW.matches ? ' stuck' : ''}`, key: 'enact', disabled: pick.sealed || !who || !what || clash, onclick: () => send({ t: 'enact', title: nameBox() }) }, pick.sealed ? 'Damga hazır, tutanak bekleniyor' : NARROW.matches && (!who || !what) ? 'İki kart seç' : room.ferman ? 'Tuğrayı çek' : 'Damgayı bas');
+  const stamp = mine && h('button', { type: 'button', class: `primary${NARROW.matches ? ' stuck' : ''}`, key: 'enact', disabled: pick.sealed || !who || !what || clash, onclick: () => send({ t: 'enact', title: nameBox() }) }, pick.sealed ? 'Tutanak bekleniyor' : NARROW.matches && (!who || !what) ? 'İki kart seç' : room.ferman ? 'Tuğrayı çek' : 'Damgayı bas');
   const row = (title, cards) => h('div', {}, h('h3', {}, title), h('div', { class: 'cards', role: 'group', 'aria-label': title }, cards));
 
   return h('section', { class: `form pick${mine ? ' mine' : ''}` },
