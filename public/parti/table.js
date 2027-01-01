@@ -17,7 +17,7 @@ export const clamp = (v, lo, hi) => max(lo, min(hi, v));
 export const REVERSE = 'ters'; // tarayıcının da bilmesi gereken etki: yön ters döner
 
 export class Table {
-  events = []; falls = []; order = []; queue = []; tick = 0; over = null; minds = new Map(); depth = 0;
+  events = []; falls = []; order = []; queue = []; tick = 0; over = null; coda = null; minds = new Map(); depth = 0;
 
   // crew: { id, name, color, bot, team }, rules: yürürlükteki yasalar, power: son turda etkiler uzar, start: sayımın süresi (sn), keep: turdan tura taşınan
   constructor({ crew, rules = [], seed = 1, power = 1, start = 0, round: no = 1, final = false, keep = {}, map = null }) {
@@ -26,21 +26,23 @@ export class Table {
     this.byId = new Map(this.players.map((p) => [p.id, p]));
   }
 
+  get ended() { return !!(this.over || this.coda); } // sonuç belli: bundan sonra vuruş, puan, yasa sayılmaz
   any(list) { return list[Math.floor(this.rng() * list.length)]; }
   say(type, more = {}) { this.events.push({ type, ...more }); }
-  count(p, key, n = 1) { p.tally[key] = (p.tally[key] ?? 0) + n; }
+  count(p, key, n = 1) { if (!this.coda?.over) p.tally[key] = (p.tally[key] ?? 0) + n; }
   press(id, k) { const p = this.byId.get(id); if (p) p.keys = k; }
   setInput(id) { const p = this.byId.get(id); if (p) p.keys = 0; } // bağlantısı kopan
-  punish(id) { const p = this.byId.get(id); if (p && !this.over) p.fx.ters = 3; } // ihbar cezası
+  punish(id) { const p = this.byId.get(id); if (p && !this.ended) p.fx.ters = 3; } // ihbar cezası
   act() {} // oyuncunun tuş dışı işleri: tıklama, çizgi, vuruş
 
   step() {
     this.tick++; this.t += TICK;
     if (this.over || this.t < 0) return;
     for (const p of this.players) {
-      const was = p.act; p.input = openKeys(p.keys); p.act = p.input.act; p.hit = p.act & ~was; // hit: bu adımda yeni basılan tuşlar
+      const was = p.act; p.input = openKeys(this.coda ? 0 : p.keys); p.act = p.input.act; p.hit = p.act & ~was; // hit: bu adımda yeni basılan tuşlar
       for (const k in p.fx) if (p.fx[k] > 0) p.fx[k] = max(0, p.fx[k] - TICK);
     }
+    if (this.coda) return this.hush();
     this.play();
     this.settle();
   }
@@ -48,7 +50,7 @@ export class Table {
   // --- yasalar ---
 
   fire(who, p, wait = REST) {
-    if (!p || this.over || this.depth >= CHAIN || (p.rest[who] ?? -9) > this.t) return;
+    if (!p || this.ended || this.depth >= CHAIN || (p.rest[who] ?? -9) > this.t) return;
     const found = this.rules.filter((r) => r.who === who); if (!found.length) return;
     p.rest[who] = this.t + wait;
     for (const rule of found) this.queue.push({ at: this.t + (this.depth ? DELAY : 0), rule, p, depth: this.depth });
@@ -57,8 +59,8 @@ export class Table {
     if (!this.queue.length) return;
     const due = this.queue.filter((q) => q.at <= this.t); this.queue = this.queue.filter((q) => q.at > this.t);
     for (const { rule, p, depth } of due) {
-      if (this.over || !this.can(p)) continue;
-      this.depth = depth + 1; this.say('law', { rule: rule.id, id: p.id, what: rule.what, ...this.at(p) }); this[`do_${rule.what}`]?.(p, this.power, rule); this.depth = 0;
+      if (this.ended || !this.can(p)) continue;
+      this.depth = depth + 1; this.say('law', { rule: rule.id, id: p.id, what: rule.what, depth: this.depth, ...this.at(p) }); this[`do_${rule.what}`]?.(p, this.power, rule); this.depth = 0;
     }
   }
   can(p) { return p.alive; }
@@ -77,10 +79,19 @@ export class Table {
     p.score -= 1; q.score += 1; this.say('puan', { id: q.id, n: 1, ...this.at(q) }); this.say('puan', { id: p.id, n: -1, ...this.at(p) });
   }
 
+  // Turu bitiren an: done sonucu finish ile hemen yazar, açıklanması sec saniye bekler; sahne o arada after ile sürer. id: kameranın bakacağı kişi
+  last(sec, id, done) {
+    if (this.ended) return;
+    this.coda = { id: id ?? null, at: this.t, until: this.t + sec }; this.say('bitis', { id: this.coda.id }); done();
+    Object.assign(this.coda, { over: this.over, kept: this.players.map((p) => p.score) }); this.over = null; this.queue = [];
+  }
+  hush() { const { coda } = this; this.after(); this.players.forEach((p, i) => { p.score = coda.kept[i]; }); if (this.t >= coda.until) { this.over = coda.over; this.say('son'); } }
+  after() {} // son anda gövdelerin durulması, oyuna göre
+
   // Turu bitirir. Sıralama: rank(p) büyükten küçüğe; yasayı sonuncu yazar, writer verilirse o
   finish(rank = (p) => p.score, writer = null, more = () => ({})) {
     const rows = [...this.players].sort((a, b) => rank(b) - rank(a) || a.i - b.i).map((p) => ({ id: p.id, points: p.score, ...more(p) }));
-    this.over = { rows, writer }; this.say('son');
+    this.over = { rows, writer }; if (!this.coda) this.say('son');
   }
   news() { return this.events.splice(0); }
   hears() { return true; } // bu olayı bu oyuncu görür mü

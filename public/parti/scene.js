@@ -4,10 +4,11 @@ const { min, max, PI, cos, sin, hypot, random, ceil, abs, exp } = Math;
 
 export const INK = '#1c2430', FONT = '"Barlow Condensed", sans-serif';
 export const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = (v) => max(0, min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const ease = (from, to, rate, dt) => from + (to - from) * (1 - exp(-rate * dt));
 
 export class Scene {
-  w = 0; h = 0; k = 1; cam = null; bits = []; pops = []; baked = new Map(); quality = 1; slow = 0; seen = 0; now = 0; shake = 0;
+  w = 0; h = 0; k = 1; cam = null; bits = []; pops = []; baked = new Map(); quality = 1; slow = 0; seen = 0; now = 0; shake = 0; coda = null; base = null;
   constructor(canvas, app) { Object.assign(this, { canvas, app, c: canvas.getContext('2d', { alpha: false }) }); onWipe(() => this.baked.clear()); }
 
   // Tuvali pencereye uydurur. box: panoların arasında kalan boş yer
@@ -18,6 +19,7 @@ export class Scene {
     c.setTransform(k, 0, 0, k, 0, 0); c.lineJoin = c.lineCap = 'round';
     if (dt < 0.05 && !document.hidden) { this.slow = this.slow * 0.97 + dt * 0.03; if (++this.seen > 150 && this.slow > 0.0235 && this.quality > 0.55) { this.quality -= 0.15; this.seen = 0; } } // yavaş bilgisayarda çözünürlük düşer
     this.shake = max(0, this.shake - dt * 30);
+    if (!this.cam) this.coda = null; else if (this.base) this.cam = this.base; this.base = null; // yeni turda kamera sıfırlanır, son an da biter
   }
   // Alanın tamamı boş yere sığar
   fit({ x = 0, y = 0, w, h }, pad = 10) { const { box } = this, z = min((box.w - pad * 2) / w, (box.h - pad * 2) / h); this.cam = { z, x: x + w / 2 - (box.x + box.w / 2 - this.w / 2) / z, y: y + h / 2 - (box.y + box.h / 2 - this.h / 2) / z }; }
@@ -27,13 +29,21 @@ export class Scene {
     const tx = lim(x, field.w, box.w, 20) - cx / z, ty = lim(y, field.h, box.h, 20) - cy / z;
     if (!this.cam || hypot(this.cam.x - tx, this.cam.y - ty) > 900) this.cam = { x: tx, y: ty, z }; else { this.cam.x = ease(this.cam.x, tx, rate, dt); this.cam.y = ease(this.cam.y, ty, rate, dt); this.cam.z = ease(this.cam.z, z, 4, dt); }
   }
+  // Turu bitiren an: 'bitis' olayıyla başlar. late: kaç saniyedir sürüyor
+  outro({ id }) { this.coda = { id, t: this.now, calm: calm() }; }
+  get late() { return this.coda ? this.now - this.coda.t : -1; }
+  // Son anda kamera (x, y)'ye yumuşakça yaklaşır, z: varacağı büyüklük. Oyunun kendi kamerası altta sürer; hareket istemeyende yerinden oynamaz
+  lens(x, y, z, len = 0.7) {
+    const { coda, cam, box } = this; if (!coda || coda.calm) return; const q = min(1, this.late / len), k = q * q * (3 - 2 * q), to = cam.z + (z - cam.z) * k, cx = box.x + box.w / 2 - this.w / 2, cy = box.y + box.h / 2 - this.h / 2, px = cam.x + cx / cam.z, py = cam.y + cy / cam.z;
+    this.base = cam; this.cam = { z: to, x: px + (x - px) * k - cx / to, y: py + (y - py) * k - cy / to };
+  }
   toWorld(px, py) { const { cam } = this; return cam ? [(px - this.w / 2) / cam.z + cam.x, (py - this.h / 2) / cam.z + cam.y] : [0, 0]; }
   toScreen(x, y) { const { cam } = this; return [(x - cam.x) * cam.z + this.w / 2, (y - cam.y) * cam.z + this.h / 2]; }
   world(draw) { const { c, cam } = this, q = this.shake; c.save(); c.translate(this.w / 2 + (random() - 0.5) * q, this.h / 2 + (random() - 0.5) * q); c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y); draw(c); c.restore(); }
 
   // Bir kez çizilip saklanan zemin. x, y: dünyadaki köşesi, res: birim başına nokta
   ground(key, { x = 0, y = 0, w, h }, paint, res = null) {
-    const at = res ?? min(2, max(0.75, ceil((this.cam?.z ?? 1) * this.k * 4) / 4)), id = `${key}/${at}`; let img = this.baked.get(id);
+    const at = res ?? min(2, max(0.75, ceil((this.cam?.z ?? 1) * this.k * 4) / 4)), id = `${key}/${at}`; let img = this.baked.get(id) ?? (this.coda && [...this.baked].find(([k]) => k.startsWith(`${key}/`))?.[1]); // son anda büyüyen kamera zemini her karede yeniden boyatmasın
     if (!img) { for (const k of this.baked.keys()) if (k.startsWith(`${key}/`)) this.baked.delete(k); img = store(ceil(w * at), ceil(h * at)); const g = img.getContext('2d'); g.lineJoin = g.lineCap = 'round'; g.scale(at, at); g.translate(-x, -y); paint(g); this.baked.set(id, img); }
     this.c.drawImage(img, x, y, w, h);
   }

@@ -55,10 +55,12 @@ export class Kepenk extends Table {
     if (this.tick % 480 === 0) { const by = [...this.players].sort((p, q) => q.score - p.score || p.i - q.i); if (by[0].score > by.at(-1).score) { this.fire('onde', by[0]); this.fire('geride', by.at(-1)); } }
     if (this.t > TIME) this.close();
   }
-  close() {
-    if (this.over) return; const full = this.served >= this.goal;
+  close() { if (this.ended) return; this.say('kepenk', { full: this.served >= this.goal ? 1 : 0 }); this.last(1.6, null, () => this.score()); }
+  after() { for (const p of this.players) step(p, p.input); } // ocak, müşteri ve hesap durur, kepenk iner
+  score() {
+    const full = this.served >= this.goal;
     for (const p of this.players) if (full) p.score += PAY.goal; else p.score = floor(p.score / 2);
-    this.finish((p) => p.score * 100 + (p.tally.t_servis ?? 0), null, (p) => ({ servis: p.tally.t_servis ?? 0, yardim: p.tally.t_yardim ?? 0, omuz: p.tally.t_omuz ?? 0 })); this.over.full = full; this.say('kepenk', { full: full ? 1 : 0 });
+    this.finish((p) => p.score * 100 + (p.tally.t_servis ?? 0), null, (p) => ({ servis: p.tally.t_servis ?? 0, yardim: p.tally.t_yardim ?? 0, omuz: p.tally.t_omuz ?? 0 })); this.over.full = full;
   }
 
   guests() {

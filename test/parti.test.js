@@ -14,6 +14,7 @@ import { decode, withEvents } from '../public/wire.js';
 
 const crewOf = (n, humans = []) => Array.from({ length: n }, (_, i) => ({ id: i + 1, name: `B${i}`, color: i, bot: !humans.includes(i + 1), team: i % 2 })), pairs = (list, k) => list[k % list.length];
 const make = (id, o = {}) => { const def = GAMES[id], maps = Object.keys(def.maps ?? {}); return new def.Game({ crew: crewOf(o.n ?? 6), seed: 3, map: maps[(o.seed ?? 0) % (maps.length || 1)] ?? null, ...o }); };
+const openRaw = (def, s) => decode(new Uint8Array(encodeParti(def.shape, s.pack(1), { tour: 1, n: s.tick, t: s.t, ack: 0 }))).raw;
 const run = (s, each = () => {}, limit = 60 * 300) => { let k = 0; while (!s.over && k++ < limit) { s.step(); each(s, k); } return s; };
 
 test('girdinin sıkıştırılmışı aynı yönü, tuşları ve nişanı verir', () => {
@@ -81,4 +82,44 @@ test('kopanın yerine bot oynar, dönen yeniden alır; bozuk girdi oyunu bozmaz'
   const room = new Room('TEST', { rng: dice(5) }); room.setPhase = function (phase, ms, next) { this.phase = phase; this.pending = next ?? null; }; room.runLoop = () => {}; const a = room.addPlayer('Ayşe', { send() {} }); room.addPlayer('Can', { send() {} }); room.handle(a, { t: 'mode', mode: 'kalabalik' }); room.handle(a, { t: 'start' }); room.pending();
   const me = room.arena.byId.get(a.id); for (const m of [{ k: 1, v: 'x' }, { k: -1, v: [1] }, { k: 1e12, v: [1] }, {}]) room.handle(a, { t: 'c', ...m }); for (const m of [{ k: 'goster' }, { k: 'goster', n: 1e9 }, { k: '__proto__' }, {}]) room.handle(a, { t: 'o', ...m });
   const go = (s, keys) => { for (let i = 0; i < s * 60; i++) { if (keys) room.handle(a, { t: 'c', k: (go.n = (go.n ?? 0) + 1), v: [keys] }); room.arena.step(); } }; go(1, packKeys({ x: 1 })); assert.ok(me.vx > 50); go(1); assert.ok(Math.abs(me.vx) < 5, 'girdi kesilince durur'); go(8); assert.ok(me.away); go(1, packKeys({ x: -1 })); assert.ok(!me.away); room.close();
+});
+
+// --- turu bitiren an: sonuç donar, sahne biraz daha oynar ---
+
+const CODA = ['yakartop', 'sonkat', 'kalabalik', 'kepenk'], toCoda = (s, seen = []) => { let k = 0; while (!s.coda && !s.over && k++ < 60 * 300) { s.step(); seen.push(...s.news()); } return seen; };
+
+for (const id of CODA) {
+  test(`${id}: her tur son andan geçer, bekleme 1,4-1,8 saniyedir`, () => {
+    for (let g = 0; g < 10; g++) { const s = make(id, { n: 2 + (g % 7), seed: 70 + g, round: 1 + (g % 3) }), seen = toCoda(s); assert.ok(s.coda && !s.over, 'cetvel son andan önce açılmaz'); const t = s.t; run(s); seen.push(...s.news()); assert.ok(s.t - t > 1.38 && s.t - t < 1.84, `${(s.t - t).toFixed(2)} sn`); for (const type of ['bitis', 'son']) assert.equal(seen.filter((e) => e.type === type).length, 1, type); assert.equal(seen.find((e) => e.type === 'bitis').id, s.coda.id); assert.ok(s.coda.id === null || s.byId.has(s.coda.id)); }
+  });
+
+  test(`${id}: süre dolunca da son an oynanır`, () => { const s = make(id, { crew: crewOf(4, [1, 2, 3, 4]) }); for (const p of s.players) { p.safe = 1e9; p.away = false; } if (id === 'sonkat') s.step(); else s.t = 400; const k = s.players.length; if (id === 'sonkat') s.close(); toCoda(s); assert.equal(s.coda.id, null); assert.ok(!s.over); run(s); assert.equal(s.over.rows.length, k); });
+
+  test(`${id}: beklerken puan, vuruş, yasa, ceza ve ikinci bitiş hiçbir şeyi değiştirmez`, () => {
+    for (let g = 0; g < 4; g++) {
+      const rules = Object.keys(MODES[id].who).map((w, i) => ({ id: i + 1, who: w, what: pairs(Object.keys(MODES[id].what), i + g) })), s = make(id, { n: 5, seed: 90 + g, rules }); toCoda(s); const still = () => JSON.stringify([s.coda.over, s.players.map((p) => [p.score, p.tally])]), was = still(), seen = []; let k = 0;
+      while (!s.over) {
+        const p = s.players[k++ % 5]; p.keys = packKeys({ x: 1, a: k, act: A | B | C }); p.score += 9; s.count(p, 'yeni'); for (const r of rules) s.fire(r.who, p, 0); s.punish(p.id); s.close(k % 2); s.last(9, p.id, () => s.finish(() => 0, p.id)); s.act(p.id, { k: 'goster', n: s.men?.[k]?.k }); if (id === 'yakartop') s.hurt(p, 0, s.balls[0]);
+        s.step(); seen.push(...s.news()); assert.equal(s.over ? JSON.stringify([s.over, s.players.map((q) => [q.score, q.tally])]) : still(), was);
+      }
+      assert.ok(k < 112 && !s.queue.length); assert.ok(!seen.some((e) => ['law', 'bitis', 'vur', 'can', 'yakala', 'servis', 'kepenk'].includes(e.type))); assert.ok(s.players.every((p) => !(p.fx.ters > 0) || p.fx.ters < 3));
+    }
+  });
+
+  test(`${id}: son anda kopan cetvelde kalır, tur bir kez kapanır`, () => {
+    const room = new Room('TEST', { rng: dice(7) }); room.setPhase = function (phase, ms, next) { this.phase = phase; this.pending = next ?? null; }; room.runLoop = () => {}; const a = room.addPlayer('Ayşe', { send() {} }), b = room.addPlayer('Can', { send() {} }); room.addPlayer('Ece', { send() {} }); room.handle(a, { t: 'mode', mode: id }); room.handle(a, { t: 'start' }); room.pending(); const s = room.arena; toCoda(s); assert.equal(room.phase, 'playing');
+    const was = JSON.stringify(s.coda.over), crew = room.match.crew.length; room.disconnect(b); let k = 0; while (!s.over && k++ < 200) { room.handle(a, { t: 'c', k, v: [packKeys({ x: 1, act: A })] }); s.step(); room.match.send(); } assert.equal(JSON.stringify(s.over), was); let n = 0; const end = room.endRound; room.endRound = function () { n++; return end.call(this); }; for (let i = 0; i < 5; i++) { if (s.over && room.phase === 'playing') room.endRound(); s.step(); } assert.equal(n, 1);
+    assert.equal(room.phase, 'roundEnd'); const { result } = room.match; assert.equal(result.rows.length, crew); assert.ok(result.rows.some((r) => r.id === b.id)); room.close();
+  });
+}
+
+test('son anda tarayıcı tuş yollamaz, kendi gövdesini ötekilerle aynı saatte gösterir', () => {
+  const def = GAMES.yakartop, s = make('yakartop', { crew: crewOf(4, [1]) }), sent = [], m = new Mirror({ shape: def.shape, step: def.step, send: (k, list) => sent.push(...list) }), me = s.players[0], look = []; let n = 0; me.out = 0;
+  const tick = () => { s.step(); if (++n % 3 === 0) m.frame({ n: s.tick, at: s.t, ack: 0, e: s.news(), raw: openRaw(def, s) }); const o = m.mine(); m.update(TICK, () => ({ x: 1, y: 0, act: 0 }), true); const p = m.mine(); if (o && p) look.push(Math.hypot(p.x - o.x, p.y - o.y)); };
+  for (let i = 0; i < 60; i++) tick(); assert.ok(sent.some((k) => k > 0)); for (const p of s.players) if (p.team === 0) { p.lives = 1; p.safe = 0; } for (const p of s.players.filter((q) => q.team === 0)) s.hurt(p, 0, s.balls[0]); assert.ok(s.coda); for (let i = 0; i < 6; i++) tick(); sent.length = look.length = 0; for (let i = 0; i < 100; i++) tick();
+  assert.ok(m.cut && sent.length && sent.every((k) => k === 0)); assert.ok(Math.max(...look) < 45, `gövde bir karede ${Math.max(...look).toFixed(0)} sıçradı`); assert.ok(m.clock < s.t && m.clock > s.t - 0.6);
+});
+test('yasa olayı zincirin kaçıncı halkası olduğunu söyler', () => {
+  const s = make('kepenk', { rules: [{ id: 1, who: 'servis', what: 'puan' }, { id: 2, who: 'omuz', what: 'puan' }] }); s.do_puan = (p) => s.fire('omuz', p, 0); for (let i = 0; i < 30; i++) s.step(); s.news(); s.fire('servis', s.players[0], 0); const got = []; for (let i = 0; i < 300 && !got.some((e) => e.depth > 1); i++) { s.step(); got.push(...s.news().filter((e) => e.type === 'law')); }
+  assert.equal(got[0].depth, 1); assert.equal(got.find((e) => e.rule === 2).depth, 2);
 });

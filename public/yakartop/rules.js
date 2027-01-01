@@ -4,6 +4,7 @@ export const FIELD = { w: 1560, h: 780 }, SIDE = 150, MID = 780, R = 31, BALL = 
 export const SPEED = 265, THROW = [640, 520], CHARGE = 0.7, LIVE = 330, DRAG = 0.42, ROLL = 1.5; // yürüyüş, atış (en az, dolunca eklenen), dolma süresi, altında yakmaz, havada ve yerde yavaşlama
 export const CATCH = { time: 0.34, cool: 1.5 }, HOLD = 6, SAFE = 1.2, LATE = [45, 8, 6], LONG = 100; // tutma, elde tutma sınırı, dönenin korunması, [kaçıncı saniyeden, kaç saniyede bir, en çok kaç top]
 export const PAY = { hit: 2, catch: 3, win: 2 };
+export const FLY = { time: 0.6, kick: 0.1, push: 560, up: 150 }, BONK = 0.95; // vurulanın kenara uçuşu: toplam süre, ilk itiliş, itilişin hızı, yükseklik; son vuran topun kafaya inişi (sn)
 
 // Bir oyuncunun durabildiği yer
 export const zone = (team, out) => (out ? (team ? { x: 0, w: SIDE } : { x: FIELD.w - SIDE, w: SIDE }) : team ? { x: MID, w: MID - SIDE } : { x: SIDE, w: MID - SIDE });

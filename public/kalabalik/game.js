@@ -25,7 +25,7 @@ export class Kalabalik extends Table {
     for (const m of this.folk) this.stroll(m);
     for (const p of this.players) {
       if (p.bot || p.away) p.input = this.think(p);
-      step(p, p.input); this.busy(p); if (p.alive) this.watch(p); else if (p.hit & (A | B)) this.meow(p);
+      step(p, p.input); this.busy(p); if (p.alive) this.watch(p); else if (p.hit & (A | B)) this.meow(p); if (this.ended) return;
       p.cool = max(0, p.cool - TICK); p.shown = max(0, (p.shown ?? 0) - TICK);
     }
     for (const m of this.men) { if (m.cry > 0) m.cry -= TICK; if (hypot(m.vx, m.vy) > 20) m.a = Math.atan2(m.vy, m.vx); }
@@ -48,7 +48,7 @@ export class Kalabalik extends Table {
       if (moving || !near || p.fx.don > 0) { p.work = 0; p.busy = 0; return; }
       p.work += TICK; if (p.work < WORK) return;
       p.work = 0; p.busy = 0; p.done++; p.score += PAY.job; this.count(p, 'k_is'); this.say('is', { job: p.job, x: job.x, y: job.y }); this.say('bitti', { id: p.id }); this.gossip(job);
-      if (p.done >= NEED) { p.score += PAY.all; this.winner = p; return this.close(); }
+      if (p.done >= NEED) { p.score += PAY.all; return this.close(p.id); }
       this.assign(p); this.fire('bitiren', p, 0.5);
     } else if (near && (p.hit & A)) { p.work = TICK; p.busy = 1; this.fire('baslayan', p); }
   }
@@ -63,7 +63,7 @@ export class Kalabalik extends Table {
   meow(p) { if ((p.rest.miyav ?? -9) > this.t) return; p.rest.miyav = this.t + 1; p.cry = 0.9; this.say('miyav', { k: p.k, ...this.at(p) }); }
 
   // Birini göstermek
-  act(id, m) { if (m.k === 'goster' && Number.isInteger(m.n)) this.point(this.byId.get(id), this.men.find((q) => q.k === m.n)); }
+  act(id, m) { if (!this.ended && m.k === 'goster' && Number.isInteger(m.n)) this.point(this.byId.get(id), this.men.find((q) => q.k === m.n)); }
   point(p, m) {
     if (!p?.alive || !m || m === p || p.cool > 0 || this.t < 0 || (!m.npc && !m.alive) || hypot(m.x - p.x, m.y - p.y) > EYE) return;
     if (m.npc) { p.cool = COOL; this.expose(p, SHOWN); this.count(p, 'k_yanlis'); this.say('yanlis', { id: p.id, k: m.k, ...this.at(m) }); this.fire('yanlis', p, 0.5); return; }
@@ -71,10 +71,18 @@ export class Kalabalik extends Table {
   }
   out(m, by) {
     m.alive = false; m.kedi = 1; m.work = m.busy = 0; m.shown = 0; m.fx = {}; this.caught.push(m); this.say('yakala', { id: m.id, by: by.id, ...this.at(m) });
-    const left = this.players.filter((q) => q.alive); if (left.length < 2) this.close();
+    const left = this.players.filter((q) => q.alive); if (left.length < 2) this.close(m.id);
   }
   expose(p, s) { p.shown = max(p.shown ?? 0, s); }
-  close() { if (this.over) return; for (const p of this.players) if (p.alive) p.score += PAY.alive; this.finish((p) => p.score * 10 + (p.alive ? 5 : 0) + p.done, this.caught[0]?.id ?? null, (p) => ({ done: p.done, caught: p.tally.k_yakala ?? 0, out: !p.alive })); }
+  close(id) { this.last(1.6, id, () => this.score()); }
+  // Kimliği açılan: önce turu bitiren, biraz sonra herkes; süre dolduysa hepsi birden
+  open(m) { const { coda } = this; return m.kedi || m.shown > 0 || this.over || (coda && !m.npc && (coda.id === null || coda.id === m.id || this.t > coda.at + 0.9)); }
+  // Son an: herkes yerinde kalır, çevredeki mahalleli durup bakar
+  after() {
+    const at = this.byId.get(this.coda.id);
+    for (const m of this.men) { const d = at && m !== at ? hypot(at.x - m.x, at.y - m.y) : 1e9, look = m.npc && d < 420 && this.t > this.coda.at + d / 900; if (m.cry > 0) m.cry -= TICK; if (m.npc && !look) this.stroll(m); else { m.busy = 0; step(m, openKeys(0)); } if (look) m.a = Math.atan2(at.y - m.y, at.x - m.x); else if (hypot(m.vx, m.vy) > 20) m.a = Math.atan2(m.vy, m.vx); }
+  }
+  score() { for (const p of this.players) if (p.alive) p.score += PAY.alive; this.finish((p) => p.score * 10 + (p.alive ? 5 : 0) + p.done, this.caught[0]?.id ?? null, (p) => ({ done: p.done, caught: p.tally.k_yakala ?? 0, out: !p.alive })); }
 
   do_bagir(p) { p.cry = 1.6; this.say('bagir', { k: p.k, ...this.at(p) }); }
   do_sapka(p, k) { p.fx.sapka = 8 * k; }
@@ -110,7 +118,7 @@ export class Kalabalik extends Table {
   // --- kare ---
 
   pack(id) {
-    const me = this.byId.get(id), men = this.men.map((m) => ({ k: m.k, x: m.x, y: m.y, a: m.a, c: m.kedi || m.shown > 0 || this.over ? (m.npc ? 0 : m.i + 1) : 0, f: (m.fx.sapka > 0 ? F.hat : 0) | (m.busy ? F.busy : 0) | (hypot(m.vx, m.vy) > SPEED * 1.25 ? F.run : 0) | (m.kedi ? F.cat : 0) | (m.cry > 0 ? F.cry : 0) | (m.fx.don > 0 ? F.don : 0) | (m.fx.dev > 0 ? F.dev : 0) }));
+    const me = this.byId.get(id), men = this.men.map((m) => ({ k: m.k, x: m.x, y: m.y, a: m.a, c: this.open(m) ? (m.npc ? 0 : m.i + 1) : 0, f: (m.fx.sapka > 0 || (this.coda && !m.npc && this.open(m)) ? F.hat : 0) | (m.busy ? F.busy : 0) | (hypot(m.vx, m.vy) > SPEED * 1.25 ? F.run : 0) | (m.kedi ? F.cat : 0) | (m.cry > 0 ? F.cry : 0) | (m.fx.don > 0 ? F.don : 0) | (m.fx.dev > 0 ? F.dev : 0) }));
     return { me: me ? [{ ...me, ...me.fx, job: Object.keys(JOBS).indexOf(me.job) }] : [], men, pano: this.players.map((p) => ({ i: p.i, done: p.done, out: p.alive ? 0 : 1, got: p.tally.k_yakala ?? 0, score: p.score })) };
   }
   hears(id, e) { return e.type !== 'bitti' || e.id === id; } // işini kimin bitirdiğini yalnızca kendisi duyar

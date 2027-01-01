@@ -46,16 +46,20 @@ export class SonKat extends Table {
       p.still = p.on && abs(p.vx) < 12 ? p.still + TICK : 0; if (p.still > 3) { p.still = 0; this.fire('duran', p); }
       if (this.water - p.y - R < 46) this.fire('kiyida', p, 4); if (!p.half && p.y < ROOF / 2) { p.half = true; this.fire('yarida', p, 0.5); }
       if (!this.roofed && p.on && p.y <= ROOF) { this.roofed = true; p.score += PAY.roof; this.count(p, 's_cati'); this.say('cati', { id: p.id, ...this.at(p) }); }
-      if (p.y + R * 0.4 > this.water) this.soak(p); if (this.over) return;
+      if (p.y + R * 0.4 > this.water) this.soak(p); if (this.ended) return;
     }
     if (this.tick % 420 === 0 && this.dry.length > 1) { const by = [...this.dry].sort((p, q) => p.y - q.y); this.fire('tepede', by[0]); this.fire('altta', by.at(-1)); }
     if (this.t > LONG) this.close();
   }
   soak(p) {
     p.alive = false; p.wet = 1; p.fx = {}; p.vy = 0; this.order.push(p); p.score += this.order.length - 1; this.say('islandi', { id: p.id, ...this.at(p) }); if (this.order.length === 1) this.count(p, 's_ilk');
-    if (this.dry.length < 2) this.close();
+    if (this.dry.length < 2) this.close(p.id);
   }
-  close() { if (this.over) return; for (const p of this.dry) { p.score += this.order.length; this.count(p, 's_kuru'); } this.finish((p) => (p.alive ? 1e6 - p.y : this.order.indexOf(p)), this.order[0]?.id ?? null, (p) => ({ kat: clamp(round(-(p.alive ? p.y : p.peak) / ROW), 0, ROWS + 1), basti: p.tally.s_basti ?? 0, cekti: p.tally.s_cekti ?? 0, kuru: p.alive ? 1 : 0 })); }
+  close(id) { this.last(1.8, id, () => this.score()); }
+  score() { for (const p of this.dry) { p.score += this.order.length; this.count(p, 's_kuru'); } this.finish((p) => (p.alive ? 1e6 - p.y : this.order.indexOf(p)), this.order[0]?.id ?? null, (p) => ({ kat: clamp(round(-(p.alive ? p.y : p.peak) / ROW), 0, ROWS + 1), basti: p.tally.s_basti ?? 0, cekti: p.tally.s_cekti ?? 0, kuru: p.alive ? 1 : 0 })); }
+
+  // Son an: su durur, havada kalan iner; kazanan da suya düşebilir, sonucu değişmez
+  after() { for (const p of this.players) { step(p, p.input, TICK, { info: this }); if (!p.wet && p.y + R * 0.4 > this.water) { Object.assign(p, { wet: 1, vy: 0, fx: {} }); this.say('cup', { id: p.id, ...this.at(p) }); } if (p.wet) p.y = this.water + 4; } }
 
   // Ayağından çek: üstündeki aşağı iner, çeken yukarı sıçrar
   pull(p) {
