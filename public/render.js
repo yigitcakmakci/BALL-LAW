@@ -169,6 +169,8 @@ export class Renderer {
     this.fit = (inGame ? Math.min(b.width, b.height) : Math.max(620, Math.min(b.width, b.height) * 1.15)) / 2;
   }
 
+  // Dünyadaki yerin tuvaldeki karşılığı, gazetenin fotoğrafı için
+  spot(x, y, w) { const { view: v, cam, dpr } = this; return { canvas: this.canvas, x: dpr * (v.x + cam.x + x * v.s), y: dpr * (v.y + cam.y + y * v.s), w: dpr * v.s * w }; }
   toWorld(px, py) {
     return [(px - this.view.x) / this.view.s, (py - this.view.y) / this.view.s];
   }

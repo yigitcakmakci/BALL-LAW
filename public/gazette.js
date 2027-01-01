@@ -25,7 +25,7 @@ export async function drawGazette(data) {
   return canvas;
 }
 
-function paint(ctx, { paper = 'Resmî Gazete', code, rounds, edition, gazette, rank }) {
+function paint(ctx, { paper = 'Resmî Gazete', code, rounds, edition, gazette, rank, photo }) {
   let y = PAD;
   const inner = W - PAD * 2;
   const wrap = (text, width) => {
@@ -68,6 +68,12 @@ function paint(ctx, { paper = 'Resmî Gazete', code, rounds, edition, gazette, r
   rule(y, 6); rule(y + 11, 2);
   y += 40;
 
+  // Fotoğraf ve altyazısı
+  if (photo) {
+    const h = inner * photo.canvas.height / photo.canvas.width; ctx.drawImage(photo.canvas, PAD, y, inner, h); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(PAD, y, inner, h);
+    y = write(photo.caption, { at: y + h + 12, font: `600 30px ${SANS}`, size: 30, color: SOFT }) + 26; rule(y, 2); y += 30;
+  }
+
   // Haberler iki sütun, her biri kısa olan sütuna girer
   const col = (inner - GAP) / 2, top = y, ends = [y, y];
   for (const item of items) {
@@ -76,6 +82,7 @@ function paint(ctx, { paper = 'Resmî Gazete', code, rounds, edition, gazette, r
     if (at > top) { ctx.fillStyle = LINE; ctx.fillRect(x, at, col, 2); at += 22; }
     at = write(item.title, { x, at, width: col, font: `800 42px ${SANS}`, size: 42, lead: 44 }) + 6;
     ends[i] = write(item.text, { x, at, width: col, font: `600 31px ${SANS}`, size: 31, lead: 38 }) + 24;
+    if (item.tekzip) ends[i] = write(`Tekzip. "${item.tekzip.text}" ${item.tekzip.name}`, { x, at: ends[i] - 12, width: col, font: `700 27px ${TYPE}`, size: 27, lead: 34, color: '#c3212f' }) + 24;
   }
   y = Math.max(...ends);
   ctx.fillStyle = LINE;

@@ -62,11 +62,16 @@ export const realmPic = (kind) => svg(`masa/${kind}`, '0 0 96 54', 'chart', () =
 // Harita seçilmemiş: zar
 export const dice = () => svg('dice', '0 0 96 54', 'chart', () => `<rect width="96" height="54" fill="#0a0e14"/><rect x="30" y="10" width="34" height="34" rx="6" fill="#e8edf0" transform="rotate(-10 47 27)"/>${[[38, 21], [47, 27], [56, 33], [39, 34], [55, 20]].map(([x, y]) => spot(x, y, 3.2, INK)).join('')}`);
 
-// Hâkim kürsüde, yanında terazi; sway: karar verilirken terazi oynar
-export const bench = (hex) => svg(`bench/${hex}`, '0 0 420 130', 'bench', () => {
-  const scale = (x, tip) => line(`M${x} 112V34`, '#b98a3a', 5) + spot(x, 30, 6, '#e6b53a', `stroke="${INK}" stroke-width="1.6"`) + fill(`M${x - 20} 116h40v-6h-40z`, '#b98a3a', `stroke="${INK}" stroke-width="1.6"`) + `<g class="beam">${line(`M${x - 40} ${40 + tip}L${x + 40} ${40 - tip}`, '#e6b53a', 5)}${[[-40, tip], [40, -tip]].map(([a, b]) => line(`M${x + a} ${40 + b}l-14 30M${x + a} ${40 + b}l14 30`, INK, 1.4) + fill(`M${x + a - 18} ${70 + b}h36q-4 13-18 13t-18-13z`, '#e6b53a', `stroke="${INK}" stroke-width="1.6"`)).join('')}</g>`;
-  return `${fill('M120 130V88h180v42z', '#7a4a26', `stroke="${INK}" stroke-width="2"`)}${fill('M108 78h204v14H108z', '#a5683a', `stroke="${INK}" stroke-width="2"`)}${star(210, 110, 11, '#e6b53a')}`
-    + spot(210, 50, 30, hex, `stroke="${INK}" stroke-width="2"`) + eyes(210, 54, 30, 0, 0.6)
-    + [[-32, 46], [-34, 62], [-28, 30], [32, 46], [34, 62], [28, 30], [-16, 20], [0, 16], [16, 20]].map(([x, y]) => spot(210 + x, y, 10, '#f3f0ea', `stroke="${INK}" stroke-width="1.6"`)).join('')
-    + g('gavel', `<g transform="rotate(-24 286 62)"><rect x="270" y="46" width="34" height="17" rx="3" fill="#5b3a1c" stroke="${INK}" stroke-width="1.8"/><rect x="284" y="63" width="6" height="28" fill="#a5683a" stroke="${INK}" stroke-width="1.6"/></g>`) + scale(56, 0) + scale(364, 0);
+// Hâkim kürsüde: cübbesi üstünde, çayı önünde, dosyalar yanında. Duvar saati hep yanlış. Karar çıkınca damga iner
+export const bench = () => svg('bench', '0 0 420 130', 'bench', () => {
+  const ink = (w = 2) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"`, skin = '#e2b48e';
+  const file = (i) => `<g transform="translate(${146 + [0, 5, -3, 4, 9, 3, 12][i]} ${72 - i * 9.5}) rotate(${[0, -2, 1.5, -1, 3, -3, 5][i]})"><rect x="-27" y="-4" width="56" height="7" fill="#f6f0df" ${ink(1.4)}/><rect x="-29" y="-5" width="54" height="9" rx="1.5" fill="${['#c9473c', '#2f6fb0', '#d9a441', '#3f8a5a', '#c9473c', '#8a6bb0', '#d9a441'][i]}" ${ink(1.6)}/><path d="M-8 -5v9" stroke="#f6f0df" stroke-width="2.4"/></g>`;
+  return `<g transform="translate(356 42)">${spot(0, 0, 24, '#f6f0df', ink(3))}${[0, 1, 2, 3].map((i) => `<path d="M0 -20v4" ${ink(2)} transform="rotate(${i * 90})"/>`).join('')}${line('M0 0L-9 8', INK, 3)}${line('M0 0L4 -14', INK, 2.4)}</g>`
+    + fill('M58 20h46v58h-46z', '#f6f0df', ink(2)) + fill('M58 20h46v13h-46z', '#c3212f', ink(2)) + `<text x="81" y="64" text-anchor="middle" font-size="27" font-weight="800" fill="${INK}">31</text>`
+    + fill('M158 92q2-32 52-32t52 32z', '#1d2026', ink(2)) + fill('M186 62q24 30 48 0l7 5q-31 42-62 0z', '#c3212f', ink(2))
+    + `<g class="m-nod">${spot(210, 44, 27, skin, ink(2))}${eyes(210, 43, 27, 0, 0.5)}${fill('M192 57q9-8 18-1q9-7 18 1q-3 8-18 4q-15 4-18-4z', '#6b6257', ink(1.6))}${fill('M183 40q-3-10 3-17q-1 9 1 13zM237 40q3-10-3-17q1 9-1 13z', '#8d857a', ink(1.4))}</g>`
+    + [0, 1, 2, 3, 4, 5, 6].map(file).join('')
+    + fill('M120 130V88h180v42z', '#7a4a26', ink(2)) + fill('M108 78h204v14H108z', '#a5683a', ink(2)) + star(210, 110, 11, '#e6b53a')
+    + `<ellipse cx="252" cy="78" rx="13" ry="3.4" fill="#f6f0df" ${ink(1.4)}/>` + fill('M245 58h14q-3 8-1 12q1 5-2 7h-8q-3-2-2-7q2-4-1-12z', '#b8431f', ink(1.6)) + line('M249 52q3-4 0-8M256 52q3-4 0-8', '#c9d2d6', 2)
+    + g('gavel', `<g transform="translate(286 62)"><rect x="-13" y="6" width="26" height="10" rx="2" fill="#5b3a1c" ${ink(1.8)}/><path d="M-5 6q2-7-1-13a6 6 0 1 1 12 0q-3 6-1 13z" fill="#a5683a" ${ink(1.8)}/></g>`);
 });

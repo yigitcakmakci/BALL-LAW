@@ -21,8 +21,8 @@ const TW = 1000, TH = 680, KEEP = 26; // zemin karesinin ölçüsü, bellekte tu
 const { sin, cos, min, max, hypot, abs, floor, ceil, PI, exp, round, atan2 } = Math;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const any = (a, b) => a + Math.random() * (b - a);
-const MUTTER = ['Bir çay daha!', 'Kaybeden kural koysun', 'Şu halaya bak', 'Benim numara kaçtı?', 'Eskiden burası dutluktu', 'Ofsayt!', 'Bu kedi kimin?', 'Hesabı kim ödüyor?', 'Aç şunun sesini'];
-const HOPES = ['17 geliyor, hissediyorum', 'Son elim, valla son', 'Memur bana göz kırptı', 'Dün gece kazanıyordum', 'Kırmızıdan şaşma', 'Fişim nereye gitti?', 'Bir el daha, sonra eve', 'Pazartesi hiç kazanmadı', 'Kopmaz o ip, bekle', 'Şu makine bana borçlu', 'Zarı üfle de at'];
+const MUTTER = ['Kim dürttü beni?', 'Ayran var mı, tansiyonum düştü', 'Bu dolmuş niye hep dolu?', 'Yavaş, terliğim çıktı', 'Şu zurnayı biri alsın', 'Benim numara kaçtı?', 'Eskiden burası dutluktu', 'Bu kedi kimin?', 'Çocuk nerede?', 'Gözlüğüm kafamdaymış', 'Ben onu askerden tanırım', 'Yenge nasıl?', 'Ocağı kapattım mı?', 'Simit dün alınmış', 'Bu ne gürültü', 'Elektrik mi gitti?'];
+const HOPES = ['17 gelecek, rüyamda gördüm', 'Son elim, valla son', 'Memur bana göz kırptı', 'Dün gece kazanıyordum', 'Kırmızıdan şaşma', 'Fişim nereye gitti?', 'Bir el daha, sonra eve', 'Pazartesi hiç kazanmadı', 'Kopmaz o ip, bekle', 'Bu makine beni tanıyor, vermiyor', 'Hanım duymasın', 'Kiranın yarısı burada', 'Zarı üfle de at'];
 const SCRAPS = ['#f8dc6b', '#f5b5c6', '#b9d5cd', '#f3f6f5'];
 const LINES = { klasik: ['SUMO', '#4b2ba0'], pvp: ['PvP ARENA', '#c0392b'], emanet: ['EMANET', '#7a4a26'], hasimlar: ['HASIMLAR', '#5b3a2a'], ferman: ['FERMAN', '#1d4a9a'], durak: ['SON DURAK', '#8a4b10'], derbi: ['GECE DERBİSİ', '#1d6b3c'], yol: ['YOL ÇALIŞMASI', '#9a5b00'], hisar: ['HİSAR NÖBETİ', '#3a2a5e'], divan: ['DİVAN', '#8a2420'], cevirme: ['ÇEVİRME', '#1e2a63'], ...from('sign') };
 

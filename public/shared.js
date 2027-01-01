@@ -22,7 +22,7 @@ export const WHAT = {
   bomb: { text: 'bomba bırakır', hint: 'bir buçuk saniyede patlar', shout: 'BOMBA' },
   pull: { text: 'herkesi kendine çeker', hint: 'arenanın her yerinden', shout: 'GEL BURAYA' },
   ice: { text: 'buzdaymış gibi kayar', hint: '3 saniye', shout: 'KAYIYOR' },
-  reverse: { text: 'ters kontrolle oynar', hint: '3 saniye', shout: 'TERS DÖNDÜ' },
+  reverse: { text: 'sağını solunu şaşırır', hint: '3 saniye', shout: 'TERS DÖNDÜ' },
   shrink: { text: 'küçülüp hızlanır', hint: 'ama kolay uçar', shout: 'KÜÇÜLDÜ' },
   decoy: { text: 'sahte kopyasını çıkarır', hint: 'kopya 6 saniye yaşar', shout: 'KOPYALANDI' },
   rope: { text: 'en yakındakine iple bağlanır', hint: 'biri düşerse öbürünü de çeker', shout: 'BAĞLANDI' },

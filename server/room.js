@@ -32,7 +32,7 @@ import { Hands } from './eller.js';
 import { GAMES } from '../public/parti/games.js';
 
 const MATCHES = { pvp: PvpMatch, emanet: EmanetMatch, hasimlar: RivalMatch, ferman: FermanMatch, durak: DurakMatch, derbi: DerbiMatch, yol: YolMatch, hisar: HisarMatch, divan: DivanMatch, cevirme: CevirmeMatch, ...Object.fromEntries(Object.keys(GAMES).map((id) => [id, PartiMatch])) }; // öbür modların maç akışı; SUMO'nunki bu dosyadadır
-const BOT_NAMES = ['Bot Nuri', 'Bot Şükran', 'Bot Cemal', 'Bot Perihan', 'Bot Rıza', 'Bot Müjgan', 'Bot Hilmi'];
+const BOT_NAMES = ['Nuri Usta', 'Şükran Yenge', 'Cemal Kaptan', 'Perihan Hoca', 'Rıza Dayı', 'Müjgan Hanım', 'Hilmi Bey'];
 
 export const TIMING = {
   curtain: 900, // maç başında inen perde kadar ek süre
@@ -461,6 +461,12 @@ export class Room {
     if (!old || (old.text ? !this.spoken : off.includes(`who-${old.who}`) || off.includes(`what-${old.what}`))) return;
     const { name, color, title, since, ...def } = old, rule = { id: this.nextRuleId++, owner: null, ownerName: name, ownerColor: color, title, round: 0, kills: 0, dropped: false, cancelled: false, secret: false, wasSecret: false, solvedBy: null, wrong: [], bribe: null, orf: this.customs.age(this.mode), ...def };
     this.rules.push(rule); this.history.push(rule);
+  }
+  // Tekzip: hakkında haber çıkan, o habere bir kez cevap yazdırır. Gazeteyle birlikte unutulur, maç kaydına girmez
+  deny(p, i, text) {
+    const n = this.phase === 'final' && Number.isInteger(i) ? this.gazette?.items?.[i] : null, said = typeof text === 'string' ? cleanText(text, 70) : '';
+    if (!n?.who?.includes(p.id) || n.tekzip || said.length < 2) return;
+    n.tekzip = { name: p.name, text: said }; this.sync();
   }
   // Maç sonunda herkes bir yasayı gösterebilir; bağlı insanların yarısından çoğu aynısını gösterirse örf olur
   elect(p, id) {
@@ -1288,6 +1294,7 @@ export class Room {
       case 'report': this.report(p, m.id); break;
       case 'tutanak': this.blame(p, m.id); break;
       case 'orf': this.elect(p, m.id); break;
+      case 'tekzip': this.deny(p, m.i, m.text); break;
       case 'el': this.hands.put(p, m); break;
       case 'tokat': this.hands.slap(p, m.id); break;
       case 'ad': this.christen(p, m.id, m.title); break;

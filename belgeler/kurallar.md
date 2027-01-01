@@ -21,7 +21,7 @@ Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları v
 - **Ağız yasaları:** Boş kart çıkan, kuralı kendi yazar. En az üç insan varsa yanında "Gülen yanar" gibi üç hazır söz gelir ve boş kart maçta bir kez mutlaka çıkar; aynı anda en çok bir tane yürürlükte olur. Sonraki yasalar yazılırken yazan dışındaki herkes "bu tur kim çiğnedi" diye birini gösterir. En az iki oyla çoğunluğun gösterdiği 1 puan kaybeder, yasanın sahibi 1 puan alır. Aynı kişi maçta en çok üç tutanak yer. Oyun sürerken "İhbar et" de çalışır: 8 saniyede iki kişi aynı oyuncuyu gösterirse ceza hemen kesilir. Oda sahibi, lobideki **Kartları seç** içinden kapatabilir.
 - **Örf:** Maç sonunda herkes bir yasaya "Örf olsun" diyebilir. Bağlı insanların yarısından çoğu aynı yasayı seçerse o yasa, o oyunda sonraki her maça yürürlükte başlar. Sahibi olmadığı için kimseye puan kazandırmaz. Her oyunun tek örfü olur; kaldırmanın tek yolu mahkemedir.
 - **Gizli madde:** Bazı yasaların kimi tetiklediği karalanır, yalnızca yazan bilir. Yasanın yanındaki "Tahmin et" ile her tur bir tahmin yapılır, ilk bilen 2 puan alır.
-- **Anayasa Mahkemesi:** Herkes maçta bir kez, başkasının yasasına "İtiraz et" ile dava açabilir. Oyu taraf olmayanlar verir (tarafsız insan yoksa botlar), 10 saniye sürer. Çoğunluk isterse yasa kalkar; yoksa davayı açan 2 puan kaybeder.
+- **Anayasa Mahkemesi:** Herkes maçta bir kez, başkasının yasasını "Mahkemeye ver" ile dava edebilir. Oyu taraf olmayanlar verir (tarafsız insan yoksa botlar), 10 saniye sürer. Çoğunluk isterse yasa kalkar; yoksa davayı açan 2 puan kaybeder.
 - **Rüşvet:** Yasa yazılırken diğerleri bir karta dokunup "olsun" ya da "olmasın" diye en çok 3 puan teklif eder. Yazan yalnızca birini kabul edebilir; puan hemen geçer, yasa anlaşmaya uymak zorunda kalır. Yazan botsa en yüksek teklifi alır.
 - **El Kızartmaca:** Yasa yazılırken bekleyenler bir karta basılı tutunca elleri kartın resmini kapatır, sürükleyince el de gider. Yazan, üstüne dokunduğu ele vurur; vurulan el 3 saniye konamaz. Kart el altındayken de seçilir, son 5 saniyede eller çekilir. Puanı yoktur, gazetesi vardır.
 - **Hayalet bahsi (SUMO):** Düşen, turda bir kez sıradaki düşecek kişiye oynar. Bilirse 2 puan, yalnız iki kişi kaldıysa 1 puan alır. Düşüşten önceki son saniyede oynanan bahis sayılmaz, hak geri verilir.
@@ -384,6 +384,10 @@ Menülerde farenin üstüne geldiği düğme ses verir. PvP mağazasındaki her 
 ## Resmî Gazete
 
 Maç bitince manşet ve haberler çıkar. Bazı modların kendi yayını vardır (Son Durak Postası, Zabıta Bülteni, Gece Sporu, Şantiye Haberleri, Nöbet Defteri, Divan Havadisi): yılın rüşvetçisi, en ölümcül yasa, kan davası... Hepsi maçta tutulan sayılardan yazılır. "Görseli kopyala" ile sohbete yapıştırılır, "Görseli indir" ile PNG olarak kaydedilir.
+
+**Fotoğraf:** Ön sayfada maçın en utanılacak anı basılır: önce kendi yasasına yakalanan, yoksa bir yasa yüzünden düşen, o da yoksa sıradan bir düşüş. Herkesin gazetesi kendi ekranından çekilir, hiçbir yere gönderilmez.
+
+**Tekzip:** Hakkında haber çıkan, o haberin altındaki **Tekzip yaz** ile bir kez cevap yazdırır. Herkesin gazetesine ve paylaşılan görsele girer.
 
 ## Ping
 

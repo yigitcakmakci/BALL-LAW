@@ -293,7 +293,7 @@ add(HAN.x - 10, HAN.y - 10, HAN.w + 20, HAN.h + 20, (c) => {
   // Alçak görünen yan ve ön duvarlar
   c.fillStyle = '#4a2a18'; c.fillRect(x, y, 26, h); c.fillRect(x + w - 26, y, 26, HAN.side.y - y); c.fillRect(x + w - 26, HAN.side.y + HAN.side.h, 26, y + h - HAN.side.y - HAN.side.h); c.fillRect(x, y + h - 26, HAN.door.x - x, 26); c.fillRect(HAN.door.x + HAN.door.w, y + h - 26, x + w - HAN.door.x - HAN.door.w, 26);
   c.fillStyle = '#7a4a2e'; c.fillRect(x + 5, y + 5, 16, h - 10); c.fillRect(x + w - 21, y + 5, 16, HAN.side.y - y - 8); c.fillRect(x + w - 21, HAN.side.y + HAN.side.h + 4, 16, y + h - HAN.side.y - HAN.side.h - 9); c.fillRect(x + 5, y + h - 21, HAN.door.x - x - 8, 16); c.fillRect(HAN.door.x + HAN.door.w + 4, y + h - 21, x + w - HAN.door.x - HAN.door.w - 9, 16);
-  panel(c, HAN.door.x + 14, y + h - 20, HAN.door.w - 28, 26, '#7d1717', { r: 3, line: 2 }); write(c, 'BUYRUN', HAN.door.x + HAN.door.w / 2, y + h - 6, 18, '#f4ecd6', { gap: 2 });
+  panel(c, HAN.door.x + 14, y + h - 20, HAN.door.w - 28, 26, '#7d1717', { r: 3, line: 2 }); write(c, 'İTİNİZ', HAN.door.x + HAN.door.w / 2, y + h - 6, 18, '#f4ecd6', { gap: 2 });
 });
 
 // --- muhtarlık ----------------------------------------------------------------------------------------------------

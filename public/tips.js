@@ -145,7 +145,7 @@ export function createTips(box) {
       if (now < next) return;
       const tip = pickTip(s, seen); if (!tip) return;
       const text = wordOf(tip, s); cur = tip; since = now; stay = readTime(text);
-      box.replaceChildren(h('b', {}, 'İpucu'), h('span', {}, ...text.split(/(\[[^\]]+\])/).filter(Boolean).map((p) => (p[0] === '[' ? h('kbd', {}, p.slice(1, -1)) : p))));
+      box.replaceChildren(h('span', {}, ...text.split(/(\[[^\]]+\])/).filter(Boolean).map((p) => (p[0] === '[' ? h('kbd', {}, p.slice(1, -1)) : p))));
       box.classList.add('on'); document.body.classList.add('tipped');
     },
   };

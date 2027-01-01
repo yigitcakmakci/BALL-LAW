@@ -5,7 +5,7 @@ export const PAIRS = [
   ['{a} dağ gibi yaslanır', '{b} köşede paslanır'],
   ['{a} vurur, halat gerilir', '{b} bir üflesen devrilir'],
   ['{a} bugün biraz aç', '{b}, yol yakınken kaç'],
-  ['{a} halatı sever', '{b} kendini över'],
+  ['{a} annesine yazdı', '{b} kuyusunu kazdı'],
   ['{a} bıyığını burar', '{b} kenarda durur, sorar'],
   ['{a} omuz atar, geçer', '{b} düşer, yasa seçer'],
   ['{a} güvenir pazısına', '{b} kızar kara yazısına'],
@@ -17,13 +17,13 @@ export const PAIRS = [
   ['{a} rüzgârla yarışır', '{b} halata karışır'],
   ['{a} düşer, kabul etmez', '{b} kalkar, yine gitmez'],
   ['{a} bugün pek iddialı', '{b} daha dünden yaralı'],
-  ['{a} kolunu sıvadı', '{b} yerini aradı'],
+  ['{a} borcunu unuttu', '{b} yakasından tuttu'],
   ['{a} yasayı ezbere bilir', '{b} düşse de geri gelir'],
   ['{a} dedi, önden buyur', '{b} dedi, önce sen vur'],
-  ['{a} çayını yeni içti', '{b} kendine rakip seçti'],
-  ['{a} tribünü coşturur', '{b} rakibini koşturur'],
+  ['{a} evden kaçıp geldi', '{b} terlikle bekledi'],
+  ['{a} gel dedi, geldi', '{b} gelmese iyiydi'],
   ['{a} meydanın eskisi', '{b} kenarın tilkisi'],
-  ['{a} durunca dağ olur', '{b} çarpınca yağ olur'],
+  ['{a} esnedi, gerindi', '{b} görünce yere indi'],
   ['{a} gelmiş uzak yoldan', '{b} tutsun onu sağ koldan'],
 ];
 // Kişi sayısı tekse sona kalanın beyti
@@ -34,8 +34,8 @@ export const SOLO = [
   ['{a} kimseye eş olmaz', 'meydan onsuz hoş olmaz'],
 ];
 // {a} geçen maçı kazanan, en çok düşen ya da bot olunca
-export const CHAMP = [['{a} geçen maçın ağası', '{b} bugün onun belası'], ['{a} geçen maçı kazandı', '{b} üç gün üç gece yandı']];
-export const FALLEN = [['{a} geçen maç bol bol düştü', '{b} bu işte yandı, pişti']];
+export const CHAMP = [['{a} geçen maçın ağası', '{b} bugün onun belası'], ['{a} geçen maçı kazandı', '{b} üç gün üç gece yandı'], ['{a} kupayı aldı, kaçtı', '{b} arkasından baktı'], ['{a} geldi, burnu havada', '{b} o burnu sever tavada']];
+export const FALLEN = [['{a} geçen maç yerdeydi', '{b} üstünden geçen beydi'], ['{a} üstü başı toprak', '{b} bu sefer de ona bak'], ['{a} tribünde yer tuttu', '{b} çekirdeği o yuttu']];
 export const ROBOT = [['{a} pilini doldurdu', '{b} onu gözle durdurdu'], ['{a} vidasını sıktı', '{b} karşısına çıktı'], ['{a} kablosunu toplasın', '{b} görünce hoplasın']];
 
 // Maçın beyitleri. law: yasasız maçta yasayı anan beyitler okunmaz. players: { id, bot }, past: geçen maçtan { champ, fallen }. Döner: [{ ids, lines }], herkes bir kez çağrılır

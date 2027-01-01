@@ -42,7 +42,7 @@ Lobide **Ne çıkarsa** seçili gelir: bütün oyunlar torbadadır, **Oyna**'ya 
 
 ### Parti
 
-*Ucuz kurallar, pahalı kahkahalar.*
+*Annen de oynar.*
 
 <table>
 <tr>
@@ -101,7 +101,7 @@ Apartmanı su basar, herkes yukarı kaçar. Kafaya basıp sekilir, ayaktan çeki
 
 ### PvP
 
-*Silah var, adalet yok.*
+*Köşede biri var.*
 
 <table>
 <tr>
@@ -140,7 +140,7 @@ Takım yok. Herkesin gizli bir hedefi vardır, sen de birinin hedefisin. Başın
 
 ### Strateji
 
-*Düşünecek vakit var, güvenecek kimse yok.*
+*Söz vermek bedava.*
 
 <table>
 <tr>
@@ -187,7 +187,7 @@ Aynı binaya sırayla kat çıkarsınız. Deniz kumu katan çok kazanır, bina k
 
 ### Yarış
 
-*Trafik kuralları, bildiğiniz gibi değil.*
+*Ehliyet sorulmaz.*
 
 <table>
 <tr>
@@ -438,6 +438,7 @@ Bütün resimler ve sesler kodla üretilir. Derleme adımı yoktur.
 - `public/muhur.js`: yasanın zemine basılan mührü ve "Kendi yasası" damgası
 - `public/nara.js`, `server/nara.js`: naraların kaydı, küçültülmesi, çalınması ve HTTP gişesi; üretilen çığlıklar
 - `public/eller.js`, `server/eller.js`: El Kızartmaca; kartların üstüne konan eller ve şaplak
+- `public/foto.js`: gazetenin fotoğrafı; maçın en utanılacak anını tuvalden keser, noktalı baskıya çevirir
 - `public/soz.js`: hazır ağız yasaları (yenisi buraya eklenir)
 - `server/orf.js`: kalıcı yasalar ve dosyası
 - `server/gazette.js`, `public/gazette.js`: maç sonu haberleri ve paylaşılan görsel

@@ -93,7 +93,7 @@ export function createAccount(app) {
     };
     return card.titles.length ? h('div', { class: 'unvanlar' }, h('p', { class: 'note' }, 'Taktığın unvan mahallede adının altında durur. Çıkarmak için yeniden bas.'),
       card.titles.filter((id) => TITLES[id]).map((id) => h('button', { type: 'button', 'data-id': id, 'aria-pressed': String(card.title === id), onclick: () => wear(id) }, h('b', {}, TITLES[id].name), h('small', {}, TITLES[id].why))))
-      : h('p', { class: 'note' }, 'Henüz unvanın yok. Maçta başına gelenlerden kazanılır, ne olduklarını gazeteden öğrenirsin.');
+      : h('p', { class: 'note' }, 'Unvanın yok. Başına bir iş gelsin, gazete yazar.');
   }
 
   // Misafir, odadan çıkmadan hesap açabilir

@@ -23,7 +23,7 @@ const SEATS = [[-3.5, -17.5, 4.1], [7.5, -17.2, 4.1], [-15.5, -17.4, 4.1], [-22.
 // Yoldakiler. riders: öbür oyuncular { id, name, color, bot }, me: ben, place: kapıdaki yazı, note: altındaki
 export function cast({ riders, me, place, note }) {
   const crew = riders.slice(0, SEATS.length).map((p, i) => ({ ...p, hex: COLORS[p.color].hex, seat: SEATS[i] })), all = [...riders, me], names = new Map(all.map((p) => [p.id, p])), folk = new Crowd(44, 0);
-  folk.slogans = ['HOŞ GELDİN', 'KURAL KOY', 'MEYDAN BURADA', 'İT GİTSİN'];
+  folk.slogans = ['HOŞ GELDİN', 'ÖNDEKİ OTURSUN', 'MEYDAN BU TARAF', 'İT GİTSİN'];
   return { crew, me, folk, names, place, note, step(t, dt) { // dolmuşa yakın olan coşar
     const x = (gone(t) * 10) / K;
     folk.focus = [x, -120]; folk.heat = max(folk.heat, 0.12 + 0.75 * ease((t - 1.6) / 2));

@@ -190,7 +190,7 @@ export function createFerman(app) {
     const list = idle();
     asked = true; plead = performance.now(); buying = moving = null; chosen = list[0];
     refresh();
-    tell(list.length === army.length ? 'Hiçbir bölüğüne emir vermedin. Böyle iyiyse Eminim\'e bas' : `${list.length} bölüğün emirsiz. Yolunu çiz ya da böyle iyiyse Eminim\'e bas`);
+    tell(list.length === army.length ? 'Kimseye emir vermedin. Böyle dursunlarsa Eminim\'e bas' : `Emirsiz bölük: ${list.length}. Böyle dursunlarsa Eminim\'e bas`);
   }
   function changed() { asked = false; refresh(); if (!posting) posting = setTimeout(flush, 120); }
   function flush() { clearTimeout(posting); if (posting && planning()) app.send({ t: 'army', units: army.map(({ type, x, y, path, wait, vet }) => ({ type, x: round(x), y: round(y), path: path.map(([a, b]) => [round(a), round(b)]), wait: round(wait), vet })) }); posting = 0; }
@@ -395,9 +395,9 @@ export function createFerman(app) {
     const { phase } = room(), u = planning() && chosen !== null ? army[chosen] : null, T = TROOPS[buying], waiting = room().players.filter((p) => !p.ready && p.on && !p.bot && info().in);
     const text = said || (selling() ? '' : !shown() ? 'Harita hazırlanıyor' : !playing() ? (planning() || phase === 'playing' ? 'Sonraki savaşta ordunun başına geçeceksin' : '') : planning()
       ? moving !== null ? 'Yeni yerine tıkla' : buying ? `${T.name}: ${T.good}. ${T.bad}. Kendi alanına tıkla` : !army.length ? "Aşağıdan bir asker seç, soldaki alana tıkla. Ya da Hazır ordu kur'a bas"
-        : self()?.ready ? `Hazırsın, bekleniyor: ${waiting.map((p) => p.name).join(', ')}` : u && lacks(u) ? 'Bölükten haritaya doğru sürükle, yürüyeceği yolu çiz' : army.some((x) => x.path.length) ? '' : 'Bölükten sürükleyip yolunu çiz. Yolu olmayan yerinde bekler'
-      : phase === 'playing' && war?.t < ASK && awaiting().length ? `${awaiting().length} bölüğün emirsiz duruyor. Bölükten sürükle, emri ulak götürsün`
-      : phase === 'playing' && war?.t < 9 && info().riders === total ? `Emir vermek için bir bölükten sürükle. Emri ulak götürür, ${total} ulağın var; gidenin yerine ${round(info().refill)} saniyede yenisi gelir` : '');
+        : self()?.ready ? `Hazırsın, bekleniyor: ${waiting.map((p) => p.name).join(', ')}` : u && lacks(u) ? 'Bölükten haritaya doğru sürükle, yürüyeceği yolu çiz' : army.some((x) => x.path.length) ? '' : 'Yolunu çiz. Çizmezsen bekler'
+      : phase === 'playing' && war?.t < ASK && awaiting().length ? `Emir bekleyen bölük: ${awaiting().length}. Bölükten sürükle`
+      : phase === 'playing' && war?.t < 9 && info().riders === total ? `Bölükten sürükle, gerisi ulağın işi` : '');
     if (hintBox.textContent !== text) hintBox.textContent = text;
     hintBox.hidden = !text || phase === 'roundEnd';
   }

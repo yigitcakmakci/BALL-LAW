@@ -9,10 +9,10 @@ const PARTY = ['#f8dc6b', '#f5b5c6', '#f3f6f5', '#7fd0c0', '#f08a5d'];
 const { sin, cos, abs, min, max, floor } = Math;
 
 export const SLOGANS = {
-  disc: ['İT GİTSİN', 'KURAL KOY', 'İTİRAZIM VAR', 'HAKEM UYUMA'],
-  ring: ['ÇAY NEREDE', 'DELİĞE DİKKAT', 'KURAL KOY', 'BİR DEMLİK'],
-  twin: ['KARŞIYA GEÇ', 'KÖPRÜ KAPALI', 'KURAL KOY', 'DENİZE DÜŞEN'],
-  spin: ['BAŞIM DÖNDÜ', 'BİR TUR DAHA', 'KURAL KOY', 'SIKI TUTUN'],
+  disc: ['İT GİTSİN', 'ÖNDEKİ OTURSUN', 'İTİRAZIM VAR', 'ÇEKİRDEK BİTTİ', 'HAKEM UYUMA', 'ANNE BURADAYIM'],
+  ring: ['ÇAY NEREDE', 'DELİĞE DİKKAT', 'BİZ KİMİ TUTUYOZ', 'BİR DEMLİK', 'GEÇEN SENE İYİYDİ'],
+  twin: ['KARŞIYA GEÇ', 'KÖPRÜ KAPALI', 'TUVALET NEREDE', 'DENİZE DÜŞEN', 'YÜZME BİLMİYO'],
+  spin: ['BAŞIM DÖNDÜ', 'BİR TUR DAHA', 'MİDEM BULANDI', 'DURDURUN ŞUNU'],
 };
 
 // Seyircinin yeri. Arena küçüldükçe tribün de yaklaşır.

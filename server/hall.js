@@ -10,8 +10,9 @@ const BODY = 27;
 const DAY = 600; // günün uzunluğu (sn)
 const LAP = 75; // istek gelmezse bir parça kaç saniye çalar
 const NEWS = new Set(['goal', 'seal', 'hidden', 'song']); // bunlardan sonra herkese yeni durum gider
-const GOSSIP = ['Çay iyi demlenmiş', 'Bu mahallede bir şey dönüyor', 'Handaki dolap niye aralık?', 'Kuyudan ses geliyordu', 'Mühür gören var mı?', 'Dolmuş gelir şimdi', 'Bugün hava güzel', 'Sahada maç varmış', 'Bana mı dedin?', 'Muhtar yerinde yok'];
-const QUIPS = ['Evrak Kayıt ne tarafta?', 'Üç gündür çıkışı arıyorum', 'Şu imzayı atar mısınız?', 'Beni buraya siz mi yolladınız?', 'Öğle arasındayım', 'Aslı gibi çarptınız', 'Bunun bir de fotokopisi lazım', 'Tutanak tutarım bak'];
+const GOSSIP = ['Bu mahallede bir şey dönüyor', 'Handaki dolap niye aralık?', 'Kuyudan ses geliyordu', 'Mühür gören var mı?', 'Yağacak bu hava, dizim söylüyor', 'O ev satılık değil, sorma', 'Muhtar salı gelecekti', 'Ekmek kaç lira olmuş?', 'Kim park etti oraya?', 'Ben demedim, Necla dedi', 'Kedi yine balığı almış'];
+const BREW = ['Çay değil, katran', 'Bir şeker daha at', 'Dünkü demlikten bu', 'Bardak çatlak, sen iç', 'Tavşan kanı diye verdi']; // çayını alan bot
+const QUIPS = ['Evrak Kayıt ne tarafta?', 'Üç gündür çıkışı arıyorum', 'Şu imzayı atar mısınız?', 'O işe Necla Hanım bakıyor, izinde', 'Öğle arasındayım', 'Sistem gitti', 'Pulu dışarıdan alacaksınız', 'Evrak düştü. Siz toplayın', 'Tutanak tutarım bak'];
 
 const makeBody = (p) => new Arena({ players: [p] }).players[0];
 
@@ -440,7 +441,7 @@ export class Hall extends Arena {
     if (i > 0) { b.ix = b.iy = 0; if (j.until < this.t + 0.3) this.unlink(b.id); return; }
     switch (j.kind) {
       case 'bus': { const [x, y] = this.doorway(); if (!j.slow) go(x, y - 10, 6); else b.ix = b.iy = 0; break; } // biri hep oyalanır
-      case 'tea': if (go(TEA.x + j.dx, TEA.y + 10) && b.tea) b.job = { kind: 'chat', until: this.t + 9, x: 2900 + this.rng() * 700, y: 470 + this.rng() * 240, line: GOSSIP[0] }; break;
+      case 'tea': if (go(TEA.x + j.dx, TEA.y + 10) && b.tea) b.job = { kind: 'chat', until: this.t + 9, x: 2900 + this.rng() * 700, y: 470 + this.rng() * 240, line: BREW[floor(this.rng() * BREW.length)] }; break;
       case 'ball': {
         const q = this.ball;
         if (!inside(PITCH, b.x, b.y, -60)) { go(PITCH.x + PITCH.w / 2 + j.dx * 6, PITCH.y + 80, 60); break; }

@@ -361,12 +361,9 @@ kbd { font: 800 16px/1 var(--yazi); min-width: 28px; padding: 6px 7px; text-alig
 .ruling { justify-self: center; font-weight: 800; font-size: 38px; line-height: 1.1; color: var(--istampa); border: 5px solid; border-radius: 5px; padding: 4px 18px; transform: rotate(-5deg); animation: ruling .22s .3s cubic-bezier(.3, 0, .6, 1) both; }
 .ruling.no { color: var(--kirmizi); }
 @keyframes ruling { from { opacity: 0; transform: rotate(-5deg) scale(2.2); } }
-.judge .beam { transform-box: fill-box; transform-origin: 50% 10%; animation: beam 1.3s infinite alternate ease-in-out; }
-.judge .gavel { transform-box: fill-box; transform-origin: 100% 100%; }
-.judge.done .beam { animation: none; }
+.judge .gavel { transform-box: fill-box; transform-origin: 50% 100%; }
 .judge.done .gavel { animation: gavel .42s cubic-bezier(.5, 0, .7, 1); }
-@keyframes beam { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
-@keyframes gavel { 0%, 100% { transform: none; } 35% { transform: rotate(26deg); } 72% { transform: rotate(-16deg); } }
+@keyframes gavel { 0%, 100% { transform: none; } 40% { transform: translateY(-34px) rotate(-10deg); } 72% { transform: translateY(3px) scaleY(.86); } }
 
 /* --- maç sonu --- */
 .final { width: min(1120px, 100%); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 38px; }
@@ -578,7 +575,7 @@ svg [class^=m-] { transform-box: fill-box; transform-origin: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-new(root) { animation: none; }
-  .judge .beam, svg [class^=m-] { animation: none !important; }
+  svg [class^=m-] { animation: none !important; }
 }
 
 /* Dar ekranda panonun ana düğmesi hep görünür, Sohbet onun sağında durur */
@@ -645,3 +642,8 @@ body:has(.pick.mine) .kol .dis, body:has(.pick.mine) .kol .ic { pointer-events: 
 .sap { position: absolute; width: 0; height: 0; animation: sap .5s both; } .sap svg { position: absolute; left: -90px; top: -90px; width: 180px; height: 180px; } .sap polygon { fill: #ffd42a; stroke: #1c2430; stroke-width: 5; } .sap text { font: 800 44px "Barlow Condensed", sans-serif; text-anchor: middle; fill: #c3212f; }
 @keyframes sap { 0% { transform: scale(.3) rotate(-14deg); } 22% { transform: scale(1.12) rotate(-8deg); } 75% { transform: scale(1) rotate(-8deg); opacity: 1; } 100% { transform: scale(1.05) rotate(-8deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sap { animation: none; } }
+.yasalar > button { justify-self: start; min-height: 32px; margin-top: 6px; padding: 0 12px; font-size: 16px; } .yasalar > button[aria-expanded=true] { background: var(--istampa); border-color: var(--istampa); color: var(--kagit); } .yasalar > .fine { margin: 6px 0 0; }
+
+/* Gazetenin fotoğrafı ve tekzip */
+.foto { margin: 0 0 14px; } .foto canvas { display: block; width: 100%; height: auto; border: 2px solid var(--murekkep); } .foto figcaption { padding-top: 5px; color: var(--soluk); font-size: 16px; line-height: 1.2; }
+.news .tekzip { margin-top: 4px; color: var(--istampa); font: 700 15px/1.25 var(--daktilo); overflow-wrap: anywhere; } .news .plain { min-height: 30px; padding: 0; font-size: 16px; } .news .adkoy { margin-top: 4px; }

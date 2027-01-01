@@ -35,7 +35,7 @@ test('maç sürerken yer açan botun topu tur bitene kadar arenada, adı ekranda
     const { room, people: [a], come, next } = makeRoom(['Ayşe'], 7, mode); room.start(a.p);
     while (room.phase !== 'playing') next();
     const ids = room.players.filter((p) => p.bot).map((p) => p.id), b = come('Barış'), [gone] = a.view.gone;
-    assert.ok(b.p, mode); assert.ok(ids.includes(gone.id)); assert.ok(gone.name.startsWith('Bot')); assert.ok(!room.find(gone.id));
+    assert.ok(b.p, mode); assert.ok(ids.includes(gone.id)); assert.ok(gone.bot && gone.name); assert.ok(!room.find(gone.id));
     for (let i = 0; i < 60; i++) room.arena.step();
     assert.equal(b.view.players.find((p) => p.id === b.p.id).in, false, 'sıradaki turda girer');
     room.close();
@@ -73,7 +73,7 @@ for (const mode of ['pvp', 'derbi']) {
   test(`${mode}: çıkanın yerini bot tutar, dönene ya da yeni gelene bırakır, maçtan sonra odada kalmaz`, () => {
     const { room, people: [a, b, c], come, next } = makeRoom(['Ayşe', 'Barış', 'Can', 'Derya'], 0, mode); room.start(a.p); while (room.phase !== 'playing') next();
     const was = sizes(room), { team } = b.p; room.remove(b.p);
-    const sub = room.players.find((p) => p.sub); assert.equal(sub.team, team); assert.deepEqual(sizes(room), was); assert.match(a.toasts.at(-1), /Barış çıktı, yerine Bot/); assert.equal(a.view.gone[0].name, 'Barış');
+    const sub = room.players.find((p) => p.sub); assert.equal(sub.team, team); assert.deepEqual(sizes(room), was); assert.match(a.toasts.at(-1), /Barış çıktı, yerine \S+ \S+ geçti/); assert.equal(a.view.gone[0].name, 'Barış');
     const d = come('Barış'); assert.equal(d.p.team, team); assert.ok(!room.find(sub.id)); assert.equal(room.players.length, 4);
     room.remove(c.p); assert.ok(room.players.some((p) => p.sub)); room.backToLobby('Maç bozuldu.'); assert.ok(!room.players.some((p) => p.bot)); assert.deepEqual(a.view.gone, []);
     room.close();

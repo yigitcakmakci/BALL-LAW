@@ -2,7 +2,7 @@
 // need: kaç kez olunca kazanılır; botların maçlarında ölçülüp o modun aşağı yukarı 7-15 maçına denk getirildi. why: Sicil'de sahibine yazan nedeni
 const T = (name, need, why) => ({ name, need, why: why.replace('#', need) });
 export const TITLES = {
-  rusvet: T('Yılın Rüşvetçisi', 10, 'Yasa yazarken # rüşvet kabul ettin'),
+  rusvet: T('Zarfçı', 10, 'Yasa yazarken # rüşvet kabul ettin'),
   sir: T('Sır Küpü', 3, '# gizli yasan maç sonuna kadar çözülemedi'),
   kurdele: T('Açılış Kurdelesi', 15, "SUMO'da # kez turun ilk düşeni oldun"),
   fal: T('Kahve Falı', 1, "SUMO'da bir maçta sıradaki düşeni 3 kez bildin"),

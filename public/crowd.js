@@ -186,7 +186,7 @@ export class Crowd {
   }
 
   slogan(f, name) {
-    if (f.i % 2 && f.fan !== null && name) return `HAYDİ ${name.toLocaleUpperCase('tr').slice(0, 10)}`;
+    if (f.i % 2 && f.fan !== null && name) return `HAYDİ ${name.split(' ')[0].toLocaleUpperCase('tr').slice(0, 10)}`;
     return this.slogans[Math.floor(f.i / 13) % this.slogans.length];
   }
 }
