@@ -24,7 +24,8 @@ Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları v
 - **Anayasa Mahkemesi:** Herkes maçta bir kez, başkasının yasasını "Mahkemeye ver" ile dava edebilir. Oyu taraf olmayanlar verir (tarafsız insan yoksa botlar), 10 saniye sürer. Çoğunluk isterse yasa kalkar; yoksa davayı açan 2 puan kaybeder.
 - **Rüşvet:** Yasa yazılırken diğerleri bir karta dokunup "olsun" ya da "olmasın" diye en çok 3 puan teklif eder. Yazan yalnızca birini kabul edebilir; puan hemen geçer, yasa anlaşmaya uymak zorunda kalır. Yazan botsa en yüksek teklifi alır.
 - **El Kızartmaca:** Yasa yazılırken bekleyenler bir karta basılı tutunca elleri kartın resmini kapatır, sürükleyince el de gider. Yazan, üstüne dokunduğu ele vurur; vurulan el 3 saniye konamaz. Kart el altındayken de seçilir, son 5 saniyede eller çekilir. Puanı yoktur, gazetesi vardır.
-- **Hayalet bahsi (SUMO):** Düşen, turda bir kez sıradaki düşecek kişiye oynar. Bilirse 2 puan, yalnız iki kişi kaldıysa 1 puan alır. Düşüşten önceki son saniyede oynanan bahis sayılmaz, hak geri verilir.
+- **Bahis (SUMO):** Düşen, turda bir kez sıradaki düşecek kişiye oynar. Bilirse 2 puan, yalnız iki kişi kaldıysa 1 puan alır. Düşüşten önceki son saniyede oynanan bahis sayılmaz, hak geri verilir.
+- **Terlik (SUMO):** Düşen, tribünden arenaya terlik atar: 1,5 saniyede bir, indiği yerin çevresini iter. Terlikle itilen 1,5 saniye içinde düşerse bildirimde terliği atan da yazar. Terlik puan getirmez.
 
 ### Yasa destesi
 
@@ -34,7 +35,7 @@ Lobide **Kartları seç** ile oda sahibi hangi yasa kartlarının çıkabileceğ
 
 Lobide adın "LAW" parçası bir düğmedir. Oda sahibi basınca yasalar kapanır, ad "BALL" kalır; yeniden basınca açılır. Yalnızca lobide değişir, oyun gecesinde ilk maçtan sonra kilitlenir.
 
-Kapalıyken yasa yazma, rüşvet, dava ve gizli madde yoktur, turlar art arda gelir. Hayalet bahsi kalır. SUMO 10 yerine 6 tur, SON DURAK 5 yerine 3 sefer sürer.
+Kapalıyken yasa yazma, rüşvet, dava ve gizli madde yoktur, turlar art arda gelir. Bahis kalır. SUMO 10 yerine 6 tur, SON DURAK 5 yerine 3 sefer sürer.
 
 ## Oyun gecesi
 
@@ -66,6 +67,7 @@ Maçın başında cazgır meydana iner ve herkesi bir beyitle tanıtır, sonraki
 - **Göster:** Kuşkulandığına tıkla. Oyuncuysa yakalanır ve kalan sürede kedi olarak dolaşır. Mahalleliyse birkaç saniye senin kim olduğun belli olur.
 - **Koşmak:** **Shift** ile koşulur ama mahalleli koşmaz.
 - **Puan:** Biten iş 1, bulunan oyuncu 2, dördüncü iş 2, yakalanmamak 1. Altı tur, yasasız dört tur.
+- **Turun sonu:** Sonuç o anda kesinleşir, cetvel 1,6 saniye sonra açılır. Önce turu bitirenin, sonra saklanan herkesin kim olduğu görünür; süre dolduysa hepsi birden.
 - **Yasa:** İlk yakalanan yazar, herkesi bağlar. Örnek: "Tek başına kalan avazı çıktığı kadar bağırır".
 - Dörtten az kişide eksiği maç boyunca bot tamamlar.
 
@@ -75,7 +77,7 @@ Maçın başında cazgır meydana iner ve herkesi bir beyitle tanıtır, sonraki
 - **Bahşiş:** Siparişi müşterinin önüne koyan alır, tostu kimin yaptığı sorulmaz. Müşteri az beklediyse 3, çok beklediyse 1.
 - **Omuz:** **Shift** ile yanındakini savurursun, elindeki yere düşer; yerdeki herkesindir.
 - **Tüp:** Bitince ne tost pişer ne çay demlenir. Yenisini takan 2 bahşiş alır.
-- **Kasa:** Ortaktır. 80 saniyede hedef kadar servis çıkarsa herkese 2 bahşiş daha, çıkmazsa herkesin bahşişi yarıya iner.
+- **Kasa:** Ortaktır. 80 saniyede hedef kadar servis çıkarsa herkese 2 bahşiş daha, çıkmazsa herkesin bahşişi yarıya iner. Süre dolunca kepenk iner, cetvel 1,6 saniye sonra açılır; o arada verilen servis sayılmaz.
 - **Yasa:** Vardiyada en az bahşiş alan yazar. Örnek: "Omuz atan elindekini fırlatır". Beş vardiya, yasasız dört.
 
 ## KİRLİ ÇAMAŞIR
@@ -92,7 +94,7 @@ Maçın başında cazgır meydana iner ve herkesi bir beyitle tanıtır, sonraki
 - **Tırmanış:** 17 kat, her turda başka dizilir. Pervazlardan alttan geçilir, üstüne basılır; **S** ile alt kata inilir. Sarı çamaşır ipi iki kat fırlatır.
 - **İtişme:** Kafasına bastığın aşağı iner, sen sekersin. **Shift** hemen üstündekini ayağından çeker, seni yukarı atar.
 - **Su:** Her saniye biraz daha hızlı yükselir, geride kalınca arayı kapatır. Islanan simidiyle yüzer ve üstündeki kurulara su sıkar.
-- **Puan:** Senden önce ıslanan her oyuncu 1, çatıya ilk çıkana 2.
+- **Puan:** Senden önce ıslanan her oyuncu 1, çatıya ilk çıkana 2. Son ıslanan belli olunca su durur ve sonuç kesinleşir, cetvel 1,8 saniye sonra açılır; kazanan o arada suya düşse de birincidir.
 - **Yasa:** İlk ıslanan yazar. Örnek: "Kafasına basılan yukarı fırlar". Beş tur, yasasız dört.
 
 ## PvP Arena
@@ -224,8 +226,8 @@ Herkes ayrı bir paşadır, takım yoktur. Dört kişiden azsanız eksik koltukl
 
 - **Atış:** Yerdeki topun üstünden geçince alırsın. **Sol tuş** basılıyken atış sertleşir, bırakınca fareye doğru gider. Top elde en çok 6 saniye durur.
 - **Tutuş:** Top gelirken **Shift** onu havada tutar: atan bir can kaybeder, kenardaki bir arkadaşın döner.
-- **Can:** Kafadaki şapkalardır. İkişer can, iki kişilik takımda üçer. Canı biten rakip sahanın arkasına geçer, oradan birini vurursa tek canla döner.
-- **Tur:** Sahada oyuncusu kalmayan kaybeder. 45. saniyeden sonra sahaya yeni toplar iner. Üç tur alan maçı kazanır, yasasız maçta iki.
+- **Can:** Kafadaki şapkalardır. İkişer can, iki kişilik takımda üçer. Canı biten 0,6 saniyede uçarak rakip sahanın arkasına geçer, oradan birini vurursa tek canla döner. Uçarken top alamaz, vurulamaz.
+- **Tur:** Sahada oyuncusu kalmayan kaybeder. 45. saniyeden sonra sahaya yeni toplar iner. Üç tur alan maçı kazanır, yasasız maçta iki. Son vuruştan sonra sonuç kesinleşir, cetvel 1,8 saniye sonra açılır.
 - **Puan:** Vuruş 2, tutuş 3, turu alan takımın her oyuncusuna 2.
 - **Yasa:** Kaybeden takımda ilk vurulan yazar. Eksik oyuncuyu bot tamamlar, takımlar hep denktir.
 
@@ -255,7 +257,7 @@ SUMO:
 | Hareket | WASD / ok tuşları | Sol altı sürükle |
 | Atıl | Boşluk | Sağ alttaki tuş |
 | Aşır (biri sana yapışmışken) | Ondan uzağa basarken Boşluk | Ondan uzağa sürüklerken sağ alttaki tuş |
-| Hayalet itişi (düşünce) | Arenaya tıkla | Arenaya dokun |
+| Terlik (düşünce) | Arenaya tıkla | Arenaya dokun |
 
 PvP Arena:
 

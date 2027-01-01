@@ -35,7 +35,7 @@ const RULES = [
   ['Puan', 'Son kalan 3, ikinci 1. Sen arenadayken yasan birini düşürürse 1 puan daha.'],
   ['Yasalar', 'Karalanmış yasayı ilk çözen puan alır. Beğenmediğin yasaya maçta bir kez dava açabilirsin.'],
   ['Rüşvet', 'Yasa yazılırken bir karta dokun, yazana puan teklif et.'],
-  ['Düşünce', 'Hayalet olup it ve sıradaki düşecek kişiye bahis oyna.'],
+  ['Düşünce', 'Tribünden terlik fırlat, sıradaki düşecek kişiye bahis oyna.'],
 ];
 
 const ICONS = {

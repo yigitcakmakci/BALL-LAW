@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Arena, TICK } from '../server/arena.js';
-import { MAX_CHAIN, ROUND_LIMIT, WHAT, WHO } from '../public/shared.js';
+import { MAX_CHAIN, ROUND_LIMIT, SLIPPER_TIME, WHAT, WHO } from '../public/shared.js';
 
 function seeded(seed) {
   return () => {
@@ -86,7 +86,7 @@ test('kural yoksa atılan oyuncu rakibi iter ve düşüren olarak sayılır', ()
   run(a, 0.6);
   assert.ok(a.over);
   assert.deepEqual(a.order, [2, 1]);
-  assert.deepEqual(a.falls[0], { id: 2, killer: 1, rule: null, at: a.falls[0].at });
+  assert.deepEqual(a.falls[0], { id: 2, killer: 1, rule: null, at: a.falls[0].at, slipper: null });
 });
 
 test('düşüş, onu tetikleyen yasaya yazılır', () => {
@@ -124,15 +124,54 @@ test('ters kontrol yönü çevirir, 2 saniye durmak kuralı tetikler', () => {
   assert.ok(a.byId.get(1).y < -5);
 });
 
-test('hayalet yalnızca elendikten sonra ve aralıklı itebilir', () => {
+test('tur bitince kazanan rakibinin peşinden boşluğa kaymaz', () => {
+  for (const [shape, x] of [['disc', 455], ['spin', 455], ['ring', 530], ['ring', 190], ['twin', 590]]) {
+    const a = duo([], { shape }), way = x === 190 ? -1 : 1;
+    Object.assign(a.byId.get(1), { x: x - 75 * way }); Object.assign(a.byId.get(2), { x });
+    a.setInput(1, way, 0); a.pressDash(1);
+    for (let i = 0; i < 180; i++) { a.step(); if (a.over) assert.ok(a.margin(a.byId.get(1)) > -1, `${shape}: ${a.margin(a.byId.get(1))}`); }
+    assert.deepEqual(a.order, [2, 1], shape);
+  }
+});
+
+// 1 düşmüştür, 2 ve 3 durur
+const thrown = () => {
   const a = new Arena({ players: [{ id: 1 }, { id: 2 }, { id: 3 }], rng: seeded(3) });
-  assert.equal(a.ghostPush(1, 0, 0), false);
+  assert.equal(a.ghostPush(1, 0, 0), false, 'arenadaki terlik atamaz');
   a.byId.get(1).x = 9999;
   a.step();
-  const p = a.byId.get(2);
-  assert.equal(a.ghostPush(1, p.x - 20, p.y), true);
-  assert.ok(p.vx > 50);
-  assert.equal(a.ghostPush(1, p.x, p.y), false);
+  Object.assign(a.byId.get(2), { x: 0, y: 0 }); Object.assign(a.byId.get(3), { x: 0, y: 260 });
+  return [a, a.byId.get(2), a.byId.get(3)];
+};
+
+test('düşenin terliği havada kalır, indiği yerin çevresini iter, aralıklı atılır', () => {
+  const [a, p, far] = thrown();
+  assert.equal(a.ghostPush(1, -20, 0), true);
+  run(a, SLIPPER_TIME - 0.05);
+  assert.equal(p.vx, 0, 'havadayken itmez');
+  run(a, 0.06);
+  assert.ok(p.vx > 200 && Math.abs(p.vy) < 1, `${p.vx}`);
+  assert.equal(far.vy, 0, '150 birimden uzaktaki itilmez');
+  assert.equal(a.ghostPush(1, 0, 0), false);
+  run(a, 1.5 - SLIPPER_TIME);
+  assert.equal(a.ghostPush(1, 0, 0), true);
+});
+
+test('terlik yiyen 1,5 saniye içinde düşerse atan da yazılır, iten yine itendir', () => {
+  const fall = (after, near = 0) => {
+    const [a, p, q] = thrown(), log = [];
+    a.ghostPush(1, near, 0);
+    run(a, SLIPPER_TIME + 0.02, log);
+    p.lastHit = { by: q.id, t: a.t };
+    run(a, after, log);
+    p.x = 9999;
+    run(a, 0.05, log);
+    return [a.falls.at(-1), log.findLast((e) => e[0] === 'f')];
+  };
+  const [f, e] = fall(1.3);
+  assert.deepEqual([f.id, f.killer, f.slipper, e[4], e[8]], [2, 3, 1, 3, 1]);
+  assert.equal(fall(1.6)[0].slipper, null, 'geç düşüş terliğin işi değildir');
+  assert.equal(fall(0.2, 200)[0].slipper, null, 'uzağa inen terlik sayılmaz');
 });
 
 test('atılarak vurulan savrulur, karşılıklı atılışta ikisi de geri uçar', () => {

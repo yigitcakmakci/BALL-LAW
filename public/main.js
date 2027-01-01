@@ -41,6 +41,7 @@ import { ride } from './noir/ride.js';
 import { ride as outing } from './panayir/ride.js';
 import { createCazgir, speechIn } from './panayir/cazgir.js';
 import { NOISES as FAIR } from './panayir/noises.js';
+import { CATCH } from './panayir/carry.js';
 import { prepareFair, stands } from './panayir/air.js';
 import { spoken } from './sefer/crier.js';
 import { curtain, enact, iris, part, stamping } from './curtain.js';
@@ -349,12 +350,14 @@ function onEvent(e) {
     case 'w': play('swap'); break;
     case 'k': play('shield'); break;
     case 'seal': play('stamp'); if (e[1]) setTimeout(laugh, 180); break; // yasanın mührü zemine değdi
+    case 'gitti': if (!cry(e[1], { size: e[2], often: 0 })) play('fall'); break; // asılı kaldı, şimdi gidiyor
     case 'catch': play('yakala'); break; // tribün düşeni tuttu
+    case 'g': play('terlik'); break;
+    case 'slap': play('slap'); break;
     case 'f': {
-      const [, id, x, y, killer, ruleId] = e;
-      if (!cry(id, { size: renderer.trail.get(id)?.r, often: 0 })) play('fall');
+      const [, id, x, y, killer, ruleId, , , slipper] = e;
       const law = room?.rules.find((r) => r.id === ruleId);
-      const pusher = killer && nameOf(killer), why = [pusher && `İten: ${pusher}.`, law && (law.owner === id ? 'Yasayı kendi yazmıştı.' : !law.title && law.owner === killer ? 'Yasa da ondan.' : `${lawName(law)}.`)];
+      const pusher = killer && nameOf(killer), why = [pusher && `İten: ${pusher}.`, law && (law.owner === id ? 'Yasayı kendi yazmıştı.' : !law.title && law.owner === killer ? 'Yasa da ondan.' : `${lawName(law)}.`), slipper && `Terlik: ${nameOf(slipper)}.`];
       if (law) renderer.seal(law, law.owner === id, x, y);
       const kind = !law ? 'fall' : law.owner === id ? 'own' : 'law'; camera.aim(RANK[kind], captionOf(kind, nameOf(id), law && lawName(law), room.round), () => renderer.spot(x * 0.8, y * 0.8, 660));
       toast([`${nameOf(id)} düştü.`, ...why].filter(Boolean).join(' '), 'fall');
@@ -374,13 +377,13 @@ const replay = createReplay({
   caption: (clip) => {
     if (room.pvp) return pvp.caption(clip);
     const law = room.rules.find((r) => r.id === clip.law);
-    return [`${nameOf(clip.id)} düştü`, [clip.by && `İten: ${nameOf(clip.by)}`, law && lawName(law)].filter(Boolean).join(', ')];
+    return [`${nameOf(clip.id)} düştü`, [clip.by && `İten: ${nameOf(clip.by)}`, law && lawName(law), clip.slipper && `Terlik: ${nameOf(clip.slipper)}`].filter(Boolean).join(', ')];
   },
 });
 let endedAt = 0; // tur ne zaman bitti
 function rerun(now, dt) {
   if (room?.phase !== 'roundEnd') { replay.stop(); return false; }
-  return replay.draw(now, dt, { since: now - endedAt, left: endsAt - now, room, meId: me?.id });
+  return replay.draw(now, dt, { since: now - endedAt, left: endsAt - now, room, guests: room.all, meId: me?.id });
 }
 
 let prevFrame = performance.now();
@@ -658,7 +661,8 @@ function onRoom(prev) {
       if (matchMedia('(pointer: coarse)').matches) openLaw = null; // telefonda panel tuşların üstünü örter
     }
     if (phase === 'roundEnd') endedAt = performance.now();
-    if ((phase === 'roundEnd' && !room.durak && !room.derbi && !room.yol && !room.cevirme && !room.parti && !board()) || phase === 'final') finish(mine);
+    if (phase === 'roundEnd' && room.mode === 'klasik') setTimeout(() => room?.phase === phase && finish(mine), CATCH * 1000); // son düşen ele düşünce
+    else if ((phase === 'roundEnd' && !room.durak && !room.derbi && !room.yol && !room.cevirme && !room.parti && !board()) || phase === 'final') finish(mine);
   }
   if (prev?.phase === 'picking' && phase !== 'picking' && room.newRule) { if (room.ferman) setTimeout(() => play('tugra'), 40); setTimeout(() => play('stamp'), room.ferman ? 640 : 120); }
   if (phase === 'court') { // toplanırken iki, karar çıkınca bir vuruş
@@ -1208,7 +1212,7 @@ function renderBanner() {
       h('b', {}, `Ayakta kalan: ${nameOf(last.winner)}`),
       h('span', {}, room.round < room.rounds ? pens(trial ? `İlk düşen: ${nameOf(last.loser)}. Önce mahkeme.` : `Kalemin yeni sahibi: ${nameOf(last.loser)}.`) : 'Son tur bitti.')));
   } else if (document.body.classList.contains('ghost')) {
-    banner.replaceChildren(h('p', { class: 'hint' }, matchMedia('(pointer: coarse)').matches ? 'Düştün. Meydana dokun, hayaletin dürtsün.' : 'Düştün. Meydana tıkla, hayaletin dürtsün.'));
+    banner.replaceChildren(h('p', { class: 'hint' }, matchMedia('(pointer: coarse)').matches ? 'Düştün. Meydana dokun, terlik at.' : 'Düştün. Meydana tıkla, terlik at.'));
   } else banner.replaceChildren();
 }
 

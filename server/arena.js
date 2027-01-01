@@ -1,6 +1,6 @@
 // Tek bir turun simülasyonu. Ağdan ve odadan habersizdir, bu yüzden tek başına test edilebilir.
 import {
-  ARENA_R, BOMB_R, FROST_R, MAX_CHAIN, ROUND_LIMIT, TOSS_TIME, arenaRadius,
+  ARENA_R, BOMB_R, FROST_R, MAX_CHAIN, ROUND_LIMIT, SLIPPER_TIME, TOSS_TIME, arenaRadius,
   F_BOOST, F_DASH, F_HIDE, F_ICE, F_REVERSE, F_SHIELD,
 } from '../public/shared.js';
 import { SHAPES, margin, onBridge, refuge, route, startAt } from '../public/shapes.js';
@@ -34,6 +34,8 @@ const ROPE_REEL = 260; // saniyede bu kadar kısalır
 const MAX_FROST = 80;
 const FROST_LIFE = 5;
 const SPIN = 0.55; // dönen arenanın hızı, radyan/saniye
+const SLAP_R = 150; // terlik indiği yerde bu kadar çevresini iter
+const SLAP_BLAME = 1.5; // terlik yiyen bu süre içinde düşerse terlik de yazılır
 
 const len = (x, y) => Math.hypot(x, y);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -58,6 +60,7 @@ export class Arena {
     this.decoys = [];
     this.ropes = []; // { a, b, until, length, rule }
     this.frost = []; // yerdeki buz lekeleri: { x, y, until, owner, rule }
+    this.slippers = []; // tribünden atılıp havada olanlar: { by, x, y, at }
     this.nextId = 1;
     this.nextLeaderAt = 5;
 
@@ -92,15 +95,26 @@ export class Arena {
     const g = this.byId.get(id);
     if (!g || g.alive || this.over || g.ghostReady > this.t) return false;
     g.ghostReady = this.t + 1.5;
-    for (const b of this.bodies()) {
-      const dx = b.x - x, dy = b.y - y, d = len(dx, dy);
-      if (d > 150) continue;
-      const k = (300 * (1 - d / 200)) / Math.sqrt(mass(b)) / (d || 1);
-      b.vx += dx * k;
-      b.vy += dy * k;
-    }
+    this.slippers.push({ by: id, x, y, at: this.t + SLIPPER_TIME });
     this.events.push(['g', id, Math.round(x), Math.round(y)]);
     return true;
+  }
+
+  // İtiş, terlik yere inince işler
+  updateSlippers() {
+    const due = this.slippers.filter((q) => q.at <= this.t);
+    if (!due.length) return;
+    this.slippers = this.slippers.filter((q) => q.at > this.t);
+    for (const { by, x, y } of due) {
+      for (const b of this.bodies()) {
+        const dx = b.x - x, dy = b.y - y, d = len(dx, dy);
+        if (d > SLAP_R) continue;
+        const k = (300 * (1 - d / 200)) / Math.sqrt(mass(b)) / (d || 1);
+        b.vx += dx * k;
+        b.vy += dy * k;
+        b.slapped = { by, t: this.t };
+      }
+    }
   }
 
   punish(id) {
@@ -125,13 +139,24 @@ export class Arena {
     this.pullRopes();
     this.collide();
     this.updateFrost();
+    this.updateSlippers();
     this.updateBombs();
     this.updateDecoys();
     if (!this.over) {
       this.checkTriggers();
       this.runQueue();
       this.checkFalls();
-    }
+    } else for (const p of this.alive()) this.hold(p);
+  }
+
+  // Tur bitti: kazanan hızıyla boşluğa kaymaz, kenarda durur
+  hold(p) {
+    const room = this.margin(p);
+    if (room >= 0 || room < -40) return; // süre dolduysa zemin zaten yoktur
+    const home = refuge(this.shape, p.x, p.y, this.radius), d = len(home.x - p.x, home.y - p.y) || 1, nx = (home.x - p.x) / d, ny = (home.y - p.y) / d;
+    const out = Math.min(0, p.vx * nx + p.vy * ny);
+    p.x -= nx * room; p.y -= ny * room;
+    p.vx -= nx * out; p.vy -= ny * out;
   }
 
   // Dönen zemin, üstünde duran bombaları ve buz izlerini de götürür
@@ -448,11 +473,12 @@ export class Arena {
       other.vy += dy * k;
       this.blame(other, r.rule);
     }
-    const fall = { id: p.id, killer: killer?.id ?? null, rule, at: this.t };
+    const slipper = p.slapped && this.t - p.slapped.t < SLAP_BLAME ? p.slapped.by : null;
+    const fall = { id: p.id, killer: killer?.id ?? null, rule, at: this.t, slipper };
     this.falls.push(fall);
     this.events.push([
       'f', p.id, Math.round(p.x), Math.round(p.y), fall.killer, rule?.id ?? null,
-      Math.round(p.vx), Math.round(p.vy),
+      Math.round(p.vx), Math.round(p.vy), slipper,
     ]);
     if (killer?.alive) this.fire('kill', killer);
   }
@@ -660,7 +686,7 @@ function makeBody(props) {
     hide: 0, hideRule: null, shield: 0, charges: 0, shieldRule: null, frost: 0, frostRule: null, dropped: null,
     dashT: 0, dashCd: 0, dashBuffer: 0, stillT: 0, nearEdge: false, inCenter: false,
     air: null, near: new Map(), // near: en son değdikleri ve ne zaman
-    alive: true, lastHit: null, lastRule: null, cool: {}, ghostReady: 0, thinkAt: 0, adaptAt: 0,
+    alive: true, lastHit: null, lastRule: null, slapped: null, cool: {}, ghostReady: 0, thinkAt: 0, adaptAt: 0,
     ...props,
   };
 }

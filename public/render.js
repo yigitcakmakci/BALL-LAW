@@ -10,6 +10,8 @@ import { onWipe, store } from './vault.js';
 import { Crowd } from './crowd.js';
 import { drawHall } from './night.js';
 import { Carry } from './panayir/carry.js';
+import { HARD, brink, dazed, dent, eyes, fear, healed, squash, sweat } from './panayir/face.js';
+import { flat, gone, shade, throwing } from './panayir/slipper.js';
 import { SLOGANS, drawGround, laneOf, paperBoat, paperHull, seatOf, strawRope } from './scenery.js';
 
 const PAPER = '#f3f6f5';
@@ -55,8 +57,10 @@ export class Renderer {
     this.delay ??= 70; // bağlantı ölçümü turlar arasında korunur
     this.trail = new Map(); // id -> son çizilen konum ve bakış yönü
     this.fallers = [];
-    this.carry = new Carry((id) => this.onEvent(['catch', id]));
+    this.carry = new Carry((id) => this.onEvent(['catch', id]), (q) => { this.onEvent(['gitti', q.id, q.r]); this.crowd.fall(q.id, q.fx, q.fy, q.by); }); // tribün, asılı duran gidince kopar
     this.seals = new Seals(); // yasanın zemine basılan mührü
+    this.dents = new Map(); // çarpışmanın yüzdeki izi (panayir/face.js)
+    this.slippers = []; // tribünden atılan terlikler (panayir/slipper.js)
     this.pops = [];
     this.rings = [];
     this.bits = [];
@@ -112,6 +116,7 @@ export class Renderer {
       const k = by && Math.hypot(by.x - who.x, by.y - who.y) < 700 ? 0.42 : 0;
       shot.to = { x: who.x + ((by?.x ?? 0) - who.x) * k, y: who.y + ((by?.y ?? 0) - who.y) * k };
     }
+    if (!who && this.carry.hanging(shot.ids[0])) { const [x, y] = this.carry.where(shot.ids[0]); shot.to = { x, y }; } // asılı duranın yüzü görünsün
     shot.to ??= { x: 0, y: 0 };
     shot.at ??= { ...shot.to };
     const f = Math.min(1, shot.dt * 5);
@@ -127,8 +132,9 @@ export class Renderer {
   rehearsal() {
     const s = this.stunt({ crowd: new Crowd(6, 2) });
     const flags = [F_ICE | F_SHIELD, F_BOOST, F_HIDE, F_REVERSE], players = flags.map((_, i) => ({ id: i + 1, name: 'A', color: i, in: true, alive: true }));
-    const snap = { n: 0, pm: new Map(players.map((p) => [p.id, [p.id, p.id * 60, 0]])) };
-    const events = [['h', 0, 0, 1200, 1, 2], ['x', 60, 0], ['w', 1, 2, 0, 0, 60, 0], ['g', 1, 0, 0], ['z', 0, 40, 9000], ['k', 1, 0, 0], ['v', 0, 0, 1], ['a', 1, 2, 60, 0], ['y', 2, 120, 0], ['f', 4, 200, 0, 1, 0, 90, 0], ['r', 1, 1, 'pull', 2]];
+    const snap = { n: 0, R: 400, p: players.map((p) => [p.id, p.id * 60, 0, 27]), d: [] };
+    snap.pm = new Map(snap.p.map((p) => [p[0], p]));
+    const events = [['h', 90, 0, 1200, 1, 2], ['x', 60, 0], ['w', 1, 2, 0, 0, 60, 0], ['g', 1, 0, 0], ['z', 0, 40, 9000], ['k', 1, 0, 0], ['v', 0, 0, 1], ['a', 1, 2, 60, 0], ['y', 2, 120, 0], ['f', 4, 200, 0, 1, 0, 90, 0], ['r', 1, 1, 'pull', 2]];
     s.sample = () => ({ t: 0, clock: 0, R: 400, players: players.map((p, i) => ({ id: p.id, who: p.id, x: p.id * 60, y: 0, r: 27, flags: flags[i], cd: 40 })), decoys: [], bombs: [[1, 0, 90, 700]], ropes: [[1, 2]] });
     return Object.keys(SHAPES).flatMap((shape) => ['playing', 'roundEnd'].map((phase) => (now) => {
       if (phase === 'playing') for (const e of events) s.event(e, snap);
@@ -155,8 +161,8 @@ export class Renderer {
     const dpr = Math.min(devicePixelRatio || 1, 2);
     this.w = innerWidth;
     this.h = innerHeight;
-    this.canvas.width = this.w * dpr;
-    this.canvas.height = this.h * dpr;
+    const w = Math.floor(this.w * dpr), h = Math.floor(this.h * dpr);
+    if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; } // boy vermek tuvali siler; telefonda düşünce yalnız sahne küçülür, o kare boş kalmasın
     this.dpr = dpr;
     this.box = this.stage.getBoundingClientRect();
   }
@@ -254,6 +260,11 @@ export class Renderer {
       bombs: next.b,
       ropes: next.i,
     };
+    // Düşen, düştüğü kareye varılana kadar arenadadır; yoksa bir an yok olur
+    if (this.stands && !next.done) for (const [type, id, x, y] of next.e) {
+      const q = type === 'f' && prev.pm.get(id);
+      if (q) s.players.push({ id, who: id, x: q[1] + (x - q[1]) * f, y: q[2] + (y - q[2]) * f, r: q[3], flags: q[4], cd: q[5] });
+    }
     if (this.flights.size) for (const p of s.players) this.soar(p, clock);
     return s;
   }
@@ -271,6 +282,31 @@ export class Renderer {
     p.r *= 1 + 0.2 * up;
   }
 
+  // Yüz: çarpışmanın izi, boşluğun kıyısındaki korku
+  feel(p, clock, scared) {
+    const q = this.dents.get(p.id);
+    p.clock = clock;
+    if (q) { p.squash = calm.matches ? 0 : squash(q, clock); p.hitFrom = q.a; p.dizzy = dazed(q, clock); if (healed(q, clock)) this.dents.delete(p.id); }
+    if (!scared || p.air) return;
+    const [room, x, y] = brink(this.shape, p.x, p.y, this.R);
+    p.fear = fear(room, p.r);
+    p.abyss = [x, y];
+  }
+
+  // Darbenin yerindeki gövde ezilir. Sahte kopyanın vuruşu sahibinin adıyla gelir; uzaktaki sahibi ezilse kopya ele verilirdi
+  bruise(snap, id, x, y, power, hurt) {
+    const all = [...snap.p.map(([i, px, py, r]) => [i, i, px, py, r]), ...snap.d];
+    const q = all.find(([i, owner, px, py, r]) => (i === id || owner === id) && Math.hypot(px - x, py - y) < r + 30);
+    if (q) this.dents.set(q[0], dent(snap.n / 1000, Math.atan2(y - q[3], x - q[2]), power, hurt));
+  }
+
+  // Terlik indi: toz kalkar, altında kalan sersemler
+  slap({ id, x, y }, bodies, clock) {
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, v = 330 + (i % 3) * 60; this.bits.push({ x: x + Math.cos(a) * 24, y: y + Math.sin(a) * 24, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 7 - (i % 3) * 1.5, color: '#a9b6b2', t: 0, life: 0.3 }); }
+    for (const p of bodies) if (!p.air && Math.hypot(p.x - x, p.y - y) < p.r + 16) this.dents.set(p.id, dent(clock, Math.atan2(y - p.y, x - p.x), HARD, true));
+    this.onEvent(['slap', id]);
+  }
+
   event(e, snap) {
     const [type] = e;
     const at = (id) => { const p = snap.pm.get(id) ?? this.trail.get(id); return p && (p.x !== undefined ? [p.x, p.y] : [p[1], p[2]]); };
@@ -278,6 +314,7 @@ export class Renderer {
       const [, x, y, power, who, other] = e;
       this.crowd.hit(x, y, power, who);
       this.splat(x, y, this.color(who), Math.min(power / 90, 9));
+      if (power > HARD) { this.bruise(snap, who, x, y, power, false); this.bruise(snap, other, x, y, power, true); }
       if (power > 900) this.rings.push({ x, y, from: 12, to: 80, color: this.color(who), life: 0.28, t: 0, w: 9 }); // atılarak vuruş
       // Kamera yalnızca kendi çarpışmalarında, darbenin yönünde esner
       const mine = (who === this.meId || other === this.meId) && at(this.meId);
@@ -298,12 +335,13 @@ export class Renderer {
       this.rings.push({ x: x1, y: y1, from: 60, to: 12, color: this.color(b), life: 0.3, t: 0, w: 6 });
       this.rings.push({ x: x2, y: y2, from: 60, to: 12, color: this.color(a), life: 0.3, t: 0, w: 6 });
     } else if (type === 'g') {
-      const [, who, x, y] = e;
-      this.rings.push({ x, y, from: 10, to: 150, color: this.color(who), life: 0.45, t: 0, w: 5 });
+      const [, id, x, y] = e, lane = laneOf(this.shape, snap.R), [fx, fy] = this.carry.where(id) ?? lane.at(lane.near(x, y));
+      this.slippers.push({ id, x, y, from: [fx, fy], at: snap.n / 1000, turn: Math.random() * TAU });
     } else if (type === 'z') {
       const a = -(this.spin ?? 0) * snap.n / 1000, c = Math.cos(a), q = Math.sin(a);
       this.frost.push({ x: e[1] * c - e[2] * q, y: e[1] * q + e[2] * c, until: snap.n + e[3] });
     } else if (type === 'k') {
+      const q = this.dents.get(e[1]); if (q) q.hurt = false; // kalkan darbeyi yemez
       this.rings.push({ x: e[2], y: e[3], from: 14, to: 95, color: GOLD, life: 0.35, t: 0, w: 10 });
       this.burst(e[2], e[3], GOLD, 10, 420);
     } else if (type === 'v') {
@@ -321,9 +359,12 @@ export class Renderer {
       this.rings.push({ x, y, from: 18, to: 70, color: INK, life: 0.26, t: 0, w: 6 });
     } else if (type === 'f') {
       const [, id, x, y, killer, , vx, vy] = e;
-      this.crowd.fall(id, x, y, killer);
-      const old = this.trail.get(id);
-      if (this.stands) this.carry.add(id, x, y, vx, vy); else this.fallers.push({ id, x, y, vx, vy, r: old?.r ?? 27, t: 0 });
+      const r = this.trail.get(id)?.r ?? 27;
+      if (!this.stands) { this.crowd.fall(id, x, y, killer); this.fallers.push({ id, x, y, vx, vy, r, t: 0 }); } else { // kenarı yeni geçmiştir, bütünüyle boşluğa alınır
+        const [room, ox, oy] = brink(this.shape, x, y, snap.R), d = Math.max(0, room + Math.min(r, 36));
+        this.crowd.focus = [x, y];
+        this.carry.add(id, x, y, vx, vy, { r, out: [x + ox * d, y + oy * d], by: killer });
+      }
     } else if (type === 'r') {
       const [, , id, what, depth] = e;
       const p = at(id);
@@ -415,19 +456,24 @@ export class Renderer {
     this.drawAround(now, dt, R, room, names, party);
     if (R > 1) this.drawArena(R, room, s ? s.t * 1000 : 0);
     if (this.seals.list.length) this.seals.draw(ctx, this.inkCtx, dt, calm.matches, (q) => { this.kick(0, 1, q.own ? 7 : 3); this.onEvent(['seal', q.own]); });
-    if (this.carry.list.length) {
-      this.carry.update(dt, laneOf(this.shape, R), this.crowd.fans, room?.phase === 'roundEnd');
-      this.carry.draw(ctx, (id) => this.color(id), (id, x, y) => this.label(id === meId ? `▼ ${names.get(id) ?? ''}` : names.get(id) ?? '', x, y - 9, id === meId ? 15 : 13, INK, id === meId ? 800 : 600));
-    }
+    if (this.carry.list.length) this.carry.update(dt, laneOf(this.shape, R), this.crowd.fans, room?.phase === 'roundEnd');
 
     if (s) {
       const bodies = [...s.decoys, ...s.players].sort((a, b) => !!a.air - !!b.air || a.y - b.y); // havadaki en üstte
       for (const b of s.bombs) this.drawBomb(b);
       this.drawRopes(s);
-      for (const p of bodies) this.track(p, dt);
+      const tense = room.phase === 'playing' || !!this.shot;
+      for (const p of bodies) { this.track(p, dt); this.feel(p, s.clock, tense); }
+      for (const q of this.slippers) if (!flat(q, s.clock)) shade(ctx, q, s.clock);
       this.guest?.draw(ctx, s, { shape: this.shape, now, color: (id) => this.color(id) });
       for (const p of bodies) this.drawBody(p, now, p.id === meId);
       this.drawFx(dt);
+      this.carry.draw(ctx, (id) => this.color(id), (id, x, y) => this.label(id === meId ? `▼ ${names.get(id) ?? ''}` : names.get(id) ?? '', x, y - 9, id === meId ? 15 : 13, INK, id === meId ? 800 : 600));
+      for (const q of this.slippers) {
+        throwing(ctx, q, s.clock, this.color(q.id));
+        if (!q.down && flat(q, s.clock)) { q.down = true; if (s.clock - q.at < 1) this.slap(q, bodies, s.clock); } // sekme arkadayken inenler toplu patlamasın
+      }
+      this.slippers = this.slippers.filter((q) => !gone(q, s.clock));
       for (const p of bodies) if (!(p.flags & F_HIDE) || p.id === meId) this.drawName(p, names.get(p.who) ?? '', p.id === meId);
       this.drawPops(dt);
     }
@@ -439,14 +485,15 @@ export class Renderer {
   drawAround(now, dt, R, room, names, party) {
     const { ctx, view, crowd, shape } = this, t = now / 1000;
     const phase = party ? 'party' : room?.phase ?? 'idle';
-    if (phase !== this.mood) {
+    const held = phase === 'roundEnd' && (this.carry.hanging() || this.snaps.some((q) => !q.done && q.e.some(([type]) => type === 'f'))); // son düşen gitmeden tribün kutlamaz
+    if (phase !== this.mood && !held) {
       if (phase === 'party') crowd.party();
       if (phase === 'countdown') crowd.startWave();
       if (phase === 'roundEnd') crowd.party(room.last?.winner ?? null);
       this.mood = phase;
     }
     crowd.slogans = SLOGANS[shape];
-    const left = ['playing', 'roundEnd'].includes(room?.phase) ? room.players.filter((p) => p.in && p.alive).map((p) => p.id) : undefined;
+    const left = ['playing', 'roundEnd'].includes(room?.phase) ? room.players.filter((p) => p.in && (p.alive || this.carry.hanging(p.id))).map((p) => p.id) : undefined;
     crowd.update(dt, seatOf(shape, R), [...names.keys()], left);
     const seen = [...this.toWorld(-20, -20), ...this.toWorld(this.w + 20, this.h + 20)];
     drawGround(ctx, { shape, R, base: ARENA_R * SHAPES[shape].size, now: t, seen, angle: this.angle, spin: this.spin, heat: crowd.heat });
@@ -656,6 +703,9 @@ export class Renderer {
       ctx.setLineDash([]);
     }
 
+    if (p.squash) { // darbenin geldiği yön yerinde kalır, gövde oraya yığılır
+      ctx.rotate(p.hitFrom); ctx.translate(r * p.squash, 0); ctx.scale(1 - p.squash, 1 + p.squash * 0.7); ctx.rotate(-p.hitFrom);
+    }
     ctx.save();
     ctx.globalAlpha = !hidden ? 1 : mine ? 0.3 : 0;
     ctx.rotate(Math.atan2(p.vy, p.vx));
@@ -668,18 +718,10 @@ export class Renderer {
     }
     ctx.restore();
 
-    // Gözler: gidilen yöne bakar, ters kontrolde fırıl fırıl döner
-    const e = r * 0.3, ex = p.fx * r * 0.22, ey = p.fy * r * 0.22;
-    const spin = p.flags & F_REVERSE;
-    for (const side of [-1, 1]) {
-      const cx = side * r * 0.36 + ex, cy = -r * 0.12 + ey;
-      ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.arc(cx, cy, e, 0, TAU); ctx.fill();
-      if (hidden) { ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); } // beyaz kâğıtta seçilsin
-      const a = spin ? now / 90 * side : Math.atan2(p.fy, p.fx);
-      ctx.fillStyle = INK;
-      ctx.beginPath(); ctx.arc(cx + Math.cos(a) * e * 0.45, cy + Math.sin(a) * e * 0.45, e * 0.5, 0, TAU); ctx.fill();
-    }
+    // Gözler gidilen yöne, kıyıda boşluğa bakar; ters kontrolde fırıl fırıl döner
+    const k = p.fear ?? 0, look = k ? [p.fx + (p.abyss[0] - p.fx) * k, p.fy + (p.abyss[1] - p.fy) * k] : [p.fx, p.fy];
+    eyes(ctx, r, look, { wide: k * 0.8, dizzy: p.dizzy, spin: p.flags & F_REVERSE ? now / 90 : null, rim: !!hidden });
+    if (k > 0.5 && !hidden) sweat(ctx, r, p.clock, p.abyss[0] > 0 ? -1 : 1);
     ctx.restore();
   }
 

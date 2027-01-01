@@ -136,6 +136,10 @@ export function writeGazette({ players, history, mode = 'klasik', pvp = null, fe
     ['Ağzından kaçırdı', `${w} hakkında ${n} tutanak. Ben öyle demedim diyor.`],
     ['Masa şahit', `${n} tutanak tutuldu. Hepsinde aynı ad: ${w}.`],
     ['Ses kaydı istedi', `${w}, ${n} tutanak. Masa vermedi.`]]);
+  line('terlik', 1, 2, 1, (w, n) => [
+    ['Adrese teslim terlik', `${w} tribünden attı, ${n} kişi düştü.`],
+    ['Otuz dokuz numara', `${w} ${n} kişiyi terlikle indirdi. Ötekinin teki aranıyor.`],
+    ['Anne gibi nişan alıyor', `${w}, ${n} isabetli terlik.`]]);
   line('tokat', 1, 1, 0.8, (w, n) => [
     ['Eli hâlâ kızarık', `${w} karta uzandı, ${n} şaplak yedi.`],
     ['Bakacaktım sadece', `${w}, ${n} şaplak. Kartlar yerinde duruyor.`]]);

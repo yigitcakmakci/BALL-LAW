@@ -696,7 +696,7 @@ export class Room {
   runLoop() {
     clearInterval(this.loop);
     const arena = this.arena, every = arena.every ?? TICK; // FERMAN'ın savaşı saniyede 30 adımdır
-    this.tape = this.emanet || this.rival || this.ferman || this.durak || this.derbi || this.yol || this.hisar || this.divan || this.cevirme || this.parti ? null : new Tape();
+    this.tape = this.emanet || this.rival || this.ferman || this.durak || this.derbi || this.yol || this.hisar || this.divan || this.cevirme || this.parti ? null : new Tape(this.mode);
     let prev = performance.now(), acc = 0, sent = arena.tick, falls = 0, pingAt = prev + 1000;
     this.loop = setInterval(() => {
       const now = performance.now();
@@ -740,8 +740,9 @@ export class Room {
   worth(points) { return worth(points, this.mode); }
   lastRound() { return this.match ? this.match.lastRound() : this.round === this.rounds; }
 
-  scoreFall({ id, rule, killer }) {
+  scoreFall({ id, rule, killer, slipper }) {
     this.note(id, 'fell');
+    if (slipper) this.note(slipper, 'terlik');
     const hunter = this.find(killer);
     if (hunter) {
       this.note(killer, 'pushed');
