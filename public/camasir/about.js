@@ -25,7 +25,7 @@ export default {
   news({ line, all, add }) {
     line('m_kacti', 1, 3, 2, (w, n, kez) => [['Yüzü bile kızarmadı', `${w} ${kez}yalan söyledi, kimse anlamadı.`], ['Çizdi de ne çizdi', `${w} kelimeyi bilmiyordu. Soran olmadı.`]]);
     line('m_iftira', 1, 2.5, 1.5, (w, n, kez) => [['Yanlış çarşafı astılar', `${w} ${kez}boş yere suçlandı.`], ['Masumdu, dinletemedi', `${w} ${kez}anlattı, oylar öbür türlü çıktı.`]]);
-    line('m_dogru', 2, 2, 1, (w, n) => [['Çizgisinden anlamış', `${w} yalancıyı ${n} kez buldu.`], ['Mum yatsıyı görmedi', `${n} yalancı söndü. Üfleyen ${w}.`]]);
+    line('m_dogru', 2, 2, 0.6, (w, n) => [['Çizgisinden anlamış', `${w} yalancıyı ${n} kez buldu.`], ['Gözünün içine bakmış', `${w} ${n} yalancıyı bildi.`]]);
     line('m_bildi', 1, 2.4, 1, (w, n, kez) => [['Kopya çekmiş', `Yakalanan yalancı ${w}, kelimeyi ${kez}doğru söyledi.`], ['Son anda aklına geldi', `${w} ${kez}yakalanıp yırttı.`]]);
     line('m_bos', 2, 2, 1, (w, n) => [['Beyaz üstüne beyaz', `${w} ${n} kez hiçbir şey çizmedi.`], ['İlham gelmedi', `${n} sıra boş geçti. Kalemi tutan ${w}.`]]);
     const [liars, free] = [all('m_yalanci'), all('m_kacti')];

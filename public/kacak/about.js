@@ -24,9 +24,9 @@ export default {
   sheet: { title: (n) => `${n}. bina`, last: 'Son bina', sub: (r, name) => (r.yikan ? `${r.kat} katlı bina ${name(r.yikan)} çıkarken yıkıldı` : `${r.kat} kat çıktı, bina ruhsat aldı`), cols: [['kat', 'kat'], ['caldi', 'malzeme', (v, r) => (r.yikti ? (r.kayip ? `${r.kayip} puanı enkazda` : 'binayı yıktı') : v ? `${v} kez çaldı` : 'dürüst')]] },
   final: (p) => `${p.wins} binada birinci`,
   news({ line, all, add }) {
-    line('c_kayip', 1, 3, 0.35, (w, n) => [['Kazma kürekle arıyor', `${w}, enkazda kalan ${n} puan.`], ['Emeği enkazda kaldı', `${w} yıkılan binada ${n} puan bıraktı.`]]);
+    line('c_kayip', 1, 3, 0.12, (w, n) => [['Depozito geri verilmiyor', `${w} yıkılan binada ${n} puan bıraktı.`], ['Bütün birikimi o dairedeydi', `${w}, giden ${n} puan.`]]);
     line('c_yikti', 2, 3, 1, (w, n) => [['Müteahhit aranıyor', `${n} bina yıkıldı. Vinçte hep ${w} vardı.`], ['Telefonu kapalı', `${w} ${n} binayı indirdi.`]]);
-    line('c_caldi', 2, 2, 0.5, (w, n) => [['Duvardan midye çıktı', `${w}, ${n} kat.`], ['Tuzu var, çimentosu yok', `${w} ${n} katta malzemeden çaldı.`]]);
+    line('c_caldi', 2, 2, 0.25, (w, n) => [['Duvardan midye çıktı', `${w}, ${n} kat.`], ['Tuzu var, çimentosu yok', `${w} ${n} katta malzemeden çaldı.`], ['Plajı şantiyeye taşımış', `${n} katın harcı eksik. Ustası ${w}.`]]);
     line('c_yakalandi', 1, 2.4, 1, (w, n, kez) => [['Ruhsat arabadaymış', `${w} ${kez}çalarken yakalandı.`], ['Zabıta kapıda', `${w}, ${n} eksik kat. Kum ıslaktı diyor.`]]);
     line('c_bastirdi', 1, 2, 1, (w, n, kez) => [['Ben demiştim', `${w} ${kez}zabıta çağırdı, haklı çıktı.`], ['Çimentonun tadına bakmış', `${w} ${n} eksik katı bildi.`]]);
     line('c_iftira', 1, 2, 1, (w, n, kez) => [['Zabıta çay içip gitti', `${w} ${kez}boşuna çağırdı.`], ['Kat sağlammış', `${w} ${kez}yanlış ihbar etti, komşuluk bozuldu.`]]);

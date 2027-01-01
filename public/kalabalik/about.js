@@ -26,10 +26,10 @@ export default {
   final: (p) => `${p.wins} pazarda birinci`,
   // Gazete: line(anahtar, en az, ağırlık, kat, (ad, sayı, 'N kez ') => [[başlık, cümle], ...]) en çok yapanı yazar, all(anahtar) toplamı verir
   news({ line, all, add }) {
-    line('k_yakala', 2, 2, 1, (w, n) => [['Pencereden ayrılmaz', `${w} kalabalığın içinden ${n} kişiyi buldu.`], ['Yürüyüşünden tanımış', `${n} kişi yakalandı. Parmağıyla gösteren ${w}.`]]);
+    line('k_yakala', 2, 2, 1, (w, n) => [['Pencereden ayrılmıyor', `${w} kalabalığın içinden ${n} kişiyi buldu.`], ['Yürüyüşünden tanımış', `${n} kişi yakalandı. Parmağıyla gösteren ${w}.`]]);
     line('k_yanlis', 2, 2, 1.4, (w, n) => [['Masum vatandaşa iftira', `${w} ${n} kez mahalleliyi gösterdi, özür dilemedi.`], ['Pazarcıya ayıp oldu', `${w}, ${n} yanlış kişi. Artık domatesi pahalıya alacak.`]]);
     line('k_yakalandi', 2, 2, 1, (w, n) => [['Miyav', `${w} ${n} turu kedi olarak bitirdi.`], ['Balıkçının önünden ayrılmadı', `${n} tur kedi gezdi ${w}.`], ['Kasketi ters takmış', `${w} ${n} kez yakalandı.`]]);
-    line('k_is', 4, 2, 0.4, (w, n) => [['Tezgâhlar eksik sayıldı', `${w} ${n} iş bitirdi. Tezgâhtar yüzünü çıkaramıyor.`], ['Poşetsiz çıktı', `${w} pazarda ${n} iş gördü.`]]);
+    line('k_is', 4, 2, 0.4, (w, n) => [['Tezgâhlar eksik sayıldı', `${w} ${n} iş bitirdi. Tezgâhtar yüzünü çıkaramıyor.`], ['Poşetsiz çıktı', `${w} pazarda ${n} iş gördü.`], ['Hepsini veresiye yazdırmış', `${w}, ${n} iş.`]]);
     if (!all('k_yakala')) add(null, 1, ['Pazarda herkes masum', `${all('k_is')} iş bitti, yakalanan yok.`]);
   },
   lead: (a) => [['Kimse görmemiş', `${a.score} puan. Tezgâhlara soruldu.`], ['Simit de çaldı', `${a.score} puan, bir simit.`], ['Kasketi kimden aldı', `${a.score} puan. Kasket iade edilmedi.`]],

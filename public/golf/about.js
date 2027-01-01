@@ -22,13 +22,13 @@ export default {
   sheet: { title: (n) => `${n}. çukur`, last: 'Son çukur', sub: (r, name) => `Sonuncu: ${name(r.rows.at(-1).id)}${r.last ? '' : '. Sıradaki çukura engeli o koyacak'}`, cols: [['vurus', 'vuruş'], ['girdi', 'çukur', (v, r) => (v ? 'girdi' : `${r.uzak} karış kaldı`)]] },
   final: (p) => `${p.wins} çukurda birinci`,
   news({ line, all, add }) {
-    line('g_tek', 1, 4, 2, (w, n) => [['Bir vuruş yetti', `${w} ${n} çukurda ikinciye gerek duymadı.`], ['Metreyle gelmiş', `${w} ${n > 1 ? `${n} çukuru` : 'çukuru'} tek vuruşta buldu.`]]);
+    line('g_tek', 1, 4, 2, (w, n) => [['Erken paydos etti', `${w} ${n} çukurda ikinci vuruşa kalmadı.`], ['Metreyle gelmiş', `${w} ${n > 1 ? `${n} çukuru` : 'çukuru'} tek vuruşta buldu.`]]);
     line('g_carpti', 3, 2, 0.3, (w, n) => [['Golf değil, bilardo', `${w} ${n} kez başkasının topuna vurdu.`], ['Karambol', `${w}, ${n} top.`]]);
     line('g_dudak', 1, 2, 1, (w, n, kez) => [['Çukur küçükmüş', `${w} kenarından ${kez}döndü.`], ['Girdi diye sevindi', `${w} ${kez}erken bağırdı, top çıktı.`]]);
     line('g_su', 1, 2, 1.2, (w, n, kez) => [['Topu balıklara attı', `${w} ${kez}suya vurdu.`], ['Havuza dilek tuttu', `${w}, suda ${n} top.`]]);
     line('g_koydu', 1, 2.2, 1, (w, n) => [['Bahçeye el attı', `${w} sahaya ${n} engel koydu, kaldırmaya yanaşmıyor.`], ['Peyzajdan anlıyormuş', `${w}, ${n} engel.`]]);
     line('g_ittirildi', 1, 3, 1, (w) => [['Komşu sağ olsun', `${w} vurmadan çukura girdi.`], ['Benim top nerede', `Arkadan çarpmışlar. ${w} çukurda buldu.`]]);
-    if (all('g_vurus') > 50) add(null, 0, ['Çim kalmadı', `${all('g_vurus')} vuruş, giren ${all('g_girdi')} top.`]);
+    if (all('g_vurus') > 50) add(null, 0, ['Çimi yeniden ekecekler', `${all('g_vurus')} vuruş, giren ${all('g_girdi')} top.`]);
   },
   lead: (a) => [['Bahçıvan şikâyetçi', `${a.score} puan.`], ['Topu misket sandı', `${a.score} puan. Mahalleden kalma alışkanlık.`], ['Sopayı kimseye vermedi', `${a.score} puan.`]],
 };

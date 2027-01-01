@@ -24,10 +24,10 @@ export default {
   sheet: { title: (n) => `${n}. baskın`, last: 'Son baskın', sub: (r, name) => (r.writer !== null ? `İlk ıslanan: ${name(r.writer)}` : ''), cols: [['kat', 'kat'], ['basti', 'kafaya bastı'], ['cekti', 'çekti'], ['kuru', 'sonu', (v) => (v ? 'kuru' : 'ıslak')]] },
   final: (p) => `${p.wins} turda kuru`,
   news({ line, all, add }) {
-    line('s_basti', 4, 2, 0.2, (w, n) => [['Komşu kafasını merdiven sandı', `${w} ${n} kez basıp çıktı.`], ['Asansör bozuktu', `${w}, ${n} kafa.`]]);
-    line('s_cekti', 3, 2.2, 0.25, (w, n) => [['Aşağıdan bir şey isteyecekmiş', `${w} ${n} kişiyi ayağından çekti.`], ['Paçadan tuttu, bırakmadı', `${w}, ${n} paça.`]]);
-    line('s_ilk', 2, 2, 1, (w, n) => [['Kira ucuz, zemin kat', `${w} ${n} turda ilk ıslanan.`], ['Su ona alıştı', `${n} tur, ilk giren ${w}.`]]);
-    line('s_sikti', 3, 2, 0.4, (w, n) => [['Ben ıslandım, siz de ıslanın', `${w}, sudan ${n} isabet.`], ['Balkon yıkıyormuş', `${w} ${n} kişiyi ıslattı.`]]);
+    line('s_basti', 4, 2, 0.2, (w, n) => [['Komşu kafasını merdiven sandı', `${w} ${n} kez basıp çıktı.`], ['Asansör bozuktu', `${w}, ${n} kafa.`], ['Kusura bakma komşu', `${w} bunu ${n} kez söyledi, basarken.`]]);
+    line('s_cekti', 3, 2.2, 0.25, (w, n) => [['Aşağıdan bir şey isteyecekmiş', `${w} ${n} kez birini ayağından çekti.`], ['Paçadan tuttu, bırakmadı', `${w}, ${n} paça.`]]);
+    line('s_ilk', 2, 2, 1, (w, n) => [['Kira ucuz, zemin kat', `${w} ${n} turda ilk ıslanan.`], ['Mayoyla gelmiş', `${n} tur, ilk giren ${w}.`]]);
+    line('s_sikti', 3, 2, 0.4, (w, n) => [['Ben ıslandım, siz de ıslanın', `${w}, sudan ${n} isabet.`], ['Balkon yıkıyormuş', `${w} ${n} kez tutturdu.`]]);
     line('s_cati', 1, 2.4, 1, (w, n, kez) => [['Anteni düzeltmeye çıkmış', `${w} çatıya ${kez}herkesten önce vardı.`], ['Çatıda ilk çay', `${w} içti${n > 1 ? `, ${n} kez` : ''}.`]]);
     if (all('s_basti') > 15) add(null, 1, ['Yönetimden duyuru', `Kafaya basmak yasaktır. Bu maç ${all('s_basti')} kez basıldı.`]);
   },

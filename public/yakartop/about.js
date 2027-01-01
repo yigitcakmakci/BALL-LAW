@@ -25,12 +25,13 @@ export default {
   sheet: { title: (n) => `${n}. tur`, last: 'Son tur bitti', sub: (r) => `${['Üst Sokak', 'Alt Sokak'][r.side]} turu aldı, sahada ${r.left[r.side]} oyuncusu kaldı.`, cols: [['team', 'takım', (v) => ['Üst', 'Alt'][v]], ['vurdu', 'vurdu'], ['tuttu', 'tuttu'], ['son', 'sonu', (v) => (v ? 'kenarda' : 'sahada')]] },
   final: () => '',
   news({ line, all, add }) {
-    line('y_vurdu', 2, 2, 0.5, (w, n) => [['Camcıyla anlaşmış', `${w} ${n} kişiyi vurdu.`], ['Annesinden öğrenmiş', `${w}, ${n} isabet. Terlikle de atıyormuş.`]]);
+    line('y_vurdu', 2, 2, 0.5, (w, n) => [['Camcıyla anlaşmış', `${w} ${n} kez vurdu.`], ['Annesinden öğrenmiş', `${w}, ${n} isabet. Terlikle de atıyormuş.`]]);
     line('y_tuttu', 2, 2.4, 0.6, (w, n) => [['Karpuz tutar gibi', `${w} havada ${n} top kaptı.`], ['Eline yapıştı', `${w}, ${n} top. Atanlar hâlâ bekliyor.`]]);
-    line('y_dondu', 2, 2.2, 0.6, (w, n) => [['Ben daha çıkmadım', `${w} kenardan ${n} kez döndü.`], ['Kenara sığmadı', `${n} kez çıktı, ${n} kez geri geldi ${w}.`]]);
+    line('y_dondu', 2, 2.2, 0.6, (w, n) => [['Ben daha çıkmadım', `${w} kenardan ${n} kez döndü.`], ['Kenara sığmadı', `${w} ${n} kez çıktı, ${n} kez geri geldi.`]]);
     line('y_vuruldu', 3, 2, 0.4, (w, n) => [['Top onu buldu', `${w} ${n} kez vuruldu, izi kalmış.`], ['Hep bana mı', `${w}, yediği top ${n}.`]]);
-    line('y_uzak', 1, 3, 1, (w, n) => [['Karşı kaldırımdan', `${w} sahanın öbür ucundan ${n > 1 ? `${n} kişi` : 'birini'} vurdu.`], ['Balkondakiler alkışladı', `${w} ta nereden attı, ${n > 1 ? `${n} kez` : 'bir de'} tutturdu.`]]);
+    line('y_uzak', 1, 3, 1, (w, n) => [['Karşı kaldırımdan', `${w} sahanın öbür ucundan ${n > 1 ? `${n} kez` : 'birini'} vurdu.`], ['Balkondakiler alkışladı', `${w} ta nereden attı, ${n > 1 ? `${n} kez` : 'bir de'} tutturdu.`]]);
     line('y_siyirdi', 5, 2, 0.2, (w, n) => [['Bağcığını bağlıyormuş', `${n} top geçti, ${w} hep eğilmişti.`], ['Rüzgârını hissetti', `${n} top teğet geçti, ${w} şapkasını tuttu.`]]);
     if (all('y_atti') > 40) add(null, 0, ['Anneler çağırana kadar', `${all('y_atti')} atış, ${all('y_vurdu')} isabet.`]);
   },
+  lead: (text) => [['Öbür sokak eve çağrıldı', text], ['Top onlarda kalıyor', text]], // takım oyunu: cümleyi gazete verir
 };

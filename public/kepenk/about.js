@@ -25,12 +25,12 @@ export default {
   sheet: { title: (n) => `${n}. vardiya`, last: 'Son vardiya', sub: (r) => (r.full ? `Kasa doldu, herkese ${PAY.goal} bahşiş daha.` : 'Kasa dolmadı, bahşişler yarıya indi.'), cols: [['servis', 'servis'], ['yardim', 'yardım'], ['omuz', 'omuz']] },
   final: (p) => `${p.wins} vardiyada birinci`,
   news({ line, all, add }) {
-    line('t_kapma', 2, 2, 0.6, (w, n) => [['Ben yaptım dedi', `${w} başkasının yaptığı ${n} tabağı götürdü.`], ['Hazır tosta konan', `${n} tabak yapıldı, ${w} kaptı.`]]);
+    line('t_kapma', 2, 2, 0.12, (w, n) => [['Ben yaptım dedi', `${w} başkasının yaptığı ${n} tabağı götürdü.`], ['Hazır tosta konan', `${n} tabak yapıldı, ${w} kaptı.`], ['Ustaya selam söyledi', `${w} ${n} tabak götürdü, hiçbirini o yapmadı.`]]);
     line('t_omuz', 2, 2, 0.8, (w, n) => [['Tezgâh arkası arbede', `${w} ${n} kez omuz attı. Mutfağın dar olduğunu söylüyor.`], ['Yandan geçiyordu', `${w}, ${n} omuz.`]]);
     line('t_yanik', 1, 2.5, 1, (w, n) => [['Büfeden duman yükseldi', `${w} ${n} tostu kömür etti.`], ['Az pişmiş diyen olmadı', `${w}, ${n} yanık tost.`], ['Çıtır seven var mı', `${n} tost kapkara. Ustası ${w}.`]]);
     line('t_tup', 2, 2, 1, (w, n) => [['Beli tutuldu', `${w} ${n} tüp taşıdı, kimse kapıyı tutmadı.`], ['Tüpçü sanıp para verdiler', `${w}, ${n} tüp.`]]);
     line('t_yedi', 3, 1, 0.7, (w, n) => [['Yolun ortasında durmuş', `${w} ${n} omuz yedi.`], ['Tost yere yüzüstü düştü', `${w} ${n} kez çarpıldı, hepsinde eli doluydu diyor.`]]);
     if (all('t_yanik') > 4) add(null, 1, ['İtfaiye iki çay istedi', `${all('t_servis')} servis, ${all('t_yanik')} yanık tost.`]);
   },
-  lead: (a) => [['Üstü kalsın', `${a.score} bahşiş.`], ['Tostu başkası yaptı', `${a.score} bahşiş. Götüren alıyor.`], ['Bahşiş kutusu kapanmıyor', `İçinde ${a.score} bahşiş.`]],
+  lead: (a) => [['Üstü kalsın', `${a.score} bahşiş.`], ['Tostu başkası yaptı', `${a.score} bahşiş. Götüren alıyor.`], ['Kutuyu evde sayacak', `İçinde ${a.score} bahşiş.`]],
 };
