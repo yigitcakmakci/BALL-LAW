@@ -90,7 +90,7 @@ export function createDerbi(app) {
   function draw(dt) {
     root.hidden = false; const { phase } = room(), me = m.own; root.classList.toggle('oyunda', playing());
     if (live()) m.update(dt, read); m.pose();
-    for (const e of m.events.splice(0)) { field.hear(e, m); hud.hear(e); if (live()) noise.hear(e); if (e.type === 'law') app.flashLaw(e.rule); if (e.type === 'end') { over = true; app.sheet(); } }
+    for (const e of m.events.splice(0)) { field.hear(e, m); hud.hear(e); if (live()) { noise.hear(e); app.ouch('derbi', e, e.id === app.me().id ? 0.9 : 0.5); } if (e.type === 'law') app.flashLaw(e.rule, e.id); if (e.type === 'end') { over = true; app.sheet(); } }
     field.beat = beat(); field.look(m, phase === 'final' ? null : me, dt); field.draw(m, me, dt, phase === 'playing' && me ? aim() : null); drawMarks(phase); hud.update();
     if (context()) { readyLoops(); noise.calm = !live(); if (phase === 'final') noise.end(); else noise.update(dt); }
     // Yavaş bilgisayarda çözünürlük kendiliğinden düşer

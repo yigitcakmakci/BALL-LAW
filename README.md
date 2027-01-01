@@ -387,12 +387,13 @@ Siyah pencere açık kaldığı sürece oyun çalışır. Link her açılışta 
 - **Mac ve Linux:** Node.js 20 ya da yenisi, `npm install`, `npm run davet`. Linux'ta (x64) cloudflared kendiliğinden iner, Mac'te ayrıca kurulur. Linksiz, yalnızca bu bilgisayarda oynamak için `npm start`.
 - **Bağlantı:** Oyuncular linkten girer, sonra oyunu açan bilgisayara doğrudan bağlanmayı dener (WebRTC). Doğrudan bağlanan oyuncu ile oyunu açan kişi birbirinin IP adresini öğrenebilir. Ayrıntısı [kural kitabındaki Ping bölümünde](belgeler/kurallar.md#ping).
 
-### Hesaplar ve maç kaydı
+### Saklanan veriler
 
-İkisi de oyunu açan bilgisayarda, oyunun `veri/` klasöründe durur. Klasör git'e girmez; yedeklemek ya da yeni sürüme taşımak için kopyalaman yeter. Başka bir yer için `VERI` ortam değişkeni verilir.
+Hepsi oyunu açan bilgisayarda, oyunun `veri/` klasöründe durur. Klasör git'e girmez; yedeklemek ya da yeni sürüme taşımak için kopyalaman yeter. Başka bir yer için `VERI` ortam değişkeni verilir.
 
 - **`veri/hesaplar.json`:** Hesaplar. Ad ve şifre yeter, e-posta istenmez; şifrenin kendisi değil özeti yazılır. Hesap açmadan misafir olarak da oynanır.
 - **`veri/maclar.jsonl`:** Maç kaydı: mod, süre, kişi sayısı, kazananın sırası, yazılan yasa kartları ve çıkanlar. Ad, elle yazılan yasa ve oda kodu yazılmaz, dosya hiçbir yere gönderilmez. `npm run kayit` mod mod özetini gösterir; denge buna bakılarak ayarlanır.
+- **`veri/orf.json`:** Örf olan yasalar: kartları ya da sözü, adı, yazanın oyundaki adı ve günü.
 
 ### Dosya yapısı
 
@@ -434,6 +435,10 @@ Bütün resimler ve sesler kodla üretilir. Derleme adımı yoktur.
 - `public/divan/`: DİVAN'ın haritaları (`map.js`), emirlerin ve sözlerin çözülmesi (`council.js`), yasaların karşılığı (`decrees.js`), sayıları ve kartları (`rules.js`), zarfların açılış sırası (`script.js`), bot paşalar (`viziers.js`), masanın çizimi (`view.js`, `icons.js`), zarf ve mektuplar (`desk.js`), sesleri (`noises.js`), görünüşü (`divan.css`)
 - `server/divan.js`, `public/divan-client.js`: maçın akışı ve kimin neyi göreceği; ekranı ve mevsimin defteri
 - `public/ferman-client.js`, `public/ferman.css`: FERMAN'ın plan ve savaş ekranı
+- `public/muhur.js`: yasanın zemine basılan mührü ve "Kendi yasası" damgası
+- `public/nara.js`, `server/nara.js`: naraların kaydı, küçültülmesi, çalınması ve HTTP gişesi; üretilen çığlıklar
+- `public/soz.js`: hazır ağız yasaları (yenisi buraya eklenir)
+- `server/orf.js`: kalıcı yasalar ve dosyası
 - `server/gazette.js`, `public/gazette.js`: maç sonu haberleri ve paylaşılan görsel
 - `server/index.js`, `server/tunnel.js`: web sunucusu ve davet linki
 - `server/accounts.js`, `server/desk.js`: hesapların saklanması, giriş ve şifre; tarayıcıdan gelen `/hesap/` istekleri

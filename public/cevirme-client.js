@@ -50,8 +50,8 @@ export function createCevirme(app) {
     root.hidden = false; const { phase } = room(), me = race.eye, { own } = race;
     race.update(dt, () => steer.keys(own, true)); race.pose();
     for (const e of race.events.splice(0)) {
-      view.hear(e, race, me.id); hud.hear(e); if (live()) noise.hear(e); if (e.id === own?.id) { ducked ||= e.type === 'cok'; gated ||= e.type === 'cevirme'; }
-      if (e.type === 'law' && (e.id === me.id || race.byId.get(e.id) === race.cop || hypot(e.x - me.x, e.y - me.y) < 700)) app.flashLaw(e.rule);
+      view.hear(e, race, me.id); hud.hear(e); if (live()) { noise.hear(e); app.ouch('cevirme', e, e.id === me.id ? 1 : 0.7 - hypot((e.x ?? 1e9) - me.x, (e.y ?? 1e9) - me.y) / 1300); } if (e.id === own?.id) { ducked ||= e.type === 'cok'; gated ||= e.type === 'cevirme'; }
+      if (e.type === 'law' && (e.id === me.id || race.byId.get(e.id) === race.cop || hypot(e.x - me.x, e.y - me.y) < 700)) app.flashLaw(e.rule, e.id);
     }
     if (phase === 'countdown' || race.t < 1) count();
     // Çevirmenin kurulacağı yer, zabıtaya gösterilir

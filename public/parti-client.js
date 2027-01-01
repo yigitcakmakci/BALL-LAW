@@ -65,7 +65,7 @@ export function createParti(app) {
     mirror.update(dt, read, r.phase === 'playing' || mirror.clock > 0);
     const now = mirror.now; if (!now) return;
     Object.assign(view, { t: now.at, sharp: mirror.clock, me: mirror.mine(), my: app.me().id, crew: info.crew, over: !!info.result, live: live(), rules: r.rules, round: r.round, power: info.power, mouse, heading: app.heading() });
-    for (const e of mirror.events.splice(0)) { if (e.type === 'law') { app.flashLaw(e.rule); law(e); } view.hear?.(e); }
+    for (const e of mirror.events.splice(0)) { if (e.type === 'law') { app.flashLaw(e.rule, e.id); law(e); } app.ouch(mode, e, e.id === app.me().id || e.hit === app.me().id ? 1 : 0.7); view.hear?.(e); }
     view.draw(now, dt); if (live() && (fresh -= dt) <= 0) { fresh = 0.25; app.panel(); } // canlı puanlar
     if (r.phase === 'countdown' || now.at < 1) count();
   }

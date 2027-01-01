@@ -2,8 +2,9 @@
 import {
   ARENA_R, BOMB_R, COLORS, F_BOOST, F_DASH, F_HIDE, F_ICE, F_REVERSE, F_SHIELD, FROST_R, TOSS_TIME, WHAT,
 } from './shared.js';
-import { SHAPES, edgeRings, outline, seals } from './shapes.js';
+import { SHAPES, edgeRings, margin, outline, seals } from './shapes.js';
 import { newer } from './wire.js';
+import { Seals } from './muhur.js';
 import { stamp } from './stamps.js';
 import { onWipe, store } from './vault.js';
 import { Crowd } from './crowd.js';
@@ -55,6 +56,7 @@ export class Renderer {
     this.trail = new Map(); // id -> son çizilen konum ve bakış yönü
     this.fallers = [];
     this.carry = new Carry((id) => this.onEvent(['catch', id]));
+    this.seals = new Seals(); // yasanın zemine basılan mührü
     this.pops = [];
     this.rings = [];
     this.bits = [];
@@ -331,6 +333,9 @@ export class Renderer {
     this.onEvent(e);
   }
 
+  // Yasası yüzünden düşüldü: mührü, düşülen yerin yanında zemine iner
+  seal(rule, own, x, y) { this.seals.add(rule, own, x, y, (a, b) => margin(this.shape, a, b, this.R ?? ARENA_R)); }
+
   color(id) { return COLORS[this.colors?.get(id) ?? 7].hex; }
 
   // Sönümlü yay: rastgele titreme yok, tek ve yumuşak bir esneme. n: yaklaşık piksel
@@ -385,7 +390,7 @@ export class Renderer {
     this.shape = room?.arena?.shape ?? 'disc';
     this.spin = room?.arena?.spin ?? 0;
     const s = room ? this.sample(now) : null;
-    const R = s ? s.R : ARENA_R;
+    const R = this.R = s ? s.R : ARENA_R;
     this.turn(s ? this.spin * s.clock : 0);
 
     // Arena küçüldükçe hafifçe yaklaş. Çevrede seyircilere yer kalır.
@@ -407,6 +412,7 @@ export class Renderer {
 
     this.drawAround(now, dt, R, room, names, party);
     if (R > 1) this.drawArena(R, room, s ? s.t * 1000 : 0);
+    if (this.seals.list.length) this.seals.draw(ctx, this.inkCtx, dt, calm.matches, (q) => { this.kick(0, 1, q.own ? 7 : 3); this.onEvent(['seal', q.own]); });
     if (this.carry.list.length) {
       this.carry.update(dt, laneOf(this.shape, R), this.crowd.fans, room?.phase === 'roundEnd');
       this.carry.draw(ctx, (id) => this.color(id), (id, x, y) => this.label(id === meId ? `▼ ${names.get(id) ?? ''}` : names.get(id) ?? '', x, y - 9, id === meId ? 15 : 13, INK, id === meId ? 800 : 600));

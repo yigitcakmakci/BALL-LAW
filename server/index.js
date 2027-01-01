@@ -9,10 +9,12 @@ import { Accounts } from './accounts.js';
 import { createDesk, sessionOf } from './desk.js';
 import { Direct } from './direct.js';
 import { Ledger } from './ledger.js';
+import { Customs } from './orf.js';
 import { Pacer } from './pace.js';
 import { pack } from './pack.js';
 import { Room, cleanText } from './room.js';
 import { openTunnel } from './tunnel.js';
+import { createVoices } from './nara.js';
 import { withEvents } from '../public/wire.js';
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
@@ -39,17 +41,19 @@ const invitation = (room) => room && {
 const isNear = ({ socket, headers }) => /^(::ffff:)?127\.|^::1$/.test(socket.remoteAddress ?? '') && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(headers.host ?? '') && !headers['cf-ray'] && !headers['x-forwarded-for'];
 
 // accounts: verilmezse hesaplar yalnızca bellekte durur
-export function createGame({ roomOptions = {}, accounts = new Accounts(), ledger = null } = {}) {
+export function createGame({ roomOptions = {}, accounts = new Accounts(), ledger = null, customs = new Customs() } = {}) {
   // Dosyalar baştan belleğe alınır: oyun açıkken klasörde yapılan değişiklik oynayanları etkilemez.
   const files = new Map(listFiles(PUBLIC).map((f) => ['/' + relative(PUBLIC, f).split(sep).join('/'), { ext: extname(f), body: readFileSync(f) }]));
   const packed = pack(files);
   const rooms = new Map();
   const desk = createDesk(accounts, (a) => { for (const r of rooms.values()) if (!r.running && r.players.some((p) => p.account === a)) r.sync(); });
+  const voices = createVoices(rooms);
   let link = { url: null, pending: false }; // url varken pending: link alındı, dışarıdan daha açılmıyor
 
   const http = createServer((req, res) => {
     const path = new URL(req.url, 'http://x').pathname;
     if (path.startsWith('/hesap/')) return void desk(req, res, path.slice(7));
+    if (path.startsWith('/nara/')) return void voices(req, res, path.slice(6));
     const card = path.startsWith('/oda/') && invitation(rooms.get(path.slice(5).toUpperCase()));
     if (card) {
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }).end(JSON.stringify(card));
@@ -81,7 +85,7 @@ export function createGame({ roomOptions = {}, accounts = new Accounts(), ledger
     let code;
     do code = Array.from({ length: 4 }, () => CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)]).join('');
     while (rooms.has(code));
-    const room = new Room(code, { town: true, ...roomOptions, accounts, ledger, getLink: () => link, onEmpty: () => rooms.delete(code) });
+    const room = new Room(code, { town: true, ...roomOptions, accounts, ledger, customs, getLink: () => link, onEmpty: () => rooms.delete(code) });
     rooms.set(code, room);
     return room;
   }
@@ -213,7 +217,7 @@ export function listen(http, port, host, tries = 10) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const data = process.env.VERI ?? fileURLToPath(new URL('../veri/', import.meta.url)); // hesaplar ve maç kaydı burada durur
-  const log = (text) => console.log(`\n  ${text}`), game = createGame({ accounts: new Accounts(data, { log }), ledger: new Ledger(data, { log }) });
+  const log = (text) => console.log(`\n  ${text}`), game = createGame({ accounts: new Accounts(data, { log }), ledger: new Ledger(data, { log }), customs: new Customs(data, { log }) });
   // Pencere kapatılınca da son hâl yazılsın
   process.on('exit', () => game.close());
   for (const sign of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sign, () => process.exit(0));

@@ -1,8 +1,10 @@
 import { APPEAL_COST, BET_POINTS, BRIBE_MAX, COLORS, GUESS_POINTS } from './shared.js';
-import { MODES, skin, worth as worthIn } from './modes.js';
+import { LAW_NAME, MODES, lawName, skin, standing, worth as worthIn } from './modes.js';
 import { createPvp } from './pvp-client.js';
 import { createFerman } from './ferman-client.js';
 import { createSteer } from './steer.js';
+import { createSeal } from './muhur.js';
+import { createNara, cry, laugh, learn, naraOff, ouch, setNaraOff } from './nara.js';
 import { LINE_NAME, createDurak } from './durak-client.js';
 import { SITE_NAME, createYol } from './yol-client.js';
 import { createHisar } from './hisar-client.js';
@@ -207,7 +209,9 @@ function setRoom(m) {
   m.all = [...m.players, ...m.gone]; // tur sürerken çıkanın da adı ve rengi bilinsin
   room = m;
   endsAt = m.left == null ? 0 : m.at + m.left;
+  learn(m); nara.enter();
   onRoom(prev);
+  nara.paint();
   account.renew();
 }
 
@@ -259,7 +263,7 @@ const renderer = new Renderer($('arena'), $('stage'), { onEvent, onCheer: (p) =>
 const bearer = (id) => { const p = room?.all.find((q) => q.id === id); return { name: p?.name ?? '?', color: COLORS[p?.color ?? 7].hex }; };
 const pvp = createPvp({
   face: bearer,
-  room: () => room, me: () => me, send, toast, flashLaw, lawText: (r) => lawText(r), nameOf: (id) => nameOf(id), heading: () => heading,
+  room: () => room, me: () => me, send, toast, cry, flashLaw, lawText: (r) => lawText(r), nameOf: (id) => nameOf(id), heading: () => heading,
   teamOf: (id) => room?.all.find((p) => p.id === id)?.team, reportButton: (p) => reportButton(p), pad: stickPad, left: () => Math.max(0, endsAt - performance.now()),
 });
 const ferman = createFerman({
@@ -274,12 +278,13 @@ const edges = new ResizeObserver(() => { const s = $('scores').getBoundingClient
 for (const id of ['bar', 'scores', 'laws', 'kit', 'touch', 'hud']) edges.observe($(id));
 
 const wheel = createSteer({ racing: () => ['durak', 'yol', 'cevirme'].includes(room?.mode) && ['countdown', 'playing'].includes(room.phase), send, heading: () => heading, redraw: () => town.shown && desk() });
-const durak = createDurak({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), reportButton: (p) => reportButton(p), steer: wheel });
+const nara = createNara({ room: () => room, me: () => me, toast, redraw: () => { if (room?.phase === 'final' && !room.evening?.closed) show('final', finalView()); else if (town.shown) desk(); } });
+const durak = createDurak({ room: () => room, me: () => me, send, flashLaw, ouch, nameOf: (id) => nameOf(id), reportButton: (p) => reportButton(p), steer: wheel });
 const yol = createYol({ room: () => room, me: () => me, send, left: () => Math.max(0, endsAt - performance.now()), steer: wheel });
-const derbi = createDerbi({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), face: bearer, heading: () => heading, reportButton: (p) => reportButton(p), sheet: () => sheet() });
+const derbi = createDerbi({ room: () => room, me: () => me, send, flashLaw, ouch, nameOf: (id) => nameOf(id), face: bearer, heading: () => heading, reportButton: (p) => reportButton(p), sheet: () => sheet() });
 const hisar = createHisar({ room: () => room, me: () => me, send, left: () => Math.max(0, endsAt - performance.now()), flashLaw, sheet: () => watchSheet() });
-const cevirme = createCevirme({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), reportButton: (p) => reportButton(p), steer: wheel });
-const parti = createParti({ room: () => room, me: () => me, send, flashLaw, nameOf: (id) => nameOf(id), heading: () => heading, reportButton: (p) => reportButton(p), panel: () => renderScores() });
+const cevirme = createCevirme({ room: () => room, me: () => me, send, flashLaw, ouch, nameOf: (id) => nameOf(id), reportButton: (p) => reportButton(p), steer: wheel });
+const parti = createParti({ room: () => room, me: () => me, send, flashLaw, ouch, nameOf: (id) => nameOf(id), heading: () => heading, reportButton: (p) => reportButton(p), panel: () => renderScores() });
 const divan = createDivan({ room: () => room, me: () => me, send, flashLaw, sheet: () => ledger() });
 const ledger = () => show(divan.opened ? `defter${room.round}` : '', divan.opened ? divan.receipt() : null);
 const watchSheet = () => show(hisar.opened ? `nobet${room.round}` : '', hisar.opened ? hisar.receipt() : null); // nöbetin cetveli, kaleye bir an bakıldıktan sonra açılır
@@ -317,8 +322,11 @@ const wallet = () => room.durak ?? room.derbi ?? room.hisar ?? room.divan ?? roo
 const settled = () => match() ?? (room.skor ? { wins: room.skor } : null); // maç sonunda da takımların skoru
 const purse = () => (room.parti ? myself()?.score ?? 0 : wallet() ? Math.floor((myself()?.score ?? 0) / deck().point) : match() ? Math.floor(match().money / match().point) : myself()?.score ?? 0);
 
-function flashLaw(id) {
+const ownSeal = createSeal({ room: () => room, me: () => me, nameOf: (id) => nameOf(id), land: () => { play('stamp'); setTimeout(laugh, 180); } });
+// Yasa işledi. who: yakalanan; kendi yasasıysa herkes duyar
+function flashLaw(id, who) {
   document.querySelector(`#laws [data-law="${id}"]`)?.animate([{ backgroundColor: 'var(--sari)' }, { backgroundColor: 'transparent' }], { duration: 700, easing: 'ease-out' });
+  ownSeal(id, who);
 }
 
 function onEvent(e) {
@@ -330,14 +338,15 @@ function onEvent(e) {
     case 'x': play('boom'); break;
     case 'w': play('swap'); break;
     case 'k': play('shield'); break;
+    case 'seal': play('stamp'); if (e[1]) setTimeout(laugh, 180); break; // yasanın mührü zemine değdi
     case 'catch': play('yakala'); break; // tribün düşeni tuttu
     case 'f': {
-      play('fall');
-      const [, id, , , killer, ruleId] = e;
+      const [, id, x, y, killer, ruleId] = e;
+      if (!cry(id, { size: renderer.trail.get(id)?.r, often: 0 })) play('fall');
       const law = room?.rules.find((r) => r.id === ruleId);
       const parts = [`${nameOf(id)} düştü`];
       if (killer) parts.push(`iten: ${nameOf(killer)}`);
-      if (law) parts.push(`${law.ownerName} Yasası`);
+      if (law) { parts.push(lawName(law)); renderer.seal(law, law.owner === id, x, y); }
       toast(parts.join(' · '), 'fall');
       break;
     }
@@ -351,10 +360,11 @@ function onEvent(e) {
 
 // Son vuruş tekrarı
 const replay = createReplay({
+  cry,
   caption: (clip) => {
     if (room.pvp) return pvp.caption(clip);
     const law = room.rules.find((r) => r.id === clip.law);
-    return [`${nameOf(clip.id)} düştü`, [clip.by && `İten: ${nameOf(clip.by)}`, law && `${law.ownerName} Yasası`].filter(Boolean).join(', ')];
+    return [`${nameOf(clip.id)} düştü`, [clip.by && `İten: ${nameOf(clip.by)}`, law && lawName(law)].filter(Boolean).join(', ')];
   },
 });
 let endedAt = 0; // tur ne zaman bitti
@@ -530,6 +540,7 @@ $('mute').addEventListener('click', () => { setMuted(!isMuted()); renderAudio();
 $('music-on').addEventListener('click', () => { setMusicOff(!isMusicOff()); renderAudio(); });
 $('music-level').addEventListener('input', (e) => setMusicLevel(Number(e.target.value)));
 $('look').addEventListener('click', (e) => { if (e.target.value) { ferman.setLook(e.target.value); renderAudio(); } });
+$('nara-on').addEventListener('click', () => { setNaraOff(!naraOff()); renderAudio(); play('stamp'); });
 $('fx-on').addEventListener('click', () => { setMuted(!isMuted()); renderAudio(); play('stamp'); });
 $('tip-on').addEventListener('click', () => { tips.toggle(); renderAudio(); });
 $('fx-level').addEventListener('input', (e) => setSoundLevel(Number(e.target.value)));
@@ -573,6 +584,7 @@ function renderAudio() {
   $('music-on').setAttribute('aria-checked', String(!isMusicOff()));
   $('music-level').value = musicLevel();
   $('fx-on').setAttribute('aria-checked', String(!isMuted()));
+  $('nara-on').setAttribute('aria-checked', String(!naraOff()));
   $('fx-level').value = soundLevel();
   $('tip-on').setAttribute('aria-checked', String(!tips.off));
   for (const b of $('look').children) b.setAttribute('aria-pressed', String(b.value === ferman.look()));
@@ -602,7 +614,7 @@ function greet(prev) {
   if (now.some((id) => !was.includes(id))) play('join'); else if (was.some((id) => !now.includes(id))) play('leave');
 }
 
-const clearView = () => { for (const id of ['tune', 'paint', 'guide', 'sicil']) $(id).hidePopover(); };
+const clearView = () => { for (const id of ['tune', 'paint', 'guide', 'sicil', 'nara']) $(id).hidePopover(); };
 
 function onRoom(prev) {
   const phase = room.phase;
@@ -630,6 +642,7 @@ function onRoom(prev) {
     if (phase === 'countdown' && !match() && !room.pvp && !room.durak && !room.yol && !room.cevirme && !room.parti && !board()) renderer.reset();
     if (room.parade || ((room.durak || room.derbi || room.yol || room.cevirme || room.parti || board()) && phase === 'countdown' && room.round === 1)) send({ t: 'pass', of: 'ride' }); // yol bitti, meydandayım
     if (phase === 'playing') {
+      const old = room.round === 1 && room.rules.find((r) => r.orf !== undefined); if (old) toast(`Örf: ${lawName(old)}, ${standing(old.orf)}`, 'report');
       if (room.divan) play('mehter');
       else if (!room.durak && !room.derbi && !room.yol && !room.hisar && !room.cevirme && !room.parti) play(room.pvp ? 'power' : 'go');
       if (matchMedia('(pointer: coarse)').matches) openLaw = null; // telefonda panel tuşların üstünü örter
@@ -754,7 +767,7 @@ const lobby = createLobby({
   room: () => room, me: () => me, send, toast, isLocal, savedName,
   leave: () => iris(() => { send({ t: 'leave' }); history.replaceState(null, '', '/'); leave(); }),
   open: () => town.toggle(true),
-  redraw: again,
+  redraw: again, nara: (title) => nara.line(title),
   create: (name, mode, scope) => join(name, { t: 'create', mode, scope }), join: (name, code) => join(name, { t: 'join', code }),
   how: { pvp: () => pvp.how(), emanet: () => pvp.howBag(), hasimlar: () => pvp.howRival(), ferman: () => ferman.how(), durak: () => durak.how(), derbi: () => derbi.how(), yol: () => yol.how(), hisar: () => hisar.how(), divan: () => divan.how(), cevirme: () => cevirme.how(), ...Object.fromEntries(Object.entries(ABOUT).map(([id, a]) => [id, () => a.how])) }, keys: { durak: () => durak.keyRow(), yol: () => yol.keyRow(), cevirme: () => cevirme.keyRow() }, settings: { durak: () => durak.settings(), yol: () => yol.settings(), cevirme: () => cevirme.settings() }, maps: { ...Object.fromEntries(Object.keys(ABOUT).map((id) => [id, () => parti.board(id)])), pvp: () => pvp.mapPicker(), emanet: () => pvp.mapPicker(), hasimlar: () => pvp.mapPicker(), ferman: () => ferman.mapPicker(), durak: () => durak.mapPicker(), derbi: () => derbi.mapPicker(), yol: () => yol.mapPicker(), hisar: () => hisar.mapPicker(), divan: () => divan.mapPicker(), cevirme: () => cevirme.mapPicker() },
 });
@@ -802,7 +815,7 @@ function pickView() {
     onclick: () => { if (mine) send({ t: 'sel', [kind]: id }); else { draft = { want: false, points: 1, ...draft, round: room.round, kind, card: id }; redraw(); } },
   }, scene(room.mode, id), h('span', {}, h('b', {}, dict[id].text), h('small', {}, dict[id].hint)));
   // Telefonda panonun altına yapışır: kartlara bakarken de görünür
-  const stamp = mine && h('button', { type: 'button', class: `primary${NARROW.matches ? ' stuck' : ''}`, key: 'enact', disabled: !who || !what || clash, onclick: () => send({ t: 'enact' }) }, NARROW.matches && (!who || !what) ? 'İki kart seç' : room.ferman ? 'Tuğrayı çek' : 'Damgayı bas');
+  const stamp = mine && h('button', { type: 'button', class: `primary${NARROW.matches ? ' stuck' : ''}`, key: 'enact', disabled: !who || !what || clash, onclick: () => send({ t: 'enact', title: nameBox() }) }, NARROW.matches && (!who || !what) ? 'İki kart seç' : room.ferman ? 'Tuğrayı çek' : 'Damgayı bas');
   const row = (title, cards) => h('div', {}, h('h3', {}, title), h('div', { class: 'cards', role: 'group', 'aria-label': title }, cards));
 
   return h('section', { class: `form pick${mine ? ' mine' : ''}` },
@@ -813,16 +826,18 @@ function pickView() {
     pick.secret && h('p', { class: 'warn' }, mine
       ? `Gizli madde: "kim" kısmını senden başkası göremeyecek. İlk çözen ${worth(GUESS_POINTS)} alır, belli etme.`
       : `Gizli madde: kimi tetiklediği karalanacak. Oyunda ilk çözen ${worth(GUESS_POINTS)} alır.`),
+    pick.tutanak && docket(pick.tutanak),
     h('div', { class: 'col' },
       row('Kim?', pick.who ? pick.who.map((id) => card('who', id, WHO)) : [0, 1, 2].map(() => h('div', { class: 'card who' }, secret(), h('span', {}, redacted(), h('small', {}, 'yalnızca yazan görür'))))),
       row('Ne olur?', pick.what.map((id) => card('what', id, WHAT))),
       pick.blank && !deal?.want && (mine
-        ? h('form', { class: 'blank', onsubmit: (e) => { e.preventDefault(); send({ t: 'enact', text: overlay.querySelector('[data-key=blank]').value }); } },
-          h('label', { for: 'blank' }, 'Boş kart çıktı! İstersen kuralı kendin yaz. Oyun denetleyemez, uymayanı ihbar edersiniz.'),
+        ? h('form', { class: 'blank', onsubmit: (e) => { e.preventDefault(); send({ t: 'enact', text: overlay.querySelector('[data-key=blank]').value, title: nameBox() }); } },
+          h('label', { for: 'blank' }, pick.spoken ? 'Boş kart. Lafa da yasa konur, kimin çiğnediğine masa bakar.' : 'Boş kart. Ne istersen yaz, uymayanı ihbar edersiniz.'),
+          pick.spoken && h('div', { class: 'sozler' }, pick.spoken.map((t) => h('button', { type: 'button', key: `soz-${t}`, onclick: () => { const box = overlay.querySelector('[data-key=blank]'); box.value = t; box.focus(); } }, t))),
           h('div', { class: 'or' },
             h('input', { id: 'blank', key: 'blank', maxlength: 60, minlength: 3, required: true, placeholder: 'Kimse "abi" diyemez', autocomplete: 'off' }),
             h('button', { type: 'submit', key: 'blankgo' }, 'Bunu damgala')))
-        : h('p', { class: 'warn' }, 'Elinde boş kart var, kendi kuralını yazabilir.')),
+        : h('p', { class: 'warn' }, `${author?.name ?? '?'} boş kart çekti. Ne yazacağı belli olmaz.`)),
       mine && pick.full && h('div', { class: 'drop' },
         h('h3', {}, 'Anayasa dolu, çizili yasa kalkacak'),
         room.rules.map((r, i) => h('button', {
@@ -830,9 +845,10 @@ function pickView() {
           'aria-pressed': String(drop ? drop === r.id : i === 0), onclick: () => send({ t: 'sel', drop: r.id }),
         }, lawText(r))))),
     h('div', { class: 'col' },
-      room.pvp ? pvp.typing(author?.name ?? '?', who && WHO[who].text, what && WHAT[what].text, !pick.who) : room.ferman ? ferman.writing(author?.name ?? '?', who && WHO[who].text, what && WHAT[what].text, !pick.who) : h('div', { class: 'paper' },
+      room.pvp ? pvp.typing(author?.name ?? '?', who && WHO[who].text, what && WHAT[what].text, !pick.who) : room.ferman ? ferman.writing(author?.name ?? '?', who && WHO[who].text, what && WHAT[what].text, !pick.who) : h('div', { class: 'paper' }, naming(pick, mine, author),
         h('div', { class: 'strip' }, !pick.who ? secret() : who ? scene(room.mode, who) : h('i', {}, 'kim?'), what ? scene(room.mode, what) : h('i', {}, 'ne olur?')),
         h('p', { class: 'law' }, pick.who ? h('mark', { class: who ? 'y' : 'y gap' }, who ? WHO[who].text : '...') : redacted(), ' ', h('mark', { class: what ? 'p' : 'p gap' }, what ? WHAT[what].text : '...'))),
+      (room.pvp || room.ferman) && naming(pick, mine, author),
       clash && h('p', { class: 'warn' }, 'Bu yasa zaten yürürlükte, başka bir eşleşme seç.'),
       !NARROW.matches && stamp,
       bribeBox({ mine, author, canBribe, budget }),
@@ -841,6 +857,26 @@ function pickView() {
         lawList(pick.full ? drop ?? room.rules[0].id : null))),
     NARROW.matches && stamp);
 }
+
+// Tutanak: ağız yasasını bu tur kim çiğnedi? Oylar açıktır, baskı da işin içinde
+function docket({ law, jury, votes, done }) {
+  const rule = room.rules.find((r) => r.id === law), may = jury.includes(me.id) && !done, mine = votes[me.id], by = (id) => Object.entries(votes).filter(([, v]) => v === id).map(([v]) => room.all.find((p) => p.id === Number(v))).filter(Boolean);
+  if (!rule) return null;
+  const pick = (id, ...inside) => h(may ? 'button' : 'div', { class: `sanik${done && done.id === id ? ' suclu' : ''}`, ...(may && { type: 'button', key: `sanik-${id}`, 'aria-pressed': String(mine === id), onclick: () => send({ t: 'tutanak', id }) }) }, inside, h('span', { class: 'oylar' }, by(id).map((p) => dot(p.color))));
+  return h('div', { class: 'tutanak' }, h('h3', {}, done ? (done.id ? `Tutanak tutuldu: ${nameOf(done.id)}` : 'Tutanak boş çıktı') : 'Bu tur kim çiğnedi?'), h('p', {}, rule.text),
+    h('div', { class: 'saniklar' }, room.players.filter((p) => !p.bot && p.on).map((p) => pick(p.id, face(p), h('b', {}, p.name))), pick(0, h('b', {}, 'Kimse'))));
+}
+
+// Yasanın adı: yazan koyar, ötekiler yazılırken görür
+let namer = 0;
+const nameBox = () => overlay.querySelector('[data-key=yasa-adi]')?.value; // damgadan hemen önce yazılan da gitsin
+const naming = (pick, mine, author) => (mine
+  ? h('label', { class: 'adi' }, h('span', {}, 'Yasanın adı'), h('input', {
+    key: 'yasa-adi', maxlength: LAW_NAME, value: pick.sel.title, placeholder: `${author.name} Yasası`, autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'done',
+    oninput: (e) => { const title = e.target.value; clearTimeout(namer); namer = setTimeout(() => { if (room?.phase === 'picking') send({ t: 'sel', title }); }, 500); },
+    onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } },
+  }))
+  : pick.sel.title && h('p', { class: 'adi' }, h('span', {}, 'Yasanın adı'), h('b', {}, pick.sel.title)));
 
 const redraw = () => { if (room?.phase === 'picking') show(`pick${room.round}`, pickView()); };
 const wish = (o) => `"${deck()[o.kind][o.card].text}" ${o.want ? 'olsun' : 'olmasın'}`;
@@ -886,7 +922,7 @@ function courtView() {
     !result && h('i', { class: 'timer', 'data-timer': total }),
     h('div', { class: `judge${result ? ' done' : ''}` }, bench('#e2b48e')),
     h('header', {}, h('h2', {}, 'Anayasa Mahkemesi'),
-      h('p', { class: 'lead' }, `${byName}, ${rule.ownerName} Yasası'nın iptalini istiyor.`)),
+      h('p', { class: 'lead' }, `${byName} iptalini istiyor: ${lawName(rule)}${rule.title ? `, yazan ${rule.ownerName}` : ''}.`)),
     h('div', { class: 'paper wide' }, strip(rule, room.mode), h('p', { class: 'law' }, lawText(rule))),
     result ? [
       h('p', { class: `ruling${result.cancelled ? ' no' : ''}` }, result.cancelled ? 'İptal edildi' : 'Yürürlükte kaldı'),
@@ -917,9 +953,10 @@ function finalView() {
 
   const book = room.yol ? yol.book() : laws.length > 0 && h('div', { class: 'book' }, h('h2', {}, room.pvp ? 'Ekler: yasalar' : room.ferman ? 'Yazılan fermanlar' : 'Anayasa'),
         h('ol', { class: 'constitution' }, laws.map((l) => h('li', { class: l.dropped ? 'dropped' : '' }, strip(l, room.mode),
-          h('div', { class: 'text' }, h('b', {}, l.text), h('span', {}, `${l.ownerName} Yasası${l.cancelled ? ', mahkeme iptal etti' : l.dropped ? ', kaldırıldı' : ''}${l.solvedBy ? `, gizliydi, çözen ${l.solvedBy}` : l.wasSecret ? ', gizliydi, çözen çıkmadı' : ''}${l.bribe ? `, rüşvet: ${l.bribe.name}, ${worth(l.bribe.points)}` : ''}`),
+          h('div', { class: 'text' }, h('b', {}, l.text), h('span', {}, `${signed(l)}${l.cancelled ? ', mahkeme iptal etti' : l.dropped ? ', kaldırıldı' : ''}${l.solvedBy ? `, gizliydi, çözen ${l.solvedBy}` : l.wasSecret ? ', gizliydi, çözen çıkmadı' : ''}${l.bribe ? `, rüşvet: ${l.bribe.name}, ${worth(l.bribe.points)}` : ''}`),
             top > 0 && l.kills === top && h('em', {}, 'En ölümcül')),
-          h('strong', {}, l.custom ? '–' : `${l.kills} ${talk().victim}`)))));
+          h('div', { class: 'hesap' }, h('strong', {}, l.custom ? (l.kills ? `${l.kills} tutanak` : '–') : `${l.kills} ${talk().victim}`),
+            room.ballot && !l.cancelled && l.orf === undefined && h('button', { type: 'button', class: 'orf', key: `orf-${l.id}`, 'aria-pressed': String(room.ballot[me.id] === l.id), title: 'Çoğunluk isterse bu oyunda hep yürürlükte başlar', onclick: () => send({ t: 'orf', id: l.id }) }, 'Örf olsun', Object.entries(room.ballot).filter(([, v]) => v === l.id).map(([v]) => dot(room.players.find((p) => p.id === Number(v))?.color ?? 7))))))));
   const next = [
       e && h('p', { class: 'lead' }, e.finale ? `Gecenin son maçı bitti, puanlar iki kat yazıldı. Finalde ${e.rows[0]?.name} tacı takacak, ötekiler kapmaya çalışacak.` : e.over ? 'Gecenin son maçı bitti, puanlar iki kat yazıldı.' : `Gecenin ${e.no}. maçı bitti. Sıradaki modu birlikte oylayacaksınız.`),
       e ? host ? h('button', { type: 'button', class: 'primary again', key: 'lobby', onclick: () => send({ t: 'lobby' }) }, e.finale ? 'Finale geç' : e.over ? 'Gecenin gazetesini çıkar' : 'Gece tablosuna geç') : h('p', { class: 'wait again' }, `${e.finale ? 'Finali' : e.over ? 'Gecenin gazetesini' : 'Gece tablosunu'} ${nameOf(room.host)} ${e.finale ? 'başlatacak' : 'açacak'}.`) : host
@@ -928,15 +965,15 @@ function finalView() {
           room.scope !== 'tek' && h('button', { type: 'button', key: 'same', onclick: () => send({ t: 'start', same: true }) }, 'Aynısını oyna'),
           h('button', { type: 'button', key: 'lobby', onclick: () => send({ t: 'lobby' }) }, 'Lobiye dön'))
         : h('p', { class: 'wait again' }, `Yeni maçı ${nameOf(room.host)} başlatabilir.`)];
-  if (room.ferman?.tales?.length) return ferman.closing(rank, best, { sound: soundButton(), images: images({ ...data, ...ferman.picture(best) }, 'Kitap'), laws: book, again: next, earned });
-  if (room.pvp) return pvp.closing(rank, best, { sound: soundButton(), images: images({ ...data, ...pvp.picture(best) }, 'Dosya'), laws: book, again: next, earned });
+  if (room.ferman?.tales?.length) return ferman.closing(rank, best, { sound: soundButton(), images: images({ ...data, ...ferman.picture(best) }, 'Kitap'), laws: book, again: [nara.dare(), ...next], earned });
+  if (room.pvp) return pvp.closing(rank, best, { sound: soundButton(), images: images({ ...data, ...pvp.picture(best) }, 'Dosya'), laws: book, again: [nara.dare(), ...next], earned });
 
   return h('section', { class: 'form final' },
     h('div', { class: 'col' }, ...frontPage([today(), `Oda ${room.code}`, talk().count(rounds)], data), book),
     h('div', { class: 'col' },
       h('div', { class: 'top' }, h('h2', {}, teams ? `Maçı ${TEAMS[best]} aldı, ${teams.wins[best]} - ${teams.wins[1 - best]}` : room.hisar ? (room.hisar.won ? 'Gün doğdu, kale sizin' : `Kale ${room.round}. nöbette düştü`) : `Kazanan ${rank[0].name}`), h('i', { class: 'gap' }), soundButton()),
       room.hisar ? garrison(rank) : podium(rank, teams ? best : null),
-      h('ol', { class: 'rank' }, rank.map((p) => h('li', {}, face(p), h('b', {}, p.name), h('span', {}, note(p)), h('strong', {}, `${p.score}${cur}`), earned(p)))), ...next));
+      h('ol', { class: 'rank' }, rank.map((p) => h('li', {}, face(p), h('b', {}, p.name), h('span', {}, note(p)), h('strong', {}, `${p.score}${cur}`), earned(p)))), nara.dare(), ...next));
 }
 
 // Maç sonu belgesini paylaşma düğmeleri
@@ -1049,18 +1086,20 @@ function renderLaws() {
 
 // --- yasalar: gizli madde tahmini ve dava ---------------------------------------------------
 
+const signed = (r) => `${lawName(r)}${r.title ? `, yazan ${r.ownerName}` : ''}${r.orf === undefined ? '' : `, ${standing(r.orf)}`}`; // adı, sahibi, örfse yaşı
 const redacted = () => h('span', { class: 'redacted', role: 'img', 'aria-label': 'karalanmış' });
 const lawText = (r) => (r.hidden ? [redacted(), ` ${deck().what[r.what].text}`] : [r.text]);
 
 const courtClosed = () => (match() ?? board() ? (match() ?? board()).final : room.round === room.rounds) && ['playing', 'roundEnd'].includes(room.phase);
 const canGuess = (r) => r.hidden && !myself()?.guessed;
+const canName = (r) => r.owner === me.id && !r.title;
 const canAppeal = (r) => r.owner !== me.id && !r.trial && !myself()?.appealed && !courtClosed();
 
 function lawList(goingId = null) {
   return h('ol', { class: 'laws' }, room.rules.map((r, i) => h('li', { 'data-law': r.id, class: r.id === goingId ? 'going' : '' },
     h('span', { class: 'no' }, String(i + 1)), strip(r, room.mode),
-    h('div', { class: 'text' }, h('b', {}, lawText(r)), h('span', { class: 'by' }, dot(r.ownerColor), `${r.ownerName} Yasası${r.secret && !r.hidden ? ', gizli' : ''}${r.trial ? ', davalı' : ''}`)),
-    (canGuess(r) || canAppeal(r)) && h('button', { type: 'button', key: `yasa-${r.id}`, 'aria-expanded': String(openLaw === r.id), onclick: () => { openLaw = openLaw === r.id ? null : r.id; renderSheet(); } }, canGuess(r) ? 'Tahmin et' : 'İtiraz et'))));
+    h('div', { class: 'text' }, h('b', {}, lawText(r)), h('span', { class: 'by' }, dot(r.ownerColor), `${signed(r)}${r.secret && !r.hidden ? ', gizli' : ''}${r.trial ? ', davalı' : ''}`)),
+    (canGuess(r) || canAppeal(r) || (canName(r) && room.phase !== 'picking')) && h('button', { type: 'button', key: `yasa-${r.id}`, 'aria-expanded': String(openLaw === r.id), onclick: () => { openLaw = openLaw === r.id ? null : r.id; renderSheet(); } }, canName(r) ? 'Ad koy' : canGuess(r) ? 'Tahmin et' : 'İtiraz et'))));
 }
 
 function renderSheet() {
@@ -1068,13 +1107,15 @@ function renderSheet() {
   const r = !['lobby', 'final', 'court'].includes(room?.phase) && room?.rules.find((q) => q.id === openLaw);
   const beside = room?.phase !== 'picking' && !matchMedia('(max-width: 860px), (max-height: 520px)').matches; // anayasanın altında açılır; dar ekranda ve yasa yazılırken yeri CSS'tedir
   for (const li of $('laws').querySelectorAll('[data-law]')) li.classList.toggle('open', !!r && Number(li.dataset.law) === r.id);
-  if (!r || (!r.hidden && !canAppeal(r))) { openLaw = null; sheet.hidden = true; $('laws').style.maxHeight = ''; return; }
+  if (!r || (!r.hidden && !canAppeal(r) && !canName(r))) { openLaw = null; sheet.hidden = true; $('laws').style.maxHeight = ''; return; }
   const close = () => { openLaw = null; renderSheet(); };
   const focused = document.activeElement?.dataset?.key;
   const when = talk().trial && room.phase !== 'picking' ? talk().trial : { ...(room.mode === 'klasik' && { countdown: 'Duruşma hemen başlar.' }), picking: 'Duruşma yeni yasa yazılınca başlar.' }[room.phase] ?? `Duruşma ${talk().turn} bitince başlar.`;
   sheet.hidden = false;
   sheet.replaceChildren(...[
     !beside && h('div', { class: 'paper wide' }, strip(r, room.mode), h('p', { class: 'law' }, lawText(r))),
+    canName(r) && h('form', { class: 'adkoy', onsubmit: (e) => { e.preventDefault(); send({ t: 'ad', id: r.id, title: sheet.querySelector('[data-key=ad-koy]').value }); close(); } },
+      h('label', { class: 'adi' }, h('span', {}, 'Yasanın adı'), h('input', { key: 'ad-koy', maxlength: LAW_NAME, minlength: 2, required: true, placeholder: lawName(r), autocomplete: 'off', spellcheck: 'false' })), h('button', { type: 'submit' }, 'Adını koy')),
     r.hidden && h('h3', {}, 'Karalanan kısım hangisi?'),
     r.hidden && h('div', { class: 'guesses' }, Object.entries(deck().who).map(([id, w]) => h('button', {
       type: 'button', key: `tahmin-${id}`, class: r.wrong.includes(id) ? 'wrong' : '', disabled: !canGuess(r) || r.wrong.includes(id),
@@ -1100,7 +1141,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && openLaw) { openLa
 
 // Yeni yasa arenanın tepesinde. SUMO'da cazgır kelime kelime okur
 function decree(rule) {
-  const text = h('b', {}, lawText(rule)), slip = h('div', { class: 'slip decree' }, strip(rule, room.mode), h('div', {}, h('span', {}, `${rule.secret ? 'Gizli madde, ' : ''}${rule.ownerName} Yasası${rule.bribe ? `, ${rule.bribe.name} ${worth(rule.bribe.points)} ödedi` : ''}`), text));
+  const text = h('b', {}, lawText(rule)), slip = h('div', { class: 'slip decree' }, strip(rule, room.mode), h('div', {}, h('span', {}, `${rule.secret ? 'Gizli madde, ' : ''}${signed(rule)}${rule.bribe ? `, ${rule.bribe.name} ${worth(rule.bribe.points)} ödedi` : ''}`), text));
   if (room.mode !== 'klasik' || matchMedia('(prefers-reduced-motion: reduce)').matches) return slip;
   const [open, speak] = speechIn(endsAt - performance.now());
   slip.style.animationDelay = `${open}ms`;

@@ -14,7 +14,7 @@ import { LOW, createKit } from './kit.js';
 import { Pilot, battleInput } from './pilot.js';
 import { dot, h } from './dom.js';
 import { chooserOf } from './evening.js';
-import { skin } from './modes.js';
+import { lawName, skin } from './modes.js';
 import { play, playAt } from './sound.js';
 import { Marks } from './marks.js';
 import { night, prepareNight } from './noir/ambience.js';
@@ -164,7 +164,7 @@ export function createPvp(app) {
       case 'ense': if (app.room().phase === 'playing') play('ha-ense'); break;
       case 'ihbar': play('ha-ihbar'); tipped = true; break;
       case 'hedef': if (app.room().phase === 'playing') setTimeout(play, 420, 'ha-hedef'); break; // önce vuruşun sesi biter
-      case 'r': if (e[4] > 1) play('chain', e[4]); app.flashLaw(e[1]); break;
+      case 'r': if (e[4] > 1) play('chain', e[4]); app.flashLaw(e[1], e[2]); break;
       case 'lamp': playAt('breaker', { ...from(e[1], e[2]), dip: 1 }); break; // tur başında yanan lamba
       case 'tik': case 'fitil': { const q = view.bag ? from(view.bag.x, view.bag.y) : { vol: 1, pan: 0 }; if (e[0] === 'tik') playAt(e[1] % 2 ? 'em-tak' : 'em-tik', { vol: 0.3 + 0.7 * q.vol, pan: q.pan * 0.7, dip: 1 }); else playAt('em-fitil', { vol: 0.4 + 0.6 * q.vol, pan: q.pan }); break; } // tik tak her yerden duyulur
       case 'al': playAt('em-al', e[1] === id ? { vol: 1, pan: 0 } : from(e[2], e[3])); if (e[1] === id) took = true; break;
@@ -184,10 +184,11 @@ export function createPvp(app) {
   function fallen([, id, , , killer, ruleId, how], self, kind) {
     const law = app.room()?.rules.find((r) => r.id === ruleId);
     const [who, by] = caption({ id, by: killer, how }), parts = [who, by];
-    if (law) parts.push(`${law.ownerName} Yasası`);
+    if (law) parts.push(lawName(law));
     if (kind === 'hedef') parts.push('hedefiydi');
     if (killer === self) parts.push(kind ? `+${kind === 'hedef' ? RIVAL.PRIZE : RIVAL.PLAIN}` : `+${(bagged() ? PAY : MONEY).kill}₺`);
     app.toast(parts.join(' · '), killer === self ? 'coin' : 'fall');
+    if (id === self || killer === self) app.cry(id, { vol: 0.85 });
     if (kind) { if (id === self) play('fall'); else if (killer === self) play(kind === 'hedef' ? 'ha-vur' : 'ha-bir'); else playAt('swap', { vol: 0.35, pan: 0 }); return; }
     if (killer === self && id !== self) { play('down'); setTimeout(play, 110, 'coin'); } else play(id === self ? 'fall' : 'swap');
   }

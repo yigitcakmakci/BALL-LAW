@@ -15,7 +15,7 @@ export function lengthOf(from, to) {
   return sum;
 }
 
-// app: { caption(clip): [başlık, açıklama] }
+// app: { caption(clip): [başlık, açıklama], cry(id, { slow, often }): düşen bağırır }
 export function createReplay(app) {
   const box = h('div', { id: 'replay' });
   document.getElementById('stage').append(box);
@@ -38,7 +38,7 @@ export function createReplay(app) {
   }
 
   function sound(e) {
-    if (e[0] === 'f' && e[1] === clip.id) play('fall');
+    if (e[0] === 'f' && e[1] === clip.id) { if (!app.cry(clip.id, { slow: 0.82, often: 0 })) play('fall'); }
     else if (t < clip.at - 700) return;
     else if (e[0] === 'x') play('boom');
     else if (e[0] === 'a') play('bez');

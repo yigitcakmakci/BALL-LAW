@@ -16,6 +16,10 @@ Herkes rengini lobide kendi topuna tıklayıp ya da boyacının kazanına girip 
 
 Yasa, bir "kim" ve bir "ne olur" kartından oluşur. Her modun kendi kartları vardır: SUMO, KALABALIK, TEK KEPENK, KİRLİ ÇAMAŞIR, SON KAT, YAKARTOP, MİNYATÜR GOLF ve KAÇAK KAT'ta 12'şer, PvP Arena'da 12 ve 13, EMANET'te ve HASIMLAR'da 13'er, FERMAN'da 14 ve 12, HİSAR NÖBETİ'nde 15 ve 11, DİVAN'da 15 ve 13, SON DURAK'ta 12'şer, ÇEVİRME'de 14 ve 13, GECE DERBİSİ'nde 12 ve 13. Aşağıdaki ödül ve cezalar SUMO ile HASIMLAR dışında puan yerine parayla ödenir (1 puan, PvP'de ve EMANET'te 500₺, FERMAN'da ve HİSAR NÖBETİ'nde 50₺, SON DURAK'ta, ÇEVİRME'de ve GECE DERBİSİ'nde 10₺, DİVAN'da 2 altın).
 
+- **Yasanın adı:** Yazan, yasasına ad koyabilir (en çok 26 harf). Yazarken boş bırakırsa maç içinde **Ad koy** ile bir kez koyar. Ad düşme yazılarında, mahkemede ve gazetede geçer.
+- **Mühür:** SUMO'da biri bir yasa yüzünden düşünce yasanın adı, yazanın rengiyle zemine basılır ve tur boyunca kalır. Kendi yasasından düşene kırmızı "Kendi yasası" mührü basılır. Öteki oyunlarda bu mühür, başına iş açan kendi yasasına yakalananın ardından ekranın tepesine iner; PvP türünde yalnızca yakalanan görür, KALABALIK'ta hiç çıkmaz.
+- **Ağız yasaları:** Boş kart çıkan, kuralı kendi yazar. En az üç insan varsa yanında "Gülen yanar" gibi üç hazır söz gelir ve boş kart maçta bir kez mutlaka çıkar; aynı anda en çok bir tane yürürlükte olur. Sonraki yasalar yazılırken yazan dışındaki herkes "bu tur kim çiğnedi" diye birini gösterir. En az iki oyla çoğunluğun gösterdiği 1 puan kaybeder, yasanın sahibi 1 puan alır. Aynı kişi maçta en çok üç tutanak yer. Oyun sürerken "İhbar et" de çalışır: 8 saniyede iki kişi aynı oyuncuyu gösterirse ceza hemen kesilir. Oda sahibi, lobideki **Kartları seç** içinden kapatabilir.
+- **Örf:** Maç sonunda herkes bir yasaya "Örf olsun" diyebilir. Bağlı insanların yarısından çoğu aynı yasayı seçerse o yasa, o oyunda sonraki her maça yürürlükte başlar. Sahibi olmadığı için kimseye puan kazandırmaz. Her oyunun tek örfü olur; kaldırmanın tek yolu mahkemedir.
 - **Gizli madde:** Bazı yasaların kimi tetiklediği karalanır, yalnızca yazan bilir. Yasanın yanındaki "Tahmin et" ile her tur bir tahmin yapılır, ilk bilen 2 puan alır.
 - **Anayasa Mahkemesi:** Herkes maçta bir kez, başkasının yasasına "İtiraz et" ile dava açabilir. Oyu taraf olmayanlar verir (tarafsız insan yoksa botlar), 10 saniye sürer. Çoğunluk isterse yasa kalkar; yoksa davayı açan 2 puan kaybeder.
 - **Rüşvet:** Yasa yazılırken diğerleri bir karta dokunup "olsun" ya da "olmasın" diye en çok 3 puan teklif eder. Yazan yalnızca birini kabul edebilir; puan hemen geçer, yasa anlaşmaya uymak zorunda kalır. Yazan botsa en yüksek teklifi alır.
@@ -333,7 +337,7 @@ Giriş ekranında **Misafir**, **Giriş yap** ve **Hesap aç** vardır. Misafir 
 - **Unvanlar:** Maçta ya da handa başına gelenlerden kazanılır, hesaba bir kez yazılır, güç vermez. Kazanınca maç sonunun gazetesinde duyurulur. Sicil'den takılan unvan mahallede adın altında durur; kazanılmayanlar orada yazmaz. Misafir ve botlarla tek başına oynayan kazanamaz.
 - **Oturum:** Davet linki değişince tarayıcı kimseyi tanıyamaz, o yüzden yeni linkte bir kez giriş yapılır. Aynı adreste kaldıkça giriş açık durur.
 
-Hesapların ve maç kaydının nerede durduğu [README'de](../README.md#hesaplar-ve-maç-kaydı).
+Hesapların ve maç kaydının nerede durduğu [README'de](../README.md#saklanan-veriler).
 
 ## İlk maç
 
@@ -361,6 +365,14 @@ PvP, FERMAN ve GECE DERBİSİ'nde F tuşu ya da tekerleğe basmak, imlecin oldu�
 ## Sohbet
 
 Enter'a basınca sağ altta sohbet kutusu açılır, yine Enter gönderir, Esc kapatır. Bütün odaya gider. Maçta mesajlar 9 saniye görünüp söner, kutuyu açınca eskileri de okunur. Sonradan gelen son 40 mesajı görür. Yazarken oyun tuşları çalışmaz.
+
+## Nara
+
+Lobideki **Naranı kaydet** ile düşünce çıkacak sesini kaydedersin, en çok 1,8 saniye. Kaydetmeyene ve botlara rengine göre bir çığlık düşer. Düşünce, kenara çıkınca, suya kapılınca, trene çarpınca ve tekrar görüntüsünde çalar; büyüyen topun sesi kalınlaşır, küçülenin incelir.
+
+Maçın birincisi, sonuncu olan insanın sıradaki maçtaki narasını kendi sesiyle kaydeder. Hak bir maç sürer.
+
+Kayıt yalnızca odadakilere gider, sunucuda bellekte durur ve oda kapanınca silinir; kendi naran bir de senin tarayıcında kalır. Mikrofon linkin `https` ile başlamasını ister. Ayarlar'daki **Naralar** düğmesi bütün naraları senin ekranında susturur.
 
 ## Müzik
 

@@ -4,7 +4,7 @@ if (process.argv.length < 3) process.exit(0); // npm test bu dosyayı da kendi b
 let parse, full;
 try { ({ parse } = require('internal/deps/acorn/acorn/dist/acorn')); ({ full } = require('internal/deps/acorn/acorn-walk/dist/walk')); } catch { process.exit(3); }
 
-const BROWSER = 'document ImageData removeEventListener localStorage sessionStorage location history navigator matchMedia requestAnimationFrame cancelAnimationFrame Image Path2D OffscreenCanvas AudioContext OfflineAudioContext RTCPeerConnection WebSocket innerWidth innerHeight devicePixelRatio addEventListener getComputedStyle ResizeObserver MutationObserver ClipboardItem createImageBitmap window';
+const BROWSER = 'document ImageData removeEventListener localStorage sessionStorage location history navigator matchMedia requestAnimationFrame cancelAnimationFrame Image Path2D OffscreenCanvas AudioContext MediaRecorder OfflineAudioContext RTCPeerConnection WebSocket innerWidth innerHeight devicePixelRatio addEventListener getComputedStyle ResizeObserver MutationObserver ClipboardItem createImageBitmap window';
 const known = new Set([...Object.getOwnPropertyNames(globalThis), ...BROWSER.split(' '), 'arguments', 'undefined']), missing = [];
 let files = 0;
 

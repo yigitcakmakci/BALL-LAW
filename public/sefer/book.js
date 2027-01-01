@@ -3,6 +3,7 @@ import { token } from '../art/lobby.js';
 import { h } from '../dom.js';
 import { MAPS } from '../ferman/land.js';
 import { today } from '../gazette.js';
+import { lawName } from '../modes.js';
 import { TROOPS } from '../ferman/war.js';
 import { TEAMS } from '../pvp.js';
 import { scribe } from '../scribe.js';
@@ -36,7 +37,7 @@ export function book({ room, rank, best }, { sound, images, laws, again, earned 
     return [h('h2', {}, `${t.n}. savaşı ${TEAMS[t.winner]} kazandı`),
       h('dl', {}, h('dt'), ...order.map((s) => h('dd', { class: `t${s}` }, TEAMS[s])), ...[['Mührü tuttuğu süre', t.hold.map((n) => `${n} sn`)], ['Düşen asker', t.fallen.map(of)]].flatMap(([a, list]) => [h('dt', {}, a), ...order.map((s) => h('dd', { class: `t${s}` }, list[s]))])),
       hero?.kills > 0 && h('p', {}, `En çok asker düşüren: `, h('b', {}, hero.name), `, ${hero.kills} asker`),
-      law ? h('div', { class: 'clause' }, h('h3', {}, `${law.ownerName} Yasası`), h('p', { class: 'law' }, law.text),
+      law ? h('div', { class: 'clause' }, h('h3', {}, lawName(law)), h('p', { class: 'law' }, law.text),
         h('p', { class: 'fate' }, [law.custom ? '' : law.kills ? `${law.kills} asker bu yasaya kurban gitti` : 'Kimse bu yasaya kurban gitmedi', law.cancelled ? 'mahkeme iptal etti' : law.dropped ? 'sonra kaldırıldı' : '', law.solvedBy ? `gizliydi, çözen ${law.solvedBy}` : law.wasSecret ? 'gizliydi, çözen çıkmadı' : '', law.bribe ? `yazılırken ${law.bribe.name} rüşvet verdi` : ''].filter(Boolean).join('; ')))
         : room.law && h('p', { class: 'fate' }, i === tales.length - 1 ? 'Maç bu savaşla bitti, yasa yazılmadı.' : 'Bu savaşın ardından yasa yazılmadı.'),
       h('div', { class: 'ranks' }, t.armies.map((army, s) => h('div', { class: `t${s}` }, h('h3', {}, `${TEAMS[s]} ordusu`), h('ul', {}, army.map(([type, left, total]) => h('li', {}, h('span', {}, TROOPS[type]?.name ?? type), h('b', {}, left ? `${total} askerden ${left} kaldı` : `${total} askerin hepsi düştü`)))))))];
@@ -119,6 +120,6 @@ function compose(c, { code, rank, tome: { tales, wins, best, laws } }, height) {
   }
   y = end + 12;
   if (star?.score) y = write(`En çok asker düşüren: ${star.name}, ${star.score} asker`, PAD, y, 32, { weight: 800, color: '#c0341f' }) + 10;
-  if (laws.length) { c.fillStyle = GOLD; c.fillRect(PAD, y, INNER, 4); y = write('Yazılan yasalar', PAD, y + 16, 36, { weight: 800, color: '#1d4a9a' }) + 2; laws.forEach((l) => { y = write(`${l.round}. savaş: ${l.text} (${l.ownerName})`, PAD, y, 29) + 3; }); }
+  if (laws.length) { c.fillStyle = GOLD; c.fillRect(PAD, y, INNER, 4); y = write('Yazılan yasalar', PAD, y + 16, 36, { weight: 800, color: '#1d4a9a' }) + 2; laws.forEach((l) => { y = write(`${l.round}. savaş: ${l.text} (${l.title ? `${l.title}, ` : ''}${l.ownerName})`, PAD, y, 29) + 3; }); }
   return Math.ceil(y + 52);
 }

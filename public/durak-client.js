@@ -52,10 +52,11 @@ export function createDurak(app) {
 
   // --- kare ---
 
+  const loudness = (e) => (e.id === eye.id ? 1 : 0.7 - Math.hypot((e.x ?? 1e9) - eye.x, (e.y ?? 1e9) - eye.y) / 1300); // naralar uzaktan kısık
   function draw(dt) {
     root.hidden = false; const { phase } = room();
     race.update(dt, () => steer.keys(race.own)); race.pose(); if (race.eye !== eye) { board(); view.fresh(); view.cam = null; }
-    for (const e of race.events.splice(0)) { view.hear(e, race, eye.id); hud.hear(e); if (live()) noise.hear(e); if (e.type === 'law' && (e.id === eye.id || race.byId.get(e.id) === race.first)) app.flashLaw(e.rule); }
+    for (const e of race.events.splice(0)) { view.hear(e, race, eye.id); hud.hear(e); if (live()) { noise.hear(e); app.ouch('durak', e, loudness(e)); } if (e.type === 'law' && (e.id === eye.id || race.byId.get(e.id) === race.first)) app.flashLaw(e.rule, e.id); }
     if (phase === 'countdown' || race.t < 1) count();
     const done = eye.done !== null || race.over; if (done) spin += dt * 0.22;
     const intro = phase === 'countdown' && race.t < -0.4 ? min(1, (-0.4 - race.t) / (COUNT - 0.6)) : 0, e = intro * intro * (3 - 2 * intro); // sayım başlarken ızgaradan geri çekilir

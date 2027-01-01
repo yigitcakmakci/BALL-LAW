@@ -184,6 +184,7 @@ export function createLobby(app) {
     }))]; };
     box.replaceChildren(h('h2', {}, `${MODES[mode].name}, yasa destesi`), h('p', {}, host ? 'Yasa yazarken yalnızca açık kartlar çıkar. Karta bas, desteden çıkar ya da geri koy.' : 'Yasa yazarken yalnızca açık kartlar çıkar. Desteyi oda sahibi seçer.'),
       h('div', { class: 'seg', role: 'group', 'aria-label': 'Hazır desteler' }, Object.entries(DECKS).map(([id, d]) => h('button', { type: 'button', key: `deste-set-${id}`, disabled: !host, title: d.say, 'aria-pressed': String(now === id), onclick: () => app.send({ t: 'deste', set: id }) }, d.name))),
+      h('div', { class: 'soz' }, h('p', {}, h('b', {}, 'Ağız yasaları'), 'Boş karta "Gülen yanar" gibi sözler yazılır, masa denetler. Sesli konuşmuyorsanız kapat.'), h('button', { type: 'button', key: 'deste-soz', role: 'switch', disabled: !host, 'aria-checked': String(room.spoken), 'aria-label': 'Ağız yasaları', onclick: () => app.send({ t: 'soz', on: !room.spoken }) }, room.spoken ? 'Açık' : 'Kapalı')),
       ...group('who', 'Kim?'), ...group('what', 'Ne olur?'), h('button', { type: 'button', class: 'son', popovertarget: 'deste', popovertargetaction: 'hide' }, 'Kapat'));
     box.scrollTop = top; if (at) box.querySelector(`[data-key="${at}"]`)?.focus({ preventScroll: true });
   }
@@ -284,7 +285,7 @@ export function createLobby(app) {
       h('div', { class: 'half' },
         h('div', {}, night ? standings(e, app.me().id, { seat: nightSeat, side: team && !waiting && nightSide }) : team
           ? TEAMS.map((name, t) => h('div', { class: 'side' }, h('h3', {}, name), seats(room.players.filter((p) => p.team === t), 4, self?.team !== t)))
-          : [h('h3', {}, `${room.players.length} / ${MAX_PLAYERS} kişi`), seats(room.players, MAX_PLAYERS)]),
+          : [app.nara(`${room.players.length} / ${MAX_PLAYERS} kişi`), seats(room.players, MAX_PLAYERS)], (night || team) && app.nara()),
         h('div', {}, waiting ? pointsNote() : lucky ? bagNote(room) : maps(), !waiting && !lucky && deckLine(room))),
       night && uneven,
       h('div', { class: 'foot' },

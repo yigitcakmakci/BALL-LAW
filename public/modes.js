@@ -59,4 +59,10 @@ export const skin = (mode) => MODES[mode]?.of ?? mode; // ekranın biçimi, dü�
 export const ruleText = (rule, mode = 'klasik') =>
   rule.text ?? `${MODES[mode].who[rule.who].text} ${MODES[mode].what[rule.what].text}`;
 
+// Yasanın anıldığı ad: yazan koyduysa o, koymadıysa "Can Yasası"
+export const LAW_NAME = 26;
+export const lawName = (rule) => rule.title || `${rule.ownerName} Yasası`;
+// Örfün yaşı: "3 haftadır yürürlükte"
+export const standing = (days) => (days < 1 ? 'bugün örf oldu' : `${days < 7 ? `${days} gündür` : days < 60 ? `${Math.floor(days / 7)} haftadır` : `${Math.floor(days / 30)} aydır`} yürürlükte`);
+
 export const worth = (points, mode) => (MODES[mode]?.point ? `${points * MODES[mode].point}${MODES[mode].unit ?? '₺'}` : `${points} puan`);
