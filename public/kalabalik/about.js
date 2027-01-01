@@ -2,7 +2,7 @@
 import { CROWD, NEED, PAY, SHOWN, COOL, TIME } from './rules.js';
 
 export default {
-  hint: 'Mahalleli gibi yürü, işini bitir, sahteyi bul', call: "KALABALIK'a", sign: ['KALABALIK', '#8a5a1e'], paper: 'Tezgâh Altı', go: 'Pazar açıldı',
+  hint: 'Herkesin kasketi aynı', call: "KALABALIK'a", sign: ['KALABALIK', '#8a5a1e'], paper: 'Tezgâh Altı', go: 'Pazar açıldı',
   place: 'Pazar yeri', points: [[`+${PAY.job}`, 'biten her iş'], [`+${PAY.catch}`, 'bulduğun her oyuncu'], [`+${PAY.all}`, `${NEED} işi ilk bitirene`], [`+${PAY.alive}`, 'yakalanmayana']],
   note: (rounds) => `Pazar yeri, ${rounds} tur`, touch: ['Yap', 'Koş'], writer: 'İlk sen yakalandın.', none: 'İlk yakalanan, ilk yasayı yazar.',
   keys: { desk: [[['W', 'A', 'S', 'D'], 'Yürü'], [['Boşluk'], 'İşini yap'], [['Sol tuş'], 'Kuşkulandığını göster'], [['Shift'], 'Koş, ama belli olursun'], [[], 'İlk yakalanan yasa yazar']], phone: [[['Sol altı sürükle'], 'Yürü'], [['Yap tuşu'], 'İşini yap'], [['Birine dokun'], 'Kuşkulandığını göster']] },

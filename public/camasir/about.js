@@ -2,7 +2,7 @@
 import { GUESS, PAY, TURN, VOTE } from './rules.js';
 
 export default {
-  hint: 'Aynı resme birer çizgi, biriniz yalancı', call: "KİRLİ ÇAMAŞIR'a", sign: ['KİRLİ ÇAMAŞIR', '#2f6fa8'], paper: 'Mandal', go: 'Kâğıdını oku',
+  hint: 'Biriniz ne çizdiğini bilmiyor', call: "KİRLİ ÇAMAŞIR'a", sign: ['KİRLİ ÇAMAŞIR', '#2f6fa8'], paper: 'Mandal', go: 'Kâğıdını oku',
   place: 'Apartman avlusu', points: [[`+${PAY.escape}`, 'yakalanmayan yalancıya'], [`+${PAY.guess}`, 'kelimeyi bilen yalancıya'], [`+${PAY.right}`, 'yalancıya oy verene'], [`+${PAY.caught}`, 'yalancı düşünce masumlara']],
   note: (rounds) => `Apartman avlusu, ${rounds} çarşaf`, touch: null, writer: 'Kirli çamaşır senin.', none: 'Yakalanan yalancı, ilk yasayı yazar.',
   keys: { desk: [[['Fareyle çiz'], 'Sıran gelince tek çizgi'], [['Topa tıkla'], 'Yalancıya oy ver'], [['Enter'], 'Sohbette tartış'], [[], 'Yakalanan yalancı yasa yazar']], phone: [[['Parmağınla çiz'], 'Sıran gelince tek çizgi'], [['Topa dokun'], 'Yalancıya oy ver']] },

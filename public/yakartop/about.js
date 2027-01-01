@@ -2,7 +2,7 @@
 import { HOLD, LATE, PAY } from './rules.js';
 
 export default {
-  hint: 'İki sokak, üç top, kenara çıkan geri döner', call: "YAKARTOP'a", sign: ['YAKARTOP', '#c8641a'], paper: 'Camı Kim Kırdı', go: 'Yakar',
+  hint: 'Vurulan kenara geçer', call: "YAKARTOP'a", sign: ['YAKARTOP', '#c8641a'], paper: 'Camı Kim Kırdı', go: 'Yakar',
   place: 'Mahalle arası', points: [[`+${PAY.catch}`, 'havada tuttuğun top'], [`+${PAY.hit}`, 'vurduğun her rakip'], [`+${PAY.win}`, 'turu alan takımın her oyuncusuna']],
   note: () => 'Üst Sokak, Alt Sokak: üç tur alan kazanır', touch: ['At', 'Tut'], writer: 'Kaybeden takımda ilk sen vuruldun.', none: 'Kaybeden takımda ilk vurulan, ilk yasayı yazar.',
   keys: { desk: [[['W', 'A', 'S', 'D'], 'Koş'], [['Sol tuş'], 'Basılı tut, bırakınca atar'], [['Shift'], 'Gelen topu havada tut'], [[], 'Kaybeden takımda ilk vurulan yazar']], phone: [[['Sol altı sürükle'], 'Koş'], [['At tuşu'], 'Basılı tut, bırakınca atar'], [['Tut tuşu'], 'Gelen topu tut']] },

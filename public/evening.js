@@ -30,7 +30,7 @@ export function eveningBar(room, { host, send }) {
   if (!e && !host) return null;
   const choice = (goal, text) => h('button', { type: 'button', key: `gece-${goal}`, 'aria-pressed': String((e?.goal ?? 0) === goal), onclick: () => send({ t: 'evening', goal }) }, text);
   return h('div', { class: `evening${e ? ' on' : ''}` }, moon(),
-    h('p', {}, h('b', {}, e ? `Oyun gecesi, ${e.goal} maç` : 'Oyun gecesi'), h('span', {}, e ? 'Puanlar tek tabloda birikir. İlk modu oda sahibi seçer, sonrakiler oylanır.' : 'Maçları art arda oynayın, puanlar tek tabloda biriksin. Sıradaki modu oylarsınız.')),
+    h('p', {}, h('b', {}, e ? `Oyun gecesi, ${e.goal} maç` : 'Oyun gecesi'), h('span', {}, e ? 'İlk oyunu oda sahibi seçer, sonrası oyla.' : '3 ya da 5 maç, sonunda birine taç.')),
     host && h('div', { class: 'seg', role: 'group', 'aria-label': 'Oyun gecesi' }, choice(0, 'Tek maç'), EVENING.lengths.map((n) => choice(n, `${n} maç`))));
 }
 
@@ -49,7 +49,7 @@ export const mayName = (room, me) => onField(room) && !room.evening.rows.find((r
 export function turnLine(room, me) {
   const e = room.evening, mine = e.last === me, who = nameIn(e, e.last), { name, maps } = MODES[room.mode];
   if (onField(room)) return h('p', { class: 'turn mine' }, h('b', {}, 'Oylama meydanda.'), h('span', {}, mayName(room, me) ? 'Listeden bir oyunu aday gösterebilirsin, gecede bir kez. En az kişinin durduğu tabelanın yerine geçer.' : 'Aday gösterme hakkını bu gece kullandın.'));
-  if (e.waiting) return h('p', { class: 'turn mine' }, h('b', {}, 'Sıradaki modu oylayın.'), h('span', {}, `En çok oy alan oynanır, eşitlikte kura çekilir. ${e.votes.length} / ${votersOf(room).length} kişi oy verdi.`));
+  if (e.waiting) return h('p', { class: 'turn mine' }, h('b', {}, 'Sandık açık.'), h('span', {}, `Eşitlikte kura. ${e.votes.length} / ${votersOf(room).length} oy`));
   const { count, drawn, last } = e.poll ?? {}, given = Object.entries(count ?? {}).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
   const said = last ? `Oylar eşit çıktı, gecenin sonuncusu ${nameIn(e, last)} ${name} dedi.` : !e.poll ? `Sırada ${name} var.` : !drawn ? `Oylamayı ${name} kazandı.` : given.length ? `Oylar eşit çıktı, kurada ${name} çıktı.` : `Kimse oy vermedi, kurada ${name} çıktı.`;
   return h('p', { class: 'turn' }, h('b', {}, said), h('span', {}, [given.length && `${given.map(([id, n]) => `${MODES[id].name} ${n}`).join(', ')}.`, maps && (mine ? 'Gecenin sonuncusu sensin, haritayı sen seçebilirsin.' : `Haritayı gecenin sonuncusu ${who} seçiyor${e.picker === me ? ', istersen sen de değiştirebilirsin' : ''}.`)].filter(Boolean).join(' ')));

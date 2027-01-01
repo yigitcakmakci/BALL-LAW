@@ -120,7 +120,7 @@ export default class Pazar extends Scene {
     this.text(String(left), x, box.y + 24, left <= 10 ? 46 + sin(this.now * 12) * 4 : 40, { color: left <= 10 ? '#ff8f7a' : '#fff' });
     if (me.shown > 0 && !me.kedi) this.text('Rengin görünüyor!', x, box.y + 62, 26 * k, { color: '#ffb0a0' });
     const w = 330 * k, y = box.y + box.h - 66 * k - 8; c.save(); c.translate(x, y); c.rotate(-0.012); c.fillStyle = '#fff6dc'; c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.rect(-w / 2, 0, w, 62 * k); c.fill(); c.stroke();
-    if (me.kedi) this.text('Kedisin artık: miyavla, ortalığı karıştır', 0, 32 * k, 21 * k, { color: INK, line: null });
+    if (me.kedi) this.text('Kedisin artık. Miyavla, ortalığı karıştır', 0, 32 * k, 21 * k, { color: INK, line: null });
     else {
       const near = hypot(job.x - me.x, job.y - me.y) < REACH, key = matchMedia('(pointer: coarse)').matches ? 'Yap tuşu' : 'Boşluk';
       this.text(near ? `${key}: ${job.text}` : job.text, -w / 2 + 14 * k, 22 * k, 26 * k, { color: near ? '#1f7a36' : INK, line: null, align: 'left' });

@@ -2,7 +2,7 @@
 import { SHOTS, WORTH } from './rules.js';
 
 export default {
-  hint: 'Hepiniz aynı anda vurursunuz, toplar çarpışır', call: "GOLF'e", sign: ['MİNYATÜR GOLF', '#2f8f4a'], paper: 'Çimlere Basmayınız', go: 'Nişan al',
+  hint: 'Hepiniz aynı anda vurursunuz', call: "GOLF'e", sign: ['MİNYATÜR GOLF', '#2f8f4a'], paper: 'Çimlere Basmayınız', go: 'Nişan al',
   place: 'Çay bahçesi', points: [[`+${WORTH[0]}`, 'ilk vuruşta girene'], [`+${WORTH[1]}`, 'ikincide'], [`+${WORTH[2]}`, 'üçüncüde'], [`+${WORTH[3]}`, 'dördüncüde'], [`+${WORTH[4]}`, 'sonra girene']],
   note: (rounds) => `Çay bahçesi, ${rounds} çukur`, touch: null, writer: 'Çukuru sonuncu bitirdin.', none: 'Çukuru sonuncu bitiren, ilk yasayı yazar.',
   keys: { desk: [[['Fareyi çek'], 'Bas, geriye çek, bırak'], [['Yeniden bas'], 'Nişanını değiştir'], [[], 'Sonuncu yasa yazar, engel koyar']], phone: [[['Parmağını çek'], 'Bas, geriye çek, bırak'], [['Yeniden bas'], 'Nişanını değiştir']] },

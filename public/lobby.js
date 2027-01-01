@@ -11,7 +11,7 @@ import { play } from './sound.js';
 import { keep, onAdopt } from './prefs.js';
 import { EVENING_RULE, ballots, eveningBar, mayName, onField, pointsNote, standings, turnLine, underway, votersOf } from './evening.js';
 
-const $ = (id) => document.getElementById(id), HINT = { klasik: 'Rakibini mühürden aşağı it', pvp: 'İki takım, silah ve para', emanet: 'Tik tak eden çantayı karşı yarıya at', hasimlar: 'Gizli hedefini bul, avcını sez', ferman: 'Ordunu kur, emri ulakla yolla', hisar: 'Hepiniz aynı kalede, sabaha kadar', ...from('hint'), divan: 'Söz ver, zarfını mühürle, kime güveneceğini seç', durak: 'Yolcunu kap, son durağa ilk var', derbi: 'Hakemi kolla, golü at', yol: 'Sonuncu yola kalıcı parça koyar', cevirme: 'Biriniz zabıta, yolcunu zamanında çöktür' };
+const $ = (id) => document.getElementById(id), HINT = { klasik: 'Meydandan düşen yanar', pvp: 'Köşede biri var', emanet: 'Tik tak eden çanta kimde kalırsa', hasimlar: 'Sen birinin peşindesin, biri de senin', ferman: 'Emir ulakta, ulak yolda', hisar: 'Hepiniz aynı kalede, sabaha kadar', ...from('hint'), divan: 'Söz vermek bedava', durak: 'Gece yarısı, son dolmuşlar', derbi: 'Hakem görmediyse olmamıştır', yol: 'Sonuncu yola kalıcı parça koyar', cevirme: 'Zabıta gelince ayaktakiler çöksün' };
 const CALL = { klasik: "SUMO'ya", pvp: "PvP Arena'ya", emanet: "EMANET'e", hasimlar: "HASIMLAR'a", ferman: "FERMAN'a", hisar: "HİSAR NÖBETİ'ne", divan: "DİVAN'a", durak: "SON DURAK'a", derbi: "GECE DERBİSİ'ne", yol: "YOL ÇALIŞMASI'na", cevirme: "ÇEVİRME'ye", ...from('call') };
 const FROM = { parti: 'Partiden', pvp: "PvP'den", strateji: 'Stratejiden', yaris: 'Yarıştan', spor: 'Spordan' };
 const PATHS = { dogrudan: ['doğrudan', 'Doğrudan bağlı'], tunel: ['tünelden', 'Tünelden bağlı'] };
@@ -81,7 +81,7 @@ export function createLobby(app) {
     return h('div', { class: 'games' },
       h('div', { class: 'kinds', role: 'group', 'aria-label': 'Ne oynanacak' }, tab('hepsi', 'Ne çıkarsa', Object.keys(MODES).length, 'hepsi'), Object.entries(KINDS).map(([k, name]) => { const ids = gamesOf(k); return tab(k, name, ids.length, ids[0]); })),
       h('div', { class: `shelf${all ? ' full' : ''}` },
-        h('p', { class: 'fate', role: 'status' }, scope === 'tek' ? [h('b', {}, `İlla ${MODES[at].name}`), free ? 'Yalnızca bu oyun açılır. Karta yine basarsan torbaya döner.' : 'Yalnızca bu oyun açılır.'] : [h('b', {}, all ? 'Ne çıkarsa bahtına' : `${FROM[kind]} çıksın`), `${all ? 'Bütün' : `${list.length}`} oyun torbada, içlerinden biri çıkar.${free ? ' Tek bir oyun için kartına bas.' : ''}`]),
+        h('p', { class: 'fate', role: 'status' }, scope === 'tek' ? [h('b', {}, `İlla ${MODES[at].name}`), free ? 'Bir daha basarsan torbaya döner.' : ''] : [h('b', {}, all ? 'Ne çıkarsa bahtına' : `${FROM[kind]} çıksın`), `${all ? 'Hepsi' : `${list.length} oyun`} torbada.${free ? ' İlla biri diyorsan kartına bas.' : ''}`]),
         h('div', { class: `plays${free ? '' : ' watch'}`, role: 'group', 'aria-label': all ? 'Bütün oyunlar' : `${KINDS[kind]} oyunları` }, list.map((id) => h('button', { type: 'button', class: 'play', key: `${key}-${id}`, 'data-mode': id, disabled: !free, title: all ? HINT[id] : null, 'aria-pressed': String(scope !== 'tek' || id === at), onclick: () => pick(scope === 'tek' && id === at ? { scope: kind } : { mode: id }) },
           poster(id), h('span', {}, h('b', {}, MODES[id].name), !all && HINT[id])))), side));
   }
@@ -112,7 +112,7 @@ export function createLobby(app) {
     return h('form', { class: 'form home', onsubmit: (e) => { e.preventDefault(); if (invites || $('code')?.value.trim()) join(); else create(); } },
       h('div', { class: 'col' },
         h('h1', {}, wordmark()),
-        h('p', { class: 'lead' }, 'Arkadaşlarınla kapış. Kaybeden, oyuna kalıcı bir yasa ekler.'),
+        h('p', { class: 'lead' }, 'Kaybeden yasa yazar. Yasa maç bitene kadar kalkmaz.'),
         account.home(app.savedName()),
         error && h('p', { class: 'error', role: 'alert' }, error),
         asking && !invites ? h('button', { type: 'submit', class: 'primary' }, account.label()) : invites
@@ -218,7 +218,7 @@ export function createLobby(app) {
   }
 
   // Torbadan oyun çıkacaksa haritanın ve destenin yerinde ne olacağı yazar
-  const bagNote = (room) => h('div', { class: 'bagnote' }, h('h3', {}, 'Oyna\'ya basınca'), h('ul', {}, ['Torbadan bir oyun çıkar, dolmuşu gelir.', 'Hepsi oynanmadan aynı oyun yeniden çıkmaz.', 'Takım varsa kendiliğinden dengelenir.', room.law && 'Her oyunun yasa destesi son seçtiğin gibi kalır.'].filter(Boolean).map((t) => h('li', {}, t))));
+  const bagNote = (room) => h('div', { class: 'bagnote' }, h('p', {}, 'Çıkan oyun, torba boşalmadan bir daha çıkmaz.'));
 
   // Gece tablosunda oyuncu ve takımı; ayrılanın puanı durur
   function nightSeat(r) {
@@ -295,7 +295,7 @@ export function createLobby(app) {
           night && act('gece-bitir', performance.now() - sure < 4000 ? 'Emin misin? Yine bas' : 'Geceyi bitir', null, { onclick: endNight })],
         host
           ? h('button', { type: 'button', class: 'primary', key: 'start', disabled: ready < 2 || waiting || gone, onclick: begin }, gone ? 'Dolmuş yolda' : field ? 'Oylama meydanda' : waiting ? `Oylama sürüyor, ${e.votes.length} / ${votersOf(room).length}` : ready < 2 ? 'En az 2 kişi gerekli' : odd && performance.now() - risky < 4000 ? 'Emin misin? Yine bas' : e ? `${e.final ? 'Son maçı' : `${e.no}. maçı`} başlat` : 'Oyna')
-          : h('p', { class: 'wait' }, field ? 'Dolmuş oylama bitince gelir.' : gone ? 'Dolmuş yolda.' : night ? (waiting && !pressed ? 'Oynamak istediğin moda tıkla.' : `Maçı ${boss} başlatacak.`) : lucky ? `Oyun torbadan çıkacak, maçı ${boss} başlatacak.` : `${MODES[room.mode].maps ? 'Modu ve haritayı' : 'Modu'} ${boss} seçiyor, maçı o başlatacak.`)));
+          : h('p', { class: 'wait' }, field ? 'Dolmuş oylama bitince gelir.' : gone ? 'Dolmuş yolda.' : night ? (waiting && !pressed ? 'Birine bas.' : `${boss} bassın da başlayalım.`) : `${boss} bassın da başlayalım.`)));
   }
 
   return { home, view, invite, reset() { manual = false; sure = risky = -1e9; } };

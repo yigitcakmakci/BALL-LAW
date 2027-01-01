@@ -13,7 +13,7 @@ import { AID } from '../public/town/luck.js';
 const PASSWORD = 'gizli-kova-7';
 
 test('her unvanın adı adın altına sığar, nedeni yazılıdır', () => {
-  assert.equal(Object.keys(TITLES).length, 10);
+  assert.equal(Object.keys(TITLES).length, 20); assert.equal(new Set(Object.values(TITLES).map((t) => t.name)).size, 20);
   for (const [id, t] of Object.entries(TITLES)) assert.ok(t.name.length <= 18 && t.need > 0 && t.why.length > 10 && !t.why.includes('#'), id);
 });
 
@@ -30,8 +30,8 @@ test('sayılanlar birikir, unvan yeterince olunca bir kez verilir', async () => 
 test('maçtan sayılanlar doğru yerden gelir', () => {
   const law = (more) => ({ owner: 1, wasSecret: true, solvedBy: null, dropped: false, cancelled: false, ...more });
   const history = [law(), law({ solvedBy: 'Bora' }), law({ dropped: true }), law({ cancelled: true }), law({ wasSecret: false }), law({ owner: 2 })];
-  const p = { id: 1, deeds: { bribes: 2, bribeIn: 9, first: 4, betWon: 3, own: 1, clutch: 2, friendly: 7, d_missed: 3, d_direk: 1 } };
-  assert.deepEqual(countOf(p, { mode: 'klasik', history }), { rusvet: 2, sir: 1, kurdele: 4, fal: 1, pim: 1, mesai: 2, bizimkiler: 7, inecek: 3, direk: 1 });
+  const p = { id: 1, deeds: { bribes: 2, bribeIn: 9, first: 4, betWon: 3, own: 1, clutch: 2, friendly: 7, d_missed: 3, d_direk: 1, y_vuruldu: 6, terlik: 2 } };
+  assert.deepEqual(countOf(p, { mode: 'klasik', history }), { rusvet: 2, sir: 1, kurdele: 4, fal: 1, pim: 1, mesai: 2, bizimkiler: 7, inecek: 3, direk: 1, kedi: 0, tupcu: 0, temiz: 0, zemin: 0, kumcu: 0, elma: 6, dalgic: 0, terlik: 2, kizarik: 0, gevsek: 0 });
   assert.deepEqual([countOf(p, { mode: 'pvp', history }).kurdele, countOf({ id: 1, deeds: { betWon: 2 } }, { mode: 'klasik', history: [] }).fal], [0, 0], 'ilk düşen SUMO dışında, iki bahis hiç sayılmaz');
 });
 

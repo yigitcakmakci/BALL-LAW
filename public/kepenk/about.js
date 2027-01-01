@@ -2,7 +2,7 @@
 import { BURN, COOK, PAY, TIME, goal } from './rules.js';
 
 export default {
-  hint: 'Hep birlikte bir büfe, bahşiş götürenin', call: "TEK KEPENK'e", sign: ['TEK KEPENK', '#b3262c'], paper: 'Yağlı Kâğıt', go: 'Kepenk açıldı',
+  hint: 'Tostu sen yaparsın, bahşişi o alır', call: "TEK KEPENK'e", sign: ['TEK KEPENK', '#b3262c'], paper: 'Yağlı Kâğıt', go: 'Kepenk açıldı',
   place: 'Gece büfesi', points: [[`${PAY.tip[0]}-${PAY.tip[2]}`, 'götürdüğün her sipariş'], [`+${PAY.gas}`, 'tüpü değiştirene'], [`+${PAY.goal}`, 'kasa dolarsa herkese'], ['½', 'kasa dolmazsa bahşişler']],
   note: (rounds) => `Gece büfesi, ${rounds} vardiya`, touch: ['Yap', 'Omuz'], writer: 'En az bahşişi sen aldın.', none: 'En az bahşiş alan, ilk yasayı yazar.',
   keys: { desk: [[['W', 'A', 'S', 'D'], 'Koş'], [['Boşluk'], 'Al, koy, bas, ver'], [['Shift'], 'Omuz at, elindekini düşür'], [[], 'En az bahşiş alan yasa yazar']], phone: [[['Sol altı sürükle'], 'Koş'], [['Yap tuşu'], 'Al, koy, bas, ver'], [['Omuz tuşu'], 'Elindekini düşürt']] },

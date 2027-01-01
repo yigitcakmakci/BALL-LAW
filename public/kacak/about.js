@@ -2,7 +2,7 @@
 import { PAY, STUFF, TOP } from './rules.js';
 
 export default {
-  hint: 'Aynı binaya sırayla kat çıkarsınız, malzemeden çalan kazanır', call: "KAÇAK KAT'a", sign: ['KAÇAK KAT', '#b5532f'], paper: 'Temelden Satılık', go: 'Kat çık',
+  hint: 'Kum denizden, ruhsat yolda', call: "KAÇAK KAT'a", sign: ['KAÇAK KAT', '#b5532f'], paper: 'Temelden Satılık', go: 'Kat çık',
   place: 'Şantiye', points: [['+1', 'tam çimento'], ['+2', 'az çimento'], ['+3', 'deniz kumu'], [`+${PAY.exact}`, 'tam oturtana'], ['0', 'binayı yıkana']],
   note: (rounds) => `Şantiye, ${rounds} bina`, touch: ['Bırak', null], writer: 'Bina senin sıranda yıkıldı.', none: 'Binayı yıkan, ilk yasayı yazar.',
   keys: { desk: [[['Tıkla', 'Boşluk'], 'Katı bırak'], [['Alttaki kart'], 'Malzemeni seç'], [['Zabıta çağır'], 'Son katı denetlet']], phone: [[['Dokun'], 'Katı bırak'], [['Alttaki kart'], 'Malzemeni seç'], [['Zabıta çağır'], 'Son katı denetlet']] },

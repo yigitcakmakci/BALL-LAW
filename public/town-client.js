@@ -39,7 +39,8 @@ export function createTown(app) {
   const table = createTable({ send: app.send, mirror, view, me: () => mirror.byId.get(id()) });
   let hopped = false; // top yuvaya düşerken seksek sesi bir kez çalar
   let hailed = false; // dolmuşa binmek istedi, kapının açılmasını bekliyor
-  let learned = 0, dashed = 0; // 1 yürüdü, 2 atıldı, 4 bir şey kullandı
+  let learned = localStorage.getItem('yurudu') ? 7 : 0, dashed = 0; // 1 yürüdü, 2 atıldı, 4 bir şey kullandı; tuşlar ömürde bir kez anlatılır
+  const learn = (bit) => { if (learned & bit) return; learned |= bit; if (learned > 2) keep('yurudu', '1'); };
 
   // --- ekrandaki yazılar ---------------------------------------------------------------
 
@@ -54,7 +55,7 @@ export function createTown(app) {
     hint, h('div', {}, door)), songs, notes, table.panel, use);
   street.addEventListener('click', () => { if (street.contains(document.activeElement)) document.activeElement.blur(); }); // boşluk tuşu düğmeye değil topa gitsin
 
-  const PROMPT = [() => (touch.matches ? 'Sol altı sürükle: yürü. Sağdaki tuşlar: atıl, kullan' : 'WASD: yürü. Boşluk: atıl. E: kullan. Enter: yaz. Tab: lobi')];
+  const PROMPT = [() => (touch.matches ? 'Sol altı sürükle, yürür. Sağdaki tuşlar toslar, kurcalar' : 'WASD yürür, boşluk toslar, E kurcalar')];
   const BOARD = () => (touch.matches ? 'Kullan\'a bas, bin' : 'E: hemen bin');
   function advise(p) {
     const { bus, chain, arm, poll } = mirror, i = chain.indexOf(id()), room = app.room(), kick = bus && Math.max(0, Math.ceil(bus.left));
@@ -62,24 +63,23 @@ export function createTown(app) {
     if (!bus) hailed = false;
     const pick = room.coming && room.evening?.picker === id() && MODES[room.mode].maps ? ' Haritayı lobiden seçebilirsin.' : '';
     if (view.stands.naming) text = ''; // tabelalar devrilirken sonucu yazı söylemesin
-    else if (bus?.phase === 'come') text = hailed ? `${MODES[room.mode].name} dolmuşu geliyor, gelince binersin` : `${room.scope === 'tek' || room.coming ? '' : 'Torbadan çıktı: '}${MODES[room.mode].name} dolmuşu geliyor.${pick || ` ${BOARD()}`}`;
-    else if (bus?.phase === 'wait') text = p?.aboard ? `Bindin. Kalkışa ${kick}` : `Dolmuş durakta. ${BOARD()}. Kalkışa ${kick}${pick && `.${pick}`}`;
-    else if (bus?.phase === 'suck') text = 'Gelmeyenler kapıdan içeri çekiliyor';
+    else if (bus?.phase === 'come') text = hailed ? `${MODES[room.mode].name} dolmuşu geliyor, yerin hazır` : `${MODES[room.mode].name} dolmuşu geliyor.${pick || ` ${BOARD()}`}`;
+    else if (bus?.phase === 'wait') text = p?.aboard ? `Bindin. Kalkışa ${kick}` : `${BOARD()}. Kalkışa ${kick}${pick && `.${pick}`}`;
+    else if (bus?.phase === 'suck') text = 'Gelmeyeni kaptan topluyor';
     else if (poll) text = p && standAt(p.x, p.y) < 0 ? 'İstediğin oyunun halkasında dur' : '';
     else if (!bus && p) {
       if (table.busy) text = '';
       else if (learned < 3) text = PROMPT[0]();
       else if (p.seat !== null) text = { wait: 'Karşına biri otursun', ready: 'Hazırlan', go: touch.matches ? 'Atıl tuşuna art arda bas!' : 'Boşluğa art arda bas!', done: '' }[arm.phase];
       else if (p.tool !== null) text = `${TOOLS[p.tool].name} sende. ${touch.matches ? 'Aşağıdaki tuşlarla' : '1-8 ile'} çal`;
-      else if (i === 0) text = chain.length > 1 ? 'Halay başı sensin, gezdir' : 'Halay başı sensin, birinin katılmasını bekle';
+      else if (i === 0) text = chain.length > 1 ? 'Halay başı sensin, gezdir' : 'Tek kişilik halay olmaz';
       else if (i > 0) text = 'Halaydasın. Çıkmak için E ya da boşluk';
-      else if (p.on === 'tea') text = 'Çayını 9 saniyede içersen hızlanırsın. Sert çarpan döker';
-      else if (p.on?.startsWith('can')) text = 'Kazana girdin, rengin değişti';
+      else if (p.on === 'tea') text = 'Dökmeden bitirirsen hızlanırsın';
       else if (inSalon(p)) text = table.tip(p);
-      else if (zoneAt(p.x, p.y) === CELLAR) text = 'Yalnızca fenerinin aydınlattığını görürsün. Uzak köşedeki ip kuyuya çıkar';
+      else if (zoneAt(p.x, p.y) === CELLAR) text = 'Karanlık. Bir yerde ip olacaktı';
       else if (inside(PITCH, p.x, p.y)) text = `Evrak topunu ${p.team ? 'soldaki' : 'sağdaki'} kovaya sok`;
-      else if (roomAt(p.x, p.y) === HAN && inside(FLOOR, p.x, p.y)) text = 'Piste çıktın. E ile halay kur ya da zincire katıl';
-      else if (room.players.length === 1) text = 'Davet linkini kopyala, arkadaşlarına at. Tab\'daki lobiden bot da ekleyebilirsin';
+      else if (roomAt(p.x, p.y) === HAN && inside(FLOOR, p.x, p.y)) text = 'E ile halaya gir';
+      else if (room.players.length === 1) text = 'Kimse yok. Linki at, gelsinler';
     }
     if (hint.textContent !== text) { hint.textContent = text; hint.hidden = !text; }
     const way = poll?.left > LATE && mayName(room, id()) ? 'Aday göster ' : 'Lobi ';
@@ -105,10 +105,10 @@ export function createTown(app) {
   function note(n) { const p = self(); if (p?.tool == null) return; app.send({ t: 'note', n }); mirror.strum(p.id); strike(p.tool, n); } // kendi sesini beklemeden duyar
   function act() {
     if (roaming() && ['come', 'wait'].includes(mirror.bus?.phase)) { hailed = true; app.send({ t: 'act' }); return; }
-    if (roaming() && table.act()) { learned |= 4; return; }
+    if (roaming() && table.act()) { learn(4); return; }
     const kind = roaming() && mirror.offer(self())?.kind;
     if (!kind) return;
-    learned |= 4;
+    learn(4);
     if (kind === 'tips') songs.hidden = !songs.hidden; else app.send({ t: 'act' });
   }
   addEventListener('keydown', (e) => {
@@ -184,11 +184,11 @@ export function createTown(app) {
     push: (snap) => mirror.push(snap), news: (m) => mirror.news(m), casino: (m) => mirror.casino(m), resync: () => mirror.resync(),
     said: (m) => { if (active()) view.bubble(m.id, m.text); },
     deep: () => { const p = self(); return !!p && zoneAt(p.x, p.y) === CELLAR; },
-    moved(x, y) { if (x || y) learned |= 1; table.walk(!!(x || y)); },
+    moved(x, y) { if (x || y) learn(1); table.walk(!!(x || y)); },
     dash() {
       if (table.space()) return;
       const now = performance.now(), p = self();
-      learned |= 2;
+      learn(2);
       app.send({ t: 'dash' });
       if (p?.alive && p.seat === null && now - dashed > 1100) { dashed = now; playAt('dash', { vol: 0.6, pan: 0, dip: 1 }); }
     },

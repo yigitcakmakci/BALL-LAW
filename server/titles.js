@@ -12,6 +12,7 @@ const COUNT = {
   bizimkiler: ({ deeds }) => deeds.friendly,
   inecek: ({ deeds }) => deeds.d_missed,
   direk: ({ deeds }) => deeds.d_direk,
+  ...Object.fromEntries(Object.entries({ kedi: 'k_yakalandi', tupcu: 't_tup', temiz: 'm_kacti', zemin: 's_ilk', kumcu: 'c_caldi', elma: 'y_vuruldu', dalgic: 'g_su', terlik: 'terlik', kizarik: 'tokat', gevsek: 'tutanak' }).map(([id, key]) => [id, ({ deeds }) => deeds[key]])),
 };
 export const countOf = (p, room) => Object.fromEntries(Object.entries(COUNT).map(([id, f]) => [id, Number(f(p, room)) || 0]));
 

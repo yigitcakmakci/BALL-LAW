@@ -2,7 +2,7 @@
 import { PAY, PULL, ROWS } from './rules.js';
 
 export default {
-  hint: 'Su yükseliyor, sen de yüksel', call: "SON KAT'a", sign: ['SON KAT', '#b5533f'], paper: 'Kat Maliki', go: 'Su geliyor',
+  hint: 'Zemin katı su bastı', call: "SON KAT'a", sign: ['SON KAT', '#b5533f'], paper: 'Kat Maliki', go: 'Su geliyor',
   place: 'Su basan apartman', points: [['+1', 'senden önce ıslanan her oyuncu'], [`+${PAY.roof}`, 'çatıya ilk çıkana']],
   note: (rounds) => `${ROWS} katlı apartman, ${rounds} tur`, touch: ['Zıpla', 'Çek'], writer: 'İlk sen ıslandın.', none: 'İlk ıslanan, ilk yasayı yazar.',
   keys: { desk: [[['A', 'D'], 'Yürü'], [['Boşluk'], 'Zıpla, basılı tutarsan yüksek'], [['Shift'], 'Üstündekini ayağından çek'], [['S'], 'Alt kata in'], [[], 'İlk ıslanan yasa yazar']], phone: [[['Sol altı sürükle'], 'Yürü'], [['Zıpla tuşu'], 'Zıpla'], [['Çek tuşu'], 'Üstündekini çek']] },
