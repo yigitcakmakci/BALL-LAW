@@ -17,6 +17,7 @@ Sırayla gidilir. İşler doğrudan oyuna yapılır, ayrı örnek hazırlanmaz. 
 11. [x] **Yasa destesi** (aşağıda).
 12. [x] **Oyun gecesi finali** (aşağıda).
 13. [x] **Yedi yeni oyun** (aşağıda).
+14. [x] **Mahallenin sesi** (aşağıda).
 
 ## Lobi türleri
 
@@ -61,12 +62,29 @@ Hepsi 2-8 kişi oynanır, eksiği bot tamamlar, LAW kapalıyken de oynanır. Sı
 
 Ortak iskelet `public/parti/` ve `server/parti.js` içindedir; yeni oyun kendi klasörünü ve oradaki listelere birer satır ekler.
 
+## Mahallenin sesi
+
+Amaç, esprileri oyunun değil masadakilerin yapması. Hepsi oyunda:
+
+- **Yasanın sahibi:** yazan yasaya ad koyar; yasası birini düşürünce adı yere mühür olur, kendini düşürürse "KENDİ YASASI" basılır.
+- **Ağız yasaları ve tutanak:** "Gülen yanar" gibi söze konan yasalar, tur sonunda masanın oyu.
+- **Örf:** maç sonunda çoğunluğun seçtiği yasa o oyunda kalır, yalnızca mahkeme kaldırır.
+- **El Kızartmaca:** yasa yazılırken karta el konur, yazan vurur.
+- **Nara:** düşerken çıkan kendi sesin; birinci, sonuncunun sesini kaydeder.
+- **Gazete:** fotoğraf, tekzip, her haberin birkaç ağzı.
+- **Son an:** parti oyunlarında turu bitiren hareket cetvelden önce tamamlanır.
+- **Düşüş (SUMO):** boşlukta asılı kalma, tepki veren yüzler, tribünden terlik.
+- **Ayakla oylama:** gecenin sıradaki oyunu meydandaki halkalarda seçilir.
+- On yeni unvan.
+
+Sonraya kalanlar: rüşvetle istenen torpil ("beni hariç tut"), "yasası birini yakalayan" kartı, şikâyet kutusu, gecenin birincisine mahallede tabela.
+
 ## BALL-LAW adı ve LAW seçeneği
 
 - Oyunun adı her yerde **BALL-LAW** olur.
 - LAW varsayılan açıktır. Oda sahibi yalnızca lobide değiştirir, maç başlayınca kilitlenir, oyun gecesinin tamamında geçerlidir.
 - Düğmesi adın "LAW" parçasıdır; kapanınca ad "BALL" kalır.
-- Kapalıyken yasa yazma, rüşvet, dava ve gizli madde yoktur. Hayalet bahsi kalır.
+- Kapalıyken yasa yazma, rüşvet, dava ve gizli madde yoktur. Bahis kalır.
 - Yasasız maç kısa sürer: SUMO 10 yerine 6 tur, SON DURAK 5 yerine 3 sefer.
 
 ## Menülerin kılığı
@@ -105,6 +123,7 @@ GECE DERBİSİ ve PvP'nin sayılarına dokunulmaz.
 
 Arkadaşlarla oynandıkça bakılacak, sorun çıkarsa öne alınır:
 
+- Mahallenin sesi: ağız yasalarının hangileri tutuyor, şaplağın süresi, meydan oylamasının 24 saniyesi, naranın gerçek telefonlarda ve Discord'la yankısı
 - SUMO: Aşırma'nın gücü, panayır havası
 - YOL ÇALIŞMASI: parça koyma süresi, kepçeyle kaldırılma, yasasız olması
 - GECE DERBİSİ
@@ -137,5 +156,5 @@ Arkadaşlarla oynandıkça bakılacak, sorun çıkarsa öne alınır:
 - [x] Denge ölçümü
 - [x] Lobide türlere ayrılmış oyunlar
 - [x] YOL ÇALIŞMASI
-- [x] On unvan
+- [x] Yirmi unvan
 - [x] SUMO'da Aşırma
