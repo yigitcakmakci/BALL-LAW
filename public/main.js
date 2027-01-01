@@ -1030,7 +1030,7 @@ function dawnView() {
 }
 
 // Maç sonunda çıkan yayın; adı olmayan modda Resmî Gazete'dir
-const PAPERS = { ...from('paper'), durak: 'Son Durak Postası', cevirme: 'Zabıta Bülteni', derbi: 'Gece Sporu', yol: 'Şantiye Haberleri', hisar: 'Nöbet Defteri', divan: 'Divan Havadisi' };
+const PAPERS = { ...from('paper'), durak: 'İnecek Var', cevirme: 'Zabıta Bülteni', derbi: 'Gece Sporu', yol: 'Verdiğimiz Rahatsızlık', hisar: 'Nöbet Defteri', divan: 'Divan Havadisi' };
 // Hisar Nöbeti'nde kürsü yoktur, kazanan da kaybeden de bütün kaledir
 const garrison = (rank) => h('div', { class: `podium kadro${room.hisar.won ? '' : ' yenik'}` }, rank.map((p, i) => face(p, room.hisar.won ? { look: [i % 2 ? -0.4 : 0.4, -0.5] } : { look: [0, 1] })));
 // Kürsü: SUMO'da ilk üç, takımlı modlarda kazanan takım

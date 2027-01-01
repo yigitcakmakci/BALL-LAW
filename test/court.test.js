@@ -210,8 +210,8 @@ test('rastgele dava, oy ve tahmin yağmurunda her maç 10. tura ulaşır', () =>
     assert.ok(room.rules.length <= 7 && people[0].view.history.every((r) => r.text));
     const { lead, items } = people[0].view.gazette;
     assert.equal(lead.name, [...room.players].sort((x, y) => y.score - x.score || y.wins - x.wins)[0].name);
-    assert.ok(items.length >= 3 && items.length <= 5, `${items.length} haber`);
-    assert.doesNotMatch(JSON.stringify([lead, items]), /undefined|null|NaN|object/);
+    assert.ok(items.length >= 3 && items.length <= 6, `${items.length} haber`);
+    assert.doesNotMatch(JSON.stringify([lead, items.map(({ title, text }) => [title, text])]), /undefined|null|NaN|object/);
     cases += people.filter((p) => p.appealed).length;
     secrets += room.history.filter((r) => r.wasSecret).length;
     solved += room.history.filter((r) => r.solvedBy).length;

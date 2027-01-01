@@ -207,7 +207,7 @@ test('yolda tek kişi kalırsa maç başlamaz, kazandaki renk odaya geçer', () 
     clearInterval(room.loop);
     assert.equal(room.phase, 'lobby');
     assert.equal(room.hall.bus, null);
-    assert.match(got.find((m) => m.notice).notice, /dolmuş geri döndü/);
+    assert.match(got.find((m) => m.notice).notice, /dolmuş boş döndü/);
   } finally { room.close(); }
 });
 

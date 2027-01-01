@@ -2,7 +2,7 @@
 import { SHOTS, WORTH } from './rules.js';
 
 export default {
-  hint: 'Hepiniz aynı anda vurursunuz, toplar çarpışır', call: "GOLF'e", sign: ['MİNYATÜR GOLF', '#2f8f4a'], paper: 'Çimen Postası', go: 'Nişan al',
+  hint: 'Hepiniz aynı anda vurursunuz, toplar çarpışır', call: "GOLF'e", sign: ['MİNYATÜR GOLF', '#2f8f4a'], paper: 'Çimlere Basmayınız', go: 'Nişan al',
   place: 'Çay bahçesi', points: [[`+${WORTH[0]}`, 'ilk vuruşta girene'], [`+${WORTH[1]}`, 'ikincide'], [`+${WORTH[2]}`, 'üçüncüde'], [`+${WORTH[3]}`, 'dördüncüde'], [`+${WORTH[4]}`, 'sonra girene']],
   note: (rounds) => `Çay bahçesi, ${rounds} çukur`, touch: null, writer: 'Çukuru sonuncu bitirdin.', none: 'Çukuru sonuncu bitiren, ilk yasayı yazar.',
   keys: { desk: [[['Fareyi çek'], 'Bas, geriye çek, bırak'], [['Yeniden bas'], 'Nişanını değiştir'], [[], 'Sonuncu yasa yazar, engel koyar']], phone: [[['Parmağını çek'], 'Bas, geriye çek, bırak'], [['Yeniden bas'], 'Nişanını değiştir']] },
@@ -21,14 +21,14 @@ export default {
   row: (q) => (!q.vurus ? '' : q.girdi ? `${q.vurus} vuruşta` : `${q.vurus}. vuruş`),
   sheet: { title: (n) => `${n}. çukur`, last: 'Son çukur', sub: (r, name) => `Sonuncu: ${name(r.rows.at(-1).id)}${r.last ? '' : '. Sıradaki çukura engeli o koyacak'}`, cols: [['vurus', 'vuruş'], ['girdi', 'çukur', (v, r) => (v ? 'girdi' : `${r.uzak} karış kaldı`)]] },
   final: (p) => `${p.wins} çukurda birinci`,
-  news({ most, all, add }) {
-    let { p, n } = most('g_tek'); if (n) add(4 + n * 2, 'Bir vuruş yetti', `${p.name}, ${n > 1 ? `${n} çukuru` : 'çukuru'} tek vuruşta buldu.`, p);
-    ({ p, n } = most('g_carpti')); if (n > 2) add(2 + n * 0.3, 'Golf değil, bilardo', `${p.name}, ${n} kez başkasının topuna çarptı.`, p);
-    ({ p, n } = most('g_dudak')); if (n) add(2 + n, 'Dudaktan döndü', `${p.name}, çukurun kenarından ${n > 1 ? `${n} kez ` : ''}geri geldi.`, p);
-    ({ p, n } = most('g_su')); if (n) add(2 + n * 1.2, 'Topu balıklara attı', `${p.name}, ${n > 1 ? `${n} kez ` : ''}suya vurdu.`, p);
-    ({ p, n } = most('g_koydu')); if (n) add(2.2 + n, 'Bahçeye el attı', `${p.name}, sahaya ${n} engel koydu, kaldırmaya yanaşmıyor.`, p);
-    ({ p, n } = most('g_ittirildi')); if (n) add(3 + n, 'Komşu soktu', `${p.name}, vurmadan çukura girdi.`, p);
-    add(0, 'Bahçenin bilançosu', `${all('g_vurus')} vuruş yapıldı, ${all('g_girdi')} top çukuru buldu.`);
+  news({ line, all, add }) {
+    line('g_tek', 1, 4, 2, (w, n) => [['Erken paydos etti', `${w} ${n} çukurda ikinci vuruşa kalmadı.`], ['Metreyle gelmiş', `${w} ${n > 1 ? `${n} çukuru` : 'çukuru'} tek vuruşta buldu.`]]);
+    line('g_carpti', 3, 2, 0.3, (w, n) => [['Golf değil, bilardo', `${w} ${n} kez başkasının topuna vurdu.`], ['Karambol', `${w}, ${n} top.`]]);
+    line('g_dudak', 1, 2, 1, (w, n, kez) => [['Çukur küçükmüş', `${w} kenarından ${kez}döndü.`], ['Girdi diye sevindi', `${w} ${kez}erken bağırdı, top çıktı.`]]);
+    line('g_su', 1, 2, 1.2, (w, n, kez) => [['Topu balıklara attı', `${w} ${kez}suya vurdu.`], ['Havuza dilek tuttu', `${w}, suda ${n} top.`]]);
+    line('g_koydu', 1, 2.2, 1, (w, n) => [['Bahçeye el attı', `${w} sahaya ${n} engel koydu, kaldırmaya yanaşmıyor.`], ['Peyzajdan anlıyormuş', `${w}, ${n} engel.`]]);
+    line('g_ittirildi', 1, 3, 1, (w) => [['Komşu sağ olsun', `${w} vurmadan çukura girdi.`], ['Benim top nerede', `Arkadan çarpmışlar. ${w} çukurda buldu.`]]);
+    if (all('g_vurus') > 50) add(null, 0, ['Çimi yeniden ekecekler', `${all('g_vurus')} vuruş, giren ${all('g_girdi')} top.`]);
   },
-  lead: (a, b) => ({ title: 'Çimenin efendisi', text: `${a.score} puanla birinci. ${b ? `${b.name} ${b.score} puanda kaldı.` : ''}` }),
+  lead: (a) => [['Bahçıvan şikâyetçi', `${a.score} puan.`], ['Topu misket sandı', `${a.score} puan. Mahalleden kalma alışkanlık.`], ['Sopayı kimseye vermedi', `${a.score} puan.`]],
 };

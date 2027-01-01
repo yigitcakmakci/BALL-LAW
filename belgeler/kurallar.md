@@ -383,7 +383,7 @@ Menülerde farenin üstüne geldiği düğme ses verir. PvP mağazasındaki her 
 
 ## Resmî Gazete
 
-Maç bitince manşet ve haberler çıkar. Bazı modların kendi yayını vardır (Son Durak Postası, Zabıta Bülteni, Gece Sporu, Şantiye Haberleri, Nöbet Defteri, Divan Havadisi): yılın rüşvetçisi, en ölümcül yasa, kan davası... Hepsi maçta tutulan sayılardan yazılır. "Görseli kopyala" ile sohbete yapıştırılır, "Görseli indir" ile PNG olarak kaydedilir.
+Maç bitince manşet ve haberler çıkar. Bazı modların kendi yayını vardır (İnecek Var, Zabıta Bülteni, Gece Sporu, Verdiğimiz Rahatsızlık, Tezgâh Altı, Mandal): yılın rüşvetçisi, en ölümcül yasa, kan davası... Hepsi maçta tutulan sayılardan yazılır. "Görseli kopyala" ile sohbete yapıştırılır, "Görseli indir" ile PNG olarak kaydedilir.
 
 **Fotoğraf:** Ön sayfada maçın en utanılacak anı basılır: önce kendi yasasına yakalanan, yoksa bir yasa yüzünden düşen, o da yoksa sıradan bir düşüş. Herkesin gazetesi kendi ekranından çekilir, hiçbir yere gönderilmez.
 

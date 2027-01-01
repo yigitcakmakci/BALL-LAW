@@ -632,7 +632,7 @@ export class Room {
     const { matches } = this.evening, best = this.find(this.evening.standing()[0]?.id);
     if (matches.length > 1 && this.humans().length > 1 && best?.account) best.account.nights++; // gecenin birincisi
     this.match = null;
-    this.gazette = writeEvening(this.evening);
+    this.gazette = writeEvening(this.evening, this.printed ??= []);
     this.setPhase('final');
     this.sync();
   }
@@ -818,7 +818,7 @@ export class Room {
     this.logMatch('bitti');
     if (this.evening?.crown) { const { king, left, secs } = this.match.result; Object.assign(this.evening.crown, { winner: king, left, secs }); return this.closeEvening(); }
     this.arena = null;
-    this.gazette = writeGazette(this);
+    this.gazette = writeGazette(this, this.printed ??= []);
     if (!this.match) { // sonraki maçta cazgır bunu hatırlar
       const best = (key) => { const [a, b] = [...this.players].sort((x, y) => key(y) - key(x)); return a && key(a) > (b ? key(b) : 0) ? a.id : null; };
       this.past = { champ: best((q) => q.score), fallen: best((q) => q.deeds.fell ?? 0) };
@@ -837,7 +837,7 @@ export class Room {
     if (crew.length < 2) return [];
     for (const p of crew) if (p.account) addMatch(p.account, this.mode, { won: !!scored.get(p.id)?.won, laws: this.history.filter((r) => r.owner === p.id).length });
     const honored = crew.filter((p) => p.account).map((p) => ({ p, name: p.name, ids: award(p.account, countOf(p, this)) })).filter(({ ids }) => ids.length);
-    if (honored.length) this.gazette.items = [honorNews(honored), ...this.gazette.items].slice(0, 5);
+    if (honored.length) this.gazette.items = [honorNews(honored), ...this.gazette.items].slice(0, 7);
     return honored;
   }
   honor(p, ids) { if (ids.length) p.send?.(JSON.stringify({ t: 'toast', kind: 'coin', text: `Yeni unvanın: ${ids.map((id) => TITLES[id].name).join(', ')}. Sicil'den takabilirsin.` })); }

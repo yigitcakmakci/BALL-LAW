@@ -24,5 +24,6 @@ export function award(a, got = {}) {
 }
 
 // Gazetedeki satır. list: [{ name, ids }]
-export const honorNews = (list) => ({ title: list.length > 1 || list[0].ids.length > 1 ? 'Unvanlar dağıtıldı' : 'Unvan verildi',
+const PLAQUE = ['Muhtarlıktan plaket', 'Adına levha asıldı', 'Törende çay ikram edildi', 'Kurdele kesildi, makas kayıp'];
+export const honorNews = (list, rng = Math.random) => ({ title: PLAQUE[Math.floor(rng() * PLAQUE.length)], who: list.length > 1 ? null : list[0].p?.id ?? null,
   text: `${list.map(({ name, ids }) => `${name}: ${ids.map((id) => TITLES[id].name).join(', ')}`).join('. ')}.` });

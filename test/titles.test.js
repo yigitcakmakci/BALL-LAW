@@ -42,11 +42,11 @@ test('maç sonu: yeni unvan gazetenin ilk satırıdır, sahibine söylenir; misa
   room.addBot();
   const play = () => { room.begin(); for (const p of room.players) p.played = true; ayla.deeds = { first: TITLES.kurdele.need }; guest.deeds = { first: 99 }; room.finish(); };
   play();
-  assert.deepEqual([account.titles, room.gazette.items[0]], [['kurdele'], { title: 'Unvan verildi', text: 'Ayla: Açılış Kurdelesi.' }]);
+  assert.deepEqual([account.titles, room.gazette.items[0].text], [['kurdele'], 'Ayla: Açılış Kurdelesi.']); assert.equal(typeof room.gazette.items[0].who, 'number');
   assert.ok(room.gazette.items.length <= 5);
   assert.equal(said.filter((m) => m.t === 'toast' && /Açılış Kurdelesi/.test(m.text)).length, 1);
   play();
-  assert.notEqual(room.gazette.items[0]?.title, 'Unvan verildi', 'aynı unvan yeniden duyurulmaz');
+  assert.doesNotMatch(room.gazette.items[0]?.text ?? '', /Açılış Kurdelesi/, 'aynı unvan yeniden duyurulmaz');
   guest.played = false; const before = account.tally.kurdele;
   room.begin(); guest.played = false; ayla.played = true; ayla.deeds = { first: 5 }; room.finish();
   assert.equal(account.tally.kurdele, before);

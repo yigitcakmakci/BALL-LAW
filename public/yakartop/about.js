@@ -2,7 +2,7 @@
 import { HOLD, LATE, PAY } from './rules.js';
 
 export default {
-  hint: 'İki sokak, üç top, kenara çıkan geri döner', call: "YAKARTOP'a", sign: ['YAKARTOP', '#c8641a'], paper: 'Sokak Postası', go: 'Yakar',
+  hint: 'İki sokak, üç top, kenara çıkan geri döner', call: "YAKARTOP'a", sign: ['YAKARTOP', '#c8641a'], paper: 'Camı Kim Kırdı', go: 'Yakar',
   place: 'Mahalle arası', points: [[`+${PAY.catch}`, 'havada tuttuğun top'], [`+${PAY.hit}`, 'vurduğun her rakip'], [`+${PAY.win}`, 'turu alan takımın her oyuncusuna']],
   note: () => 'Üst Sokak, Alt Sokak: üç tur alan kazanır', touch: ['At', 'Tut'], writer: 'Kaybeden takımda ilk sen vuruldun.', none: 'Kaybeden takımda ilk vurulan, ilk yasayı yazar.',
   keys: { desk: [[['W', 'A', 'S', 'D'], 'Koş'], [['Sol tuş'], 'Basılı tut, bırakınca atar'], [['Shift'], 'Gelen topu havada tut'], [[], 'Kaybeden takımda ilk vurulan yazar']], phone: [[['Sol altı sürükle'], 'Koş'], [['At tuşu'], 'Basılı tut, bırakınca atar'], [['Tut tuşu'], 'Gelen topu tut']] },
@@ -24,13 +24,14 @@ export default {
   row: (q) => (q.out ? 'kenarda' : `${q.can} can`),
   sheet: { title: (n) => `${n}. tur`, last: 'Son tur bitti', sub: (r) => `${['Üst Sokak', 'Alt Sokak'][r.side]} turu aldı, sahada ${r.left[r.side]} oyuncusu kaldı.`, cols: [['team', 'takım', (v) => ['Üst', 'Alt'][v]], ['vurdu', 'vurdu'], ['tuttu', 'tuttu'], ['son', 'sonu', (v) => (v ? 'kenarda' : 'sahada')]] },
   final: () => '',
-  news({ most, all, add }) {
-    let { p, n } = most('y_vurdu'); if (n > 1) add(2 + n * 0.5, 'Kolu ağrımadı', `${p.name}, maç boyunca ${n} rakibi vurdu.`, p);
-    ({ p, n } = most('y_tuttu')); if (n > 1) add(2.4 + n * 0.6, 'Eline yapıştı', `${p.name}, ${n} topu havada tuttu.`, p);
-    ({ p, n } = most('y_dondu')); if (n > 1) add(2.2 + n * 0.6, 'Kenara sığmadı', `${p.name}, kenardan sahaya ${n} kez döndü.`, p);
-    ({ p, n } = most('y_vuruldu')); if (n > 2) add(2 + n * 0.4, 'Top onu buldu', `${p.name}, ${n} kez vuruldu, izi kalmış.`, p);
-    ({ p, n } = most('y_uzak')); if (n) add(3 + n, 'Karşı kaldırımdan', `${p.name}, sahanın öbür ucundan birini vurdu.`, p);
-    ({ p, n } = most('y_siyirdi')); if (n > 4) add(2 + n * 0.2, 'Rüzgârını hissetti', `${p.name}, ${n} topu kıl payı savuşturdu.`, p);
-    add(0, 'Sokağın bilançosu', `${all('y_atti')} atış yapıldı, ${all('y_vurdu')} isabet, ${all('y_tuttu')} tutuş.`);
+  news({ line, all, add }) {
+    line('y_vurdu', 2, 2, 0.5, (w, n) => [['Camcıyla anlaşmış', `${w} ${n} kez vurdu.`], ['Annesinden öğrenmiş', `${w}, ${n} isabet. Terlikle de atıyormuş.`]]);
+    line('y_tuttu', 2, 2.4, 0.6, (w, n) => [['Karpuz tutar gibi', `${w} havada ${n} top kaptı.`], ['Eline yapıştı', `${w}, ${n} top. Atanlar hâlâ bekliyor.`]]);
+    line('y_dondu', 2, 2.2, 0.6, (w, n) => [['Ben daha çıkmadım', `${w} kenardan ${n} kez döndü.`], ['Kenara sığmadı', `${w} ${n} kez çıktı, ${n} kez geri geldi.`]]);
+    line('y_vuruldu', 3, 2, 0.4, (w, n) => [['Top onu buldu', `${w} ${n} kez vuruldu, izi kalmış.`], ['Hep bana mı', `${w}, yediği top ${n}.`]]);
+    line('y_uzak', 1, 3, 1, (w, n) => [['Karşı kaldırımdan', `${w} sahanın öbür ucundan ${n > 1 ? `${n} kez` : 'birini'} vurdu.`], ['Balkondakiler alkışladı', `${w} ta nereden attı, ${n > 1 ? `${n} kez` : 'bir de'} tutturdu.`]]);
+    line('y_siyirdi', 5, 2, 0.2, (w, n) => [['Bağcığını bağlıyormuş', `${n} top geçti, ${w} hep eğilmişti.`], ['Rüzgârını hissetti', `${n} top teğet geçti, ${w} şapkasını tuttu.`]]);
+    if (all('y_atti') > 40) add(null, 0, ['Anneler çağırana kadar', `${all('y_atti')} atış, ${all('y_vurdu')} isabet.`]);
   },
+  lead: (text) => [['Öbür sokak eve çağrıldı', text], ['Top onlarda kalıyor', text]], // takım oyunu: cümleyi gazete verir
 };

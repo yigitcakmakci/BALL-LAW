@@ -2,7 +2,7 @@
 import { CROWD, NEED, PAY, SHOWN, COOL, TIME } from './rules.js';
 
 export default {
-  hint: 'Mahalleli gibi yürü, işini bitir, sahteyi bul', call: "KALABALIK'a", sign: ['KALABALIK', '#8a5a1e'], paper: 'Pazar Postası', go: 'Pazar açıldı',
+  hint: 'Mahalleli gibi yürü, işini bitir, sahteyi bul', call: "KALABALIK'a", sign: ['KALABALIK', '#8a5a1e'], paper: 'Tezgâh Altı', go: 'Pazar açıldı',
   place: 'Pazar yeri', points: [[`+${PAY.job}`, 'biten her iş'], [`+${PAY.catch}`, 'bulduğun her oyuncu'], [`+${PAY.all}`, `${NEED} işi ilk bitirene`], [`+${PAY.alive}`, 'yakalanmayana']],
   note: (rounds) => `Pazar yeri, ${rounds} tur`, touch: ['Yap', 'Koş'], writer: 'İlk sen yakalandın.', none: 'İlk yakalanan, ilk yasayı yazar.',
   keys: { desk: [[['W', 'A', 'S', 'D'], 'Yürü'], [['Boşluk'], 'İşini yap'], [['Sol tuş'], 'Kuşkulandığını göster'], [['Shift'], 'Koş, ama belli olursun'], [[], 'İlk yakalanan yasa yazar']], phone: [[['Sol altı sürükle'], 'Yürü'], [['Yap tuşu'], 'İşini yap'], [['Birine dokun'], 'Kuşkulandığını göster']] },
@@ -24,13 +24,13 @@ export default {
   row: (q) => (q.out ? 'kedi' : `${q.done}/${NEED}`),
   sheet: { title: (n) => `${n}. pazar`, last: 'Son pazar', sub: (r, name) => (r.writer !== null && r.rows.find((x) => x.id === r.writer)?.out ? `İlk yakalanan: ${name(r.writer)}` : 'Bu tur kimse yakalanmadı.'), cols: [['done', 'iş'], ['caught', 'yakaladı'], ['out', 'sonu', (v) => (v ? 'kedi' : 'saklandı')]] },
   final: (p) => `${p.wins} pazarda birinci`,
-  // Gazete: most(anahtar) en çok yapanı, all(anahtar) toplamı verir
-  news({ most, all, add }) {
-    let { p, n } = most('k_yakala'); if (n > 1) add(2 + n, 'Mahallenin gözü', `${p.name}, kalabalığın içinden ${n} kişiyi buldu.`, p);
-    ({ p, n } = most('k_yanlis')); if (n > 1) add(2 + n * 1.4, 'Masum vatandaşa iftira', `${p.name}, ${n} kez mahalleliyi gösterdi, özür dilemedi.`, p);
-    ({ p, n } = most('k_yakalandi')); if (n > 1) add(2 + n, 'Pazarın kedisi', `${p.name}, ${n} turu kedi olarak bitirdi.`, p);
-    ({ p, n } = most('k_is')); if (n > 3) add(2 + n * 0.4, 'Tezgâhlar eksik sayıldı', `${p.name}, maç boyunca ${n} iş bitirdi, hiçbir tezgâhtar yüzünü tarif edemedi.`, p);
-    add(0, 'Pazarın bilançosu', `${all('k_is')} iş bitti, ${all('k_yakala')} kişi yakalandı.`);
+  // Gazete: line(anahtar, en az, ağırlık, kat, (ad, sayı, 'N kez ') => [[başlık, cümle], ...]) en çok yapanı yazar, all(anahtar) toplamı verir
+  news({ line, all, add }) {
+    line('k_yakala', 2, 2, 1, (w, n) => [['Pencereden ayrılmıyor', `${w} kalabalığın içinden ${n} kişiyi buldu.`], ['Yürüyüşünden tanımış', `${n} kişi yakalandı. Parmağıyla gösteren ${w}.`]]);
+    line('k_yanlis', 2, 2, 1.4, (w, n) => [['Masum vatandaşa iftira', `${w} ${n} kez mahalleliyi gösterdi, özür dilemedi.`], ['Pazarcıya ayıp oldu', `${w}, ${n} yanlış kişi. Artık domatesi pahalıya alacak.`]]);
+    line('k_yakalandi', 2, 2, 1, (w, n) => [['Miyav', `${w} ${n} turu kedi olarak bitirdi.`], ['Balıkçının önünden ayrılmadı', `${n} tur kedi gezdi ${w}.`], ['Kasketi ters takmış', `${w} ${n} kez yakalandı.`]]);
+    line('k_is', 4, 2, 0.4, (w, n) => [['Tezgâhlar eksik sayıldı', `${w} ${n} iş bitirdi. Tezgâhtar yüzünü çıkaramıyor.`], ['Poşetsiz çıktı', `${w} pazarda ${n} iş gördü.`], ['Hepsini veresiye yazdırmış', `${w}, ${n} iş.`]]);
+    if (!all('k_yakala')) add(null, 1, ['Pazarda herkes masum', `${all('k_is')} iş bitti, yakalanan yok.`]);
   },
-  lead: (a, b) => ({ title: 'Pazarın hayaleti', text: `${a.score} puanla birinci. ${b ? `${b.name} ${b.score} puanda kaldı.` : ''}` }),
+  lead: (a) => [['Kimse görmemiş', `${a.score} puan. Tezgâhlara soruldu.`], ['Simit de çaldı', `${a.score} puan, bir simit.`], ['Kasketi kimden aldı', `${a.score} puan. Kasket iade edilmedi.`]],
 };

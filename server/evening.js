@@ -97,7 +97,7 @@ export class Evening {
       mode, twice: twice > 1, map: MODES[mode].maps?.[match?.map && MODES[mode].kind === 'pvp' ? match.map : room.map] ?? null,
       winner: match?.coop ? (match.coop.won ? 'Kale' : 'Düşman') : wins ? MODES[mode].teams[team] : winners.map((p) => p.name).join(', ') || '?', score: match?.coop ? `${room.round}${match.coop.won ? '' : '.'} nöbet` : wins ? `${wins[team]} - ${wins[1 - team]}` : `${winners[0]?.score ?? 0}${MODES[mode].unit ?? (MODES[mode].point ? '₺' : ' puan')}`,
       winners: winners.map((p) => p.name), laws: history.length,
-      deadly: deadly?.kills ? { text: ruleText(deadly, mode), kills: deadly.kills, by: deadly.ownerName } : null,
+      deadly: deadly?.kills ? { text: ruleText(deadly, mode), kills: deadly.kills, by: deadly.ownerName, title: deadly.title ?? null } : null,
     });
     this.standing().forEach((r, i) => { r.places[k] = i; });
   }
