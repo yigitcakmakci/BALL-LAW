@@ -1,0 +1,45 @@
+# baslat.bat'ı Node'suz bir Windows'ta, GitHub'ın verdiği zip'ten baştan sona dener. Yalnızca kurulum dosyaları değişince çalışır
+name: baslat.bat
+on:
+  push:
+    paths: [baslat.bat, .gitattributes, server/parca.js, server/tunnel.js, .github/workflows/baslat.yml]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - name: Zip'i indir ve ayıkla
+        run: |
+          curl.exe -fsSL -o oyun.zip "https://github.com/$env:GITHUB_REPOSITORY/archive/$env:GITHUB_SHA.zip"
+          Expand-Archive oyun.zip ayikla
+          New-Item -ItemType Directory 'C:\Oyun (1)' | Out-Null
+          Move-Item (Get-ChildItem ayikla)[0].FullName 'C:\Oyun (1)\BALL LAW'
+          Write-Host (Get-CimInstance Win32_OperatingSystem).Caption
+      - name: Zip'in içinden açan uyarılır
+        run: |
+          New-Item -ItemType Directory C:\tek | Out-Null; Copy-Item 'C:\Oyun (1)\BALL LAW\baslat.bat' C:\tek
+          $out = cmd /c 'C:\tek\baslat.bat < nul' | Out-String; Write-Host $out
+          if ($LASTEXITCODE -ne 1 -or $out -notmatch 'Tumunu ayikla') { throw 'Uyarı çıkmadı' }; exit 0
+      - name: İlk ve ikinci açılış
+        run: |
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+          if (Get-Command node -ErrorAction SilentlyContinue) { throw 'Node hâlâ görünüyor' }
+          Set-Location 'C:\Oyun (1)\BALL LAW'
+          foreach ($kez in 1, 2) {
+            $log = "C:\kayit$kez.txt"; $t = Get-Date; $acildi = $null; $link = $null
+            $p = Start-Process cmd -ArgumentList '/c', "baslat.bat > $log 2>&1 < nul" -PassThru -WindowStyle Hidden
+            while (((Get-Date) - $t).TotalSeconds -lt 240 -and -not $link) {
+              Start-Sleep 1; $s = if (Test-Path $log) { Get-Content $log -Raw -Encoding utf8 } else { '' }
+              if (-not $acildi -and $s -match 'Senin için') { $acildi = [int]((Get-Date) - $t).TotalSeconds; if ((Invoke-WebRequest http://localhost:3131 -UseBasicParsing).StatusCode -ne 200) { throw 'Sayfa açılmadı' } }
+              if ($s -match 'Link açıldı') { $link = [int]((Get-Date) - $t).TotalSeconds }
+              if ($p.HasExited) { break }
+            }
+            Write-Host "--- $kez. açılış: oyun $acildi. sn, link $link. sn"; Write-Host ($s -replace '[a-z0-9-]+(?=\.trycloudflare)', '***')
+            taskkill /t /f /pid $p.Id | Out-Null; Start-Sleep 2
+            if (-not $acildi -or -not $link) { throw "$kez. açılış tamamlanmadı" }
+            if ($kez -eq 2 -and $s -match 'iniyor') { throw 'İkinci açılışta yeniden indirdi' }
+          }
+          Get-ChildItem arac | ForEach-Object Name; exit 0
