@@ -281,7 +281,7 @@ kbd { font: 800 16px/1 var(--yazi); min-width: 28px; padding: 6px 7px; text-alig
 .pick header { display: flex; align-items: center; gap: 12px; }
 .pick header .token { width: 52px; height: 52px; }
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 5px; }
-.card { display: grid; grid-template-rows: auto 1fr; padding: 0; overflow: hidden; border: 3px solid transparent; border-radius: var(--round); text-align: left; background: var(--tone); transition: transform .14s; }
+.card { display: grid; grid-template: auto 1fr / minmax(0, 1fr); min-width: 0; padding: 0; overflow: hidden; border: 3px solid transparent; border-radius: var(--round); text-align: left; background: var(--tone); transition: transform .14s; }
 .card.who { --tone: var(--sari); }
 .card.what { --tone: var(--pembe); }
 .card .scene { width: 100%; aspect-ratio: 160 / 86; }

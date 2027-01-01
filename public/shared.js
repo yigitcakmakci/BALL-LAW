@@ -13,7 +13,7 @@ export const WHO = {
   last: { text: 'Puanı en düşük olan', hint: '5 saniyede bir' },
   struck: { text: 'Çarpılan', hint: 'yavaş kalan taraf sayılır' },
   center: { text: 'Ortaya giren', hint: 'ortadaki daireye her girişte' },
-  betted: { text: 'Üstüne bahis oynanan', hint: 'hayalet ona oynadığı an', min: 4 }, // daha az kişide bahis neredeyse hiç olmaz
+  betted: { text: 'Üstüne bahis oynanan', hint: 'düşenler ona oynadığı an', min: 4 }, // daha az kişide bahis neredeyse hiç olmaz
 };
 
 export const WHAT = {
