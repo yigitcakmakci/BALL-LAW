@@ -23,13 +23,13 @@ export default {
   row: (q) => (q.out ? 'ıslak' : `${q.kat}. kat`),
   sheet: { title: (n) => `${n}. baskın`, last: 'Son baskın', sub: (r, name) => (r.writer !== null ? `İlk ıslanan: ${name(r.writer)}` : ''), cols: [['kat', 'kat'], ['basti', 'kafaya bastı'], ['cekti', 'çekti'], ['kuru', 'sonu', (v) => (v ? 'kuru' : 'ıslak')]] },
   final: (p) => `${p.wins} turda kuru`,
-  news({ most, all, add }) {
-    let { p, n } = most('s_basti'); if (n > 3) add(2 + n * 0.2, 'Komşu kafasını merdiven sandı', `${p.name}, ${n} kez başkasının kafasına basıp yükseldi.`, p);
-    ({ p, n } = most('s_cekti')); if (n > 2) add(2.2 + n * 0.25, 'Paçadan tuttu, bırakmadı', `${p.name}, ${n} kişiyi ayağından çekti.`, p);
-    ({ p, n } = most('s_ilk')); if (n > 1) add(2 + n, 'Zemin katın sadık sakini', `${p.name}, ${n} turda ilk ıslanan oldu.`, p);
-    ({ p, n } = most('s_sikti')); if (n > 2) add(2 + n * 0.4, 'Ben ıslandım, siz de ıslanın', `${p.name}, sudan ${n} isabet kaydetti.`, p);
-    ({ p, n } = most('s_cati')); if (n) add(2.4 + n, 'Çatıda ilk çay', `${p.name}, çatıya ${n > 1 ? `${n} kez ` : ''}herkesten önce vardı.`, p);
-    add(0, 'Baskının bilançosu', `${all('s_basti')} kafaya basıldı, ${all('s_cekti')} paça çekildi.`);
+  news({ line, all, add }) {
+    line('s_basti', 4, 2, 0.2, (w, n) => [['Komşu kafasını merdiven sandı', `${w} ${n} kez basıp çıktı.`], ['Asansör bozuktu', `${w}, ${n} kafa.`]]);
+    line('s_cekti', 3, 2.2, 0.25, (w, n) => [['Aşağıdan bir şey isteyecekmiş', `${w} ${n} kişiyi ayağından çekti.`], ['Paçadan tuttu, bırakmadı', `${w}, ${n} paça.`]]);
+    line('s_ilk', 2, 2, 1, (w, n) => [['Kira ucuz, zemin kat', `${w} ${n} turda ilk ıslanan.`], ['Su ona alıştı', `${n} tur, ilk giren ${w}.`]]);
+    line('s_sikti', 3, 2, 0.4, (w, n) => [['Ben ıslandım, siz de ıslanın', `${w}, sudan ${n} isabet.`], ['Balkon yıkıyormuş', `${w} ${n} kişiyi ıslattı.`]]);
+    line('s_cati', 1, 2.4, 1, (w, n, kez) => [['Anteni düzeltmeye çıkmış', `${w} çatıya ${kez}herkesten önce vardı.`], ['Çatıda ilk çay', `${w} içti${n > 1 ? `, ${n} kez` : ''}.`]]);
+    if (all('s_basti') > 15) add(null, 1, ['Yönetimden duyuru', `Kafaya basmak yasaktır. Bu maç ${all('s_basti')} kez basıldı.`]);
   },
-  lead: (a, b) => ({ title: 'Çorabı bile kuru', text: `${a.score} puanla birinci. ${b ? `${b.name} ${b.score} puanda kaldı.` : ''}` }),
+  lead: (a) => [['Çorabı bile kuru', `${a.score} puan.`], ['Aidatı o ödüyor', `${a.score} puan. Söz hakkı da onun.`], ['Manzara onun', `${a.score} puan, en üst kat.`]],
 };

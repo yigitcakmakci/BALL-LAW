@@ -148,13 +148,18 @@ test('gece gazetesi yalnızca olanı yazar', () => {
   e.record(room([9, 5, 1], { deeds: [{ victims: { 2: 3 } }], history: [{ owner: 3, who: 'dash', what: 'bomb', kills: 6, ownerName: 'K3' }] }));
   e.record(room([5, 1, 9], { deeds: [{ victims: { 2: 2 } }] }));
   e.record(room([1, 5, 9]));
-  const g = writeEvening(e, () => 0), text = g.items.map((i) => i.text).join(' ');
+  const g = writeEvening(e, [], () => 0), text = g.items.map((i) => i.text).join(' ');
   assert.deepEqual(e.standing().map((r) => [r.name, total(r)]), [['K3', 13], ['K1', 8], ['K2', 7]]);
-  assert.deepEqual([g.lead.name, g.lead.title], ['K3', 'Küllerinden doğdu']);
-  assert.match(text, /K1 gece boyunca 5 kez aynı kişiyi düşürdü: K2\./);
+  assert.deepEqual([g.lead.name, g.lead.title], ['K3', 'Uyuyor sanmıştık']);
+  assert.match(text, /K1 bütün gece 5 kez aynı kişiyi düşürdü: K2\./);
   assert.match(text, /K1 son maça lider girdi/);
   assert.match(text, /"Atılan bomba bırakır" 6 kurban aldı\. Yazan: K3\./);
-  assert.ok(g.items.length <= 5);
+  assert.ok(g.items.length <= 6 && !/maç oynandı/.test(text));
+  assert.ok([1, 2].every((id) => g.items.some((i) => i.who === id)), 'manşetteki dışında herkese bir haber');
+  const printed = [], seen = [1, 2].flatMap(() => { const n = writeEvening(e, printed, () => 0); return [n.lead, ...n.items].map((i) => i.title); });
+  assert.equal(new Set(seen).size, seen.length, 'ikinci baskı başlık yinelemez');
+  e.matches[0].deadly.title = 'Selam Yasası';
+  assert.ok(writeEvening(e, [], () => 0).items.some((i) => i.title === 'Selam Yasası' && i.who === 3), 'adı olan yasada başlık o ad');
 });
 
 test('oylama: az önceki mod yeniden kazanabilir, oy değişebilir, eşitlikte yalnızca önde olanlar kuraya girer', () => {

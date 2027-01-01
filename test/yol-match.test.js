@@ -102,6 +102,6 @@ test('gece puanı yarış sırasına göredir; gazete şantiyeyi anlatır', () =
   const { rows, matches } = a.view.evening, of = (name) => rows.find((r) => r.name === name).total; assert.deepEqual([of('Can'), of('Ece'), of('Ayşe')], EVENING.places.slice(0, 3)); assert.equal(matches[0].score, '480₺'); room.close();
   const person = (id, name, score, wins, deeds = {}) => ({ id, name, score, wins, ownGoals: 0, bot: false, deeds }), can = { id: 2, name: 'Can', color: 1 };
   const news = writeGazette({ mode: 'yol', rng: () => 0, history: [], yol: { works: [{ kind: 'yag', owner: can, caught: 14, own: 3 }, { kind: 'rampa', owner: can, caught: 2 }] }, players: [person(1, 'Ayşe', 400, 1, { y_moloz: 6 }), person(2, 'Can', 390, 3, { first: 2 })] });
-  assert.deepEqual(news.lead, { name: 'Ayşe', title: 'Kıl payı', text: 'Kasasında 400₺. Can yalnızca 10₺ geride.' }); const all = JSON.stringify(news.items);
-  for (const text of ['Can Yağı 14 kez birini yakaladı.', 'Can 3 yarışta birinci oldu ama kasası yetmedi.', 'yola kendi koyduğu parçaya 3 kez yakalandı']) assert.ok(all.includes(text), `${text} yok: ${all}`);
+  assert.deepEqual(news.lead, { name: 'Ayşe', title: 'Burun farkı', text: '400₺. Can 10₺ geride, hâlâ sayıyor.' }); const all = JSON.stringify(news.items);
+  for (const text of ['Can Yağı 14 kez birini yakaladı.', 'Can 3 yarış kazandı, kasası yetmedi.', 'Can kendi parçasına 3 kez yakalandı.']) assert.ok(all.includes(text), `${text} yok: ${all}`);
 });

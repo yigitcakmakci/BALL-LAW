@@ -59,4 +59,7 @@ export const skin = (mode) => MODES[mode]?.of ?? mode; // ekranın biçimi, dü�
 export const ruleText = (rule, mode = 'klasik') =>
   rule.text ?? `${MODES[mode].who[rule.who].text} ${MODES[mode].what[rule.what].text}`;
 
+// Yasanın anıldığı ad: yazan koyduysa o, koymadıysa "Can Yasası"
+export const lawName = (rule) => rule.title || `${rule.ownerName} Yasası`;
+
 export const worth = (points, mode) => (MODES[mode]?.point ? `${points * MODES[mode].point}${MODES[mode].unit ?? '₺'}` : `${points} puan`);

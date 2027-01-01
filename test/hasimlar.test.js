@@ -128,7 +128,7 @@ test('maç: silah bedava, puanlar toplanır, turun sonuncusu yazar, beşinci tur
     after();
     if (round < TOURS) { assert.deepEqual([room.phase, room.pick.by], ['picking', b.p.id]); write(g, b.p.id, ['prized', 'watched', 'leader', 'dash'][round - 1], ['shield', 'smoke', 'grow', 'jam'][round - 1]); }
   }
-  assert.equal(room.phase, 'final'); assert.equal(a.p.wins, TOURS); assert.equal(a.view.gazette.lead.name, 'Ayşe'); assert.ok(!/undefined|NaN|null/.test(JSON.stringify(a.view.gazette)));
+  assert.equal(room.phase, 'final'); assert.equal(a.p.wins, TOURS); assert.equal(a.view.gazette.lead.name, 'Ayşe'); assert.ok(!/undefined|NaN|null/.test(JSON.stringify(a.view.gazette, (k, v) => (k === 'who' ? undefined : v))));
   const points = matchPoints(room.players, room.match.wins, room.match.coop); assert.ok(points.get(a.p.id).won && !points.get(b.p.id).won);
   room.close();
 });

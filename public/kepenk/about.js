@@ -2,7 +2,7 @@
 import { BURN, COOK, PAY, TIME, goal } from './rules.js';
 
 export default {
-  hint: 'Hep birlikte bir büfe, bahşiş götürenin', call: "TEK KEPENK'e", sign: ['TEK KEPENK', '#b3262c'], paper: 'Büfe Postası', go: 'Kepenk açıldı',
+  hint: 'Hep birlikte bir büfe, bahşiş götürenin', call: "TEK KEPENK'e", sign: ['TEK KEPENK', '#b3262c'], paper: 'Yağlı Kâğıt', go: 'Kepenk açıldı',
   place: 'Gece büfesi', points: [[`${PAY.tip[0]}-${PAY.tip[2]}`, 'götürdüğün her sipariş'], [`+${PAY.gas}`, 'tüpü değiştirene'], [`+${PAY.goal}`, 'kasa dolarsa herkese'], ['½', 'kasa dolmazsa bahşişler']],
   note: (rounds) => `Gece büfesi, ${rounds} vardiya`, touch: ['Yap', 'Omuz'], writer: 'En az bahşişi sen aldın.', none: 'En az bahşiş alan, ilk yasayı yazar.',
   keys: { desk: [[['W', 'A', 'S', 'D'], 'Koş'], [['Boşluk'], 'Al, koy, bas, ver'], [['Shift'], 'Omuz at, elindekini düşür'], [[], 'En az bahşiş alan yasa yazar']], phone: [[['Sol altı sürükle'], 'Koş'], [['Yap tuşu'], 'Al, koy, bas, ver'], [['Omuz tuşu'], 'Elindekini düşürt']] },
@@ -24,13 +24,13 @@ export default {
   row: (q) => `${q.servis} servis`,
   sheet: { title: (n) => `${n}. vardiya`, last: 'Son vardiya', sub: (r) => (r.full ? `Kasa doldu, herkese ${PAY.goal} bahşiş daha.` : 'Kasa dolmadı, bahşişler yarıya indi.'), cols: [['servis', 'servis'], ['yardim', 'yardım'], ['omuz', 'omuz']] },
   final: (p) => `${p.wins} vardiyada birinci`,
-  news({ most, all, add }) {
-    let { p, n } = most('t_kapma'); if (n > 1) add(2 + n * 0.6, 'Hazır tosta konan', `${p.name}, başkasının bastığı ya da düşürdüğü ${n} tabağı kaptı.`, p);
-    ({ p, n } = most('t_omuz')); if (n > 1) add(2 + n * 0.8, 'Tezgâh arkası arbede', `${p.name}, ${n} kez omuz attı. Mutfağın dar olduğunu söylüyor.`, p);
-    ({ p, n } = most('t_yanik')); if (n) add(2.5 + n, 'Büfeden duman yükseldi', `${p.name}, ${n} tostu kömür etti.`, p);
-    ({ p, n } = most('t_tup')); if (n > 1) add(2 + n, 'Mahallenin tüpçüsü', `${p.name}, ${n} tüp taşıdı, kimse kapıyı tutmadı.`, p);
-    ({ p, n } = most('t_yedi')); if (n > 2) add(1 + n * 0.7, 'Tabakları tutamadı', `${p.name}, ${n} kez omuz yedi.`, p);
-    add(0, 'Büfenin defteri', `${all('t_servis')} servis çıktı, ${all('t_yanik')} tost yandı.`);
+  news({ line, all, add }) {
+    line('t_kapma', 2, 2, 0.6, (w, n) => [['Ben yaptım dedi', `${w} başkasının yaptığı ${n} tabağı götürdü.`], ['Hazır tosta konan', `${n} tabak yapıldı, ${w} kaptı.`]]);
+    line('t_omuz', 2, 2, 0.8, (w, n) => [['Tezgâh arkası arbede', `${w} ${n} kez omuz attı. Mutfağın dar olduğunu söylüyor.`], ['Yandan geçiyordu', `${w}, ${n} omuz.`]]);
+    line('t_yanik', 1, 2.5, 1, (w, n) => [['Büfeden duman yükseldi', `${w} ${n} tostu kömür etti.`], ['Az pişmiş diyen olmadı', `${w}, ${n} yanık tost.`], ['Çıtır seven var mı', `${n} tost kapkara. Ustası ${w}.`]]);
+    line('t_tup', 2, 2, 1, (w, n) => [['Beli tutuldu', `${w} ${n} tüp taşıdı, kimse kapıyı tutmadı.`], ['Tüpçü sanıp para verdiler', `${w}, ${n} tüp.`]]);
+    line('t_yedi', 3, 1, 0.7, (w, n) => [['Yolun ortasında durmuş', `${w} ${n} omuz yedi.`], ['Tost yere yüzüstü düştü', `${w} ${n} kez çarpıldı, hepsinde eli doluydu diyor.`]]);
+    if (all('t_yanik') > 4) add(null, 1, ['İtfaiye iki çay istedi', `${all('t_servis')} servis, ${all('t_yanik')} yanık tost.`]);
   },
-  lead: (a, b) => ({ title: 'Bahşiş kutusu doldu', text: `${a.score} bahşişle birinci. ${b ? `${b.name} ${b.score} topladı.` : ''}` }),
+  lead: (a) => [['Üstü kalsın', `${a.score} bahşiş.`], ['Tostu başkası yaptı', `${a.score} bahşiş. Götüren alıyor.`], ['Bahşiş kutusu kapanmıyor', `İçinde ${a.score} bahşiş.`]],
 };

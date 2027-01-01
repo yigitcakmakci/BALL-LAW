@@ -595,7 +595,7 @@ export class Room {
     const { matches } = this.evening, best = this.find(this.evening.standing()[0]?.id);
     if (matches.length > 1 && this.humans().length > 1 && best?.account) best.account.nights++; // gecenin birincisi
     this.match = null;
-    this.gazette = writeEvening(this.evening);
+    this.gazette = writeEvening(this.evening, this.printed ??= []);
     this.setPhase('final');
     this.sync();
   }
@@ -781,7 +781,7 @@ export class Room {
     this.logMatch('bitti');
     if (this.evening?.crown) { const { king, left, secs } = this.match.result; Object.assign(this.evening.crown, { winner: king, left, secs }); return this.closeEvening(); }
     this.arena = null;
-    this.gazette = writeGazette(this);
+    this.gazette = writeGazette(this, this.printed ??= []);
     if (!this.match) { // sonraki maçta cazgır bunu hatırlar
       const best = (key) => { const [a, b] = [...this.players].sort((x, y) => key(y) - key(x)); return a && key(a) > (b ? key(b) : 0) ? a.id : null; };
       this.past = { champ: best((q) => q.score), fallen: best((q) => q.deeds.fell ?? 0) };

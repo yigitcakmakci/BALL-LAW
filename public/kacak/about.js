@@ -2,7 +2,7 @@
 import { PAY, STUFF, TOP } from './rules.js';
 
 export default {
-  hint: 'Aynı binaya sırayla kat çıkarsınız, malzemeden çalan kazanır', call: "KAÇAK KAT'a", sign: ['KAÇAK KAT', '#b5532f'], paper: 'Mahalle İnşaat Postası', go: 'Kat çık',
+  hint: 'Aynı binaya sırayla kat çıkarsınız, malzemeden çalan kazanır', call: "KAÇAK KAT'a", sign: ['KAÇAK KAT', '#b5532f'], paper: 'Temelden Satılık', go: 'Kat çık',
   place: 'Şantiye', points: [['+1', 'tam çimento'], ['+2', 'az çimento'], ['+3', 'deniz kumu'], [`+${PAY.exact}`, 'tam oturtana'], ['0', 'binayı yıkana']],
   note: (rounds) => `Şantiye, ${rounds} bina`, touch: ['Bırak', null], writer: 'Bina senin sıranda yıkıldı.', none: 'Binayı yıkan, ilk yasayı yazar.',
   keys: { desk: [[['Tıkla', 'Boşluk'], 'Katı bırak'], [['Alttaki kart'], 'Malzemeni seç'], [['Zabıta çağır'], 'Son katı denetlet']], phone: [[['Dokun'], 'Katı bırak'], [['Alttaki kart'], 'Malzemeni seç'], [['Zabıta çağır'], 'Son katı denetlet']] },
@@ -23,15 +23,16 @@ export default {
   row: (q) => (q.sira ? 'kat çıkıyor' : ''),
   sheet: { title: (n) => `${n}. bina`, last: 'Son bina', sub: (r, name) => (r.yikan ? `${r.kat} katlı bina ${name(r.yikan)} çıkarken yıkıldı` : `${r.kat} kat çıktı, bina ruhsat aldı`), cols: [['kat', 'kat'], ['caldi', 'malzeme', (v, r) => (r.yikti ? (r.kayip ? `${r.kayip} puanı enkazda` : 'binayı yıktı') : v ? `${v} kez çaldı` : 'dürüst')]] },
   final: (p) => `${p.wins} binada birinci`,
-  news({ most, all, add }) {
-    let { p, n } = most('c_kayip'); if (n) add(3 + n * 0.35, 'Emeği enkazda kaldı', `${p.name}, yıkılan binada ${n} puan bıraktı.`, p);
-    ({ p, n } = most('c_yikti')); if (n > 1) add(3 + n, 'Müteahhit aranıyor', `${n} bina ${p.name} çıkarken yıkıldı.`, p);
-    ({ p, n } = most('c_caldi')); if (n > 1) add(2 + n * 0.5, 'Deniz kumu bitti', `${p.name}, ${n} katta malzemeden çaldı.`, p);
-    ({ p, n } = most('c_yakalandi')); if (n) add(2.4 + n, 'Zabıta kapıda', `${p.name}, ${n > 1 ? `${n} kez ` : ''}çalarken yakalandı.`, p);
-    ({ p, n } = most('c_iftira')); if (n) add(2 + n, 'Boş ihbar', `${p.name}, ${n > 1 ? `${n} kez ` : ''}zabıtayı boşuna yordu.`, p);
-    ({ p, n } = most('c_tam')); if (n > 1) add(2 + n * 0.6, 'Terazi gibi usta', `${p.name}, ${n} katı tam oturttu.`, p);
-    ({ p, n } = most('c_payanda')); if (n) add(1.6 + n * 0.6, 'Mahalleyi kurtardı', `${p.name}, binaya ${n > 1 ? `${n} kez ` : ''}payanda vurdu.`, p);
-    add(0, 'Şantiyenin bilançosu', `${all('c_kat')} kat çıkıldı, ${all('c_caldi')} tanesinde malzeme eksikti, ${all('c_yikti')} bina yıkıldı.`);
+  news({ line, all, add }) {
+    line('c_kayip', 1, 3, 0.35, (w, n) => [['Kazma kürekle arıyor', `${w}, enkazda kalan ${n} puan.`], ['Emeği enkazda kaldı', `${w} yıkılan binada ${n} puan bıraktı.`]]);
+    line('c_yikti', 2, 3, 1, (w, n) => [['Müteahhit aranıyor', `${n} bina yıkıldı. Vinçte hep ${w} vardı.`], ['Telefonu kapalı', `${w} ${n} binayı indirdi.`]]);
+    line('c_caldi', 2, 2, 0.5, (w, n) => [['Duvardan midye çıktı', `${w}, ${n} kat.`], ['Tuzu var, çimentosu yok', `${w} ${n} katta malzemeden çaldı.`]]);
+    line('c_yakalandi', 1, 2.4, 1, (w, n, kez) => [['Ruhsat arabadaymış', `${w} ${kez}çalarken yakalandı.`], ['Zabıta kapıda', `${w}, ${n} eksik kat. Kum ıslaktı diyor.`]]);
+    line('c_bastirdi', 1, 2, 1, (w, n, kez) => [['Ben demiştim', `${w} ${kez}zabıta çağırdı, haklı çıktı.`], ['Çimentonun tadına bakmış', `${w} ${n} eksik katı bildi.`]]);
+    line('c_iftira', 1, 2, 1, (w, n, kez) => [['Zabıta çay içip gitti', `${w} ${kez}boşuna çağırdı.`], ['Kat sağlammış', `${w} ${kez}yanlış ihbar etti, komşuluk bozuldu.`]]);
+    line('c_tam', 2, 2, 0.6, (w, n) => [['Su terazisi utandı', `${w} ${n} katı tam oturttu.`], ['Usta elinden belli olur', `${w}, ${n} katta bir santim bile kaymadı.`]]);
+    line('c_payanda', 1, 1.6, 0.6, (w, n, kez) => [['İki kalas bir çivi', `${w} binaya ${kez}payanda vurdu.`], ['Mahalle onun sayesinde uyuyor', `${w}, ${n} payanda.`]]);
+    if (all('c_caldi') > 3) add(null, 1, ['Kum nereden geldi', `${all('c_kat')} kat çıkıldı, ${all('c_caldi')} tanesi eksik malzeme.`]);
   },
-  lead: (a, b) => ({ title: 'Mahallenin müteahhidi', text: `${a.score} puanla birinci. ${b ? `${b.name} ${b.score} puanda kaldı.` : ''}` }),
+  lead: (a) => [['Ruhsatı sonra alacak', `${a.score} puan.`], ['Kolonlar emanet', `${a.score} puan. Üst katta hızlı yürümeyin.`], ['Anahtar teslim', `${a.score} puan, kapı kolu hariç.`]],
 };

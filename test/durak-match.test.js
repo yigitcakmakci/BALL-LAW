@@ -112,6 +112,6 @@ test('oyun gecesinde para, puana çevrilmeden sıraya göre sayılır; gazete yo
   assert.deepEqual([of('Can'), of('Ece'), of('Ayşe')], EVENING.places.slice(0, 3)); assert.equal(matches[0].score, '480₺'); room.close();
   const person = (id, name, score, wins, deeds = {}) => ({ id, name, score, wins, ownGoals: 0, bot: false, deeds });
   const news = writeGazette({ mode: 'durak', rng: () => 0, history: [{ who: 'gaz', what: 'kayar', kills: 30, owner: 1, ownerName: 'Ayşe' }], players: [person(1, 'Ayşe', 400, 1, { d_crash: 9, d_boarded: 4 }), person(2, 'Can', 390, 3, { d_grabbed: 4, d_boarded: 6 })] });
-  assert.deepEqual(news.lead, { name: 'Ayşe', title: 'Kıl payı', text: 'Kasasında 400₺. Can yalnızca 10₺ geride.' });
-  for (const text of ['"Gaza abanan yağda gibi kayar" 30 kez uygulandı. Yazan: Ayşe.', 'Can 3 seferde birinci oldu ama kasası yetmedi.', 'Ayşe, trafikteki 9 araca çarptı.', 'Can, rakiplerinden 4 yolcu kaptı.']) assert.ok(news.items.some((i) => i.text === text), text);
+  assert.deepEqual(news.lead, { name: 'Ayşe', title: 'Burun farkı', text: '400₺. Can 10₺ geride, hâlâ sayıyor.' });
+  for (const text of ['"Gaza abanan yağda gibi kayar" 30 kez uygulandı. Yazan: Ayşe.', 'Can, 3 birincilik. Kasa eksik.', 'Ayşe 9 kez böyle anlattı.', 'Can 4 yolcuyu böyle ikna etti.']) assert.ok(news.items.some((i) => i.text === text), text);
 });
