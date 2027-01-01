@@ -159,8 +159,8 @@ export class Renderer {
     const dpr = Math.min(devicePixelRatio || 1, 2);
     this.w = innerWidth;
     this.h = innerHeight;
-    this.canvas.width = this.w * dpr;
-    this.canvas.height = this.h * dpr;
+    const w = Math.floor(this.w * dpr), h = Math.floor(this.h * dpr);
+    if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; } // boy vermek tuvali siler; telefonda düşünce yalnız sahne küçülür, o kare boş kalmasın
     this.dpr = dpr;
     this.box = this.stage.getBoundingClientRect();
   }
@@ -477,7 +477,8 @@ export class Renderer {
   drawAround(now, dt, R, room, names, party) {
     const { ctx, view, crowd, shape } = this, t = now / 1000;
     const phase = party ? 'party' : room?.phase ?? 'idle';
-    if (phase !== this.mood) {
+    const held = phase === 'roundEnd' && (this.carry.hanging() || this.snaps.some((q) => !q.done && q.e.some(([type]) => type === 'f'))); // son düşen gitmeden tribün kutlamaz
+    if (phase !== this.mood && !held) {
       if (phase === 'party') crowd.party();
       if (phase === 'countdown') crowd.startWave();
       if (phase === 'roundEnd') crowd.party(room.last?.winner ?? null);

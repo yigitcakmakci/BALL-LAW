@@ -27,7 +27,7 @@ export class Carry {
     }
     this.list.push({ id, x, y, fx, fy, vx, vy, r, by, t: 0, at: null, hop: 0, roll: 0, way: 1, pose: [x, y, r] });
   }
-  hanging(id) { return this.list.some((q) => q.id === id && q.t < HANG); }
+  hanging(id) { return this.list.some((q) => (id === undefined || q.id === id) && q.t < HANG); } // id verilmezse herhangi biri
   where(id) { return this.list.find((q) => q.id === id)?.pose; }
 
   // lane: taşınılan yol (scenery.js). fans: tutanlar, party: tur bitti, havaya atarlar

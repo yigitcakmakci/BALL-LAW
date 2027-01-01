@@ -247,6 +247,7 @@ body { --ke: clamp(14px, 1.9vh, 21px); } /* göstergelerin ölçüsü: ekran bü
 [data-mode=klasik] #bar { border-radius: 14px 14px 0 0; }
 [data-mode=klasik] #scores { border-radius: 0 0 14px 14px; }
 [data-mode=klasik] #bets { border-radius: 14px; }
+[data-mode=klasik] .result { animation-delay: 1.25s; } .ghost #banner .hint { animation: slip .3s .9s both; } /* son düşeni ve telefonda kendi düşüşünü örtmesin */
 
 /* PvP: kâğıtlar kararır, köşeler keskin kalır */
 .night {

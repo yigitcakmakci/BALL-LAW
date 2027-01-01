@@ -37,6 +37,7 @@ import { ride } from './noir/ride.js';
 import { ride as outing } from './panayir/ride.js';
 import { createCazgir, speechIn } from './panayir/cazgir.js';
 import { NOISES as FAIR } from './panayir/noises.js';
+import { CATCH } from './panayir/carry.js';
 import { prepareFair, stands } from './panayir/air.js';
 import { spoken } from './sefer/crier.js';
 import { curtain, enact, iris, part, stamping } from './curtain.js';
@@ -340,7 +341,7 @@ function onEvent(e) {
       const parts = [`${nameOf(id)} düştü`];
       if (killer) parts.push(`iten: ${nameOf(killer)}`);
       if (law) parts.push(`${law.ownerName} Yasası`);
-      if (slipper) parts.push(`${nameOf(slipper)} terlikledi`);
+      if (slipper) parts.push(`${nameOf(slipper)} terlikledi`.replaceAll(' ', '\u00a0')); // dar ekranda ad ile iş ayrı satıra düşmesin
       toast(parts.join(' · '), 'fall');
       break;
     }
@@ -363,7 +364,7 @@ const replay = createReplay({
 let endedAt = 0; // tur ne zaman bitti
 function rerun(now, dt) {
   if (room?.phase !== 'roundEnd') { replay.stop(); return false; }
-  return replay.draw(now, dt, { since: now - endedAt, left: endsAt - now, room, meId: me?.id });
+  return replay.draw(now, dt, { since: now - endedAt, left: endsAt - now, room, guests: room.all, meId: me?.id });
 }
 
 let prevFrame = performance.now();
@@ -638,7 +639,8 @@ function onRoom(prev) {
       if (matchMedia('(pointer: coarse)').matches) openLaw = null; // telefonda panel tuşların üstünü örter
     }
     if (phase === 'roundEnd') endedAt = performance.now();
-    if ((phase === 'roundEnd' && !room.durak && !room.derbi && !room.yol && !room.cevirme && !room.parti && !board()) || phase === 'final') finish(mine);
+    if (phase === 'roundEnd' && room.mode === 'klasik') setTimeout(() => room?.phase === phase && finish(mine), CATCH * 1000); // son düşen ele düşünce
+    else if ((phase === 'roundEnd' && !room.durak && !room.derbi && !room.yol && !room.cevirme && !room.parti && !board()) || phase === 'final') finish(mine);
   }
   if (prev?.phase === 'picking' && phase !== 'picking' && room.newRule) { if (room.ferman) setTimeout(() => play('tugra'), 40); setTimeout(() => play('stamp'), room.ferman ? 640 : 120); }
   if (phase === 'court') { // toplanırken iki, karar çıkınca bir vuruş

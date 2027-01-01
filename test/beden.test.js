@@ -76,6 +76,29 @@ test('düşen, düştüğü kareye varılana kadar ekrandan kaybolmaz', () => {
   assert.ok(margin('disc', q.fx, q.fy, 500) < -20, 'bütünüyle boşluktadır');
 });
 
+test('tur biterken tribün, son düşen boşluktan gitmeden kutlamaz', () => {
+  const { r, heard } = view(), noop = () => {}, room = { phase: 'roundEnd', last: { winner: 2 }, players: [{ id: 1, in: true }, { id: 2, in: true, alive: true }] };
+  Object.assign(r, { ctx: new Proxy({}, { get: () => noop, set: () => true }), view: { x: 0, y: 0, s: 1 }, w: 1, h: 1, mood: 'playing' });
+  Object.assign(r.crowd, { heat: 0, fans: [], update: noop, draw: noop, drawScraps: noop, party: (id) => heard.push(['kutlama', id]) });
+  const last = snap(1017, [[2, 0, 0, 27, 0, 0]], [['f', 1, 504, 0, 2, null, 700, 0, null]]), feast = () => { r.drawAround(0, 0, 500, room, new Map(), false); return heard.some((e) => e[0] === 'kutlama'); };
+  r.index(last); r.snaps.push(last);
+  assert.ok(!feast(), 'düşüş daha ekrana gelmedi');
+  last.done = true; r.event(last.e[0], last);
+  assert.ok(!feast(), 'boşlukta asılı');
+  run(r.carry, laneOf('disc', 500), HANG + 0.02);
+  assert.ok(feast() && feast());
+  assert.deepEqual(heard.filter((e) => e[0] === 'kutlama'), [['kutlama', 2]], 'bir kez');
+});
+
+test('sahne küçülünce tuval silinmez, ekran boyu değişince yenilenir', () => {
+  const sizes = [], canvas = { get width() { return sizes.at(-1) ?? 0; }, set width(v) { sizes.push(v); } }, r = { canvas, stage: { getBoundingClientRect: () => ({}) } };
+  Object.assign(globalThis, { innerWidth: 390, innerHeight: 844, devicePixelRatio: 2.6 });
+  for (let i = 0; i < 3; i++) Renderer.prototype.resize.call(r);
+  assert.deepEqual(sizes, [780]);
+  globalThis.innerWidth = 844; Renderer.prototype.resize.call(r);
+  assert.deepEqual(sizes, [780, 1688]);
+});
+
 test('sert çarpışma iki topu da ezer; kopyanın vuruşu uzaktaki sahibini ele vermez', () => {
   const { r } = view(), p = [[1, -300, 0, 27, 0, 0], [2, 27, 0, 27, 0, 0]], d = [['k5', 1, -27, 0, 27]];
   const hit = (power, decoys = d, e = ['h', 0, 0, power, 1, 2]) => { r.dents.clear(); const s = snap(1000, p, [], decoys); r.index(s); r.event(e, s); return [...r.dents].map(([id, q]) => [id, q.hurt]); };
