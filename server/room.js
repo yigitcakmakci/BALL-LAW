@@ -28,6 +28,7 @@ import { HisarMatch } from './hisar.js';
 import { DivanMatch } from './divan.js';
 import { CevirmeMatch } from './cevirme.js';
 import { PartiMatch } from './parti.js';
+import { Hands } from './eller.js';
 import { GAMES } from '../public/parti/games.js';
 
 const MATCHES = { pvp: PvpMatch, emanet: EmanetMatch, hasimlar: RivalMatch, ferman: FermanMatch, durak: DurakMatch, derbi: DerbiMatch, yol: YolMatch, hisar: HisarMatch, divan: DivanMatch, cevirme: CevirmeMatch, ...Object.fromEntries(Object.keys(GAMES).map((id) => [id, PartiMatch])) }; // öbür modların maç akışı; SUMO'nunki bu dosyadadır
@@ -112,7 +113,8 @@ export class Room {
     this.rng = rng;
     this.accounts = accounts;
     this.customs = customs; // kalıcı yasalar (orf.js)
-    this.ballot = {}; // örf oyları: oyuncu -> yasa
+    this.hands = new Hands(this); // El Kızartmaca
+    this.orfVotes = {}; // örf oyları: oyuncu -> yasa
     this.ledger = ledger; // maç kaydı (ledger.js); entry: süren maçınki
     this.entry = null;
     this.getLink = getLink;
@@ -446,7 +448,7 @@ export class Room {
     this.gazette = null;
     this.quits.clear();
     this.arena = null; // önceki maçın sahası yeni oyununki sanılmasın
-    this.ballot = {};
+    this.orfVotes = {};
     this.inherit();
     this.match = MATCHES[this.mode] ? new MATCHES[this.mode](this) : null;
     this.entry = this.ledger && new Entry(this);
@@ -464,9 +466,9 @@ export class Room {
   elect(p, id) {
     const rule = this.phase === 'final' && this.customs && this.history.find((r) => r.id === id);
     if (!rule || rule.cancelled || rule.orf !== undefined) return;
-    if (this.ballot[p.id] === id) delete this.ballot[p.id]; else this.ballot[p.id] = id;
-    const crew = this.humans().filter((q) => q.connected), votes = crew.filter((q) => this.ballot[q.id] === id).length;
-    if (votes * 2 > crew.length) { this.customs.set(this.mode, rule); for (const r of this.history) delete r.orf; rule.orf = 0; this.ballot = {}; this.broadcast({ t: 'toast', kind: 'coin', text: `Artık örf: ${lawName(rule)}. Bundan sonra her maça yürürlükte başlar.` }); }
+    if (this.orfVotes[p.id] === id) delete this.orfVotes[p.id]; else this.orfVotes[p.id] = id;
+    const crew = this.humans().filter((q) => q.connected), votes = crew.filter((q) => this.orfVotes[q.id] === id).length;
+    if (votes * 2 > crew.length) { this.customs.set(this.mode, rule); for (const r of this.history) delete r.orf; rule.orf = 0; this.orfVotes = {}; this.broadcast({ t: 'toast', kind: 'coin', text: `Artık örf: ${lawName(rule)}. Bundan sonra her maça yürürlükte başlar.` }); }
     this.sync();
   }
 
@@ -865,6 +867,7 @@ export class Room {
     this.setPhase('picking', this.pick.total, () => this.enactRandom());
     if (!by.bot && by.connected) this.botOffers();
     this.sync();
+    this.hands.tease();
   }
 
   sayings() {
@@ -1285,6 +1288,8 @@ export class Room {
       case 'report': this.report(p, m.id); break;
       case 'tutanak': this.blame(p, m.id); break;
       case 'orf': this.elect(p, m.id); break;
+      case 'el': this.hands.put(p, m); break;
+      case 'tokat': this.hands.slap(p, m.id); break;
       case 'ad': this.christen(p, m.id, m.title); break;
       case 'guess': this.guess(p, m.id, m.who); break;
       case 'appeal': this.appeal(p, m.id); break;
@@ -1357,7 +1362,7 @@ export class Room {
       scope: this.lucky ? this.scope : 'tek',
       law: this.law,
       spoken: this.spoken,
-      ballot: this.phase === 'final' && this.customs ? this.ballot : null,
+      orfVotes: this.phase === 'final' && this.customs ? this.orfVotes : null,
       map: this.map,
       deck: this.phase === 'lobby' && this.law && !this.evening?.waiting && hasDeck(this.mode) ? this.decks[this.mode] ?? [] : null,
       pvp: this.pvp?.state(viewer) ?? null,

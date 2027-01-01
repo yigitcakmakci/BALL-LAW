@@ -3,6 +3,7 @@ import { LAW_NAME, MODES, lawName, skin, standing, worth as worthIn } from './mo
 import { createPvp } from './pvp-client.js';
 import { createFerman } from './ferman-client.js';
 import { createSteer } from './steer.js';
+import { createHands } from './eller.js';
 import { createSeal } from './muhur.js';
 import { createNara, cry, laugh, learn, naraOff, ouch, setNaraOff } from './nara.js';
 import { LINE_NAME, createDurak } from './durak-client.js';
@@ -197,6 +198,7 @@ function receive(m) {
   else if (m.t === 'town') town.news(m);
   else if (m.t === 'luck') town.casino(m);
   else if (m.t === 'ping') { pings = new Map(m.p); renderPings(); }
+  else if (m.t === 'el' || m.t === 'tokat') { if (room) hands.news(m); }
   else if (m.t === 'toast') { toast(m.text, m.kind); if (m.kind === 'guilty') play('guilty'); if (m.kind === 'solved') play('win'); if (m.kind === 'coin') play('coin'); }
   else if (m.t === 'error') { if (m.taken) account.way = 'giris'; leave(m.text); if (m.taken) $('pass')?.focus(); }
 }
@@ -209,7 +211,7 @@ function setRoom(m) {
   m.all = [...m.players, ...m.gone]; // tur sürerken çıkanın da adı ve rengi bilinsin
   room = m;
   endsAt = m.left == null ? 0 : m.at + m.left;
-  learn(m); nara.enter();
+  learn(m); nara.enter(); hands.enter();
   onRoom(prev);
   nara.paint();
   account.renew();
@@ -322,6 +324,7 @@ const wallet = () => room.durak ?? room.derbi ?? room.hisar ?? room.divan ?? roo
 const settled = () => match() ?? (room.skor ? { wins: room.skor } : null); // maç sonunda da takımların skoru
 const purse = () => (room.parti ? myself()?.score ?? 0 : wallet() ? Math.floor((myself()?.score ?? 0) / deck().point) : match() ? Math.floor(match().money / match().point) : myself()?.score ?? 0);
 
+const hands = createHands({ room: () => room, me: () => me?.id, left: () => endsAt - performance.now(), send, cry: (id) => cry(id, { vol: 0.5, size: 13, own: id === me.id }), name: (id) => nameOf(id), color: (id) => room.all.find((p) => p.id === id)?.color ?? 7 });
 const ownSeal = createSeal({ room: () => room, me: () => me, nameOf: (id) => nameOf(id), land: () => { play('stamp'); setTimeout(laugh, 180); } });
 // Yasa işledi. who: yakalanan; kendi yasasıysa herkes duyar
 function flashLaw(id, who) {
@@ -809,10 +812,10 @@ function pickView() {
   if (draft) draft.points = Math.min(draft.points, budget);
 
   const card = (kind, id, dict) => h('button', {
-    type: 'button', key: `${kind}-${id}`, disabled: mine ? locked(kind, id) : !canBribe,
+    type: 'button', key: `${kind}-${id}`, disabled: mine && locked(kind, id),
     class: `card ${kind}${locked(kind, id) ? ' locked' : ''}${draft?.kind === kind && draft.card === id ? ' aim' : ''}`,
     'aria-pressed': String(pick.sel[kind] === id),
-    onclick: () => { if (mine) send({ t: 'sel', [kind]: id }); else { draft = { want: false, points: 1, ...draft, round: room.round, kind, card: id }; redraw(); } },
+    onclick: () => { if (mine) send({ t: 'sel', [kind]: id }); else if (canBribe) { draft = { want: false, points: 1, ...draft, round: room.round, kind, card: id }; redraw(); } },
   }, scene(room.mode, id), h('span', {}, h('b', {}, dict[id].text), h('small', {}, dict[id].hint)));
   // Telefonda panonun altına yapışır: kartlara bakarken de görünür
   const stamp = mine && h('button', { type: 'button', class: `primary${NARROW.matches ? ' stuck' : ''}`, key: 'enact', disabled: !who || !what || clash, onclick: () => send({ t: 'enact', title: nameBox() }) }, NARROW.matches && (!who || !what) ? 'İki kart seç' : room.ferman ? 'Tuğrayı çek' : 'Damgayı bas');
@@ -822,7 +825,7 @@ function pickView() {
     h('i', { class: 'timer', 'data-timer': pick.total }),
     h('header', {}, face(author, { look: [0, 1] }), h('div', {},
       h('h2', {}, mine ? `${typeof talk().writer === 'function' ? talk().writer(room) : talk().writer} Yasayı sen yazıyorsun.` : `Yasayı yazan: ${author?.name ?? '?'}`),
-      h('p', { class: 'lead' }, mine ? `Bir "kim", bir "ne olur" kartı seç. Yasa ${talk().binds} bağlar.` : `Yazarken etkilemeye çalış, ${room.ferman ? 'tuğradan' : 'damgadan'} sonra tek yol mahkeme.`))),
+      h('p', { class: 'lead' }, mine ? `Bir "kim", bir "ne olur" kartı seç. Yasa ${talk().binds} bağlar.` : `${canBribe ? 'Karta dokun, rüşvet teklif et. ' : ''}Basılı tut, elinle kapat; yazan eline vurabilir.`))),
     pick.secret && h('p', { class: 'warn' }, mine
       ? `Gizli madde: "kim" kısmını senden başkası göremeyecek. İlk çözen ${worth(GUESS_POINTS)} alır, belli etme.`
       : `Gizli madde: kimi tetiklediği karalanacak. Oyunda ilk çözen ${worth(GUESS_POINTS)} alır.`),
@@ -956,7 +959,7 @@ function finalView() {
           h('div', { class: 'text' }, h('b', {}, l.text), h('span', {}, `${signed(l)}${l.cancelled ? ', mahkeme iptal etti' : l.dropped ? ', kaldırıldı' : ''}${l.solvedBy ? `, gizliydi, çözen ${l.solvedBy}` : l.wasSecret ? ', gizliydi, çözen çıkmadı' : ''}${l.bribe ? `, rüşvet: ${l.bribe.name}, ${worth(l.bribe.points)}` : ''}`),
             top > 0 && l.kills === top && h('em', {}, 'En ölümcül')),
           h('div', { class: 'hesap' }, h('strong', {}, l.custom ? (l.kills ? `${l.kills} tutanak` : '–') : `${l.kills} ${talk().victim}`),
-            room.ballot && !l.cancelled && l.orf === undefined && h('button', { type: 'button', class: 'orf', key: `orf-${l.id}`, 'aria-pressed': String(room.ballot[me.id] === l.id), title: 'Çoğunluk isterse bu oyunda hep yürürlükte başlar', onclick: () => send({ t: 'orf', id: l.id }) }, 'Örf olsun', Object.entries(room.ballot).filter(([, v]) => v === l.id).map(([v]) => dot(room.players.find((p) => p.id === Number(v))?.color ?? 7))))))));
+            room.orfVotes && !l.cancelled && l.orf === undefined && h('button', { type: 'button', class: 'orf', key: `orf-${l.id}`, 'aria-pressed': String(room.orfVotes[me.id] === l.id), title: 'Çoğunluk isterse bu oyunda hep yürürlükte başlar', onclick: () => send({ t: 'orf', id: l.id }) }, 'Örf olsun', Object.entries(room.orfVotes).filter(([, v]) => v === l.id).map(([v]) => dot(room.players.find((p) => p.id === Number(v))?.color ?? 7))))))));
   const next = [
       e && h('p', { class: 'lead' }, e.finale ? `Gecenin son maçı bitti, puanlar iki kat yazıldı. Finalde ${e.rows[0]?.name} tacı takacak, ötekiler kapmaya çalışacak.` : e.over ? 'Gecenin son maçı bitti, puanlar iki kat yazıldı.' : `Gecenin ${e.no}. maçı bitti. Sıradaki modu birlikte oylayacaksınız.`),
       e ? host ? h('button', { type: 'button', class: 'primary again', key: 'lobby', onclick: () => send({ t: 'lobby' }) }, e.finale ? 'Finale geç' : e.over ? 'Gecenin gazetesini çıkar' : 'Gece tablosuna geç') : h('p', { class: 'wait again' }, `${e.finale ? 'Finali' : e.over ? 'Gecenin gazetesini' : 'Gece tablosunu'} ${nameOf(room.host)} ${e.finale ? 'başlatacak' : 'açacak'}.`) : host

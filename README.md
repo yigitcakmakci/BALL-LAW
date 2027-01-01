@@ -437,6 +437,7 @@ Bütün resimler ve sesler kodla üretilir. Derleme adımı yoktur.
 - `public/ferman-client.js`, `public/ferman.css`: FERMAN'ın plan ve savaş ekranı
 - `public/muhur.js`: yasanın zemine basılan mührü ve "Kendi yasası" damgası
 - `public/nara.js`, `server/nara.js`: naraların kaydı, küçültülmesi, çalınması ve HTTP gişesi; üretilen çığlıklar
+- `public/eller.js`, `server/eller.js`: El Kızartmaca; kartların üstüne konan eller ve şaplak
 - `public/soz.js`: hazır ağız yasaları (yenisi buraya eklenir)
 - `server/orf.js`: kalıcı yasalar ve dosyası
 - `server/gazette.js`, `public/gazette.js`: maç sonu haberleri ve paylaşılan görsel

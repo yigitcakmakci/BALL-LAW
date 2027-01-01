@@ -634,3 +634,14 @@ svg [class^=m-] { transform-box: fill-box; transform-origin: center; }
 /* Örf oyu: maç sonundaki anayasada */
 .constitution .hesap { display: grid; justify-items: end; gap: 2px; }
 .constitution .orf { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; margin-top: 4px; padding: 1px 12px; font-size: 16px; } .constitution .orf[aria-pressed=true] { background: var(--istampa); border-color: var(--istampa); color: var(--kagit); } .constitution .orf .dot { width: 12px; height: 12px; margin: 0; }
+
+/* El Kızartmaca: kartların üstüne uzanan eller */
+#eller { position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
+.pick:not(.mine) .card { touch-action: pan-y; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.kol { position: absolute; left: 0; top: 0; width: 0; height: 0; } .kol svg { position: absolute; left: -60px; top: -80px; width: 120px; height: 1400px; overflow: visible; }
+.kol .dis { stroke: #1c2430; stroke-width: 8; stroke-linejoin: round; } .kol .ic { fill: #fffaf0; } .kol .cizgi { stroke: #1c2430; stroke-width: 3; stroke-linecap: round; fill: none; opacity: .55; } .kol .yen { fill: var(--c); stroke: #1c2430; stroke-width: 4; } .kol .manset { fill: #fffaf0; stroke: #1c2430; stroke-width: 4; }
+.kol.kizardi .ic { fill: #ff5b4a; } .kol b { position: absolute; left: -70px; top: 62px; width: 140px; text-align: center; font: 800 17px/1 "Barlow Condensed", sans-serif; color: #fff; text-shadow: 0 0 3px #1c2430, 0 0 3px #1c2430, 0 1px 3px #1c2430; }
+body:has(.pick.mine) .kol .dis, body:has(.pick.mine) .kol .ic { pointer-events: auto; cursor: pointer; }
+.sap { position: absolute; width: 0; height: 0; animation: sap .5s both; } .sap svg { position: absolute; left: -90px; top: -90px; width: 180px; height: 180px; } .sap polygon { fill: #ffd42a; stroke: #1c2430; stroke-width: 5; } .sap text { font: 800 44px "Barlow Condensed", sans-serif; text-anchor: middle; fill: #c3212f; }
+@keyframes sap { 0% { transform: scale(.3) rotate(-14deg); } 22% { transform: scale(1.12) rotate(-8deg); } 75% { transform: scale(1) rotate(-8deg); opacity: 1; } 100% { transform: scale(1.05) rotate(-8deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sap { animation: none; } }
