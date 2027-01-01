@@ -995,7 +995,7 @@ const images = (data, what) => h('div', { class: 'export' },
 let denying = null; // yazdığı haberin sırası
 function rebuttal(n, i) {
   if (n.tekzip) return h('p', { class: 'tekzip' }, h('b', {}, 'Tekzip. '), `"${n.tekzip.text}" ${n.tekzip.name}`);
-  if (room.phase !== 'final' || !n.who?.includes(me.id)) return null;
+  if (room.phase !== 'final' || n.who !== me.id) return null;
   const again = () => show('final', finalView());
   if (denying !== i) return h('button', { type: 'button', class: 'plain', key: `tekzip-${i}`, onclick: () => { denying = i; again(); document.querySelector('[data-key=tekzip]')?.focus(); } }, 'Tekzip yaz');
   return h('form', { class: 'adkoy', onsubmit: (e) => { e.preventDefault(); send({ t: 'tekzip', i, text: overlay.querySelector('[data-key=tekzip]').value }); denying = null; } },

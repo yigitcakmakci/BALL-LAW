@@ -465,7 +465,7 @@ export class Room {
   // Tekzip: hakkında haber çıkan, o habere bir kez cevap yazdırır. Gazeteyle birlikte unutulur, maç kaydına girmez
   deny(p, i, text) {
     const n = this.phase === 'final' && Number.isInteger(i) ? this.gazette?.items?.[i] : null, said = typeof text === 'string' ? cleanText(text, 70) : '';
-    if (!n?.who?.includes(p.id) || n.tekzip || said.length < 2) return;
+    if (n?.who !== p.id || n.tekzip || said.length < 2) return;
     n.tekzip = { name: p.name, text: said }; this.sync();
   }
   // Maç sonunda herkes bir yasayı gösterebilir; bağlı insanların yarısından çoğu aynısını gösterirse örf olur
