@@ -76,11 +76,11 @@ export class Kalabalik extends Table {
   expose(p, s) { p.shown = max(p.shown ?? 0, s); }
   close(id) { this.last(1.6, id, () => this.score()); }
   // Kimliği açılan: önce turu bitiren, biraz sonra herkes; süre dolduysa hepsi birden
-  open(m) { const { coda } = this; return m.kedi || m.shown > 0 || this.over || (coda && !m.npc && (coda.id === null || coda.id === m.id || this.t > coda.at + 0.9)); }
-  // Son an: herkes yerinde kalır, çevredeki mahalleli durup bakar
+  open(m) { const { coda } = this; return m.kedi || m.shown > 0 || this.over || (coda && !m.npc && (coda.id === null || coda.id === m.id || this.t > coda.at + 0.7)); }
+  // Son an: herkes yerinde kalır, çevredeki mahalleli durup bakar; süre dolduysa en yakınında açılana
   after() {
-    const at = this.byId.get(this.coda.id);
-    for (const m of this.men) { const d = at && m !== at ? hypot(at.x - m.x, at.y - m.y) : 1e9, look = m.npc && d < 420 && this.t > this.coda.at + d / 900; if (m.cry > 0) m.cry -= TICK; if (m.npc && !look) this.stroll(m); else { m.busy = 0; step(m, openKeys(0)); } if (look) m.a = Math.atan2(at.y - m.y, at.x - m.x); else if (hypot(m.vx, m.vy) > 20) m.a = Math.atan2(m.vy, m.vx); }
+    const one = this.byId.get(this.coda.id), far = (m, q) => hypot(q.x - m.x, q.y - m.y);
+    for (const m of this.men) { const at = one ?? this.players.reduce((a, q) => (far(m, q) < far(m, a) ? q : a)), d = far(m, at), look = m.npc && d < (one ? 420 : 200) && this.t > this.coda.at + d / 900; if (m.cry > 0) m.cry -= TICK; if (m.npc && !look) this.stroll(m); else { m.busy = 0; step(m, openKeys(0)); } if (look) m.a = Math.atan2(at.y - m.y, at.x - m.x); else if (hypot(m.vx, m.vy) > 20) m.a = Math.atan2(m.vy, m.vx); }
   }
   score() { for (const p of this.players) if (p.alive) p.score += PAY.alive; this.finish((p) => p.score * 10 + (p.alive ? 5 : 0) + p.done, this.caught[0]?.id ?? null, (p) => ({ done: p.done, caught: p.tally.k_yakala ?? 0, out: !p.alive })); }
 
