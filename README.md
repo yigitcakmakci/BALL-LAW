@@ -8,7 +8,7 @@
 
 Tarayıcıda oynanan, 2-8 kişilik parti oyunu. 18 oyun, bir mahalle ve maçın sonunda kimsenin anlamadığı bir Anayasa.
 
-<img src="belgeler/resim/klasik.webp" alt="SUMO: çarpanın büyüdüğü yasadan sonra arenaya sığmayan oyuncular" width="100%">
+<img src="belgeler/resim/kapak.webp" alt="SUMO: çarpanın büyüdüğü yasadan sonra arenaya sığmayan oyuncular" width="100%">
 
 <sub>Birinci maddeye göre "Birine çarpan büyür". Arena aynı kaldı.</sub>
 
@@ -48,7 +48,7 @@ Lobide **Ne çıkarsa** seçili gelir: bütün oyunlar torbadadır, **Oyna**'ya 
 <tr>
 <td width="50%" valign="top">
 
-<img src="belgeler/resim/klasik.webp" alt="Devleşmiş toplar mühürlü arenada birbirini itiyor" width="100%">
+<img src="belgeler/resim/klasik.webp" alt="Renkli toplar mühürlü arenada birbirini itiyor" width="100%">
 
 **SUMO**
 

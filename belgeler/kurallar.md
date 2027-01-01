@@ -2,9 +2,9 @@
 
 BALL-LAW'ın bütün kuralları ve tuşları. Oyunun tanıtımı ve kurulumu [README'de](../README.md).
 
-**Oyunlar ve yasalar:** [Yasalar](#yasalar) · [Oyun gecesi](#oyun-gecesi) · [SUMO arenaları](#sumo-arenaları) · [KALABALIK](#kalabalik) · [TEK KEPENK](#tek-kepenk) · [KİRLİ ÇAMAŞIR](#kirli-çamaşir) · [SON KAT](#son-kat) · [PvP Arena](#pvp-arena) · [EMANET](#emanet) · [HASIMLAR](#hasimlar) · [FERMAN](#ferman) · [HİSAR NÖBETİ](#hisar-nöbeti) · [DİVAN](#divan) · [KAÇAK KAT](#kaçak-kat) · [SON DURAK](#son-durak) · [YOL ÇALIŞMASI](#yol-çalişmasi) · [ÇEVİRME](#çevirme) · [GECE DERBİSİ](#gece-derbisi) · [YAKARTOP](#yakartop) · [MİNYATÜR GOLF](#minyatür-golf)
+**Oyunlar ve yasalar:** [Yasalar](#yasalar) · [Oyun gecesi](#oyun-gecesi) · [SUMO arenaları](#sumo-arenaları) · [KALABALIK](#kalabalik) · [TEK KEPENK](#tek-kepenk) · [KİRLİ ÇAMAŞIR](#ki̇rli̇-çamaşir) · [SON KAT](#son-kat) · [PvP Arena](#pvp-arena) · [EMANET](#emanet) · [HASIMLAR](#hasimlar) · [FERMAN](#ferman) · [HİSAR NÖBETİ](#hi̇sar-nöbeti̇) · [DİVAN](#di̇van) · [KAÇAK KAT](#kaçak-kat) · [SON DURAK](#son-durak) · [YOL ÇALIŞMASI](#yol-çalişmasi) · [ÇEVİRME](#çevi̇rme) · [GECE DERBİSİ](#gece-derbi̇si̇) · [YAKARTOP](#yakartop) · [MİNYATÜR GOLF](#mi̇nyatür-golf)
 
-**Gerisi:** [Kontroller](#kontroller) · [Mahalle](#mahalle) · [Hesap](#hesap) · [İlk maç](#ilk-maç) · [Maçı bozmak](#maçı-bozmak) · [Kopanlar ve sonradan gelenler](#kopanlar-ve-sonradan-gelenler) · [Son vuruş tekrarı](#son-vuruş-tekrarı) · [Takım işareti](#takım-işareti) · [Sohbet](#sohbet) · [Müzik](#müzik) · [Resmî Gazete](#resmî-gazete) · [Ping](#ping)
+**Gerisi:** [Kontroller](#kontroller) · [Mahalle](#mahalle) · [Hesap](#hesap) · [İlk maç](#i̇lk-maç) · [Maçı bozmak](#maçı-bozmak) · [Kopanlar ve sonradan gelenler](#kopanlar-ve-sonradan-gelenler) · [Son vuruş tekrarı](#son-vuruş-tekrarı) · [Takım işareti](#takım-işareti) · [Sohbet](#sohbet) · [Müzik](#müzik) · [Resmî Gazete](#resmî-gazete) · [Ping](#ping)
 
 ## Torba
 
