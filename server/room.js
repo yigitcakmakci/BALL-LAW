@@ -43,6 +43,7 @@ export const TIMING = {
   roundEndPlain: 3800, // tekrarlanacak bir vuruş yoksa
   crime: 1700, // PvP'de tekrardan sonra olay yerine bakılan ek süre
   buy: 25_000, // PvP alışverişi; herkes hazırsa beklenmez
+  buyFirst: 12_000, // ilk turda para yalnızca zırha ve bombalara yeter, seçim kısadır
   arm: 12_000, // EMANET ve HASIMLAR'da silah seçimi; o da
   rivalEnd: 8500, // HASIMLAR'da turun cetveli: kim kimin peşindeydi
   plan: 100_000, // FERMAN'da ilk ordunun kurulması

@@ -80,7 +80,7 @@ export class PvpMatch {
     }
   }
   field(options) { return new Battle(options); }
-  get armTime() { return this.room.timing.buy; }
+  get armTime() { const { timing, round } = this.room; return round === 1 ? Math.min(timing.buy, timing.buyFirst) : timing.buy; }
 
   // Aynı eşyaya ikinci kez basınca iade edilir. Yeni silah, bu tur alınanın yerine geçer.
   buy(p, item) {

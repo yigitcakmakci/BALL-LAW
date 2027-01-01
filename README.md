@@ -126,7 +126,7 @@ Kapalıyken yasa yazma, rüşvet, dava ve gizli madde yoktur, turlar art arda ge
 ## PvP Arena
 
 - **Takımlar:** İktidar ve Muhalefet. Lobide herkes takımını değiştirebilir, oda sahibi karıştırabilir. Bir turu, son ayakta kalan takım alır.
-- **Alışveriş:** Her tur 25 saniyelik mağazayla başlar, herkes "Hazırım" derse beklenmez. Tabanca bedavadır. Hayatta kalan, eşyalarını sonraki tura taşır. Eleme, tur galibiyeti ve mağlubiyet para kazandırır; üst üste kaybeden daha çok alır.
+- **Alışveriş:** Her tur 25 saniyelik mağazayla başlar (ilk turda 12), herkes "Hazırım" derse beklenmez. Tabanca bedavadır. Hayatta kalan, eşyalarını sonraki tura taşır. Eleme, tur galibiyeti ve mağlubiyet para kazandırır; üst üste kaybeden daha çok alır.
 - **Görüş:** Yalnızca takımının gördüğü düşman ekrana gelir. Görülmeyenin yeri tarayıcıya hiç yollanmaz, yani hileyle de açılmaz. Silah sesi yerini kabaca belli eder. Sis görüşü keser, flaş ona bakanı kör eder.
 - **Mürekkep:** 50. saniyeden sonra harita kenarlardan daralır, dışarıda kalan can kaybeder.
 - **Yasa:** Turu kaybeden takımdan ilk düşen yazar, iki takımı da bağlar. Örnek: "Şarjör değiştiren bomba bırakır".

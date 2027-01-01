@@ -181,8 +181,8 @@ test('mahalleden gelinince yolculuk alışverişe eklenir, tur sonunda olay yeri
   room.setPhase = function (phase, ms, next) { spans.push([phase, ms]); step.call(this, phase, ms, next); };
   room.handle(room.players[0], { t: 'mode', mode: 'pvp' });
   room.begin();
-  const { buy, ride, crime, roundEndPlain } = room.timing;
-  assert.deepEqual(spans.at(-1), ['buy', buy + ride]);
+  const { buy, buyFirst, ride, crime, roundEndPlain } = room.timing;
+  assert.deepEqual(spans.at(-1), ['buy', buyFirst + ride]);
   room.match.countdown();
   game.next();
   lose(game, 0);
@@ -191,5 +191,13 @@ test('mahalleden gelinince yolculuk alışverişe eklenir, tur sonunda olay yeri
   if (room.round > 1) assert.equal(later[1], buy, 'yol yalnızca ilk turda');
   room.finish();
   room.begin(); // gazeteden tekrar oyna: herkes zaten yerinde
-  assert.deepEqual(spans.at(-1), ['buy', buy]);
+  assert.deepEqual(spans.at(-1), ['buy', buyFirst]);
+});
+
+test('ilk turun alışverişi kısadır, sonrakiler tam sürer', () => {
+  const g = makeRoom(['Ali', 'Veli']), { room } = g, spans = [], set = room.setPhase;
+  room.setPhase = function (phase, ms, next) { if (phase === 'buy') spans.push(ms); set.call(this, phase, ms, next); };
+  room.handle(g.people[0].p, { t: 'mode', mode: 'pvp' }); room.begin(); assert.deepEqual(spans, [room.timing.buyFirst + room.timing.ride]);
+  room.round = 2; assert.equal(room.pvp.armTime, room.timing.buy);
+  room.timing.buy = 5; room.round = 1; assert.equal(room.pvp.armTime, 5);
 });
