@@ -135,3 +135,14 @@ test('son anda kamera o kişiye kayar; hareket istemeyende kaymaz, kişi ekranda
   const slide = play(false, 1800); assert.ok(slide.seen[0] === 1800 && slide.steps > 20); assert.ok(Math.abs(slide.seen.at(-1) - 600) < 1, 'boş yerin ortasında durur'); assert.equal(slide.z, 2);
   const cut = play(true, 1800); assert.equal(cut.steps, 1); assert.ok(Math.abs(cut.seen[0] - 600) < 1); const still = play(true, 700); assert.deepEqual([still.steps, still.seen[0], still.z], [1, 700, 1]); globalThis.matchMedia = was;
 });
+
+test('gazeteden bot tamamlayan oyuna geçilirken yarım kurulmuş oda yayınlanmaz', () => {
+  const seen = [], room = new Room('YARIM', { rng: () => 0.4 });
+  for (const n of ['Ali', 'Can', 'Veli']) room.addPlayer(n, { send: (m) => typeof m === 'string' && seen.push(JSON.parse(m)) });
+  for (const mode of ['klasik', 'kalabalik', 'camasir', 'hasimlar', 'divan', 'cevirme', 'yakartop']) {
+    room.mode = mode; seen.length = 0; room.begin(); assert.ok(room.players.length >= 3 && !room.leavingPhase, mode);
+    for (const m of seen) if (m.t === 'room') assert.ok(m.phase !== 'final' || m.gazette, mode);
+    for (const p of room.players) p.played = true; room.finish(); assert.equal(room.phase, 'final');
+  }
+  room.close();
+});

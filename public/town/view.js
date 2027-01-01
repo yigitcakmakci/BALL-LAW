@@ -574,7 +574,7 @@ export class View {
       for (const b of ROOMS) { const k = this.open[b.id] * dark; if (k > 0.03) { c.globalAlpha = k * 0.62; c.fillStyle = b === HAN ? '#ffc98a' : '#fff0d0'; c.fillRect(b.x, b.y, b.w, b.h); } }
       if (this.open.han > 0.03) { lamp(STAGE.x + STAGE.w / 2, STAGE.y + 50, 330, dark * this.open.han * 0.8 * flick); lamp(ARM.x + 46, ARM.y, 200, dark * this.open.han * 0.5); const k = dark * this.open.han; lamp(HEARTH.x + HEARTH.w / 2, HEARTH.y + 40, 280, k * 0.8 * (flick + sin(now / 61) * 0.04)); lamp(STAIRS.x + STAIRS.w / 2, STAIRS.y + 40, 190, k * 0.7); lamp(BAR.x + BAR.w / 2, BAR.y - 30, 200, k * 0.6); }
       lamp(-370, 1330, 300, dark * 0.75, 'white', 180);
-      if (this.stands.list) for (const q of STANDS) lamp(q.x, q.y - 30, 250, dark * 0.9, 'white', 230);
+      if (this.stands.list) for (const q of STANDS) lamp(q.x, q.y - 70, 270, dark * 0.9, 'white', 230);
       if (hall.bus) { lamp(hall.bus.x + BUS.w + 150, BUS.y + 70, 300, dark, 'white', 130); lamp(hall.bus.x + BUS.w / 2, BUS.y + 40, 300, dark * 0.7); }
       const me = hall.byId.get(meId); if (me?.alive) lamp(me.x, me.y, 190, dark * 0.35, 'white');
     }

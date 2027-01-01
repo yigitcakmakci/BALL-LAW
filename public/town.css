@@ -56,9 +56,14 @@ button.chip:hover:not(:disabled) { background: #2c3849; }
   #luck { padding: 10px; gap: 8px; }
   #luck button { padding: 4px 10px; font-size: 18px; }
 }
+@media (min-width: 720px) and (max-height: 480px) { /* yatay telefon: yazı ikinci satıra inerse meydanı örter */
+  #street header { grid-template-columns: 1fr auto 1fr; }
+  #street header > div:last-child { grid-column: 3; }
+  #street header p { grid-area: 1 / 2; max-width: 48vw; }
+}
 @media (pointer: coarse) {
   .stroll #hud { z-index: 1; pointer-events: none; }
-  .stroll #hud #touch { visibility: visible; position: fixed; inset: auto 14px max(12px, env(safe-area-inset-bottom)); height: 130px; min-height: 0; pointer-events: none; }
+  .stroll #hud #touch { display: flex; visibility: visible; position: fixed; inset: auto 14px max(12px, env(safe-area-inset-bottom)); height: 130px; min-height: 0; pointer-events: none; }
   .stroll #touch > :is(#aim, #tools) { display: none !important; }
   .stroll #hud #stick { flex: 0 0 44%; pointer-events: auto; }
   .stroll #hud #dash { pointer-events: auto; width: 104px; height: 104px; font-size: 24px; }

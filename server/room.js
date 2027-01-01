@@ -89,6 +89,7 @@ export const TIMING = {
   choose: 30_000, // oyun gecesinde sıradaki modun oylaması
   chosen: 2500, // herkes oy verince kalan süre; son anda fikir değiştirmeye yeter
   field: 24_000, // oylama meydandaysa
+  paper: 60_000, // o zaman gazete de kendiliğinden kapanır: oda sahibi yerinde değilse gece durmasın
 };
 
 const ROUNDS = 10, BARE_ROUNDS = 6; // yasasız maç daha kısadır
@@ -189,6 +190,7 @@ export class Room {
   get running() { return this.phase !== 'lobby' && this.phase !== 'final'; }
 
   humans() { return this.players.filter((p) => !p.bot); }
+  get crowded() { return !!this.hall && this.humans().filter((p) => p.connected).length >= FIELD; }
   host() { return this.humans().find((p) => p.connected) ?? null; }
   find(id) { return this.players.find((p) => p.id === id); }
 
@@ -453,9 +455,11 @@ export class Room {
     this.arena = null; // önceki maçın sahası yeni oyununki sanılmasın
     this.orfVotes = {};
     this.inherit();
+    this.leavingPhase = this.phase; // evre değişene kadar yayın susar: eksiği tamamlayan botlar eklenirken maç yarım kuruludur
     this.match = MATCHES[this.mode] ? new MATCHES[this.mode](this) : null;
     this.entry = this.ledger && new Entry(this);
     this.nextRound();
+    this.leavingPhase = null;
   }
 
   // Oyunun örfü varsa maça yürürlükte başlar. Kartı desteden çıkarılmışsa ya da sözlüyse ve ağız yasaları kapalıysa uyur
@@ -570,7 +574,7 @@ export class Room {
     this.cases = [];
     this.court = null;
     this.notice = notice;
-    const field = !!this.hall && this.humans().filter((p) => p.connected).length >= FIELD;
+    const field = this.crowded;
     if (this.evening) this.evening.stands = null;
     if (this.evening?.matches.length && poll) {
       this.evening.open(field ? this.mode : null);
@@ -860,7 +864,7 @@ export class Room {
     const honored = this.register();
     this.daring();
     this.evening?.record(this);
-    this.setPhase('final');
+    this.setPhase('final', this.evening && this.crowded ? this.timing.paper : 0, () => this.onward());
     this.sync();
     for (const { p, ids } of honored) this.honor(p, ids);
   }
@@ -1416,7 +1420,7 @@ export class Room {
       cevirme: this.cevirme?.state() ?? null,
       parti: this.parti?.state(viewer) ?? null,
       skor: this.phase === 'final' ? this.parti?.wins ?? null : null, // takımlı parti maçının sonucu
-      evening: this.evening?.state({ phase: this.phase, players: this.players, host: this.host()?.id ?? null, total: this.evening.stands ? this.timing.field : this.timing.choose, chooser: this.open && this.hall?.bus && viewer === this.host() ? viewer.id : null }) ?? null,
+      evening: this.evening?.state({ phase: this.phase, players: this.players, host: this.host()?.id ?? null, total: this.timing[this.phase === 'final' ? 'paper' : this.evening.stands ? 'field' : 'choose'], chooser: this.open && this.hall?.bus && viewer === this.host() ? viewer.id : null }) ?? null,
       phase: this.phase,
       leaving: this.phase === 'lobby' && !!this.hall?.bus && !this.open, // dolmuş yolda
       coming: this.open && !!this.hall?.bus, // oylamadan sonra geliyor, kalkana kadar ayarlar açık
@@ -1453,6 +1457,7 @@ export class Room {
   }
 
   sync() {
+    if (this.leavingPhase === this.phase) return;
     if (this.phase === 'lobby') this.hall?.meet(this.players.filter((p) => p.connected), this.players.filter((p) => !p.connected).map((p) => p.color));
     for (const p of this.players) p.send?.(JSON.stringify(this.state(p)));
   }

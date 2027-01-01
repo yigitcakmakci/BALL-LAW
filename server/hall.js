@@ -1,7 +1,7 @@
 // Mahallenin kuralları: maç dışında oyuncuların gezdiği yer. Ağdan ve odadan habersizdir, onları room.js bağlar.
 // Hareket, atılma ve çarpışma SUMO'nun kendisidir, bu yüzden his birebir aynıdır.
 import { ARM, BALL_R, BOARD, CANS, CELLAR, DOORS, DOWN, FLOOR, FOUNTAIN, GOAL, HAN, HIDES, MUHTAR, PITCH, ROOMS, SALON, SEATS, STANDS, TEA, TOWN, UP, WELL, WEST, below, cellAt, heading, inside, near, roomAt, settle, standAt, zoneAt } from '../public/town/plan.js';
-import { BOARDING, BUS, SEALS, SIP, SONGS, SURE, doorOf, offerFor, tailFor } from '../public/town/rules.js';
+import { BOARDING, BUS, LATE, SEALS, SIP, SONGS, SURE, doorOf, offerFor, tailFor } from '../public/town/rules.js';
 import { Arena, TICK } from './arena.js';
 import { Casino } from './casino.js';
 
@@ -470,8 +470,9 @@ export class Hall extends Arena {
     if (i > 0) { b.ix = b.iy = 0; if (j.until < this.t + 0.3) this.unlink(b.id); return; }
     switch (j.kind) {
       case 'bus': { const [x, y] = this.doorway(); if (!j.slow) go(x, y - 10, 6); else b.ix = b.iy = 0; break; } // biri hep oyalanır
-      case 'ring': { // halkasına yürür, arada yanındakine omuz atar
-        const q = STANDS[j.n], foe = go(q.x + j.dx, q.y + j.dy, 20) && this.rng() < 0.007 && this.bodies().find((p) => p !== b && hypot(p.x - b.x, p.y - b.y) < 105);
+      case 'ring': { // halkasına yürür, arada yanındakine omuz atar. Kımıldamadan durana bulaşmaz, son saniyeleri insanlara bırakır
+        if (this.countdown < LATE) { b.ix = b.iy = 0; break; }
+        const q = STANDS[j.n], foe = go(q.x + j.dx, q.y + j.dy, 20) && this.rng() < 0.007 && this.bodies().find((p) => p !== b && (p.bot || p.ix || p.iy) && hypot(p.x - b.x, p.y - b.y) < 105);
         if (foe) { [b.ix, b.iy] = heading(b.x, b.y, foe.x, foe.y); dash(1); }
         break;
       }
