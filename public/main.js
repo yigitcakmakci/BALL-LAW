@@ -331,13 +331,16 @@ function onEvent(e) {
     case 'w': play('swap'); break;
     case 'k': play('shield'); break;
     case 'catch': play('yakala'); break; // tribün düşeni tuttu
+    case 'g': play('terlik'); break;
+    case 'slap': play('slap'); break;
     case 'f': {
       play('fall');
-      const [, id, , , killer, ruleId] = e;
+      const [, id, , , killer, ruleId, , , slipper] = e;
       const law = room?.rules.find((r) => r.id === ruleId);
       const parts = [`${nameOf(id)} düştü`];
       if (killer) parts.push(`iten: ${nameOf(killer)}`);
       if (law) parts.push(`${law.ownerName} Yasası`);
+      if (slipper) parts.push(`${nameOf(slipper)} terlikledi`);
       toast(parts.join(' · '), 'fall');
       break;
     }
@@ -354,7 +357,7 @@ const replay = createReplay({
   caption: (clip) => {
     if (room.pvp) return pvp.caption(clip);
     const law = room.rules.find((r) => r.id === clip.law);
-    return [`${nameOf(clip.id)} düştü`, [clip.by && `İten: ${nameOf(clip.by)}`, law && `${law.ownerName} Yasası`].filter(Boolean).join(', ')];
+    return [`${nameOf(clip.id)} düştü`, [clip.by && `İten: ${nameOf(clip.by)}`, law && `${law.ownerName} Yasası`, clip.slipper && `${nameOf(clip.slipper)} terlikledi`].filter(Boolean).join(', ')];
   },
 });
 let endedAt = 0; // tur ne zaman bitti
@@ -1144,7 +1147,7 @@ function renderBanner() {
       h('b', {}, `Turu kazanan: ${nameOf(last.winner)}`),
       h('span', {}, room.round < room.rounds ? `İlk düşen: ${nameOf(last.loser)}. ${pens(trial ? 'Önce mahkeme toplanıyor.' : 'Yasayı o yazacak.')}` : 'Son tur bitti.')));
   } else if (document.body.classList.contains('ghost')) {
-    banner.replaceChildren(h('p', { class: 'hint' }, matchMedia('(pointer: coarse)').matches ? 'Düştün. Arenaya dokun, hayalet olarak it.' : 'Düştün. Arenaya tıkla, hayalet olarak it.'));
+    banner.replaceChildren(h('p', { class: 'hint' }, matchMedia('(pointer: coarse)').matches ? 'Düştün. Arenaya dokun, terlik fırlat.' : 'Düştün. Arenaya tıkla, terlik fırlat.'));
   } else banner.replaceChildren();
 }
 

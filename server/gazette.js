@@ -50,6 +50,8 @@ export function writeGazette({ players, history, mode = 'klasik', pvp = null, fe
   if (n > 1) add(2 + n, 'Şehrin falcısı', `${p.name}, sıradaki düşeni ${n} kez bildi.`, p);
   ({ p, n } = most((q) => (deed(q, 'betWon') ? 0 : deed(q, 'betLost'))));
   if (n > 2) add(2 + n, 'Kahveden haberler', `${p.name} ${n} bahis oynadı, hiçbirini tutturamadı.`, p);
+  ({ p, n } = most((q) => deed(q, 'terlik')));
+  if (n) add(2 + n * 1.5, 'Adrese teslim terlik', `${p.name}, tribünden attığı terlikle ${n} kişiyi düşürdü.`, p);
   ({ p, n } = most((q) => deed(q, 'solved')));
   if (n) add(2 + n * 2, 'Gizli belge sızdı', `${p.name}, ${n} gizli maddeyi çözdü.`, p);
   ({ p, n } = most((q) => deed(q, 'suitLost')));

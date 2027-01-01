@@ -4,6 +4,11 @@ import { Room } from '../server/room.js';
 import { AFTER, BEFORE } from '../server/tape.js';
 import { decodeTape, isTape } from '../public/wire.js';
 
+globalThis.localStorage = { getItem: () => null, setItem() {} };
+globalThis.matchMedia = () => ({ matches: false });
+const { PACE, REST, lengthOf } = await import('../public/replay.js');
+const { HANG } = await import('../public/panayir/carry.js');
+
 // Odayı gerçek zamanı beklemeden yürütür: runLoop'un yaptığını adım adım yapar
 function play(mode, end) {
   const clips = [], frames = [], room = new Room('BANT', { rng: () => 0.4, timing: { curtain: 0, parade: 0 } });
@@ -42,9 +47,20 @@ test('SUMO: turu bitiren düşüşün öncesi ve sonrası herkese bir kez gider'
   const clip = decodeTape(clips[0]), fall = room.arena.falls.at(-1);
   assert.deepEqual([clip.id, clip.by, clip.at], [fall.id, fall.killer, Math.round(fall.at * 1000)]);
   assert.ok(clip.frames[0].n >= clip.at - BEFORE && clip.frames[0].n < clip.at - BEFORE + 40);
-  assert.ok(clip.frames.at(-1).n >= clip.at + AFTER);
+  assert.ok(clip.frames.at(-1).n >= clip.at + AFTER.klasik);
   assert.ok(clip.frames.some((f) => f.e.some((e) => e[0] === 'f' && e[1] === clip.id)));
   assert.ok(clips[0].length < 40_000, `${clips[0].length} bayt`);
+});
+
+test('tekrar, tur sonu ekranını uzatmadan sığar; SUMO asılı kalmayı ve uçuşun başını gösterir', () => {
+  const { timing } = new Room('BANT');
+  for (const mode of ['klasik', 'pvp']) {
+    const { wait, speed } = PACE[mode], long = lengthOf(-BEFORE, AFTER[mode] + 34, speed);
+    assert.ok(wait + long + REST <= timing.roundEnd, `${mode}: ${Math.round(wait + long + REST)} ms`);
+    assert.ok(wait > AFTER[mode] + 150, 'kayıt, canlı görüntü kesilmeden gelmiş olur');
+  }
+  assert.ok(AFTER.klasik > HANG * 1000 + 300);
+  assert.equal(lengthOf(-100, 340, [[0, 0.5], [Infinity, 1]]), 540);
 });
 
 test('PvP: tekrarda herkes görünür, ama tur sürerken görülmeyen düşman yine yollanmaz', () => {

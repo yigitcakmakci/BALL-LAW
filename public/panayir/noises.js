@@ -31,6 +31,10 @@ export const NOISES = {
   // Tribün düşeni yakalar
   yakala: [1.1, (d, q) => { crowd(d, q, { from: 1.2, to: 2, len: 0.42, mouth: [520, 980, 2500], n: 9 }); let top = 0; for (const x of d) top = max(top, x, -x); for (let i = 0; i < d.length; i++) d[i] *= 0.7 / top; for (let i = 0; i < 7; i++) q.hiss(d, any(0.4, 0.9), 0.012, ['bp', any(600, 1300), 0.9], 0.04 + i * any(0.018, 0.03)); q.skin(d, 120, 70, 0.02, 0.7, 0.06, 0.03); }, 2, 0.26],
 
+  // Tribünden atılan terlik: dönerken hışıldar, yere düz iner
+  terlik: [0.4, (d, q) => { const b = q.biquad('bp', 620, 1.1), h = q.biquad('bp', 1900, 1.6), n = d.length; for (let i = 0; i < n; i++) { const t = i / q.SR, x = random() * 2 - 1; d[i] = (b(x) + h(x) * 0.35) * hump(i / n) * (0.25 + 0.75 * max(0, sin(TAU * 11 * t)) ** 2); } }, 3, 0.2],
+  slap: [0.2, (d, q) => { q.hiss(d, 0.2, 0.01, ['hp', 4200]); q.hiss(d, 2, 0.005, ['bp', 2300, 0.6], 0.013); q.hiss(d, 2.6, 0.016, ['bp', 980, 0.8], 0.014); q.skin(d, 230, 150, 0.01, 0.28, 0.016, 0.014); }, 3, 0.6],
+
   // Uzaktan, arada bir
   islik: [0.9, (d, q) => { glide(d, q, 0, 0.26, (t) => 1500 + 3600 * t, (t) => hump(t / 0.26)); glide(d, q, 0.32, 0.46, (t) => 2500 - 1500 * t * t * 3, (t) => hump(t / 0.46)); const b = q.biquad('bp', 2300, 1.4); for (let i = 0; i < d.length; i++) d[i] += b(random() * 2 - 1) * Math.abs(d[i]) * 0.8; echo(d, q, 0.16, 0.22); }, 2, 0.03],
   zil: [1.3, (d, q) => { for (let i = 0; i < 7; i++) q.ring(d, [[2350, 0.6, 0.12], [3790, 0.35, 0.07], [5630, 0.16, 0.04]], i * 0.13 + any(0, 0.02)); veil(d, q, 5200); }, 2, 0.022], // simitçinin çıngırağı

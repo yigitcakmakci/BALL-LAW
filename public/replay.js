@@ -3,15 +3,17 @@ import { GUNS } from './pvp.js';
 import { h } from './dom.js';
 import { play, playAt } from './sound.js';
 
-const SPEED = [[-600, 0.8], [100, 0.28], [Infinity, 0.7]]; // düşüşe göre bu ana kadar (ms), şu hızla
-const WAIT = 950; // önce tur bitişi canlı görülür
-const REST = 900; // tekrardan sonra sonuç yazısına kalan süre
-const speedAt = (t) => SPEED.find(([until]) => t < until)[1];
+// speed: düşüşe göre bu ana kadar (ms), şu hızla. wait: önce tur bitişi canlı görülür
+export const PACE = {
+  pvp: { wait: 950, speed: [[-600, 0.8], [100, 0.28], [Infinity, 0.7]] },
+  klasik: { wait: 1150, speed: [[-420, 0.8], [340, 0.32], [Infinity, 0.7]] }, // düşen boşlukta asılı dururken de yavaş; tribün onu canlıda yakalamış olsun
+};
+export const REST = 900; // tekrardan sonra sonuç yazısına kalan süre
 
 // Kaydın ekranda süreceği zaman
-export function lengthOf(from, to) {
+export function lengthOf(from, to, speed) {
   let sum = 0, t = from;
-  for (const [until, v] of SPEED) { const end = Math.min(until, to); if (end > t) { sum += (end - t) / v; t = end; } }
+  for (const [until, v] of speed) { const end = Math.min(until, to); if (end > t) { sum += (end - t) / v; t = end; } }
   return sum;
 }
 
@@ -19,13 +21,13 @@ export function lengthOf(from, to) {
 export function createReplay(app) {
   const box = h('div', { id: 'replay' });
   document.getElementById('stage').append(box);
-  let clip = null, eye = null, view = null, t = 0;
+  let clip = null, eye = null, view = null, pace = null, t = 0;
 
   function open(now, left) {
     const from = clip.frames[0].n, end = clip.frames.at(-1).n, room = left - REST;
     t = from;
-    while (lengthOf(t - clip.at, end - clip.at) > room && t < clip.at - 300) t += 50; // geç geldiyse başı kırpılır
-    if (lengthOf(t - clip.at, end - clip.at) > room) return stop();
+    while (lengthOf(t - clip.at, end - clip.at, pace.speed) > room && t < clip.at - 300) t += 50; // geç geldiyse başı kırpılır
+    if (lengthOf(t - clip.at, end - clip.at, pace.speed) > room) return stop();
     eye = view.twin((e) => sound(e));
     const still = clip.frames.find((f) => f.n >= t).p.map((p) => p[0]); // o an daha düşmemiş olanlar
     eye.carry.join(view.carry, still);
@@ -43,6 +45,8 @@ export function createReplay(app) {
     else if (e[0] === 'x') play('boom');
     else if (e[0] === 'a') play('bez');
     else if (e[0] === 'y') play('konma');
+    else if (e[0] === 'g') play('terlik');
+    else if (e[0] === 'slap') play('slap');
     else if (e[0] === 'h' && !clip.frames[0].battle) play('hit', Math.min(1, e[3] / 1000));
     else if (e[0] === 'b' && e[1] === clip.by) playAt('shot', { vol: 0.8, pan: 0 }, Object.keys(GUNS)[e[4]]);
   }
@@ -56,13 +60,13 @@ export function createReplay(app) {
 
   return {
     get on() { return !!eye; },
-    load(tape, on) { if (tape.frames.length > 5) { stop(); clip = tape; view = on; } },
+    load(tape, on) { if (tape.frames.length > 5) { stop(); clip = tape; view = on; pace = PACE[tape.frames[0].battle ? 'pvp' : 'klasik']; } },
     stop() { if (clip) stop(); },
     // since: tur biteli ne kadar oldu, left: ekranın kapanmasına ne kadar var (ms). Tekrar çizildiyse true.
     draw(now, dt, { since, left, ...scene }) {
       if (!clip) return false;
-      if (!eye) { if (since < WAIT) return false; open(now, left); if (!eye) return false; }
-      const v = speedAt(t - clip.at), end = clip.frames.at(-1).n;
+      if (!eye) { if (since < pace.wait) return false; open(now, left); if (!eye) return false; }
+      const v = pace.speed.find(([until]) => t - clip.at < until)[1], end = clip.frames.at(-1).n;
       t += dt * 1000 * v;
       if (t >= end) { stop(); return false; }
       eye.playhead = t;
