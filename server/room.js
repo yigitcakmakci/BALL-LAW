@@ -7,6 +7,7 @@ import { SHAPES } from '../public/shapes.js';
 import { DECKS, cardsOf, hasDeck, setOf, spare } from '../public/deck.js';
 import { verses } from '../public/panayir/mani.js';
 import { encodeTown } from '../public/town/frames.js';
+import { LATE } from '../public/town/rules.js';
 import { Arena, TICK } from './arena.js';
 import { Evening, matchPoints } from './evening.js';
 import { Hall } from './hall.js';
@@ -83,6 +84,7 @@ export const TIMING = {
   matchGrace: 300_000,
   choose: 30_000, // oyun gecesinde sıradaki modun oylaması
   chosen: 2500, // herkes oy verince kalan süre; son anda fikir değiştirmeye yeter
+  field: 24_000, // oylama meydandaysa
 };
 
 const ROUNDS = 10, BARE_ROUNDS = 6; // yasasız maç daha kısadır
@@ -95,6 +97,7 @@ const SPECIAL = 0.55; // ilk turdan sonrakilerin bu kadarı farklı arenada
 const BET_LEAD = 1; // saniye: düşmekte olana son anda oynanan bahis sayılmaz
 const BOT_BRIBE_CHANCE = 0.4;
 const BOT_BET_CHANCE = 0.5;
+const FIELD = 3; // en az bu kadar insan varsa gecede sıradaki oyun panelde değil meydanda seçilir
 const STROLL = 2; // mahallede kaç adımda bir kare gider: saniyede 30
 
 export class Room {
@@ -169,8 +172,8 @@ export class Room {
   // Haritayı seçen: oda sahibi, gecenin ilk maçından sonra ise tablonun sonuncusu
   chooser() { return this.evening?.matches.length ? this.find(this.evening.picker(this.players)) : this.host(); }
 
-  // Lobi ayarları değişebilir mi? Dolmuş yola çıktıktan sonra mod ve takımlar sabittir
-  get open() { return this.phase === 'lobby' && !this.hall?.bus; }
+  // Lobi ayarları değişebilir mi? Dolmuş yola çıktıktan sonra mod ve takımlar sabittir. Oylamadan kendiliğinden gelen dolmuşta ayarlar kalkana kadar açıktır
+  get open() { const bus = this.hall?.bus; return this.phase === 'lobby' && (!bus || (bus.open && ['come', 'wait'].includes(bus.phase))); }
 
   get running() { return this.phase !== 'lobby' && this.phase !== 'final'; }
 
@@ -482,6 +485,9 @@ export class Room {
       for (const b of this.hall.players) { const p = this.find(b.id); if (p) p.color = b.color; }
       this.sync();
     }
+    if (snap.e.some((e) => e[0] === 'polled')) this.closeField();
+    const { bus } = this.hall;
+    if (bus?.open && !this.open) { bus.open = false; this.sync(); } // dolmuş kalkıyor, açık kalan paneller kapansın
     if (snap.e.some((e) => e[0] === 'launched')) this.begin();
   }
 
@@ -527,14 +533,18 @@ export class Room {
     this.cases = [];
     this.court = null;
     this.notice = notice;
+    const field = !!this.hall && this.humans().filter((p) => p.connected).length >= FIELD;
+    if (this.evening) this.evening.stands = null;
     if (this.evening?.matches.length && poll) {
-      this.evening.open();
+      this.evening.open(field ? this.mode : null);
       this.map = null;
       this.evening.balance(this.players);
-      this.setPhase('lobby', this.timing.choose, () => this.closePoll());
+      if (field) this.phaseEndsAt = Date.now() + this.timing.field; // süreyi mahalle sayar, bu yalnızca panelin çubuğu için
+      else this.setPhase('lobby', this.timing.choose, () => this.closePoll());
     }
     if (this.hall) { this.hall.reopen(); this.stroll(); }
     this.sync();
+    if (this.evening?.stands) this.hall.gather(this.timing.field / 1000);
     this.notice = null;
   }
 
@@ -561,6 +571,7 @@ export class Room {
   // Oy, süre bitene kadar değiştirilebilir
   ballot(p, mode) {
     if (p.bot || !playable(mode)) return;
+    if (this.evening.stands) return this.nominate(p, mode);
     this.evening.ballots.set(p.id, mode);
     this.checkPoll();
     this.sync();
@@ -569,7 +580,7 @@ export class Room {
   // Bağlı olan herkes oy verdiyse sürenin bitmesi beklenmez
   checkPoll() {
     const e = this.evening;
-    if (!e?.waiting || this.phaseEndsAt - Date.now() <= this.timing.chosen) return;
+    if (!e?.waiting || e.stands || this.phaseEndsAt - Date.now() <= this.timing.chosen) return;
     const voters = e.voters(this.players);
     if (voters.length && voters.every((p) => e.ballots.has(p.id))) this.setPhase('lobby', this.timing.chosen, () => this.closePoll());
   }
@@ -577,6 +588,28 @@ export class Room {
   closePoll() {
     Object.assign(this, { mode: this.evening.decide(this.players), map: null });
     this.setPhase('lobby');
+    this.sync();
+  }
+
+  // Meydandaki oylama bitti: oda sahibi beklenmez, dolmuş kendiliğinden gelir
+  closeField() {
+    const e = this.evening;
+    if (!e?.waiting || !e.stands) return;
+    Object.assign(this, { mode: e.elect(this.players, this.hall.votes), map: null });
+    this.setPhase('lobby');
+    if (this.players.filter((p) => p.connected).length > 1) this.hall.launch(this.mode, true);
+    this.sync();
+  }
+
+  // Aday gösterme: gecede bir kez, panelin kartlarından
+  nominate(p, mode) {
+    const e = this.evening, row = e.rows.find((r) => r.id === p.id), { poll } = this.hall;
+    if (!poll || !row) return;
+    const no = row.named ? 'Bu gece bir kez aday gösterdin.' : e.stands.some((s) => s.mode === mode) ? `${MODES[mode].name} zaten meydanda.` : poll.left < LATE ? `Son ${LATE} saniyede aday gösterilemez.` : null;
+    if (no) return this.tell(p, no);
+    e.nominate(row, mode, this.hall.stood());
+    this.hall.swap();
+    this.broadcast({ t: 'toast', kind: 'report', text: `Aday: ${MODES[mode].name} (${p.name})` });
     this.sync();
   }
 
@@ -1164,7 +1197,7 @@ export class Room {
       case 'scope': if (p === this.host() && this.open && !this.evening?.matches.length) this.setUp(m); break;
       case 'law': if (p === this.host() && this.open && !this.evening?.matches.length) this.setUp(m); break; // gecenin ilk maçından sonra değişmez
       case 'deste': if (p === this.host() && this.open) this.sortDeck(m); break; // maç başlayınca kilitlenir
-      case 'map': if (p === this.chooser() && this.open) this.setUp(m); break;
+      case 'map': if (this.open && (p === this.chooser() || (p === this.host() && this.hall?.bus))) this.setUp(m); break; // dolmuş beklerken oda sahibi de seçebilir
       case 'shuffle': if (p === this.host() && this.open) this.setUp(m); break;
       case 'team': this.switchTeam(p, m.id); break;
       case 'buy': this.pvp?.buy(p, m.item); break;
@@ -1257,9 +1290,10 @@ export class Room {
       cevirme: this.cevirme?.state() ?? null,
       parti: this.parti?.state(viewer) ?? null,
       skor: this.phase === 'final' ? this.parti?.wins ?? null : null, // takımlı parti maçının sonucu
-      evening: this.evening?.state({ phase: this.phase, players: this.players, host: this.host()?.id ?? null, total: this.timing.choose }) ?? null,
+      evening: this.evening?.state({ phase: this.phase, players: this.players, host: this.host()?.id ?? null, total: this.evening.stands ? this.timing.field : this.timing.choose, chooser: this.open && this.hall?.bus && viewer === this.host() ? viewer.id : null }) ?? null,
       phase: this.phase,
-      leaving: this.phase === 'lobby' && !!this.hall?.bus, // dolmuş yolda
+      leaving: this.phase === 'lobby' && !!this.hall?.bus && !this.open, // dolmuş yolda
+      coming: this.open && !!this.hall?.bus, // oylamadan sonra geliyor, kalkana kadar ayarlar açık
       left: this.phaseEndsAt ? Math.max(0, this.phaseEndsAt - Date.now()) : null,
       round: this.round,
       rounds: this.match?.rounds ?? this.rounds,

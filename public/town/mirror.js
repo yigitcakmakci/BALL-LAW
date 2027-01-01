@@ -26,7 +26,7 @@ export class Mirror {
   }
 
   reset() {
-    Object.assign(this, { snaps: [], late: [], offset: Infinity, shifted: 0, players: [], byId: new Map(), chain: [], puddles: [], bus: null, t: 0, clock: 0.52 });
+    Object.assign(this, { snaps: [], late: [], offset: Infinity, shifted: 0, players: [], byId: new Map(), chain: [], puddles: [], bus: null, poll: null, t: 0, clock: 0.52 });
     this.luck = quiet(); this.dealt = []; // kumar salonu: ekrandaki durum ve saati gelince görünecekler
     this.ball = { x: PITCH.x + PITCH.w / 2, y: PITCH.y + PITCH.h / 2, turn: 0, drop: 2 };
     this.arm = { phase: 'wait', pos: 0, t: 0, seats: [null, null] };
@@ -100,6 +100,7 @@ export class Mirror {
     const was = this.ball.x;
     go(this.ball, prev.ball, next.ball).drop = next.ball.drop;
     if (Math.abs(this.ball.x - was) < 90) this.ball.turn += (this.ball.x - was) / BALL_R;
+    this.poll = next.poll > 0 ? { left: next.poll } : null; // oylamadan kalan süre; halkalardaki oyunlar odanın bilgisindedir
     this.bus = next.bus && { ...next.bus, mode, x: prev.bus ? blend(prev.bus.x, next.bus.x, k) : next.bus.x };
     this.flock(dt);
     this.puddles = this.puddles.filter((q) => q.until > this.t);

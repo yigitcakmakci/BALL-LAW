@@ -30,7 +30,7 @@ export const total = (row) => row.points.reduce((a, n) => a + (n ?? 0), 0);
 
 export class Evening {
   // rows: gecede yer almış herkes; ayrılanın puanı durur, aynı adla dönerse geri alır
-  constructor(goal, rng = Math.random) { Object.assign(this, { goal, rng, matches: [], rows: [], waiting: false, closed: false, crown: null, ballots: new Map(), poll: null }); }
+  constructor(goal, rng = Math.random) { Object.assign(this, { goal, rng, matches: [], rows: [], waiting: false, closed: false, crown: null, ballots: new Map(), poll: null, stands: null, shown: new Set() }); }
 
   get final() { return this.matches.length === this.goal - 1; } // sıradaki maç sonuncu mu: puanlar iki kat
   get over() { return this.matches.length >= this.goal; }
@@ -57,7 +57,27 @@ export class Evening {
 
   // --- sıradaki modun oylaması ---
 
-  open() { this.ballots.clear(); Object.assign(this, { waiting: true, poll: null }); }
+  // last: az önceki oyun. Verilirse oylama meydandadır: üç yeni oyun ve rövanş birer halkaya konur
+  open(last = null) { this.ballots.clear(); Object.assign(this, { waiting: true, poll: null, stands: last && this.deal(last) }); }
+
+  // Torbadan üç oyun: önce gecede ne oynananlar ne tabelaya çıkanlar, onlar yetmezse oynanmayanlar
+  deal(last) {
+    const played = new Set([last, ...this.matches.map((m) => m.mode)]), rank = (id) => (played.has(id) ? 2 : Number(this.shown.has(id)));
+    const three = Object.keys(MODES).filter((id) => id !== last).map((mode) => ({ mode, at: rank(mode) + this.rng() * 0.99 })).sort((a, b) => a.at - b.at).slice(0, 3), at = Math.floor(this.rng() * 4);
+    for (const { mode } of three) this.shown.add(mode);
+    const stands = three.map(({ mode }) => ({ mode, by: null }));
+    stands.splice(at, 0, { mode: last, by: null, again: true });
+    return stands;
+  }
+
+  // Aday gösterme: en az kişinin durduğu tabelanın yerine geçer, eşitse başkasının adayına dokunulmaz. on: oyuncu -> halka
+  nominate(row, mode, on) {
+    const heads = this.heads(on), least = Math.min(...heads), few = heads.flatMap((n, i) => (n === least ? [i] : [])), free = few.filter((i) => !this.stands[i].by), from = free.length ? free : few;
+    const n = from[Math.floor(this.rng() * from.length)];
+    this.stands[n] = { mode, by: row.name };
+    row.named = true;
+  }
+  heads(on) { return this.stands.map((_, n) => [...on.values()].filter((v) => v === n).length); }
   voters(players) { return players.filter((p) => p.connected && !p.bot); }
   votes(players) { return this.voters(players).filter((p) => this.ballots.has(p.id)).map((p) => [p.id, this.ballots.get(p.id)]); }
 
@@ -65,10 +85,20 @@ export class Evening {
   decide(players) {
     const votes = this.votes(players), count = Object.fromEntries(Object.keys(MODES).map((id) => [id, votes.filter(([, v]) => v === id).length]));
     const top = Math.max(...Object.values(count)), first = Object.keys(count).filter((id) => count[id] === top), mode = first[Math.floor(this.rng() * first.length)];
-    for (const [id, v] of votes) { const row = this.rows.find((r) => r.id === id); if (row) { row.votes++; if (v === mode) row.heard++; } }
-    this.waiting = false;
-    this.poll = { mode, count, drawn: first.length > 1 };
-    return mode;
+    return this.close(votes, { mode, count, drawn: first.length > 1 });
+  }
+
+  // Meydandaki oylamanın sonucu. Eşitlikte gecenin sonuncusunun durduğu halka, o önde olanlardan birinde değilse kura
+  elect(players, on) {
+    const heads = this.heads(on), top = Math.max(...heads), tied = heads.flatMap((n, i) => (n === top ? [i] : [])), last = this.picker(players), says = tied.length > 1 && tied.includes(on.get(last));
+    const won = says ? on.get(last) : tied[Math.floor(this.rng() * tied.length)], { stands } = this;
+    return this.close([...on].map(([id, n]) => [id, stands[n].mode]), { mode: stands[won].mode, count: Object.fromEntries(stands.map((s, n) => [s.mode, heads[n]])), drawn: tied.length > 1 && !says, last: says ? last : null, won });
+  }
+
+  close(votes, poll) {
+    for (const [id, v] of votes) { const row = this.rows.find((r) => r.id === id); if (row) { row.votes++; if (v === poll.mode) row.heard++; } }
+    Object.assign(this, { waiting: false, poll });
+    return poll.mode;
   }
 
   // Haritayı seçen: tablonun sonundaki bağlı oyuncu
@@ -109,15 +139,15 @@ export class Evening {
   }
 
   // Maç sürerken yalnızca kaçıncı maç olduğu gider, tablo maç aralarında yollanır
-  state({ phase, players, host, total: time }) {
-    const { goal, matches, closed, waiting, poll, over, crown } = this, no = Math.min(goal, matches.length + (phase === 'final' ? 0 : 1)), final = no === goal;
+  state({ phase, players, host, total: time, chooser = null }) {
+    const { goal, matches, closed, waiting, poll, stands, over, crown } = this, no = Math.min(goal, matches.length + (phase === 'final' ? 0 : 1)), final = no === goal;
     if (phase !== 'lobby' && phase !== 'final') return { goal, no, final, ...(crown && { crown }) };
     const here = new Map(players.map((p) => [p.id, p]));
     return {
-      goal, no, final, crown, finale: this.ready(players), closed, waiting, over, time, poll, votes: waiting ? this.votes(players) : [], picker: matches.length ? this.picker(players) : host,
+      goal, no, final, crown, finale: this.ready(players), closed, waiting, over, time, poll, stands, votes: waiting ? this.votes(players) : [], picker: chooser ?? (matches.length ? this.picker(players) : host), last: this.picker(players),
       matches: matches.map(({ mode, map, winner, score, twice }) => ({ mode, map, winner, score, twice })),
       rows: this.standing().filter((r) => here.has(r.id) || (total(r) && !r.bot) || r.id === crown?.winner).map((r) => ({
-        id: r.id, name: r.name, color: r.color, bot: r.bot, here: here.has(r.id), won: r.won, total: total(r),
+        id: r.id, name: r.name, color: r.color, bot: r.bot, here: here.has(r.id), named: !!r.named, won: r.won, total: total(r),
         points: matches.map((_, i) => r.points[i] ?? null), up: matches.length > 1 && r.places.length === matches.length ? (r.places.at(-2) ?? r.places.at(-1)) - r.places.at(-1) : 0,
       })),
     };

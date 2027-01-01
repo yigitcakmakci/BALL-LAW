@@ -7,8 +7,9 @@ import { Room } from '../server/room.js';
 import { decode, receipts, withEvents } from '../public/wire.js';
 import { encodeTown } from '../public/town/frames.js';
 import { Mirror } from '../public/town/mirror.js';
-import { ARM, CANS, DOORS, FLOOR, PITCH, TEA, TIPS, below, roomAt } from '../public/town/plan.js';
-import { BOARDING, SEALS, SIP } from '../public/town/rules.js';
+import { ARM, CANS, DOORS, FLOOR, FOUNTAIN, HAN, LAMPS, PITCH, STANDS, TEA, TIPS, TREES, below, near, roomAt, settle, standAt } from '../public/town/plan.js';
+import { BOARDING, LATE, MINUTES, SEALS, SIP, SURE } from '../public/town/rules.js';
+import { MODES } from '../public/modes.js';
 
 // Tekrarlanabilir rastgelelik
 const dice = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -208,6 +209,201 @@ test('yolda tek kişi kalırsa maç başlamaz, kazandaki renk odaya geçer', () 
     assert.equal(room.phase, 'lobby');
     assert.equal(room.hall.bus, null);
     assert.match(got.find((m) => m.notice).notice, /dolmuş geri döndü/);
+  } finally { room.close(); }
+});
+
+// --- oyun gecesinde sıradaki oyun meydanda seçilir -------------------------------------------
+
+test('halkalar havuza eşit uzaklıkta, önleri açık, hiçbir şeyle çakışmaz; her oyunun süresi yazılı', () => {
+  const gap = STANDS.map((q) => Math.hypot(q.x - FOUNTAIN.x, q.y - FOUNTAIN.y));
+  assert.ok(Math.max(...gap) - Math.min(...gap) < 4, `uzaklıklar ${gap.map(Math.round)}`);
+  for (const q of STANDS) for (let a = 0; a < 6.28; a += 0.2) for (const d of [0, 60, q.r - 8]) {
+    const b = { x: q.x + Math.cos(a) * d, y: q.y + Math.sin(a) * d, vx: 0, vy: 0 }, { x, y } = b;
+    settle(b, 20);
+    assert.ok(Math.hypot(b.x - x, b.y - y) < 1, `${q.x}, ${q.y} halkasında engel var`);
+    assert.equal(standAt(x, y), STANDS.indexOf(q));
+  }
+  for (const { x, y } of [...TREES, ...LAMPS]) assert.equal(standAt(x, y), -1);
+  for (const q of STANDS) for (const o of STANDS) assert.ok(q === o || Math.hypot(q.x - o.x, q.y - o.y) > q.r + o.r + 40, 'aralarında itişecek yer var');
+  assert.deepEqual(Object.keys(MINUTES).sort(), Object.keys(MODES).sort());
+});
+
+// Geceden bir maç oynanmış oda. step: odanın döngüsü yerine burada adımlanır
+function field(people = 3, { bots = 0, seed = 50 } = {}) {
+  const room = new Room('GECE', { town: true, rng: dice(seed) }), got = new Map();
+  const join = (name) => { const inbox = [], p = room.addPlayer(name, { send: (d) => { if (typeof d === 'string') inbox.push(JSON.parse(d)); } }); got.set(p.id, inbox); return p; };
+  const crew = ['Ayşe', 'Barış', 'Can', 'Derya', 'Ece'].slice(0, people).map(join);
+  for (let i = 0; i < bots; i++) room.addBot();
+  room.handle(crew[0], { t: 'evening', goal: 5 });
+  const again = (mode = room.mode) => { room.evening.matches.push({ mode, winner: 'Ayşe', score: '1' }); room.mode = mode; room.backToLobby(); clearInterval(room.loop); };
+  again('klasik');
+  const step = (seconds, stop = () => false) => { for (let i = 0; i < seconds * 60 && !stop(); i++) { room.hall.events.length = 0; room.hall.step(); room.stream(room.hall.snapshot()); } };
+  const at = (p, n, dx = 0) => put(room.hall, p.id, STANDS[n].x + dx, STANDS[n].y), voted = () => !room.evening.waiting;
+  return { room, crew, join, got, step, again, at, voted, stands: () => room.evening.stands.map((s) => s.mode) };
+}
+
+test('meydandaki oylama: torbadan üç yeni oyun ve rövanş; süre bitince kalabalık halka kazanır, dolmuş kendiliğinden gelir', () => {
+  const { room, crew: [a, b, c], step, at, voted, stands, got } = field();
+  try {
+    assert.equal(room.evening.stands.length, 4);
+    assert.equal(new Set(stands()).size, 4);
+    assert.equal(room.evening.stands.find((s) => s.again).mode, 'klasik');
+    const far = room.hall.players.map((p) => Math.hypot(p.x - FOUNTAIN.x, p.y - FOUNTAIN.y));
+    assert.ok(Math.max(...far) - Math.min(...far) < 1, 'herkes havuzun çevresinden başlar');
+    at(a, 1); at(b, 1, 60); at(c, 3);
+    step(20);
+    assert.ok(!voted(), 'süre bitmeden sonuç çıkmaz');
+    put(room.hall, a.id, 1900, 960); // halkadan çıkanın oyu sayılmaz
+    at(c, 3);
+    step(1);
+    at(a, 1);
+    const won = stands()[1];
+    step(6, voted);
+    assert.ok(voted());
+    assert.deepEqual([room.mode, room.evening.poll.won, room.evening.poll.count[won]], [won, 1, 2]);
+    assert.equal(room.hall.bus?.mode, won, 'oda sahibi beklenmez');
+    const s = got.get(a.id).filter((m) => m.t === 'room').at(-1);
+    assert.ok(s.coming && !s.leaving);
+    step(60, () => room.phase !== 'lobby');
+    assert.notEqual(room.phase, 'lobby', 'maç başladı');
+    clearInterval(room.loop);
+  } finally { room.close(); }
+});
+
+test('dolmuş kalkana kadar harita ve takım değişir, kalkınca kapanır', () => {
+  const { room, crew: [a, b, c], step, voted, got } = field();
+  try {
+    for (const s of room.evening.stands) s.mode = 'pvp';
+    step(30, voted);
+    const sides = room.players.map((p) => p.team), last = room.chooser(), [other] = [b, c].filter((p) => p !== last), maps = Object.keys(MODES.pvp.maps);
+    room.handle(other, { t: 'map', map: maps[2] });
+    assert.notEqual(room.map, maps[2], 'sonuncu ya da oda sahibi olmayan seçemez');
+    room.handle(last, { t: 'map', map: maps[1] });
+    assert.equal(room.map, maps[1]);
+    room.handle(a, { t: 'map', map: maps[2] });
+    assert.equal(room.map, maps[2], 'oda sahibi de seçebilir');
+    room.handle(a, { t: 'team', id: b.id });
+    assert.notDeepEqual(room.players.map((p) => p.team), sides);
+    step(30, () => room.hall.bus.phase === 'suck');
+    step(0.05);
+    assert.ok(got.get(a.id).filter((m) => m.t === 'room').at(-1).leaving, 'açık paneller kapanır');
+    room.handle(a, { t: 'map', map: maps[0] });
+    assert.equal(room.map, maps[2]);
+  } finally { room.close(); }
+});
+
+test('eşitlikte gecenin sonuncusunun halkası kazanır, o önde olanlarda değilse kura; botun oyu yoktur', () => {
+  for (const seed of [51, 52, 53, 54]) {
+    const { room, crew: [a, b, c, d], step, at, voted } = field(4, { bots: 3, seed });
+    try {
+      const last = room.chooser(), rest = [a, b, c, d].filter((p) => p !== last), hold = (f) => { while (!voted()) { f(); step(0.05, voted); } };
+      hold(() => { at(rest[0], 0); at(rest[1], 0, 60); at(last, 2); at(rest[2], 2, 60); room.hall.players.filter((p) => p.bot).forEach((p, i) => at(p, 3, i * 50 - 50)); });
+      assert.deepEqual([room.evening.poll.won, room.evening.poll.last, room.evening.poll.drawn], [2, last.id, false]);
+      assert.equal(Object.values(room.evening.poll.count).reduce((x, y) => x + y), 4);
+    } finally { room.close(); }
+  }
+  const { room, crew: [a, b, c, d], step, at, voted } = field(4);
+  try {
+    const last = room.chooser(), [x, y, z] = [a, b, c, d].filter((p) => p !== last);
+    while (!voted()) { at(x, 0); at(y, 1); put(room.hall, z.id, 1900, 960); put(room.hall, last.id, 1900, 500); step(0.05, voted); }
+    assert.ok(room.evening.poll.drawn && room.evening.poll.won < 2, 'kura yalnızca önde olanlar arasında');
+  } finally { room.close(); }
+});
+
+test('herkes aynı halkada durursa erken biter; biri çıkarsa sayaç baştan', () => {
+  const { room, crew, step, at, voted } = field(3);
+  try {
+    crew.forEach((p, i) => at(p, 0, i * 60 - 60));
+    step(SURE - 1);
+    at(crew[2], 1);
+    step(1.5);
+    assert.ok(!voted());
+    at(crew[2], 0, 60);
+    step(SURE - 0.5);
+    assert.ok(!voted());
+    step(1, voted);
+    assert.equal(room.evening.poll.won, 0);
+    assert.ok(room.hall.t < 12);
+  } finally { room.close(); }
+});
+
+test('aday gösterme: gecede bir kez, en boş tabelanın yerine, son saniyelerde değil', () => {
+  const { room, crew: [a, b, c], step, at, voted, stands, again, got } = field();
+  try {
+    const free = Object.keys(MODES).filter((id) => !stands().includes(id)), toasts = (p) => got.get(p.id).filter((m) => m.t === 'toast').map((m) => m.text), hold = () => { at(a, 0); at(b, 1); at(c, 2); };
+    hold();
+    room.handle(a, { t: 'mode', mode: stands()[0] });
+    assert.match(toasts(a).at(-1), /zaten meydanda/);
+    const before = stands();
+    room.handle(a, { t: 'mode', mode: free[0] });
+    assert.deepEqual(stands(), [...before.slice(0, 3), free[0]]);
+    assert.equal(toasts(b).at(-1), `Aday: ${MODES[free[0]].name} (Ayşe)`);
+    room.handle(a, { t: 'mode', mode: free[1] });
+    assert.match(toasts(a).at(-1), /bir kez/);
+    assert.ok(!stands().includes(free[1]));
+    hold(); step(0.2);
+    while (room.hall.poll.left > LATE - 0.5) { hold(); step(0.1); }
+    room.handle(b, { t: 'mode', mode: free[1] });
+    assert.match(toasts(b).at(-1), /Son 5 saniyede/);
+    assert.ok(!room.state(b).evening.rows.find((r) => r.id === b.id).named, 'geç kalanın hakkı yanmaz');
+    step(10, voted);
+    again();
+    room.handle(a, { t: 'mode', mode: Object.keys(MODES).find((id) => !stands().includes(id)) });
+    assert.match(toasts(a).at(-1), /bir kez/, 'sonraki oylamada da hakkı yok');
+  } finally { room.close(); }
+});
+
+test('torba gecede oynanmamışları, onların da tabelaya çıkmamışlarını öne alır', () => {
+  const { room, stands, again } = field();
+  try {
+    const fresh = () => stands().filter((_, i) => !room.evening.stands[i].again), seen = new Set(['klasik', ...fresh()]);
+    for (const mode of ['pvp', 'golf', 'yol']) { again(mode); for (const id of fresh()) { assert.ok(!seen.has(id) || seen.size > 14, `${id} yeniden çıktı`); seen.add(id); } assert.ok(stands().includes(mode)); }
+    for (const id of Object.keys(MODES).slice(0, -1)) room.evening.matches.push({ mode: id, winner: 'Ayşe', score: '1' });
+    again('pvp');
+    assert.ok(stands().includes(Object.keys(MODES).at(-1)), 'oynanmamış tek oyun kesin çıkar');
+  } finally { room.close(); }
+});
+
+test('oylamada binalar kapalı; sonradan gelen ve kopan doğru sayılır', () => {
+  const { room, crew: [a, b, c], join, step, at, voted } = field();
+  try {
+    const { hall } = room;
+    put(hall, a.id, HAN.x + HAN.w + 60, 790);
+    hall.setInput(a.id, -1, 0);
+    step(2);
+    assert.equal(roomAt(hall.byId.get(a.id).x, hall.byId.get(a.id).y) ?? null, null, 'hana girilmez');
+    hall.setInput(a.id, 0, 0);
+    const e = join('Ece');
+    clearInterval(room.loop);
+    assert.ok(hall.byId.get(e.id) && standAt(hall.byId.get(e.id).x, hall.byId.get(e.id).y) === -1);
+    at(c, 1);
+    room.disconnect(c);
+    clearInterval(room.loop);
+    assert.ok(!hall.byId.get(c.id));
+    while (!voted()) { at(a, 2); at(b, 0); at(e, 2, 60); step(0.05, voted); }
+    assert.deepEqual([room.evening.poll.won, Object.values(room.evening.poll.count).reduce((x, y) => x + y)], [2, 3]);
+    assert.ok(hall.poll === null);
+  } finally { room.close(); }
+});
+
+test('iki kişiyken eski panel oylaması sürer, dolmuşu oda sahibi çağırır', () => {
+  const { room, crew: [a, b] } = field(2);
+  try {
+    assert.ok(room.evening.waiting && !room.evening.stands && !room.hall.poll);
+    for (const p of [a, b]) room.handle(p, { t: 'mode', mode: 'golf' });
+    assert.ok(room.evening.waiting, 'fikir değiştirmeye süre kalır');
+    room.closePoll();
+    assert.deepEqual([room.mode, room.hall.bus], ['golf', null]);
+  } finally { room.close(); }
+});
+
+test('botlar halkalara yürür, binalara girmez', () => {
+  const { room, step } = field(3, { bots: 5, seed: 77 });
+  try {
+    const on = new Set(), bots = room.hall.players.filter((p) => p.bot);
+    for (let i = 0; i < 20; i++) { step(1); for (const p of bots) { if (standAt(p.x, p.y) >= 0) on.add(p.id); assert.equal(roomAt(p.x, p.y) ?? null, null); } }
+    assert.equal(on.size, 5);
+    assert.equal(room.hall.stood().size, 0);
   } finally { room.close(); }
 });
 

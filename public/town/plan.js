@@ -48,7 +48,7 @@ export const PARK = { x: -116, y: 1236, w: 206, h: 430 }, LINE = [post(-104, 150
 
 // --- meydan, çay bahçesi, boyacı, saha, bostan ------------------------------------------------------
 export const TOWER = box(1838, 318, 124, 74, 'kule'), FOUNTAIN = post(1900, 690, 104, 'havuz'), BOARD = box(1330, 286, 270, 26, 'pano'), CART = box(2230, 330, 150, 62, 'simit');
-export const SEATS = [box(1556, 566, 140, 40), box(2104, 566, 140, 40), box(1556, 830, 140, 40), box(2104, 830, 140, 40)];
+export const SEATS = [box(1556, 566, 140, 40), box(2104, 566, 140, 40), box(1346, 870, 140, 40), box(2314, 870, 140, 40)];
 export const KIOSK = { x: 3040, y: 150, w: 380, h: 126 }, TEA = post(3230, 342, 64);
 export const PLANE = post(3580, 566, 64, 'çınar');
 export const TEA_TABLES = [[2790, 390], [2790, 660], [3060, 560], [3060, 770], [3340, 760], [3740, 300], [3740, 800]].map(([x, y]) => box(x, y, 104, 64, 'masa'));
@@ -58,9 +58,12 @@ export const PITCH = { x: 1720, y: 1340, w: 1080, h: 540 }, GOAL = 96, BALL_R = 
 export const STAND = box(1960, 1926, 600, 44);
 export const WELL = post(3420, 1660, 54, 'kuyu'), SHED = box(3620, 1262, 240, 130), SCARE = post(3140, 1470, 16);
 export const HOUSES = [[120, 1740, 400, 270], [630, 1740, 380, 270], [1110, 1790, 470, 220], [-590, 1750, 380, 260], [-170, 1760, 250, 250]].map(([x, y, w, h]) => box(x, y, w, h, 'ev'));
-export const TREES = [[1400, 520], [2420, 520], [1400, 890], [2420, 890], [2560, 260], [3040, 1890], [3800, 1880], [1640, 1960], [2860, 1960], [3800, 640], [-70, 1330], [50, 1610]].map(([x, y]) => post(x, y, 26, 'ağaç'));
+export const TREES = [[1400, 520], [2420, 520], [1292, 940], [2540, 940], [2560, 260], [3040, 1890], [3800, 1880], [1640, 1960], [2860, 1960], [3800, 640], [-70, 1330], [50, 1610]].map(([x, y]) => post(x, y, 26, 'ağaç'));
 export const BEDS = [[2990, 1560, 220, 90], [2990, 1690, 220, 90], [3560, 1560, 260, 80], [3560, 1690, 260, 80], [3200, 1860, 300, 80]];
-export const ROAD = { y: 1000, h: 176 }, LAMPS = [[1290, 430], [1700, 960], [2110, 960], [2520, 430], [2700, 960], [3320, 960], [3850, 960], [960, 960], [300, 960], [1070, 1300], [1660, 1290], [2860, 1290], [1050, 1712], [3500, 1300], [-470, 960], [-90, 960], [-134, 1300]].map(([x, y]) => post(x, y, 9, 'lamba'));
+export const ROAD = { y: 1000, h: 176 }, LAMPS = [[1290, 430], [1448, 962], [2352, 962], [2520, 430], [2700, 960], [3320, 960], [3850, 960], [960, 960], [300, 960], [1070, 1300], [1660, 1290], [2860, 1290], [1050, 1712], [3500, 1300], [-470, 960], [-90, 960], [-134, 1300]].map(([x, y]) => post(x, y, 9, 'lamba'));
+// Oyun gecesinde oyunların seçildiği halkalar, soldan sağa. Hepsi havuzun ortasına eşit uzaklıktadır
+export const STANDS = [[1480, 718], [1620, 1005], [2180, 1005], [2320, 718]].map(([x, y]) => ({ x, y, r: 120 }));
+export const standAt = (x, y) => STANDS.findIndex((q) => near(q, x, y));
 const FENCE = [box(2650, 170, 14, 270), box(2650, 650, 14, 290), box(2650, 926, 420, 14), box(3380, 926, 560, 14), box(2920, 1240, 14, 250), box(2920, 1690, 14, 330), box(2920, 1240, 360, 14), box(3470, 1240, 480, 14)];
 
 // --- mahzen: dolambaçlı koridorlar, hep aynı ---------------------------------------------------------
@@ -136,11 +139,11 @@ const BOUNDS = new Map([
   [TOWN, GROUND], [CELLAR, { x0: VAULT.x + 19, y0: VAULT.y + 19, x1: VAULT.x + NX * CELL - 19, y1: VAULT.y + NY * CELL - 19 }],
   [SALON, { x0: SALON.x + WALL, y0: SALON.y + SALON.face, x1: SALON.x + SALON.w - WALL, y1: SALON.y + SALON.h - WALL }],
 ]);
-// Daireyi engellerin ve duvarların dışına iter; çarptığı yüzeyi hit(nx, ny, engel) ile bildirir
-export function settle(b, r, hit) {
+// Daireyi engellerin ve duvarların dışına iter; çarptığı yüzeyi hit(nx, ny, engel) ile bildirir. shut: o an kapalı olan binalar
+export function settle(b, r, hit, shut = []) {
   const out = (nx, ny, d, what) => { b.x += nx * d; b.y += ny * d; hit?.(nx, ny, what); };
   const [boxes, posts] = shelves[shelf(b.x, b.y)] ?? [[], []];
-  for (const q of boxes) {
+  for (const q of shut.length ? [...shut, ...boxes] : boxes) {
     const px = Math.max(q.x, Math.min(q.x + q.w, b.x)), py = Math.max(q.y, Math.min(q.y + q.h, b.y)), dx = b.x - px, dy = b.y - py, d = Math.hypot(dx, dy);
     if (d >= r) continue;
     if (d > 0.001) out(dx / d, dy / d, r - d, q);
