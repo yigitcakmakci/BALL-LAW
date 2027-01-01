@@ -359,7 +359,7 @@ function onEvent(e) {
       const law = room?.rules.find((r) => r.id === ruleId);
       const pusher = killer && nameOf(killer), why = [pusher && `İten: ${pusher}.`, law && (law.owner === id ? 'Yasayı kendi yazmıştı.' : !law.title && law.owner === killer ? 'Yasa da ondan.' : `${lawName(law)}.`), slipper && `Terlik: ${nameOf(slipper)}.`];
       if (law) renderer.seal(law, law.owner === id, x, y);
-      const kind = !law ? 'fall' : law.owner === id ? 'own' : 'law'; camera.aim(RANK[kind], captionOf(kind, nameOf(id), law && lawName(law), room.round), () => renderer.spot(x * 0.8, y * 0.8, 660));
+      const kind = !law ? 'fall' : law.owner === id ? 'own' : 'law'; camera.aim(RANK[kind], captionOf(kind, nameOf(id), law && lawName(law), room.round), () => { const [bx, by] = renderer.carry.where(id) ?? [x, y]; return renderer.spot(bx * 0.86, by * 0.86, 640); }); // boşlukta asılıyken
       toast([`${nameOf(id)} düştü.`, ...why].filter(Boolean).join(' '), 'fall');
       break;
     }
