@@ -18,6 +18,8 @@ export default class Apartman extends Scene {
     if (e.type === 'ip') { play('sk-ip', k); this.dips.set(floor(-(e.y - 40) / ROW), this.now); }
     if (e.type === 'cek') { play(e.hit ? 'sk-cek' : 'sk-bos', mine || e.hit === this.my ? 0.9 : 0.25); this.arms.push({ id: e.id, hit: e.hit, t: this.now }); if (e.hit === this.my) this.pop('Ayağını çekti!', e.x, e.y - 90, { size: 26, color: '#ffb0a0' }); }
     if (e.type === 'islandi') { play(mine ? 'lost' : 'sk-cup', this.near(e.x, e.y) ? 0.8 : 0.4); this.burst(e.x, e.y, 24, ['#fff', '#a9e0f5', '#5db7f2'], { speed: 300, up: 200, fall: 700 }); this.pop(`${this.app.nameOf(e.id)} ıslandı`, e.x, e.y - 40, { size: 30, color: '#d4f1ff', life: 2 }); if (mine) this.shake = 10; }
+    if (e.type === 'bitis') { this.outro(e); this.up = false; this.pops = []; }
+    if (e.type === 'cup') { play('sk-cup', 0.6); this.burst(e.x, e.y, 20, ['#fff', '#a9e0f5', '#5db7f2'], { speed: 280, up: 200, fall: 700 }); }
     if (e.type === 'sik') { play('sk-cup', mine ? 0.6 : 0.2); for (let i = 0; i < 12; i++) this.bits.push({ x: e.x + (i % 5) * 9 - 18, y: e.y - 6, vx: (i % 5) * 22 - 44, vy: -420 - i * 26, size: 9, life: 0.9, t: 0, color: i % 2 ? '#fff' : '#8fd6f2', spin: 3, fall: 900 }); }
     if (e.type === 'islak') this.burst(e.x, e.y, 9, ['#fff', '#8fd6f2'], { speed: 200 });
     if (e.type === 'cati') { play('sk-cati'); this.burst(e.x, e.y, 40, ['#ffe066', '#ff7a5c', '#fff', '#7fd1c2'], { speed: 360, up: 240 }); this.pop(`${this.app.nameOf(e.id)} çatıda! +2`, e.x, e.y - 50, { size: 38, color: '#ffe066', life: 2.4 }); }
@@ -62,6 +64,7 @@ export default class Apartman extends Scene {
     const { box } = this, me = this.me, water = now.su[0]?.y ?? 230; this.water = water; const dry = now.men.filter((m) => !(m.f & 2)), top = min(...dry.map((m) => m.y), water - 200);
     const z = min(box.w / (W + 24), max(box.h / 860, box.w / (W + 24) * 0.8)), tall = box.h / z, want = min(me && !me.wet ? max(me.y - tall * 0.1, top - 400) : water - tall * 0.3, 210 - tall / 2);
     const cy = want - (box.y + box.h / 2 - this.h / 2) / z, cx = W / 2 - (box.x + box.w / 2 - this.w / 2) / z; if (!this.cam || abs(this.cam.y - cy) > 1500) this.cam = { x: cx, y: cy, z }; else { this.cam.x = cx; this.cam.z = ease(this.cam.z, z, 5, dt); this.cam.y = ease(this.cam.y, cy, 7, dt); }
+    const last = this.coda && now.men.find((m) => this.crew[m.i]?.id === this.coda.id); if (last) this.lens(last.x * 0.8 + W * 0.1, water - 70, this.cam.z * 1.7);
     const [, y0] = this.toWorld(0, 0), [, y1] = this.toWorld(0, this.h), color = (i) => COLORS[this.crew[i]?.color ?? 7].hex;
     this.world((c) => {
       this.back(c, y0 - 20, y1 + 20); this.plats.forEach((p, i) => { if (p.y > y0 - 60 && p.y < y1 + 140 && p.y < water + 60) this.plat(c, p, i); });
@@ -79,17 +82,29 @@ export default class Apartman extends Scene {
     this.ball(m.x, m.y - walk - 3, R, color, { look, squash: sq, shadow: false, ring: mine ? '#fff' : null, mood: hit > 0.2 ? 'x' : m.f & 4 ? 'o' : '' }); this.marks({ don: m.f & 4, ters: m.f & 8, hizli: m.f & 16, yavas: m.f & 32, vx: cos(m.a), vy: 0 }, m.x, m.y - 3, R); if (m.f & 128) { c.fillStyle = '#6b7683'; c.lineWidth = 3; c.beginPath(); c.roundRect(m.x - 17, m.y + R - 7, 34, 15, 4); c.fill(); c.stroke(); }
     if (!mine) this.text(this.crew[m.i]?.name ?? '', m.x, m.y - R - 18, 21, { w: 5, alpha: 0.92 });
   }
+  // Son ıslanan simidinin içinden dibe iner, mantar gibi fırlar ve yuttuğunu püskürtür. Dönen: suyun ne kadar altında
+  dive(x, y) {
+    const t = this.late, k = min(1, t / 0.28), deep = this.coda.calm ? 0 : 92 * k * (2 - k), q = min(1, (t - 0.95) / 0.5); if (q < 0) return deep;
+    if (!this.up) { this.up = true; this.app.play('sk-cup', 0.8); this.burst(x, y, 16, ['#fff', '#a9e0f5'], { speed: 260, up: 190, fall: 800 }); }
+    if (t > 1.1 && t < 1.7) for (let i = 0; i < 2; i++) this.bits.push({ x, y: y - 10, vx: 210 + Math.random() * 40, vy: -430 - Math.random() * 40, size: 9, life: 0.75, t: 0, color: i ? '#fff' : '#8fd6f2', spin: 3, fall: 1250 });
+    return deep * max(0, 1 - q * 5) - (this.coda.calm ? 0 : sin(min(1, max(0, q - 0.1) / 0.9) * PI) * 44);
+  }
   sea(c, y, low, now, color) {
-    const wave = (off, h, sp) => { c.beginPath(); c.moveTo(-3000, low); for (let x = -3000; x <= 4000; x += 50) c.lineTo(x, y + off + sin(x / 90 + this.now * sp) * h + sin(x / 37 - this.now * 1.7) * h * 0.35); c.lineTo(4000, low); c.closePath(); };
+    const wave = (off, h, sp) => { c.beginPath(); c.moveTo(-3000, low); for (let x = -3000; x <= 4000; x += 50) c.lineTo(x, y + off + sin(x / 90 + this.now * sp) * h + sin(x / 37 - this.now * 1.7) * h * 0.35); c.lineTo(4000, low); c.closePath(); }; let under = null;
     wave(-10, 8, -1.3); c.fillStyle = 'rgba(120,200,232,.55)'; c.fill();
-    for (const m of now.men) if (m.f & 2) { const bob = sin(this.now * 3 + m.i * 2) * 5, mine = this.crew[m.i]?.id === this.my; this.ball(m.x, y - 2 + bob, R, color(m.i), { look: m.a, shadow: false, ring: mine ? '#fff' : null }); c.strokeStyle = INK; c.lineWidth = 15; c.beginPath(); c.ellipse(m.x, y + 8 + bob, 27, 9, 0, 0, PI); c.stroke(); c.lineWidth = 10; for (let i = 0; i < 6; i++) { c.strokeStyle = i % 2 ? '#fff' : '#ff7a5c'; c.beginPath(); c.ellipse(m.x, y + 8 + bob, 27, 9, 0, (i * PI) / 6, ((i + 1) * PI) / 6); c.stroke(); } this.text(this.crew[m.i]?.name ?? '', m.x, y - 38 + bob, 19, { w: 5, alpha: 0.8 }); if (mine && !(this.me?.cool > 0)) { c.save(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 3; c.setLineDash([8, 10]); c.strokeRect(m.x - SPLASH.side, y - SPLASH.up, SPLASH.side * 2, SPLASH.up - 26); c.restore(); } }
+    for (const m of now.men) if (m.f & 2) {
+      const last = this.coda && this.crew[m.i]?.id === this.coda.id, sunk = last ? this.dive(m.x, y) : 0, bob = sin(this.now * 3 + m.i * 2) * 5, mine = this.crew[m.i]?.id === this.my, ring = (from) => { c.strokeStyle = INK; c.lineWidth = 15; c.beginPath(); c.ellipse(m.x, y + 8 + bob, 27, 9, 0, from, from + PI); c.stroke(); c.lineWidth = 10; for (let i = 0; i < 6; i++) { c.strokeStyle = i % 2 ? '#fff' : '#ff7a5c'; c.beginPath(); c.ellipse(m.x, y + 8 + bob, 27, 9, 0, from + (i * PI) / 6, from + ((i + 1) * PI) / 6); c.stroke(); } };
+      const body = () => this.ball(m.x, y - 2 + bob + sunk, R, color(m.i), { look: last ? -PI / 2 : m.a, mood: last ? 'o' : '', turn: sunk > 9 ? sin(this.now * 16) * 0.5 : 0, squash: sunk < 0 ? sunk / 60 : 0, shadow: false, ring: mine ? '#fff' : null }); if (sunk) ring(PI); if (sunk > 24) under = [m.x, body]; else body(); ring(0);
+      this.text(this.crew[m.i]?.name ?? '', m.x, y - 38 + bob + min(0, sunk), last ? 28 : 19, { w: 5, alpha: last ? 1 : 0.8 }); if (mine && !this.coda && !(this.me?.cool > 0)) { c.save(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 3; c.setLineDash([8, 10]); c.strokeRect(m.x - SPLASH.side, y - SPLASH.up, SPLASH.side * 2, SPLASH.up - 26); c.restore(); }
+    }
     wave(4, 6, 1.5); c.fillStyle = 'rgba(38,128,186,.82)'; c.fill(); c.strokeStyle = '#f2fbff'; c.lineWidth = 6; c.stroke();
+    if (under) { const [x, body] = under; c.globalAlpha = 0.7; body(); c.strokeStyle = '#f2fbff'; c.lineWidth = 3; for (let i = 0; i < 6; i++) { const q = (this.late - 0.12 - i * 0.1) / 0.45; if (q < 0 || q > 1) continue; c.beginPath(); c.arc(x + sin(i * 2.3 + q * 7) * 15, y + 74 - q * 68, 3 + (i % 3) * 2.4, 0, PI * 2); c.stroke(); } c.globalAlpha = 1; } // dipteki suyun altından görünür, kabarcık çıkarır
     for (let i = 0; i < 5; i++) { const x = ((hash(i) * 1000 + this.now * (12 + i * 5)) % 1200) - 100, yy = y + 34 + hash(i + 7) * 60 + sin(this.now * 1.4 + i) * 4; c.fillStyle = ['#f2b632', '#e8607a', '#c9a26d', '#5fb98a', '#fff'][i]; c.strokeStyle = INK; c.lineWidth = 3; c.globalAlpha = 0.6; c.beginPath(); c.roundRect(x, yy, 26 + i * 3, 18, 5); c.fill(); c.stroke(); c.globalAlpha = 1; }
   }
   // Kenarda yükseklik cetveli: kim nerede, su nerede
   marksUp(now, dry, water, color) {
     if (!this.live) return; const { box, c, me } = this, k = min(1, box.h / 620), x = box.x + box.w - 20 * k, y0 = box.y + 46 * k, y1 = box.y + box.h - 60 * k, at = (y) => y1 - (y1 - y0) * max(0, min(1, y / (ROOF - ROW * 2)));
     this.plate(x - 7 * k, y0 - 4, 14 * k, y1 - y0 + 8, '#fff', { r: 7 }); c.fillStyle = '#2680ba'; c.fillRect(x - 5 * k, at(water), 10 * k, max(0, y1 - at(water) + 2)); c.fillStyle = '#b5533f'; c.fillRect(x - 10 * k, at(ROOF) - 2, 20 * k, 5); for (const m of dry) { c.fillStyle = color(m.i); c.strokeStyle = this.crew[m.i]?.id === this.my ? '#fff' : INK; c.lineWidth = 2.5; c.beginPath(); c.arc(x, at(m.y), (this.crew[m.i]?.id === this.my ? 9 : 7) * k, 0, PI * 2); c.fill(); c.stroke(); }
-    if (me && !me.wet && water - me.y < 170 && this.t > 1) this.text('Su geliyor!', box.x + box.w / 2, box.y + box.h - 44 * k, (34 + sin(this.now * 12) * 3) * k, { color: '#ffe066' }); if (me && me.cool > 0) { const [sx, sy] = this.toScreen(me.x, me.y); this.dial(sx, sy, (R + 9) * this.cam.z, 1 - me.cool / (me.wet ? SPLASH.cool : PULL.cool), 'rgba(255,255,255,.85)', 'rgba(28,36,48,.3)', 4); }
+    if (this.coda) return; if (me && !me.wet && water - me.y < 170 && this.t > 1) this.text('Su geliyor!', box.x + box.w / 2, box.y + box.h - 44 * k, (34 + sin(this.now * 12) * 3) * k, { color: '#ffe066' }); if (me && me.cool > 0) { const [sx, sy] = this.toScreen(me.x, me.y); this.dial(sx, sy, (R + 9) * this.cam.z, 1 - me.cool / (me.wet ? SPLASH.cool : PULL.cool), 'rgba(255,255,255,.85)', 'rgba(28,36,48,.3)', 4); }
   }
 }

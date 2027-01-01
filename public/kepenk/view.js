@@ -5,7 +5,7 @@ import { AYRAN, CAY, COOK, COUNTER, EKMEK, FIELD, GAS, KARISIK, KASAR, KASARLI, 
 import { ST, offer } from './game.js';
 const { sin, cos, PI, max, min, floor, abs, ceil, hypot } = Math;
 
-const SKINS = ['#e8b98a', '#c98d5c', '#f0cda6', '#a86f45', '#dba57a'], HATS = ['#4b6fa5', '#a5484b', '#3f7d5a', '#7a5aa0', '#c08a2e', '#5a6470'], hash = (i) => ((sin(i * 91.7) * 43758.5) % 1 + 1) % 1;
+const SKINS = ['#e8b98a', '#c98d5c', '#f0cda6', '#a86f45', '#dba57a'], HATS = ['#4b6fa5', '#a5484b', '#3f7d5a', '#7a5aa0', '#c08a2e', '#5a6470'], hash = (i) => ((sin(i * 91.7) * 43758.5) % 1 + 1) % 1, SLAM = 0.95; // kepenk yere bu saniyede vurur, sesi de ona göre (kp-kepenk)
 
 export default class Bufe extends Scene {
   walk = new Map(); swings = new Map(); lids = [1, 1, 1];
@@ -25,6 +25,7 @@ export default class Bufe extends Scene {
     if (e.type === 'geldi') play('kp-kapi', 0.35);
     if (e.type === 'kacti') { this.pop('Gitti!', e.x, e.y - 40, { color: '#ff9d8a', size: 30 }); play('kp-gitti', 0.6); }
     if (e.type === 'kasa') { this.pop('KASA DOLDU', 600, 440, { color: '#9ff08a', size: 54, life: 2.6 }); play('kp-kasa'); }
+    if (e.type === 'kepenk') { this.sold = !e.full; this.shut = false; play('kp-kepenk'); } if (e.type === 'bitis') { this.outro(e); this.pops = []; }
     if (e.type === 'omuz') { this.swings.set(this.crew.findIndex((p) => p.id === e.id), this.now + 0.22); if (e.hit) { this.burst(e.x, e.y, 8, ['#fff', '#ffe066']); play('kp-omuz', 0.9); if (mine || e.hit === this.my) this.shake = 7; } }
     if (e.type === 'takas') { play('swap', 0.6); this.burst(e.x, e.y, 6, ['#a98bf5']); this.burst(e.x2, e.y2, 6, ['#a98bf5']); }
   }
@@ -82,13 +83,14 @@ export default class Bufe extends Scene {
   draw(now, dt) {
     const { me, box } = this, z0 = min((box.w - 16) / FIELD.w, (box.h - 16) / (FIELD.h + 30)); this.state = { mak: now.mak, floor: now.yer, seats: SEATS.map((_, i) => now.mus.find((m) => m.i === i) ?? null), gas: now.ocak[0].gas, tea: now.ocak[0].tea };
     if (z0 > 0.55 || !me) this.fit({ x: 0, y: -10, w: FIELD.w, h: FIELD.h + 40 }, 8); else this.follow(me.x, me.y - 0, { w: FIELD.w, h: FIELD.h + 40 }, 0.62, dt);
-    this.count = now.mus.length; const deal = this.deal = me && this.live && !(me.don > 0) ? offer(this.state, me) : null;
+    this.count = now.mus.length; const deal = this.deal = me && this.live && !this.coda && !(me.don > 0) ? offer(this.state, me) : null;
+    if (this.coda) this.lens(FIELD.w / 2, FIELD.h / 2 + 10, z0);
     this.world((c) => {
       c.fillStyle = '#1d2540'; c.fillRect(-3000, -2000, 7000, 5000); this.ground('bufe', { x: -30, y: -300, w: FIELD.w + 60, h: 1100 }, (g) => this.paint(g), min(1.6, max(0.8, this.cam.z * this.k)));
       this.burner(c, now); now.mak.forEach((m, i) => this.machine(c, m, i, dt));
       for (const q of now.yer) { this.shadow(q.x, q.y, 14); this.item(q.item, q.x, q.y + sin(this.now * 5 + q.id) * 1.5, 1.05); }
       if (deal?.do && !deal.weak) this.ring(c, deal, me);
-      const men = now.men.map((m) => (this.crew[m.i]?.id === this.my && me ? { ...m, x: me.x, y: me.y, a: hypot(me.vx, me.vy) > 30 ? Math.atan2(me.vy, me.vx) : m.a, hold: me.hold, own: true } : m)).sort((a, b) => a.y - b.y); for (const m of men) this.cook(c, m, dt);
+      const men = now.men.map((m) => (this.crew[m.i]?.id === this.my && me ? { ...m, x: me.x, y: me.y, a: hypot(me.vx, me.vy) > 30 ? Math.atan2(me.vy, me.vx) : m.a, hold: me.hold, own: true } : m)).sort((a, b) => a.y - b.y); for (const m of men) this.cook(c, m, dt); if (this.coda) this.shutter(c);
       for (const g of now.mus) this.guest(c, g); this.drift(dt); this.shouts();
     });
     if (this.live) this.hud(now, deal);
@@ -120,17 +122,25 @@ export default class Bufe extends Scene {
   cook(c, m, dt) {
     const p = this.crew[m.i]; if (!p) return; const color = COLORS[p.color].hex, on = (k) => (m.f & k ? 1 : 0), swing = (this.swings.get(m.i) ?? 0) > this.now ? 11 : 0, was = this.walk.get(m.i) ?? { x: m.x, y: m.y, s: 0 }; was.s += hypot(m.x - was.x, m.y - was.y) * 0.05; was.x = m.x; was.y = m.y; this.walk.set(m.i, was); void dt;
     const x = m.x + cos(m.a) * swing, y = m.y + sin(m.a) * swing - abs(sin(was.s)) * 4, back = sin(m.a) < -0.4; if (m.hold && back) this.carried(m, x, y);
-    this.ball(x, y, R, color, { look: m.a, mood: on(16) ? 'x' : '', squash: swing ? 0.2 : 0 });
+    this.ball(x, y, R, color, { look: this.coda ? PI / 2 : m.a, mood: on(16) ? 'x' : this.coda ? 'o' : '', squash: swing ? 0.2 : 0 });
     // Kâğıt şapka
     c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 14, y - R * 0.72); c.lineTo(x - 11, y - R - 9); c.lineTo(x + 11, y - R - 9); c.lineTo(x + 14, y - R * 0.72); c.quadraticCurveTo(x, y - R * 0.95, x - 14, y - R * 0.72); c.fill(); c.stroke(); c.fillStyle = color; c.fillRect(x - 11.5, y - R - 3, 23, 3.5);
     this.marks({ don: on(1), ters: on(2), hizli: on(4), yavas: on(8), vx: cos(m.a), vy: sin(m.a) }, x, y, R); if (m.hold && !back) this.carried(m, x, y);
     if (m.own && this.live) { c.fillStyle = color; c.strokeStyle = INK; c.lineWidth = 2.6; const q = y - R - 24 - abs(sin(this.now * 4)) * 4; c.beginPath(); c.moveTo(x - 9, q - 8); c.lineTo(x + 9, q - 8); c.lineTo(x, q + 4); c.closePath(); c.fill(); c.stroke(); if (this.me.cool > 0) this.dial(x, y, R + 9, 1 - this.me.cool / SHOVE.cool, 'rgba(255,255,255,.7)', 'rgba(0,0,0,0)', 3); } else this.text(p.name, x, y + R + 13, 16);
   }
   carried(m, x, y) { const ox = x + cos(m.a) * 19, oy = y + sin(m.a) * 12 + 5, { c } = this; if (m.hold >= KASARLI && m.hold <= KARISIK) { c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.ellipse(ox, oy + 9, 20, 7, 0, 0, PI * 2); c.fill(); c.stroke(); } this.item(m.hold, ox, oy, m.hold === TUP ? 1.25 : 1.05); }
+  // Kepenk iner, yarıda takılır, sonra gürültüyle kapanır. Kasa dolmadıysa üstünde ilan asılı
+  shutter(c) {
+    const t = this.late, slow = this.coda.calm, k = slow ? min(1, t) : t < 0.42 ? 0.6 * (max(0, t - 0.08) / 0.34) ** 1.4 : t < SLAM - 0.1 ? 0.6 : min(1, 0.6 + 0.4 * ((t - SLAM + 0.1) / 0.1) ** 2), hop = !slow && t > SLAM && t < SLAM + 0.16 ? sin(((t - SLAM) / 0.16) * PI) * 15 : 0;
+    const jam = !slow && t > 0.42 && t < SLAM - 0.1 ? sin(t * 90) * 2.5 : 0, y = -70 + 686 * k - hop + jam, W = FIELD.w; if (t >= SLAM && !slow && !this.shut) { this.shut = true; this.shake = 8; this.burst(W * 0.25, 616, 14, ['#cfc6b1', '#aeb8c2'], { speed: 220, up: 60 }); this.burst(W * 0.75, 616, 14, ['#cfc6b1', '#aeb8c2'], { speed: 220, up: 60 }); }
+    c.save(); c.beginPath(); c.rect(-2, -300, W + 4, y + 300); c.clip(); c.fillStyle = '#98a4b0'; c.fillRect(-2, -300, W + 4, y + 300); for (let q = y - 24; q > -330; q -= 26) { c.fillStyle = '#b9c3cc'; c.fillRect(-2, q - 15, W + 4, 7); c.fillStyle = '#6d7884'; c.fillRect(-2, q, W + 4, 4); }
+    this.text('TEK KEPENK', W / 2, y - 262, 150, { color: '#c7353a', line: null }); if (this.sold) { c.translate(W / 2 + 290, y - 116); c.rotate(-0.07); c.fillStyle = '#fff6dc'; c.strokeStyle = INK; c.lineWidth = 3; c.fillRect(-140, -52, 280, 104); c.strokeRect(-140, -52, 280, 104); this.text('DEVREN SATILIK', 0, 2, 44, { color: INK, line: null }); c.fillStyle = 'rgba(232,214,150,.9)'; c.fillRect(-152, -62, 44, 18); c.fillRect(110, -62, 44, 18); }
+    c.restore(); c.fillStyle = '#4b545f'; c.strokeStyle = INK; c.lineWidth = 4; c.fillRect(-2, y - 20, W + 4, 20); c.strokeRect(-2, y - 20, W + 4, 20); c.fillStyle = INK; c.beginPath(); c.roundRect(W / 2 - 34, y - 14, 68, 8, 4); c.fill();
+  }
   guest(c, g) {
-    const { x } = SEATS[g.i], late = g.left < 0.32, y = 652 + sin(this.now * (late ? 14 : 2.4) + g.i) * (late ? 2.5 : 1.5), skin = SKINS[g.who % 5], hat = HATS[g.who % 6];
+    const { x } = SEATS[g.i], late = g.left < 0.32, jump = this.coda && !this.coda.calm ? max(0, sin(min(1, max(0, this.late - SLAM) / 0.34) * PI)) * 22 : 0, y = 652 - jump + sin(this.now * (late ? 14 : 2.4) + g.i) * (late ? 2.5 : 1.5), skin = SKINS[g.who % 5], hat = HATS[g.who % 6];
     this.ball(x, y, 27, skin, { look: -PI / 2 + sin(this.now * 0.8 + g.i * 2) * 0.5, mood: late ? 'o' : '' }); c.strokeStyle = INK; c.lineWidth = 2.6; c.fillStyle = hat; c.beginPath(); if (g.who % 3) { c.ellipse(x, y - 17, 24, 13, 0, PI, 0); c.closePath(); } else c.roundRect(x - 20, y - 38, 40, 21, 6); c.fill(); c.stroke(); if (g.who % 2) { c.strokeStyle = '#3a2a22'; c.lineWidth = 5; c.beginPath(); c.moveTo(x - 9, y + 12); c.quadraticCurveTo(x, y + 6, x + 9, y + 12); c.stroke(); }
-    // Sipariş balonu tezgâhın üstünde
+    if (this.coda) return; // Sipariş balonu tezgâhın üstünde
     const list = [g.w1, g.w2].filter(Boolean), w = 20 + list.length * 40, by = 496, warn = late && this.now % 0.5 < 0.25; c.fillStyle = warn ? '#ffc9b8' : '#fff'; c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.roundRect(x - w / 2, by, w, 50, 10); c.fill(); c.stroke(); c.beginPath(); c.moveTo(x - 8, by + 48.5); c.lineTo(x, by + 60); c.lineTo(x + 8, by + 48.5); c.fill(); c.stroke();
     list.forEach((k, i) => this.item(k, x + (i - (list.length - 1) / 2) * 40, by + 21, 1.05)); c.fillStyle = '#d9d2c2'; c.fillRect(x - w / 2 + 7, by + 38, w - 14, 6); c.fillStyle = g.left > 0.62 ? '#3fae4a' : g.left > 0.32 ? '#f0a42c' : '#e0402c'; c.fillRect(x - w / 2 + 7, by + 38, (w - 14) * g.left, 6);
   }
