@@ -23,7 +23,8 @@ export class Mirror {
     if (!this.step || this.cut) { this.own = this.step ? { ...me, fx: me, ox: me.x, oy: me.y } : me; return; }
     const was = this.own, b = { ...me, fx: { ...me } };
     if (!s.still) for (const c of this.waiting) this.step(b, openKeys(c.k));
-    if (was) { this.ex += was.x - b.x; this.ey += was.y - b.y; if (hypot(this.ex, this.ey) > SNAP) this.ex = this.ey = 0; }
+    const old = this.list.at(-2)?.me?.[0], far = old && hypot(me.x - old.x, me.y - old.y) < SNAP ? SNAP * 5 : SNAP; // sunucuda sıçramadıysa ışınlanma değil, geç gelen savrulmadır: erir
+    if (was) { this.ex += was.x - b.x; this.ey += was.y - b.y; if (hypot(this.ex, this.ey) > far) this.ex = this.ey = 0; }
     Object.assign(b, { ox: b.x, oy: b.y }); this.own = b;
   }
 

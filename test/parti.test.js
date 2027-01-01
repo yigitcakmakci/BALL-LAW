@@ -114,12 +114,18 @@ for (const id of CODA) {
 }
 
 test('son anda tarayıcı tuş yollamaz, kendi gövdesini ötekilerle aynı saatte gösterir', () => {
-  const def = GAMES.yakartop, s = make('yakartop', { crew: crewOf(4, [1]) }), sent = [], m = new Mirror({ shape: def.shape, step: def.step, send: (k, list) => sent.push(...list) }), me = s.players[0], look = []; let n = 0; me.out = 0;
-  const tick = () => { s.step(); if (++n % 3 === 0) m.frame({ n: s.tick, at: s.t, ack: 0, e: s.news(), raw: openRaw(def, s) }); const o = m.mine(); m.update(TICK, () => ({ x: 1, y: 0, act: 0 }), true); const p = m.mine(); if (o && p) look.push(Math.hypot(p.x - o.x, p.y - o.y)); };
+  const def = GAMES.yakartop, s = make('yakartop', { crew: crewOf(4, [1]) }), sent = [], m = new Mirror({ shape: def.shape, step: def.step, send: (k, list) => sent.push(...list) }), me = s.players[0], look = []; let n = 0, o = null; me.out = 0;
+  const tick = () => { s.step(); if (++n % 3 === 0) m.frame({ n: s.tick, at: s.t, ack: 0, e: s.news(), raw: openRaw(def, s) }); m.update(TICK, () => ({ x: 1, y: 0, act: 0 }), true); const p = m.mine(); if (o && p) look.push(Math.hypot(p.x - o.x, p.y - o.y)); o = p; };
   for (let i = 0; i < 60; i++) tick(); assert.ok(sent.some((k) => k > 0)); for (const p of s.players) if (p.team === 0) { p.lives = 1; p.safe = 0; } for (const p of s.players.filter((q) => q.team === 0)) s.hurt(p, 0, s.balls[0]); assert.ok(s.coda); for (let i = 0; i < 6; i++) tick(); sent.length = look.length = 0; for (let i = 0; i < 100; i++) tick();
   assert.ok(m.cut && sent.length && sent.every((k) => k === 0)); assert.ok(Math.max(...look) < 45, `gövde bir karede ${Math.max(...look).toFixed(0)} sıçradı`); assert.ok(m.clock < s.t && m.clock > s.t - 0.6);
 });
 test('yasa olayı zincirin kaçıncı halkası olduğunu söyler', () => {
   const s = make('kepenk', { rules: [{ id: 1, who: 'servis', what: 'puan' }, { id: 2, who: 'omuz', what: 'puan' }] }); s.do_puan = (p) => s.fire('omuz', p, 0); for (let i = 0; i < 30; i++) s.step(); s.news(); s.fire('servis', s.players[0], 0); const got = []; for (let i = 0; i < 300 && !got.some((e) => e.depth > 1); i++) { s.step(); got.push(...s.news().filter((e) => e.type === 'law')); }
   assert.equal(got[0].depth, 1); assert.equal(got.find((e) => e.rule === 2).depth, 2);
+});
+test('geç gelen savrulma kendi gövdeni ışınlatmaz, sunucudaki yer değiştirme ışınlar', () => {
+  const def = GAMES.yakartop, play = (act) => { const lag = 0.15, s = make('yakartop', { crew: crewOf(6, [1, 2, 3, 4, 5, 6]) }), p = s.players[0], up = [], down = [], keys = [], look = []; let t = 0, last = 0, o = null; for (const b of s.balls) b.y = 20;
+    const m = new Mirror({ shape: def.shape, step: def.step, send: (k, v) => up.push({ at: t + lag, k, v: [...v] }) });
+    for (let n = 1; n < 150; n++) { t += TICK; while (up[0]?.at <= t) { const c = up.shift(); c.v.forEach((k, i) => keys.push([c.k + i, k])); } const c = keys.shift(); if (c) [last, p.keys] = c; if (n === 60) act(s, p); s.step(); if (n % 3 === 0) { s.news(); down.push({ at: t + lag, body: encodeParti(def.shape, s.pack(1), { tour: 1, n: s.tick, t: s.t, ack: last }) }); } while (down[0]?.at <= t) m.frame(decode(new Uint8Array(down.shift().body))); m.update(TICK, () => ({ x: 0, y: 1, act: 0 }), true); const q = m.mine(); if (o && q) look.push(Math.hypot(q.x - o.x, q.y - o.y)); o = q; } return Math.max(...look.slice(20)); };
+  assert.ok(play((s, p) => s.send(p, Math.PI)) < 150); assert.ok(play((s, p) => { p.x = p.x > 400 ? 100 : 600; }) > 250);
 });
